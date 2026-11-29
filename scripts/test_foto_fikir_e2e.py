@@ -8,6 +8,7 @@ B) Gerçek ana uygulama import'u: /foto-fikir web rotası, oturum kapısı,
 """
 import io
 import os
+import pytest
 import sys
 import tempfile
 from pathlib import Path
@@ -46,6 +47,14 @@ app = FastAPI()
 app.include_router(foto_fikir_router)
 client = TestClient(app)
 ff._ff_auth = lambda request: (fake_main, fake_user, None)
+
+
+@pytest.fixture(autouse=True)
+def _ff_auth_isolated(monkeypatch):
+    """pytest üç Foto Fikir script'ini aynı süreçte toplar; modül seviyesi
+    _ff_auth yaması son import edilenle ezilirdi. Her test, kendi script'inin
+    kimliğinde koşsun (monkeypatch test sonunda geri alır)."""
+    monkeypatch.setattr(ff, "_ff_auth", lambda request: (fake_main, fake_user, None))
 
 
 def step_bootstrap():
@@ -134,23 +143,17 @@ def step_history_consistent():
     return f"geçmiş {len(jobs)} iş / {len(rows)} satır, türler={sorted(kinds)}"
 
 
-check("A1 bootstrap", step_bootstrap)
-check("A2 fikir üretimi", step_ideas)
-check("A3 slayt metinleri", step_slides)
-check("A4 mevzuat kontrolü", step_mevzuat)
-check("A5 karusel görsel üretimi", step_carousel)
-check("A6 marka kiti", step_brand_kit)
-check("A7 IG + Reels", step_ig_and_reels)
-check("A8 geçmiş tutarlılığı", step_history_consistent)
-
-
 def part_b_full_app():
     os.environ.setdefault("DATABASE_URL", f"sqlite:///{tmpdir}/ff_e2e_main.db")
     import app.main as main_mod  # ağırlıklı import: rota kaydı + create_all
     full = TestClient(main_mod.app)
     r_anon = full.get("/foto-fikir", follow_redirects=False)
     assert r_anon.status_code in (303, 302, 307), (r_anon.status_code, r_anon.headers.get("location", ""))
-    paths = {getattr(route, "path", "") for route in main_mod.app.routes}
+    # FastAPI 0.141 lazy include: include_router artık rotaları app.routes'a
+    # kopyalamıyor; dahil edilen router'lar effective_candidates ile tembel
+    # çözülür. app/mobile_route_registry.py'deki aynı genişletmeyi kullan.
+    from app.mobile_route_registry import iter_registered_routes
+    paths = {getattr(route, "path", "") for route in iter_registered_routes(main_mod.app.routes)}
     needed = {"/foto-fikir", "/api/foto-fikir/bootstrap", "/api/foto-fikir/generate-image"}
     assert needed <= paths, needed - paths
     template_src = Path("app/templates/foto_fikir.html").read_text(encoding="utf-8")
@@ -177,12 +180,30 @@ def part_b_full_app():
     return f"rota {r_anon.status_code}→login, şablon kaynak OK" + (f", tam render {rendered_kb}KB" if rendered_kb else ", tam render smoke'ta kapsandı")
 
 
-check("B tam uygulama import + web rotası + şablon", part_b_full_app)
+def test_foto_fikir_e2e_journey():
+    """pytest sarmalayıcı: 9 adımlık yolculuğu gerçek bir test olarak koşar.
 
-print()
-if failures:
-    print("E2E FAIL:", len(failures), "adım")
-    for name, exc in failures:
-        print("-", name, "->", exc)
-    sys.exit(1)
-print("E2E OK: tam yolculuk 9 adım geçti")
+    Modül gövdesi import'ta yolculuğu çalıştırıp sys.exit(1) atınca pytest
+    INTERNALERROR ile gömülüyordu; artık hata düzgün FAILED olarak raporlanır.
+    """
+    check("A1 bootstrap", step_bootstrap)
+    check("A2 fikir üretimi", step_ideas)
+    check("A3 slayt metinleri", step_slides)
+    check("A4 mevzuat kontrolü", step_mevzuat)
+    check("A5 karusel görsel üretimi", step_carousel)
+    check("A6 marka kiti", step_brand_kit)
+    check("A7 IG + Reels", step_ig_and_reels)
+    check("A8 geçmiş tutarlılığı", step_history_consistent)
+    check("B tam uygulama import + web rotası + şablon", part_b_full_app)
+    assert not failures, [(name, str(exc)) for name, exc in failures]
+
+
+if __name__ == "__main__":
+    test_foto_fikir_e2e_journey()
+    print()
+    if failures:
+        print("E2E FAIL:", len(failures), "adım")
+        for name, exc in failures:
+            print("-", name, "->", exc)
+        sys.exit(1)
+    print("E2E OK: tam yolculuk 9 adım geçti")

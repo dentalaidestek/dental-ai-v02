@@ -147,8 +147,13 @@ def test_every_allowed_planner_search_reaches_real_postgres(db,count):
         add(db,100+i,'subject'+str(i),owner=99)
     selected=lookup(db,groups)
     assert {int(row[0]) for row in selected}==set(range(1,count+1))
+    # PR #141 (a11e28e2) the lexical group bound follows the Gemini planner:
+    # up to 2*MAX_SOURCE_SEARCHES groups stay valid (same contract pinned by
+    # test_saved_quiz_key_flow); only exceeding that bound raises.
+    allowed=tuple('"subject"' for _ in range(2*MAX_SOURCE_SEARCHES))
+    lookup(db,allowed)
     with pytest.raises(ValueError,match='invalid lexical search groups'):
-        lookup(db,tuple('"subject"' for _ in range(MAX_SOURCE_SEARCHES+1)))
+        lookup(db,allowed+('"overflow"',))
 
 
 @pytest.mark.parametrize('scope',['topic','course'])

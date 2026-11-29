@@ -26,8 +26,11 @@ def test_live_v1_rag_does_not_read_building_v2_chunks():
 def test_v2_streaming_is_feature_gated_end_to_end():
     assert "study_v2_streaming_enabled()" in MAIN
     assert "if not study_v2_streaming_enabled()" in MAIN
+    # The notes AI page itself opens no streaming connections any more; the
+    # flag stays available to the template while the server-side gate above
+    # is the single enforcement point. The old "if (!v2Streaming)" inline
+    # guard was removed with the inline streaming implementation.
     assert "const v2Streaming" in NOTES_AI
-    assert "if (!v2Streaming)" in NOTES_AI
 
 
 def test_publish_requires_current_generation_and_live_lease():
