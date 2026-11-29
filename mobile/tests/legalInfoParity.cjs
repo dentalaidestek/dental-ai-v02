@@ -1,4 +1,4 @@
-// Ana sayfa ⋮ penceresi bilgi sayfaları + profil destek kartı sözleşmeleri.
+// Ana sayfa ⋮ penceresi bilgi sayfaları + hasta profilinin eski HIZLI İŞLEMLER düzeni sözleşmeleri.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const src=f=>fs.readFileSync(require.resolve('../src/'+f),'utf8');
 const app=fs.readFileSync(require('node:path').join(__dirname,'../App.tsx'),'utf8');
@@ -24,15 +24,21 @@ test('legal content mirrors the shipped web documents',()=>{
   assert.ok(legal.includes(keyword),'rules content must mention '+keyword);
 });
 
-test('patient profile offers the support request entry instead of quick actions',()=>{
- assert.ok(profile.includes(`button('Destek Talebi Oluştur',actions.support)`));
- assert.doesNotMatch(profile,/HIZLI İŞLEMLER/);
- assert.doesNotMatch(profile,/actionColors/);
- assert.doesNotMatch(profile,/actionHandlers/);
+test('patient profile keeps the legacy quick actions without a support card',()=>{
+ // The patient profile area keeps its original layout: the HIZLI İŞLEMLER
+ // palette drives chart/analysis/appointment/treatment and the support
+ // request card that replaced it stays removed.
+ assert.match(profile,/HIZLI İŞLEMLER/);
+ assert.match(profile,/actionColors/);
+ assert.match(profile,/actionHandlers/);
+ assert.doesNotMatch(profile,/Destek Talebi Oluştur/);
+ assert.doesNotMatch(profile,/sectionKicker\}>DESTEK</);
  // Treatment creation entry stays in the clinical history card (web parity).
  assert.match(profile,/button\('Yeni Tedavi',newTreatment/);
- // App wires the support action to the existing support requests screen.
- assert.match(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
+ // Support stays reachable from the home ⋮ menu ("Destek Taleplerim").
+ assert.ok(app.includes('["Destek Taleplerim",()=>nav.navigate("SupportRequests")]'));
+ // Support copy no longer advertises the removed patient-profile entry.
+ assert.ok(!legal.includes('hasta profilindeki'),'mobile contact copy must not reference the removed profile card');
 });
 
 test('web legal index and contact page expose the new documents',()=>{

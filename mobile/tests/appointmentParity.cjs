@@ -5,9 +5,11 @@ const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
 test('patient profile appointment action carries selected patient identity',()=>{
  assert.match(source,/appointment:\(\)=>root\(\)\?\.navigate\("Program",\{patientId:id\}\)/);
- // The quick-action palette was retired from the profile screen; appointment
- // creation keeps the selected patient identity on its route and is reached
- // from the home screen (Program) rather than the profile tiles.
+ const profile=fs.readFileSync(path.join(__dirname,'../src/NativePatientProfile.tsx'),'utf8');
+ // Quick actions are presentation-driven tiles again; the appointment
+ // handler must still be wired through to actions.appointment, and remains
+ // reachable from the home screen (Program).
+ assert.ok(profile.includes('appointment:actions.appointment'));
  assert.ok(source.includes('["Programım",()=>nav.navigate("Program")]'),'appointment creation is reachable from the home screen');
  const presentationSrc=fs.readFileSync(path.join(__dirname,'../src/patientProfilePresentation.ts'),'utf8');
  assert.ok(presentationSrc.includes("key: 'appointment'")&&presentationSrc.includes("label: 'Randevu'"));
@@ -32,5 +34,5 @@ test('appointment form rejects malformed dates and duplicate submission',()=>{
  assert.match(editor,/lock\.current=true;setBusy\(true\)/);
  assert.match(editor,/lock\.current=false;setBusy\(false\)/);
  const model=fs.readFileSync(path.join(__dirname,'../src/programModel.ts'),'utf8');
- assert.match(model,/validWallTime\(draft.start_at\)/);
+ assert.match(model,/validWallTime\(draft\.start_at\)/);
 });

@@ -61,7 +61,7 @@ def test_privacy_covers_messaging_attachments_and_voice_transcription():
 def test_contact_page_uses_real_channels_only():
     contact = LEGAL_TEXTS["contact"]["content"]
     assert "destek@dentalai.tr" in contact
-    assert "Destek Talebi Oluştur" in contact
+    assert "Destek Taleplerim" in contact
     assert "Sorun Bildir" in contact
 
 
