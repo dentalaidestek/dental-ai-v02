@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "tr.dentalai.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "allowBackup": false,
       "usesCleartextTraffic": false,
       "blockedPermissions": [
@@ -23,7 +23,7 @@
         {
           "photosPermission": "Hasta görüntülerini ve paylaşım fotoğraflarını seçmek için fotoğraf erişimi kullanılır.",
           "cameraPermission": "Hasta görüntüsünü çekmek için kamera erişimi kullanılır.",
-          "microphonePermission": false
+          "microphonePermission": "Dental AI yalnızca izninizle video kaydederken mikrofonu kullanır."
         }
       ],
       [
