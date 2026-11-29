@@ -13,3 +13,14 @@ test('rapid follow taps issue one write then refresh authoritative relationship 
 test('a failed older relationship page retains verified rows and retries the same cursor',async()=>{let fail=true;const before=[],h=ui({getSocialRelationships:async(_t,_id,_kind,cursor)=>{before.push(cursor);if(cursor&&fail)throw Error('Synthetic offline');return{items:[cursor?{...person,id:8,user_id:8}:person],next_before:cursor?null:9}}}),t=await mount(h);await renderer.act(async()=>button(t,'Takip Ettiklerim').props.onPress());await renderer.act(async()=>button(t,'Diğer Kişiler').props.onPress());assert.equal(t.root.findByType('FlatList').props.data[0].id,9);fail=false;await renderer.act(async()=>button(t,'Diğer Kişiler').props.onPress());assert.deepEqual(Array.from(t.root.findByType('FlatList').props.data,p=>p.id),[9,8]);assert.deepEqual(before,[undefined,9,9]);await renderer.act(async()=>t.unmount())});
 test('late relationship response cannot reveal previous account members after switch',async()=>{let resolve;const h=ui({getSocialRelationships:token=>token==='A'?new Promise(r=>resolve=r):Promise.resolve({items:[],next_before:null})}),t=await mount(h);await renderer.act(async()=>{button(t,'Takip Ettiklerim').props.onPress();await new Promise(r=>setImmediate(r))});await renderer.act(async()=>t.update(React.createElement(h.Component,{token:'B',ownerId:2,onExpert(){}})));await renderer.act(async()=>resolve({items:[person],next_before:null}));assert.ok(!text(t.toJSON()).includes('Synthetic expert'));await renderer.act(async()=>t.unmount())});
 test('relationship client validates owner, descending cursor and real member IDs',async()=>{const a=require('../src/socialApi.ts'),old=global.fetch,calls=[];try{global.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({items:[{...person,user_id:9}],next_cursor:9}),{status:200})};const page=await a.getSocialRelationships('secret',1,'followers');assert.equal(page.items[0].id,9);assert.equal(page.next_before,9);assert.equal(calls[0].options.headers.Authorization,'Bearer secret');await assert.rejects(()=>a.getSocialRelationships('secret',0,'followers'));await assert.rejects(()=>a.getSocialRelationships('secret',1,'followers',9),/doğrulanamadı/);assert.equal(calls.length,2)}finally{global.fetch=old}});
+test('standalone following pill fills the quick access row; expert profile pair stays compact',async()=>{
+ const growAt=t=>{const b=button(t,'Takip Ettiklerim');const st=b.props.style;return Array.isArray(st)&&st.some(x=>x&&x.flexGrow===1)};
+ const standalone=await mount(ui());
+ assert.equal(growAt(standalone),true);
+ await renderer.act(async()=>standalone.unmount());
+ const expert=await mount(ui(),{showFollowers:true,followers:3,following:2});
+ const pair=button(expert,'2 Takip');
+ assert.equal(Array.isArray(pair.props.style),false);
+ assert.equal(pair.props.style.flexGrow,undefined);
+ await renderer.act(async()=>expert.unmount());
+});

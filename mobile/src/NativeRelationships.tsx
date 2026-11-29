@@ -6,7 +6,11 @@ import useSessionRenderKey from './useSessionRenderKey';
 export default function NativeRelationships({token,ownerId,followers,following,showFollowers=false,onExpert,onChanged}:{token:string;ownerId:number;followers?:number;following?:number;showFollowers?:boolean;onExpert:(id:number)=>void;onChanged?:()=>void}){
  const [open,setOpen]=useState<'followers'|'following'|null>(null);
  const relationshipRenderKey=useSessionRenderKey(`${token}:${ownerId}:${open||'closed'}`);
- return <View><View style={s.row}>{showFollowers&&<Pressable accessibilityRole="button" onPress={()=>setOpen('followers')} style={s.button}><Text style={s.action}>{followers??0} Takipçi</Text></Pressable>}<Pressable accessibilityRole="button" onPress={()=>setOpen('following')} style={s.button}><Text style={s.action}>{following===undefined?'Takip Ettiklerim':following+' Takip'}</Text></Pressable></View><Modal visible={open!==null} onRequestClose={()=>setOpen(null)}>{open&&<RelationshipList key={relationshipRenderKey} token={token} ownerId={ownerId} kind={open} close={()=>setOpen(null)} onExpert={id=>{setOpen(null);onExpert(id)}} onChanged={onChanged}/>}</Modal></View>
+ // Profilim (NativeAccount) içinde tek hap görünür; sütun düzeninde diğer hızlı
+ // erişim butonlarıyla aynı tam genişlikte durması için hap büyütülür. Uzman
+ // profilindeki yan yana kompakt çift hap (showFollowers) eski haliyle korunur.
+ const openButtonStyle=showFollowers?s.button:[s.button,{flexGrow:1}];
+ return <View><View style={s.row}>{showFollowers&&<Pressable accessibilityRole="button" onPress={()=>setOpen('followers')} style={s.button}><Text style={s.action}>{followers??0} Takipçi</Text></Pressable>}<Pressable accessibilityRole="button" onPress={()=>setOpen('following')} style={openButtonStyle}><Text style={s.action}>{following===undefined?'Takip Ettiklerim':following+' Takip'}</Text></Pressable></View><Modal visible={open!==null} onRequestClose={()=>setOpen(null)}>{open&&<RelationshipList key={relationshipRenderKey} token={token} ownerId={ownerId} kind={open} close={()=>setOpen(null)} onExpert={id=>{setOpen(null);onExpert(id)}} onChanged={onChanged}/>}</Modal></View>
 }
 function RelationshipList({token,ownerId,kind,close,onExpert,onChanged}:{token:string;ownerId:number;kind:'followers'|'following';close:()=>void;onExpert:(id:number)=>void;onChanged?:()=>void}){
  const fetchPage=useCallback((before?:number)=>getSocialRelationships(token,ownerId,kind,before),[token,ownerId,kind]);
