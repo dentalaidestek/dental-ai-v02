@@ -100,8 +100,8 @@ def stream_complete_answer(provider, options, retrieval, *, allow_continuation=T
             return
         if not allow_continuation or attempt >= MAX_CONTINUATIONS:
             raise LongAnswerError('Yanıt uzunluk sınırına ulaştığı için tamamlanamadı; eksik PDF kaydedilmedi.')
-        # A thinking-only token stop can have no text. Give it a larger budget
-        # as well, without pretending there is already an answer to save.
+        # A thinking-only token stop can have no text. It still consumes the single
+        # bounded continuation; do not inflate an already-maximal token budget.
         if attempt and len(answer) == before:
             raise LongAnswerError('Yanıtın devamı oluşturulamadı; eksik PDF kaydedilmedi.')
         retrieval.study_task['auto_pdf'] = True
