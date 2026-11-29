@@ -61,8 +61,8 @@ def test_question_count_applies_once_after_all_sections_are_read(monkeypatch):
 @pytest.mark.parametrize('vendor,operation,count,partial,expected', [
     ('anthropic','summarize',None,True,32768),
     ('anthropic','generate_questions',20,False,32768),
-    ('anthropic','generate_questions',5,False,7000),
-    ('anthropic','answer',None,False,7000),
+    ('anthropic','generate_questions',5,False,32768),
+    ('anthropic','answer',None,False,32768),
     ('gemini','summarize',None,True,7000),
 ])
 def test_claude_whole_source_and_long_question_budgets_leave_room_for_thinking(
@@ -76,6 +76,25 @@ def test_claude_whole_source_and_long_question_budgets_leave_room_for_thinking(
     result=RetrievalResult(note_context=['Owned source'],evidence_sufficient=True,
         study_task={'operation':operation,'count':count,'batch_partial':partial})
     assert ask_rag_v2('Course','Request',[],result)==output
+    assert value.generate_stream.call_args.kwargs['max_output_tokens']==expected
+
+
+@pytest.mark.parametrize('vendor,model,expected', [
+    ('gemini','gemini-3.5-flash-lite',65536),
+    ('gemini','gemini-3.5-flash',65536),
+    ('gemini','gemini-3.6-flash',65536),
+    ('gemini','gemini-3.7-flash',65536),
+    ('gemini','gemini-3.8-flash',65536),
+    ('anthropic','claude-haiku-5-5',128000),
+])
+def test_standard_prose_uses_the_documented_model_output_limit(monkeypatch,vendor,model,expected):
+    import app.study_ai_v2 as module
+    from app.study_provider import ProviderTarget
+    value=provider(monkeypatch,['Complete grounded answer'])
+    monkeypatch.setattr(module,'_generation_targets',lambda:[ProviderTarget(vendor,model)])
+    result=RetrievalResult(note_context=['Owned source'],evidence_sufficient=True,
+        study_task={'operation':'answer','scope':'topic'})
+    assert ask_rag_v2('Course','Explain the source',[],result)=='Complete grounded answer'
     assert value.generate_stream.call_args.kwargs['max_output_tokens']==expected
 
 
@@ -120,13 +139,13 @@ def test_question_transcription_is_not_forced_to_solve_or_create_questions(monke
 
 
 def test_token_limited_answer_is_never_reported_as_complete(monkeypatch):
-    # 2ecd07cb: MAX_CONTINUATIONS 3→6; ilk çağrı + 6 devam = 7 çağrı.
-    value=provider(monkeypatch,['Yarım bölüm '+str(i) for i in range(7)])
+    # One first call plus one sequential continuation; no unbounded paid loop.
+    value=provider(monkeypatch,['Yarım bölüm 1','Yarım bölüm 2'])
     value.last_finish_reason='MAX_TOKENS'
     result=RetrievalResult(note_context=['Source'],evidence_sufficient=True)
     with pytest.raises(StudyAIError,match='uzunluk sınırına'):
         ask_rag_v2('Course','Hepsini anlat',[],result)
-    assert value.generate_stream.call_count == 7
+    assert value.generate_stream.call_count == 2
 
 
 def test_token_limited_prose_completes_before_pdf_is_offered(monkeypatch):

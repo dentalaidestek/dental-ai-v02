@@ -55,11 +55,13 @@ class LongAnswerTests(unittest.TestCase):
         self.assertTrue(automatic_pdf(answer, r))
         self.assertEqual(p.calls[0]['attachments'], p.calls[1]['attachments'])
         self.assertIn(p.calls[0]['prompt'], p.calls[1]['prompt'])
-        self.assertEqual(p.calls[1]['max_output_tokens'], 16000)
+        self.assertEqual(p.calls[1]['max_output_tokens'], 7000)
 
-    def test_thinking_only_stop_gets_bounded_larger_budget(self):
+    def test_thinking_only_token_stop_gets_one_same_budget_continuation(self):
         p = Provider(([], 'MAX_TOKENS'), (['Tamamlanan cevap.'], 'STOP'))
         self.assertEqual(run(p, retrieval()), 'Tamamlanan cevap.')
+        self.assertEqual(len(p.calls), 2)
+        self.assertEqual(p.calls[1]['max_output_tokens'], p.calls[0]['max_output_tokens'])
 
     def test_exact_repeated_tail_not_duplicated(self):
         tail = 'Risk iletişimi hasta odaklı yapılmalıdır.\n'
@@ -86,10 +88,11 @@ class LongAnswerTests(unittest.TestCase):
             run(p, retrieval(), allow_continuation=False)
         self.assertEqual(len(p.calls), 1)
 
-    def test_oversized_response_is_not_silently_clipped(self):
-        p = Provider((['x' * (MAX_ANSWER_CHARS + 1)], 'STOP'))
-        with self.assertRaisesRegex(LongAnswerError, 'eksik PDF kaydedilmedi'):
-            run(p, retrieval())
+    def test_large_complete_response_is_not_clipped_by_an_application_character_ceiling(self):
+        self.assertIsNone(MAX_ANSWER_CHARS)
+        content = 'x' * 25000
+        p = Provider(([content], 'STOP'))
+        self.assertEqual(run(p, retrieval()), content)
 
     def test_long_complete_answer_automatically_uses_pdf(self):
         r = retrieval()

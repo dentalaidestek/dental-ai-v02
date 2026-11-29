@@ -1,13 +1,22 @@
 """Conservative single-call route without answer or synonym inference."""
 import re
 
+_DEFINITION_PATTERN = re.compile(
+    r"\s*([\wçğıöşüÇĞİÖŞÜ .()'’\-]{1,120}?)\s+(nedir|ne demek|neyi gösterir)\s*[?!.]*\s*",
+    re.IGNORECASE,
+)
+
+
+def simple_definition_request(question, history):
+    """Route only exact, short definition questions without a paid planner call."""
+    if not _DEFINITION_PATTERN.fullmatch(question or ''):
+        return None
+    return direct_request(question, history)
+
 
 def direct_request(question, history):
     from app.academic_request_understanding import StudyRequest
-    match = re.fullmatch(
-        r"\s*([\wçğıöşüÇĞİÖŞÜ .()'’\-]{1,120}?)\s+(nedir|ne demek|neyi gösterir)\s*[?!.]*\s*",
-        question or '', re.IGNORECASE,
-    )
+    match = _DEFINITION_PATTERN.fullmatch(question or '')
     if not match:
         return structured_local_request(question, history)
     subject = match.group(1).strip()

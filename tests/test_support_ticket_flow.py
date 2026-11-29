@@ -21,7 +21,9 @@ def test_support_ticket_full_user_admin_turn_lifecycle(monkeypatch, tmp_path):
     now = main._utcnow_naive()
     with Session(engine, expire_on_commit=False) as session:
         user = main.User(email_verified_at=main._utcnow_naive(), username="support-user", role="DOCTOR", display_name="Kullanıcı")
-        admin = main.User(email_verified_at=main._utcnow_naive(), username="support-admin", role="ADMIN", display_name="Yönetici")
+        # _admin_only artık admin e-postasının ADMIN_FIXED_EMAIL olmasını da
+        # zorunlu kılıyor; sentetik yönetici bu sabitle yaratılmalı.
+        admin = main.User(email=main.ADMIN_FIXED_EMAIL, email_verified_at=main._utcnow_naive(), username="support-admin", role="ADMIN", display_name="Yönetici")
         session.add(user)
         session.add(admin)
         session.commit()
@@ -33,6 +35,11 @@ def test_support_ticket_full_user_admin_turn_lifecycle(monkeypatch, tmp_path):
         session.add(main.SessionToken(
             token_hash=main.hash_session_token(admin_token), user_id=admin.id,
             expires_at=now + main.timedelta(days=1),
+        ))
+        # _admin_only artık admin step-up doğrulaması da istiyor: oturumun
+        # AdminVerifiedSession kaydı olmadan yönetim merkezi 403 döner.
+        session.add(main.AdminVerifiedSession(
+            token_hash=main.hash_session_token(admin_token), user_id=admin.id,
         ))
         session.commit()
         user_id, admin_id = user.id, admin.id

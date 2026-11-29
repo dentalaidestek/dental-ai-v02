@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - feature/mobile-beta-20261110
+      - main
     paths:
       - ".github/workflows/mobile-android.yml"
       - "mobile/**"
@@ -109,6 +110,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx expo export --platform android --platform ios
   beta-apk:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.base.ref == 'feature/mobile-beta-20261110'
     # Build an installable internal APK independently so test failures remain visible
     # without blocking device evaluation; never deploy or publish this artifact.
     runs-on: ubuntu-latest

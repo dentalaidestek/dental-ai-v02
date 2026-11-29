@@ -7,6 +7,7 @@ Duman testindeki TestClient + sahte kimlik deseni kullanılır.
 """
 import json
 import os
+import pytest
 import re
 import sys
 import tempfile
@@ -36,6 +37,15 @@ tmpdir = tempfile.mkdtemp(prefix="ff_creative_")
 fake_main = SimpleNamespace(engine=engine, Session=Session, UPLOAD_DIR=Path(tmpdir))
 fake_user = SimpleNamespace(id=801, role="DENTIST", display_name="Dr. Denetim Hekimi", username="denetim")
 ff._ff_auth = lambda request: (fake_main, fake_user, None)
+
+
+@pytest.fixture(autouse=True)
+def _ff_auth_isolated(monkeypatch):
+    """pytest üç Foto Fikir script'ini aynı süreçte toplar; modül seviyesi
+    _ff_auth yaması son import edilenle ezilirdi. Her test, kendi script'inin
+    kimliğinde koşsun (monkeypatch test sonunda geri alır)."""
+    monkeypatch.setattr(ff, "_ff_auth", lambda request: (fake_main, fake_user, None))
+
 
 failures = []
 
@@ -196,27 +206,37 @@ def test_api_mock_integration():
     assert mevzuat["disclaimer"] == FOTO_FIKIR_MEVZUAT_DISCLAIMER
 
 
-check("tasarım sistemi 15 stili kapsıyor", test_design_system_covers_all_styles)
-check("yönetmen prompt kuralları", test_creative_prompt_rules)
-check("kanca puanlama rubriği", test_score_hook_rubric)
-check("karusel puanlama rubriği", test_score_carousel_rubric)
-check("reel çekim planı kuralları", test_reel_shot_plan_rules)
-check("çıktı denetim rubriği", test_audit_output_rubric)
-check("mevzuat uyumlu yeniden yazım", test_safe_rewrite)
-check("api entegrasyonu (mock)", test_api_mock_integration)
+def _standalone() -> None:
+    """Bağımsız koşum: pytest toplaması import'ta bunu çalıştırmamalı.
 
-iyi = cr.score_carousel(IYI_KARUSEL)
-zayif = cr.score_carousel(ZAYIF_KARUSEL)
-reels = cr.audit_creative_output("REELS", REELS_ORNEK)
-print()
-print("SKOR KARTI (rubrik: /100)")
-print(f"SKOR KARTI — örnek iyi karusel: {iyi['score']}/100 ({iyi['level']}); kanca={cr.score_hook(IYI_KARUSEL[0]['headline'])['score']}, CTA={cr.score_hook(IYI_KARUSEL[-1]['headline'] + ' ' + IYI_KARUSEL[-1]['body'])['score']}")
-print(f"SKOR KARTI — örnek zayıf karusel: {zayif['score']}/100 ({zayif['level']}; zayıf kanca={cr.score_hook(ZAYIF_KARUSEL[0]['headline'])['score']})")
-print(f"SKOR KARTI — örnek reels: {reels['score']}/{reels['max']} ({reels['level']}); kanca ortalaması={sum(cr.score_hook(h)['score'] for h in REELS_ORNEK['hooks']) // len(REELS_ORNEK['hooks'])}, pacing=+25, plan=+15")
-print()
-if failures:
-    print("CREATIVE FAIL:", len(failures), "denetim")
-    for name, exc in failures:
-        print("-", name, "->", exc)
-    sys.exit(1)
-print("CREATIVE OK: 8 denetim geçti")
+    Aynı modül seviyesi motoru/DB'sini kirleterek test fonksiyonlarının
+    izolasyonunu bozuyordu (kota ve job satırları çift birikiyordu).
+    """
+    check("tasarım sistemi 15 stili kapsıyor", test_design_system_covers_all_styles)
+    check("yönetmen prompt kuralları", test_creative_prompt_rules)
+    check("kanca puanlama rubriği", test_score_hook_rubric)
+    check("karusel puanlama rubriği", test_score_carousel_rubric)
+    check("reel çekim planı kuralları", test_reel_shot_plan_rules)
+    check("çıktı denetim rubriği", test_audit_output_rubric)
+    check("mevzuat uyumlu yeniden yazım", test_safe_rewrite)
+    check("api entegrasyonu (mock)", test_api_mock_integration)
+
+    iyi = cr.score_carousel(IYI_KARUSEL)
+    zayif = cr.score_carousel(ZAYIF_KARUSEL)
+    reels = cr.audit_creative_output("REELS", REELS_ORNEK)
+    print()
+    print("SKOR KARTI (rubrik: /100)")
+    print(f"SKOR KARTI — örnek iyi karusel: {iyi['score']}/100 ({iyi['level']}); kanca={cr.score_hook(IYI_KARUSEL[0]['headline'])['score']}, CTA={cr.score_hook(IYI_KARUSEL[-1]['headline'] + ' ' + IYI_KARUSEL[-1]['body'])['score']}")
+    print(f"SKOR KARTI — örnek zayıf karusel: {zayif['score']}/100 ({zayif['level']}; zayıf kanca={cr.score_hook(ZAYIF_KARUSEL[0]['headline'])['score']})")
+    print(f"SKOR KARTI — örnek reels: {reels['score']}/{reels['max']} ({reels['level']}); kanca ortalaması={sum(cr.score_hook(h)['score'] for h in REELS_ORNEK['hooks']) // len(REELS_ORNEK['hooks'])}, pacing=+25, plan=+15")
+    print()
+    if failures:
+        print("CREATIVE FAIL:", len(failures), "denetim")
+        for name, exc in failures:
+            print("-", name, "->", exc)
+        sys.exit(1)
+    print("CREATIVE OK: 8 denetim geçti")
+
+
+if __name__ == "__main__":
+    _standalone()

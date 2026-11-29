@@ -29,6 +29,17 @@ logger = logging.getLogger('uvicorn.error.study_ai_v2')
 
 ACADEMIC_V2_MODEL = "gemini-3.5-flash-lite"
 BATCH_NO_SUPPORT = '<!--ACADEMIC_BATCH_NO_SUPPORT-->'
+
+
+def _model_output_token_limit(target):
+    """Return documented per-response output limits for supported model IDs."""
+    provider = str(target.provider).lower()
+    model = str(target.model).lower().rsplit('/', 1)[-1]
+    if provider == 'gemini' and model.startswith(('gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash')):
+        return 65536
+    if provider == 'anthropic' and model.startswith('claude-haiku-5-5'):
+        return 128000
+    return None
 V2_SYSTEM_PROMPT = STUDY_SYSTEM_PROMPT + '''
 
 İSTEK DENETİMİ SENİN GÖREVİNDİR:
@@ -800,17 +811,21 @@ def stream_rag_v2(
             checked_source = (retrieval.study_task.get('source_kind') == 'questions'
                 and type(retrieval.study_task.get('count')) is int
                 and not retrieval.study_task.get('batch_partial'))
-            # Give Anthropic prose and final source synthesis the same full
-            # per-call budget as structured generation. The provider still
-            # enforces its own maximum output capacity.
+            # Keep deliberately smaller budgets for structured or partial work.
+            # These jobs have stricter schemas and/or repeated source-batch calls.
             output_budget = 32768 if target.provider == 'anthropic' else (16000 if retrieval.study_task.get('inventory_output') or pdf_patch else 7000)
-            # Claude's cap includes adaptive thinking as well as answer text.
-            # Whole-source extraction and long question sets need room for
-            # both; the earlier Gemini-sized cap truncated a real 20-item turn.
             if target.provider == 'anthropic' and (
                     retrieval.study_task.get('batch_partial')
                     or structured_quiz or checked_set and (retrieval.study_task.get('count') or 0) >= 10):
                 output_budget = 32768
+            compact_or_structured = bool(
+                retrieval.study_task.get('inventory_output') or pdf_patch
+                or retrieval.study_task.get('batch_partial') or structured_quiz
+                or checked_source or checked_set
+            )
+            model_limit = _model_output_token_limit(target)
+            if not compact_or_structured and model_limit is not None:
+                output_budget = model_limit
             from app.academic_long_answer import stream_complete_answer, stream_complete_structured_answer, LongAnswerError
             pieces = []
             generation_call = dict(

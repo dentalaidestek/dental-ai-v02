@@ -67,5 +67,7 @@ def test_mobile_message_adapter_awaits_offloaded_result_and_preserves_errors(sta
         assert error.value.status_code == 403
         assert error.value.detail == 'Synthetic denial'
     else:
+        # 268df596 yükseltti fixture anahtarını ('native-test-id-0001') handler
+        # ham olarak yansıtır; beklenen client_id da o olmalı.
         assert asyncio.run(invoke()) == {'ok': True, 'content': 'Sentetik mesaj',
-            'reply_id': 3, 'client_id': 'test-id', 'error': 'Synthetic denial'}
+            'reply_id': 3, 'client_id': 'native-test-id-0001', 'error': 'Synthetic denial'}

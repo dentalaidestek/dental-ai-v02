@@ -9,6 +9,7 @@ kullanılır; hiçbir gerçek sağlayıcı çağrısı yapılmaz (sağlayıcıla
 import json
 import os
 import re
+import pytest
 import sys
 import tempfile
 import threading
@@ -45,6 +46,14 @@ tmpdir = tempfile.mkdtemp(prefix="ff_hardening_")
 fake_main = SimpleNamespace(engine=engine, Session=Session, UPLOAD_DIR=Path(tmpdir))
 fake_user = SimpleNamespace(id=1200, role="DENTIST", display_name="Dr. Sağlamlaştırma", username="saglam")
 ff._ff_auth = lambda request: (fake_main, fake_user, None)
+
+
+@pytest.fixture(autouse=True)
+def _ff_auth_isolated(monkeypatch):
+    """pytest üç Foto Fikir script'ini aynı süreçte toplar; modül seviyesi
+    _ff_auth yaması son import edilenle ezilirdi. Her test, kendi script'inin
+    kimliğinde koşsun (monkeypatch test sonunda geri alır)."""
+    monkeypatch.setattr(ff, "_ff_auth", lambda request: (fake_main, fake_user, None))
 
 failures = []
 
@@ -366,27 +375,38 @@ def test_brand_scene_uretim_ms_mock():
     _use_user(1200)
 
 
-check("paralel gerçek mod: sıra korunur, eşzamanlı, uretim_ms", test_parallel_real_mode)
-check("kısmi hata: slayt atlanır, Türkçe not, kota şişmez", test_partial_failure_skips_slide)
-check("mock 8 slayt kıyası: 1500 ms altı", test_mock_benchmark_8_slides)
-check("kota kenarı: 429 tam mesaj", test_quota_429_exact_message)
-check("girdi kenarı: 9 slayt 400", test_nine_slides_rejected)
-check("girdi kenarı: boş slayt metni süzülür", test_empty_slide_filtered)
-check("girdi kenarı: yalnız boşluk konu 400", test_whitespace_topic_400)
-check("girdi kenarı: 220+ karakter gövde kırpılır", test_long_body_trimmed)
-check("recommend_style: determinizm + İ katlama + kurallar", test_recommend_style_rules)
-check("15 stil: ayrı promptlar, 4000 altı, yazı yasağı", test_prompt_distinct_all_15_styles)
-check("story_arc_roles: 1..8 geçerli", test_story_arc_roles_shape)
-check("denetim ipuçları: zayıf dolu, iyi 2 ve altı", test_audit_tips)
-check("denetim hızı: 1000 çağrı 1.0 sn altı", test_audit_speed_1000_calls)
-check("api ipuçları ve roller (mock)", test_api_tips_and_roles_mock)
-check("marka sahne uretim_ms (mock)", test_brand_scene_uretim_ms_mock)
+def _standalone() -> None:
+    """Bağımsız koşum: pytest toplaması import'ta bunu çalıştırmamalı.
 
-print()
-print(f"KISAS KARTI — mock 8 slayt karusel ve 1000 denetim çağrısı yukarıdaki sürelerle ölçüldü.")
-if failures:
-    print("HARDENING FAIL:", len(failures), "test")
-    for name, exc in failures:
-        print("-", name, "->", exc)
-    sys.exit(1)
-print("HARDENING OK: 15 test geçti")
+    Aynı modül seviyesi motoru/DB'sini kirleterek test fonksiyonlarının
+    izolasyonunu bozuyordu (ör. kullanıcı 1230 için 8'lik IMAGE job'ı
+    benchmark testinden önce birikiyordu, kota 16 görünüyordu).
+    """
+    check("paralel gerçek mod: sıra korunur, eşzamanlı, uretim_ms", test_parallel_real_mode)
+    check("kısmi hata: slayt atlanır, Türkçe not, kota şişmez", test_partial_failure_skips_slide)
+    check("mock 8 slayt kıyası: 1500 ms altı", test_mock_benchmark_8_slides)
+    check("kota kenarı: 429 tam mesaj", test_quota_429_exact_message)
+    check("girdi kenarı: 9 slayt 400", test_nine_slides_rejected)
+    check("girdi kenarı: boş slayt metni süzülür", test_empty_slide_filtered)
+    check("girdi kenarı: yalnız boşluk konu 400", test_whitespace_topic_400)
+    check("girdi kenarı: 220+ karakter gövde kırpılır", test_long_body_trimmed)
+    check("recommend_style: determinizm + İ katlama + kurallar", test_recommend_style_rules)
+    check("15 stil: ayrı promptlar, 4000 altı, yazı yasağı", test_prompt_distinct_all_15_styles)
+    check("story_arc_roles: 1..8 geçerli", test_story_arc_roles_shape)
+    check("denetim ipuçları: zayıf dolu, iyi 2 ve altı", test_audit_tips)
+    check("denetim hızı: 1000 çağrı 1.0 sn altı", test_audit_speed_1000_calls)
+    check("api ipuçları ve roller (mock)", test_api_tips_and_roles_mock)
+    check("marka sahne uretim_ms (mock)", test_brand_scene_uretim_ms_mock)
+
+    print()
+    print(f"KISAS KARTI — mock 8 slayt karusel ve 1000 denetim çağrısı yukarıdaki sürelerle ölçüldü.")
+    if failures:
+        print("HARDENING FAIL:", len(failures), "test")
+        for name, exc in failures:
+            print("-", name, "->", exc)
+        sys.exit(1)
+    print("HARDENING OK: 15 test geçti")
+
+
+if __name__ == "__main__":
+    _standalone()

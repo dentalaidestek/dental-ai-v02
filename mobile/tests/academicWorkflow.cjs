@@ -180,6 +180,29 @@ test('index readiness outage leaves the course readable but prevents AI generati
  await renderer.act(async()=>tree.unmount());
 });
 
+test('completed Academic answer remains visible when timeline refresh temporarily fails',async()=>{
+ const answer='Synthetic completed long answer retained from the server';
+ const done={...running,status:'DONE',stage:'Completed',partial:null,answer,message_id:27};
+ const h=ui({activeRun:async()=>done,timeline:async()=>{throw Error('Synthetic timeline outage')}});
+ const tree=await open(h);
+ const rendered=text(tree.toJSON());
+ assert.ok(rendered.includes(answer),'the DONE payload answer must survive after partial_text is cleared');
+ assert.ok(rendered.includes('Synthetic timeline outage'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+
+test('completed Academic run validator accepts and validates the durable answer receipt',()=>{
+ const a=api();
+ const done={...running,status:'DONE',partial:null,answer:'Synthetic complete answer',message_id:42};
+ const result=a.validateRun({run:done});
+ assert.equal(result.answer,done.answer);
+ assert.equal(result.message_id,42);
+ assert.throws(()=>a.validateRun({run:{...done,answer:{unexpected:true}}}));
+ assert.throws(()=>a.validateRun({run:{...done,message_id:0}}));
+});
+
+
 test('required workspace failure keeps Academic actions fail-closed',async()=>{
  const h=ui({timeline:async()=>{throw Error('Synthetic timeline outage')}});
  const tree=await open(h);
