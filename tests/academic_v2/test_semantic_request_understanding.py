@@ -171,8 +171,27 @@ def test_unvalidated_local_routing_is_not_enabled_by_default(monkeypatch):
     monkeypatch.setattr(provider_module,'GeminiStudyProvider',lambda:provider)
     monkeypatch.setattr(provider_module,'target_available',lambda target:True)
     monkeypatch.delenv('STUDY_ACADEMIC_LOCAL_ROUTING',raising=False)
-    assert understand_study_request('ANB nedir?',[]).attempted
+    assert understand_study_request('ANB ile SNA farkı nedir?',[]).attempted
     provider.generate.assert_called_once()
+
+def test_simple_definition_uses_bounded_local_fast_path_without_enabling_general_local_routing(monkeypatch):
+    import app.study_provider as provider_module
+    provider=Mock(api_key='test-only')
+    provider.generate.side_effect=AssertionError('simple definition must not call the planner')
+    monkeypatch.setattr(provider_module,'GeminiStudyProvider',lambda:provider)
+    monkeypatch.delenv('STUDY_ACADEMIC_LOCAL_ROUTING',raising=False)
+    result=understand_study_request('ANB nedir?',[])
+    assert result.outcome=='direct' and not result.attempted
+    assert result.plan.operation=='explain'
+    assert result.plan.retrieval_queries==('ANB',)
+    provider.generate.assert_not_called()
+
+
+def test_definition_fast_path_does_not_capture_ambiguous_or_multi_concept_questions():
+    from app.academic_direct_request import simple_definition_request
+    assert simple_definition_request('ANB ile SNA arasındaki fark nedir?',[]) is None
+    assert simple_definition_request('Bütün konular nedir?',[]) is None
+    assert simple_definition_request('Bu nedir?',[]) is None
 
 
 def test_planner_receives_source_outline_as_data_before_active_request():

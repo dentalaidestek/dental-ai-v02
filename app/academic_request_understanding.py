@@ -792,13 +792,16 @@ def understand_study_request(question: str, history: list[dict], *, source_outli
         trace_id=uuid.uuid4().hex
         logger.info('Academic flow trace=%s stage=plan provider=local_quick_action operation=%s scope=course searches=0',trace_id,quick.operation)
         return UnderstandingResult(plan=quick,outcome='quick_action',trace_id=trace_id)
-    from app.academic_direct_request import direct_request
-    direct = (direct_request(question, history) if
-              os.getenv('STUDY_ACADEMIC_LOCAL_ROUTING', '0').strip().lower() in {'1','true','yes'} else None)
+    from app.academic_direct_request import direct_request, simple_definition_request
+    direct = simple_definition_request(question, history)
+    route = 'local_definition'
+    if direct is None and os.getenv('STUDY_ACADEMIC_LOCAL_ROUTING', '0').strip().lower() in {'1','true','yes'}:
+        direct = direct_request(question, history)
+        route = 'local'
     if direct is not None:
         trace_id = uuid.uuid4().hex
-        logger.info('Academic flow trace=%s stage=plan provider=local operation=%s scope=topic searches=1',
-                    trace_id, direct.operation)
+        logger.info('Academic flow trace=%s stage=plan provider=%s operation=%s scope=topic searches=1',
+                    trace_id, route, direct.operation)
         return UnderstandingResult(plan=direct, outcome='direct', trace_id=trace_id)
     from copy import copy
     from app.study_provider import GeminiStudyProvider, StudyProviderError, get_provider, target_available

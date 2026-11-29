@@ -23,8 +23,10 @@ def test_checkpoint_does_not_erase_progress_for_hidden_content():
 
 def test_long_answer_continuation_remains_bounded():
     source = Path("app/academic_long_answer.py").read_text(encoding="utf-8")
-    # e58e1d77 lifted the hard ceilings to None (bounded by safeguard gates, not
-    # a global constant); the continuation gate must keep its None-safe guard.
-    assert "MAX_CONTINUATIONS = None" in source
+    # A provider-reported token stop may resume once, never in an open-ended loop.
+    assert "MAX_CONTINUATIONS = 1" in source
     assert "MAX_ANSWER_CHARS = None" in source
-    assert "if not allow_continuation or (MAX_CONTINUATIONS is not None and attempt == MAX_CONTINUATIONS):" in source
+    assert "if not allow_continuation or attempt >= MAX_CONTINUATIONS:" in source
+    assert "if attempt >= MAX_CONTINUATIONS:" in source
+    assert "max(32768, options['max_output_tokens'])" not in source
+    assert "budget=max(32768,budget)" not in source
