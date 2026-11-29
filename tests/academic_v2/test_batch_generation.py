@@ -80,6 +80,9 @@ def test_claude_whole_source_and_long_question_budgets_leave_room_for_thinking(
 
 
 @pytest.mark.parametrize('vendor,model,expected', [
+    ('gemini','gemini-3.5-flash-lite',65536),
+    ('gemini','gemini-3.5-flash',65536),
+    ('gemini','gemini-3.6-flash',65536),
     ('gemini','gemini-3.7-flash',65536),
     ('gemini','gemini-3.8-flash',65536),
     ('anthropic','claude-haiku-5-5',128000),

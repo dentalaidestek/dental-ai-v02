@@ -35,7 +35,7 @@ def _model_output_token_limit(target):
     """Return documented per-response output limits for supported model IDs."""
     provider = str(target.provider).lower()
     model = str(target.model).lower().rsplit('/', 1)[-1]
-    if provider == 'gemini' and model.startswith(('gemini-3.7-flash', 'gemini-3.8-flash')):
+    if provider == 'gemini' and model.startswith(('gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash')):
         return 65536
     if provider == 'anthropic' and model.startswith('claude-haiku-5-5'):
         return 128000
