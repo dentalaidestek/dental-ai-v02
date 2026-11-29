@@ -3,7 +3,7 @@
 import time
 
 MAX_ANSWER_CHARS = None  # No application-wide total answer character ceiling
-MAX_CONTINUATIONS = 1  # At most one sequential continuation after a real token-limit stop
+MAX_CONTINUATIONS = None  # No application-wide continuation count ceiling
 AUTO_PDF_CHARS = 12_000
 LONG_PDF_NOTICE = 'Yanıt çok uzun olduğu için PDF şeklinde oluşturulmuştur.'
 
@@ -55,7 +55,7 @@ def stream_complete_answer(provider, options, retrieval, *, allow_continuation=T
         emitted = False
         call_options = dict(options)
         if attempt:
-            # Keep the provider's true model-specific output budget; never inflate it.
+            call_options['max_output_tokens'] = max(32768, options['max_output_tokens'])
             call_options['prompt'] = (
                 original_prompt
                 + '\n\nUZUN YANITIN DEVAMI: Önceki üretim çıktı sınırında kesildi. '
@@ -98,10 +98,10 @@ def stream_complete_answer(provider, options, retrieval, *, allow_continuation=T
             if not emitted:
                 raise LongAnswerError('Akademik AI boş yanıt döndürdü; eksik PDF kaydedilmedi.')
             return
-        if not allow_continuation or attempt >= MAX_CONTINUATIONS:
+        if not allow_continuation or (MAX_CONTINUATIONS is not None and attempt == MAX_CONTINUATIONS):
             raise LongAnswerError('Yanıt uzunluk sınırına ulaştığı için tamamlanamadı; eksik PDF kaydedilmedi.')
-        # A thinking-only token stop can have no text. It still consumes the single
-        # bounded continuation; do not inflate an already-maximal token budget.
+        # A thinking-only token stop can have no text. Give it a larger budget
+        # as well, without pretending there is already an answer to save.
         if attempt and len(answer) == before:
             raise LongAnswerError('Yanıtın devamı oluşturulamadı; eksik PDF kaydedilmedi.')
         retrieval.study_task['auto_pdf'] = True
@@ -183,5 +183,6 @@ def stream_complete_structured_answer(provider, options, *, expected_count=None)
                 return
         elif attempt and saved:
             raise LongAnswerError('Soru setinin devamı ilerlemedi; eksik set kaydedilmedi.')
-        if attempt >= MAX_CONTINUATIONS:
+        if MAX_CONTINUATIONS is not None and attempt==MAX_CONTINUATIONS:
             raise LongAnswerError('Soru seti uzunluk sınırında tamamlanamadı; eksik set kaydedilmedi.')
+        budget=max(32768,budget)
