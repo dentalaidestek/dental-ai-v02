@@ -173,7 +173,7 @@ def test_selected_provider_routes_planner_and_final_without_gemini(monkeypatch, 
         resolved_query='Sella nedir?', retrieval_queries=['Sella'], operation='answer', scope='topic',
         count=None, difficulty=None, clarification='', source_kind='notes', depth='standard',
         needs_visual=False, continue_source=False))))
-    result = planner.understand_study_request('Sella nedir?', [])
+    result = planner.understand_study_request('Sella ve hipofiz bezinin ilişkisini açıkla.', [])
     assert result.plan and provider.generate.call_args.kwargs['model'] == 'claude-haiku-5-5'
     assert provider.response_schema is None  # Planner modified only its copied adapter.
     assert academic_target('planner') == academic_target('generation')
