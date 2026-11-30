@@ -55,14 +55,15 @@ test('home unread badge refreshes when returning from notification center',()=>{
  assert.match(home,/\[load,loadUnread,focused\]/);
 });
 
-test('native onboarding does not request OS permission before push token registration exists',()=>{
+test('native onboarding requests the OS permission once on entry through the nativePush module',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
  const start=source.indexOf('function NotificationPermissionIntro('),end=source.indexOf('function AppContent()',start);
  const intro=source.slice(start,end);
  assert.ok(!intro.includes('PermissionsAndroid.request'));
  assert.ok(!source.includes('PermissionsAndroid'));
- assert.ok(intro.includes('Profil > Cihaz Bildirimleri'));
- assert.ok(intro.includes('İşletim sistemi izni yalnızca'));
+ // Ürün kararı (2026-11-30): izin artık uygulamaya girişte bir kez isteniyor.
+ assert.ok(intro.includes('requestNativePushPermissionOnEntry(token,userId)'));
+ assert.ok(intro.includes('ilk girişte işletim sistemi bildirim izni bir kez sorulur'));
 });
 
 test('mobile API validates and calls the cutoff read-all endpoint',()=>{

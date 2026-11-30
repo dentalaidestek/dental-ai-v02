@@ -35,8 +35,33 @@ const safeId=(value:unknown):value is number=>typeof value==='number'&&Number.is
 const boundedText=(value:unknown,max:number,allowEmpty=true):value is string=>typeof value==='string'&&value.length<=max&&(allowEmpty||value.trim().length>0);
 const validCursor=(value:unknown):value is number|null=>value===null||safeId(value);
 
+/**
+ * Sunucu tarihleri offset'siz naive UTC döner (web'deki gibi). Date.parse bu
+ * biçimlerde motorlar arasında güvenli değildir: Hermes, mikro saniyeli veya
+ * offset'siz girdilerde NaN döndürür ve istemci sözleşmesi hatalı olarak
+ * reddedilir. Bu yüzden biçim elle ayrıştırılır ve kanonik ISO (Z) dizesine
+ * dönüştürülür; bu dize hem doğrulamada hem ekrandaki tarih gösteriminde
+ * Hermes ve V8'de güvenle Date'e çevrilir.
+ */
+export function normalizeAcademicTimestamp(value:unknown,max=80):string|null{
+ if(typeof value!=='string')return null;
+ const raw=value.trim();
+ if(!raw.length||raw.length>max)return null;
+ const match=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?(Z|[+-]\d{2}:?\d{2})?$/i.exec(raw);
+ if(!match)return null;
+ const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]),hour=Number(match[4]),minute=Number(match[5]),second=Number(match[6]||'0');
+ if(month<1||month>12||day<1||day>31||hour>23||minute>59||second>59)return null;
+ const base=Date.UTC(year,month-1,day,hour,minute,second,match[7]?Math.min(999,Math.round(Number('0.'+match[7])*1000)):0);
+ if(!Number.isFinite(base))return null;
+ const offset=match[8];
+ const minutes=offset&&offset.toUpperCase()!=='Z'?(offset[0]==='+'?1:-1)*(Number(offset.slice(1,3))*60+Number(offset.slice(-2))):0;
+ const instant=base-minutes*60000;
+ if(!Number.isFinite(instant))return null;
+ return new Date(instant).toISOString();
+}
+
 export function validateAcademicUploadReceipt(value:unknown,course:number,requestKey:string,expectedName?:string,expectedSize?:number,expectedMime?:string):AcademicUploadReceipt{
- if(!isRecord(value)||!safeId(value.course_id)||value.course_id!==course||value.request_key!==requestKey||!safeId(value.material_id)||!boundedText(value.name,240,false)||value.name.includes('/')||value.name.includes(String.fromCharCode(92))||!['application/pdf','image/jpeg','image/png','image/webp'].includes(String(value.mime))||!Number.isSafeInteger(value.size)||Number(value.size)<1||Number(value.size)>150*1024*1024||!/^([a-f0-9]{64})$/.test(String(value.content_sha256))||!/^([a-f0-9]{64})$/.test(String(value.payload_hash))||!boundedText(value.created_at,80,false)||!Number.isFinite(Date.parse(String(value.created_at))))throw Error('Akademik dosya kayıt fişi doğrulanamadı.');
+ if(!isRecord(value)||!safeId(value.course_id)||value.course_id!==course||value.request_key!==requestKey||!safeId(value.material_id)||!boundedText(value.name,240,false)||value.name.includes('/')||value.name.includes(String.fromCharCode(92))||!['application/pdf','image/jpeg','image/png','image/webp'].includes(String(value.mime))||!Number.isSafeInteger(value.size)||Number(value.size)<1||Number(value.size)>150*1024*1024||!/^([a-f0-9]{64})$/.test(String(value.content_sha256))||!/^([a-f0-9]{64})$/.test(String(value.payload_hash))||!normalizeAcademicTimestamp(value.created_at))throw Error('Akademik dosya kayıt fişi doğrulanamadı.');
  if(expectedName!==undefined&&value.name!==expectedName||expectedSize!==undefined&&value.size!==expectedSize||expectedMime!==undefined&&value.mime!==expectedMime)throw Error('Sunucudaki dosya fişi bekleyen aktarım ile eşleşmiyor.');
  return value as unknown as AcademicUploadReceipt;
 }
@@ -58,8 +83,10 @@ function validateAcademicMessage(input:unknown,course:number):Message{
  if(!isRecord(input))throw Error('Akademik sohbet kaydı doğrulanamadı.');
  // Canlı (main) sözleşme toleransı: role küçük/büyük harf, content null,
  // sources null ve mikrosaniyeli tarih gelebilir; güvenle normalize edilir.
- const value:Record<string,unknown>={...input,role:String(input.role??'').toUpperCase(),content:input.content??'',created_at:String(input.created_at??'').trim().replace(' ','T').replace(/(\.\d{3})\d+$/,'$1'),sources:Array.isArray(input.sources)?input.sources:[]};
- if(!safeId(value.id)||!['USER','ASSISTANT'].includes(String(value.role))||!boundedText(value.content,500000)||!boundedText(value.created_at,80,false)||!Number.isFinite(Date.parse(String(value.created_at)))||!Array.isArray(value.sources)||value.sources.length>100)throw Error('Akademik sohbet kaydı doğrulanamadı.');
+ const value:Record<string,unknown>={...input,role:String(input.role??'').toUpperCase(),content:input.content??'',sources:Array.isArray(input.sources)?input.sources:[]};
+ const created_at=normalizeAcademicTimestamp(value.created_at);
+ if(!safeId(value.id)||!['USER','ASSISTANT'].includes(String(value.role))||!boundedText(value.content,500000)||!created_at||!Array.isArray(value.sources)||value.sources.length>100)throw Error('Akademik sohbet kaydı doğrulanamadı.');
+ value.created_at=created_at;
  if(value.quiz!==null&&value.quiz!==undefined){const quiz=validateAcademicQuiz(value.quiz);if(quiz.message_id!==value.id)throw Error('Soru seti başka bir sohbet kaydına bağlı.');}
  if(value.quiz_stale!==undefined&&typeof value.quiz_stale!=='boolean')throw Error('Soru kaynağı durumu doğrulanamadı.');
  if(value.vote!==undefined&&value.vote!==null&&!['like','dislike','none'].includes(String(value.vote)))throw Error('Yanıt geri bildirimi doğrulanamadı.');
@@ -102,7 +129,7 @@ function validateLearning(value:unknown):{learning:Learning}{
  const learning=value.learning;
  for(const key of ['practiced_facts','due_count','correct','wrong','weak_count'] as const)if(!Number.isSafeInteger(learning[key])||Number(learning[key])<0)throw Error('Çalışma özeti sayıları doğrulanamadı.');
  if(!Array.isArray(learning.review)||learning.review.length>6||learning.review.some(item=>!isRecord(item)||!boundedText(item.fact,5000,false)||!boundedText(item.source,2000,false)||typeof item.due!=='boolean'||typeof item.needs_practice!=='boolean'||!Number.isSafeInteger(item.correct)||Number(item.correct)<0||!Number.isSafeInteger(item.wrong)||Number(item.wrong)<0))throw Error('Tekrar listesi doğrulanamadı.');
- for(const key of ['next_due_at','last_practiced_at'] as const)if(learning[key]!==undefined&&learning[key]!==null&&(!boundedText(learning[key],80,false)||!Number.isFinite(Date.parse(String(learning[key])))))throw Error('Çalışma zamanı doğrulanamadı.');
+ for(const key of ['next_due_at','last_practiced_at'] as const)if(learning[key]!==undefined&&learning[key]!==null&&!normalizeAcademicTimestamp(learning[key]))throw Error('Çalışma zamanı doğrulanamadı.');
  return value as unknown as {learning:Learning};
 }
 export type SourcePage={filename:string;page:number;status:string;ocr_text:string;chunks:Array<{id:number;title:string|null;text:string}>};

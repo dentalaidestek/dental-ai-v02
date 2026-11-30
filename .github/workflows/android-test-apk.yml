@@ -42,6 +42,22 @@ jobs:
       # veriyordu; ubuntu-latest runner'inda calisan bir ANDROID_HOME SDK hazir gelir.
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      # Android push (FCM) icin Firebase yapilandirmasi zorunlu. google-services.json
+      # repoya girmez; repo ayarlarindaki GOOGLE_SERVICES_JSON_B64 secret'indan uretilir.
+      # Secret tanimli degilse derleme surer ancak token alimi apkimizde Turkce hata
+      # mesajiyla aciklanir (nativePush.ts) — push anahtari alinamaz.
+      - name: Prepare Google services configuration from secret
+        run: |
+          set -o pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > google-services.json
+            python3 -c "import json; json.load(open('google-services.json')); print('google-services.json gecerli JSON')"
+            echo "GOOGLE_SERVICES_JSON_PATH=google-services.json" >> "$GITHUB_ENV"
+          else
+            echo "GOOGLE_SERVICES_JSON_B64 tanimli degil; APK Firebase olmadan derlenecek (push token alimi kapali)."
+          fi
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
       # TypeScript/test dogrulamalari Mobile Android CI (PR tetikli) is akisinda
       # ayri job'larda kosuyor; temiz CI ortaminda expo-secure-store stub cozumlemesi
       # prebuild gerektirdigi icin test burada degil, orada dogrulanir.
@@ -74,6 +90,8 @@ jobs:
             'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'Tedavi sekmesi eski akış (efdf706b)',
             'Klinik Bulgular': 'Tedavi sekmesi eski akış (efdf706b)',
             'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid geri geldi (435950e1)',
+            'Derslerim': 'Akademik AI web-parite ana ekran (V9)',
+            'Kaynaklar çalışmaya hazır': 'Akademik AI kaynak durumu kartı (V9)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
@@ -90,28 +108,28 @@ jobs:
             print('BAYAT BUNDLE — kaldırılması gereken stringler hâlâ bundle\'da VAR:')
             for m in stale: print('  -', m)
             sys.exit(1)
-          print('Bundle taze: V8 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
+          print('Bundle taze: V9 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
           PYEOF
       - name: Prepare named APK artifact
         run: |
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V8.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V9.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V8 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V9 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V8\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V9\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **8** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
-            echo "- Bu sürümde: Sesli Muayenede yalnız canlı akış (Mikrofonu başlat / Duraklat / Muayeneyi bitir); mikrofon testi ve ses dosyası ekleme akışları kaldırıldı; boş ses bölümü hatası sessiz atımla çözüldü; Foto Fikir'de Marka Kiti kaldırıldı ve anahtar eksikliğinde akış örnek çıktıyla sürer (503 yok); klinik sonuçta bulguya dokunarak işaretleme; Tedavi sekmesinde eski akış (Klinik Bulgular - Diş Numarası - Tedavi Seçenekleri - Endikasyon/Kontrendikasyon/Yaşanabilecek Durumlar)"
-            echo "- Dosya: dental-ai-beta-V8.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **9** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
+            echo "- Bu sürümde: Akademik AI ekranları web görünümüne göre baştan düzenlendi (rozetli kaynak durumu, istatistik kartları, sekme çubuğu, baloncuk sohbet, quiz kartları); 'Sırada · Sırada' çift başlığı düzeltildi; Akademik sohbet kaydı doğrulanamadı hatası (Hermes tarih ayrıştırma) kökünden çözüldü; bildirim izni artık uygulamaya girişte bir kez isteniyor; Firebase anahtarı eksikse 'Cihaz Bildirimlerini Aç' Türkçe ve net açıklama veriyor; google-services.json derlemeye secret'tan girmesi sağlandı; profil Hızlı Erişim'de Takip Ettiklerim diğer butonlarla aynı hizada"
+            echo "- Dosya: dental-ai-beta-V9.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V8
-          path: ${{ runner.temp }}/dental-ai-beta-V8.apk
+          name: dental-ai-beta-V9
+          path: ${{ runner.temp }}/dental-ai-beta-V9.apk
           if-no-files-found: error
           retention-days: 14

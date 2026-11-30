@@ -13,6 +13,31 @@ test('academic cancellation uses the selected course and validates the run id',a
 test('academic file access rejects external and cross-course bearer destinations',()=>{const a=api();assert.equal(a.academicFilePath(1,'/notes/courses/1/ai/messages/2/pdf?part=1'),'/api/mobile/v1/academic/courses/1/messages/2/pdf?part=1');for(const p of ['https://evil.test','/api/mobile/v1/academic/courses/2/materials/1/file','/api/mobile/v1/academic/courses/1/materials/../file','/notes/courses/1/ai/messages/2/pdf?other=1'])assert.throws(()=>a.academicFilePath(1,p));});
 
 const timelineItem=(id,overrides={})=>({id,role:'ASSISTANT',content:'Synthetic answer',created_at:'2026-11-19T10:00:00.000Z',quiz:null,quiz_stale:false,artifact:null,sources:[],vote:null,...overrides});
+test('academic timeline accepts every live server datetime shape and canonicalizes for Hermes',async()=>{
+ // Canlı sunucu tarihleri offset'siz naive UTC döner; Date.parse bu biçimlerde
+ // Hermes'te NaN üretir. İstemci elle ayrıştırıp kanonik Z formuna çevirir.
+ const mod=api();
+ const shapes=[
+  ['2026-11-29T01:32:35.519428','2026-11-29T01:32:35.519Z'],
+  ['2026-11-29 01:32:35','2026-11-29T01:32:35.000Z'],
+  ['2026-11-29T01:32:35.5','2026-11-29T01:32:35.500Z'],
+  ['2026-11-29T01:32:35.519428+00:00','2026-11-29T01:32:35.519Z'],
+  ['2026-11-29T01:32:35.519428+03:00','2026-11-28T22:32:35.519Z'],
+  ['2026-11-29T01:32:35Z','2026-11-29T01:32:35.000Z'],
+  ['2026-11-29T01:32','2026-11-29T01:32:00.000Z'],
+ ];
+ for(const [raw,expected] of shapes)assert.equal(mod.normalizeAcademicTimestamp(raw),expected,raw);
+ assert.equal(mod.normalizeAcademicTimestamp('not-a-date'),null);
+ assert.equal(mod.normalizeAcademicTimestamp(''),null);
+ assert.equal(mod.normalizeAcademicTimestamp(null),null);
+ assert.equal(mod.normalizeAcademicTimestamp('2026-13-40T99:99:99Z'),null);
+ const items=[timelineItem(1,{created_at:'2026-11-29 01:32:35.519428'}),timelineItem(2,{created_at:'2026-11-29T01:33:00.519428+03:00'})];
+ const page=await api(async()=>({items,next_before:null})).timeline('token',3);
+ assert.equal(page.items[0].created_at,'2026-11-29T01:32:35.519Z');
+ assert.equal(page.items[1].created_at,'2026-11-28T22:33:00.519Z');
+ // Upload receipt ve learning tarihleri de aynı yol üzerinden doğrulanır.
+ await assert.rejects(api(async()=>({course_id:3,request_key:'k'.repeat(20),material_id:1,name:'not.pdf',mime:'application/pdf',size:10,content_sha256:'a'.repeat(64),payload_hash:'b'.repeat(64),created_at:'hatalı'})).uploadReceipt('token',3,'k'.repeat(20)),'Akademik dosya kayıt fişi doğrulanamadı.');
+});
 test('academic timeline validates bounded ordered pages and accepts nullable citation metadata',async()=>{
  const items=Array.from({length:50},(_,index)=>timelineItem(index+1));
  items[0]={...items[0],sources:[{title:null,page:null,page_start:null,page_end:null,url:null}]};

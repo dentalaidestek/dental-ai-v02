@@ -40,10 +40,10 @@ export default function NativeAcademicComposer({value,onChangeText,onSend,disabl
 }
 
 const s=StyleSheet.create({
-  footer:{flexShrink:0,paddingHorizontal:10,paddingTop:8,paddingBottom:8,borderTopWidth:1,borderTopColor:'#E8EAEE',backgroundColor:'#FFFFFF'},
-  composer:{width:'100%',maxWidth:820,alignSelf:'center',flexDirection:'row',alignItems:'flex-end',gap:8,padding:6,borderWidth:1,borderColor:'#CFD4DC',borderRadius:17,backgroundColor:'#FFFFFF'},
-  input:{flex:1,minHeight:42,maxHeight:140,paddingHorizontal:10,paddingVertical:9,fontSize:14,lineHeight:20,color:'#111827',backgroundColor:'#FFFFFF'},
-  send:{minWidth:44,minHeight:42,paddingHorizontal:12,borderRadius:12,backgroundColor:'#111827',alignItems:'center',justifyContent:'center'},
-  sendDisabled:{backgroundColor:'#D1D5DB'},
+  footer:{flexShrink:0,paddingHorizontal:10,paddingTop:8,paddingBottom:8,borderTopWidth:1,borderTopColor:'#E4EAF1',backgroundColor:'#F6F8FC'},
+  composer:{width:'100%',maxWidth:820,alignSelf:'center',flexDirection:'row',alignItems:'flex-end',gap:8,padding:6,borderWidth:1,borderColor:'#DCE4ED',borderRadius:22,backgroundColor:'#FFFFFF'},
+  input:{flex:1,minHeight:42,maxHeight:140,paddingHorizontal:10,paddingVertical:9,fontSize:14,lineHeight:20,color:'#14243B',backgroundColor:'#FFFFFF'},
+  send:{minWidth:44,minHeight:42,paddingHorizontal:14,borderRadius:14,backgroundColor:'#102A43',alignItems:'center',justifyContent:'center'},
+  sendDisabled:{backgroundColor:'#C7D2DE'},
   sendText:{color:'#FFFFFF',fontSize:13,fontWeight:'800'}
 });

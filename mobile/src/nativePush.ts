@@ -131,7 +131,19 @@ async function expoToken(): Promise<{ deviceId: string; installationProof: strin
     });
   }
 
-  const result = await Notifications.getExpoPushTokenAsync({ projectId });
+  const result = await Notifications.getExpoPushTokenAsync({ projectId }).catch((error: unknown) => {
+    const raw = error instanceof Error ? error.message : String(error);
+    // Android token alımı Firebase (FCM) gerektirir; derlemede google-services.json
+    // yoksa Expo İngilizce Firebase hata metni döndürür. Kullanıcıya net Türkçe
+    // açıklama ver; İngilizce metni ayrıntı olarak ekle.
+    if (/firebase|FirebaseApp|fcm/i.test(raw)) {
+      throw new Error(
+        "Cihaz push anahtarı alınamadı: bu derlemede Google/Firebase yapılandırması (google-services.json) eksik. " +
+        "Derleme iş akışına GOOGLE_SERVICES_JSON_B64 gizli değerini eklemek gerekir. Ayrıntı: " + raw.slice(0, 160),
+      );
+    }
+    throw error instanceof Error ? error : new Error(raw);
+  });
   if (!isValidExpoPushToken(result.data)) {
     throw new Error("Expo geçerli bir cihaz bildirim anahtarı döndürmedi.");
   }
@@ -139,9 +151,35 @@ async function expoToken(): Promise<{ deviceId: string; installationProof: strin
   return { ...identity, token: result.data, platform };
 }
 
+const AUTO_PROMPT_KEY = (userId: number) => "dai.push.autoprompt." + String(userId);
+
+/**
+ * Uygulamaya girişte kullanıcı başına bir kez işletim sistemi bildirim iznini ister.
+ * İzin verilirse cihaz kaydı sessizce denenir; Firebase/anahtar hataları arka planda
+ * kalır (ayrıntılı açıklama yalnızca Profil > Cihaz Bildirimleri ekranında gösterilir).
+ */
+export async function requestNativePushPermissionOnEntry(token: string, userId: number): Promise<void> {
+  if (Platform.OS !== "android" && Platform.OS !== "ios") return;
+  try {
+    if (await SecureStore.getItemAsync(AUTO_PROMPT_KEY(userId))) return;
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.canAskAgain) return; // kalıcı reddedilmiş: yalnızca ayarlardan açılabilir
+    const next = await Notifications.requestPermissionsAsync();
+    if (!next.granted) return; // reddedildi: kullanıcı istediğinde profil ekranından açar
+    await SecureStore.setItemAsync(AUTO_PROMPT_KEY(userId), "1");
+    await enqueueInstallationMutation(async () => {
+      const registration = await expoToken();
+      const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof);
+      await SecureStore.setItemAsync(enabledKey(userId), "1");
+      await SecureStore.setItemAsync(DELIVERY_USER_KEY(userId), registered.delivery_enabled ? "1" : "0");
+    });
+  } catch {
+    // Girişteki otomatik akış sessizdir; hata ayrıntısı ayarlar ekranındaki açık akışta gösterilir.
+  }
+}
+
 /** Called only from the explicit account setting; never prompts during app startup. */
-export async function enableNativePush(token: string, userId: number): Promise<NativePushState> {
-  await enqueueInstallationMutation(async () => {
+export async function enableNativePush(token: string, userId: number): Promise<NativePushState> {  await enqueueInstallationMutation(async () => {
     const registration = await expoToken();
     const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof);
     await SecureStore.setItemAsync(enabledKey(userId), "1");
