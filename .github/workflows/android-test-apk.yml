@@ -73,7 +73,7 @@ jobs:
             'Bulguyu işaretlemek için dokunun': 'klinik sonuç bulgu işaretleme (efdf706b)',
             'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'Tedavi sekmesi eski akış (efdf706b)',
             'Klinik Bulgular': 'Tedavi sekmesi eski akış (efdf706b)',
-            'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid'i geri geldi (435950e1)',
+            'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid geri geldi (435950e1)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
