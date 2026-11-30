@@ -33,16 +33,13 @@ test('analysis composer keeps the web three-step order and labels', () => {
 test('saved gallery media changes the third web step to Ek görünt', () => {
   const steps = presentation.analysisComposerSteps(2);
   assert.equal(steps[2].title, 'Ek görünt');
-  assert.match(steps[2].helper, /Kayıtlı görüntüler dahil toplam en fazla 4/);
-  assert.match(steps[2].helper, /15 MiB/);
-  assert.match(steps[2].helper, /48 MiB/);
+  // Teknik MiB sınırları artık arayüzde gösterilmez; tek kısa satır.
+  assert.equal(steps[2].helper, 'En fazla 4 görüntü.');
 });
 
-test('new image guidance is derived from the shared upload byte contract', () => {
+test('new image guidance stays derived from the shared upload contract', () => {
   const helper = presentation.analysisComposerImageHelp(false);
-  assert.match(helper, /En fazla 4 görüntü yükleyebilirsiniz/);
-  assert.match(helper, /Dosya başına 15 MiB/);
-  assert.match(helper, /toplam yeni dosya boyutu 48 MiB/);
+  assert.equal(helper, 'En fazla 4 görüntü.');
 });
 
 test('image count distinguishes saved archive references from new files', () => {

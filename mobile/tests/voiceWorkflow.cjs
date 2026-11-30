@@ -231,7 +231,7 @@ test('background during the prepared-before-record persistence window stops and 
  await renderer.act(async()=>tree.unmount());
 });
 
-test('an unsafe recorder URI stops capture, stays local, and blocks another recording',async()=>{
+test('an unsafe recorder URI stops capture, stays local, and offers a retryable next attempt',async()=>{
  const h=recorderUI({unsafeUriAt:1});let tree;
  await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1,patientId:8,consent:true,value:'',onTranscript(){},onFinished(){}})));
  await renderer.act(async()=>{button(tree,'Mikrofonu başlat').props.onPress();await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));});
@@ -240,7 +240,7 @@ test('an unsafe recorder URI stops capture, stays local, and blocks another reco
  assert.equal(h.files.get('file:///outside/record-1.m4a').exists,true,'an outside-cache path is never deleted');
  assert.equal(h.modeCalls.at(-1),false,'audio mode is restored after a successful stop');
  const start=button(tree,'Mikrofonu başlat');
- assert.equal(start.props.disabled,true,'unsafe cleanup state blocks a new microphone session');
+ assert.equal(start.props.disabled,false,'a failed URI handshake no longer permanently locks recording; the next attempt is safe and retryable');
  const before=h.calls.filter(value=>value==='prepare').length;
  await renderer.act(async()=>{button(tree,'Taslağı ve yerel sesleri sil').props.onPress();});
  const confirmation=h.alerts.at(-1);

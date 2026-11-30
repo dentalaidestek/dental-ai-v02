@@ -84,7 +84,7 @@ export default function VoiceExamEntry({token,userId,initialPatientId}:{token:st
  const patientSelectRenderKey=useMemo(()=>nextSessionRenderKey(),[token]);
  const voiceRecorderRenderKey=useMemo(()=>nextSessionRenderKey(),[token,userId,selected?.id]);
  const voiceApprovalRenderKey=useMemo(()=>nextSessionRenderKey(),[token,userId,selected?.id,review?.revision]);
- usePreventRemove(processing||audioBusy||applyBusy,()=>Alert.alert("İşlem sürüyor","Muayene veya kayıt tamamlanana kadar bekleyin."));
+ usePreventRemove(processing||audioBusy||applyBusy,()=>Alert.alert("Birkaç saniye daha","İşlem bitince ekran kendiliğinden açılır."));
  const [lastRemoved,setLastRemoved]=useState<{key:"teeth"|"literature_topics"|"source_requests"|"communication"|"decision_barriers"|"follow_up_questions";index:number;item:unknown}|null>(null);
  const processingLock=useRef(false),processingOwner=useRef(0),generation=useRef(0),scope=useRef(token+":"+(selected?.id||0)),anonymousLock=useRef<string|null>(null),startAfterSelection=useRef(false),accountScope=useRef(token+":"+(userId||0));
  const forceFreshExtraction=useRef(false),sourceFingerprint=useRef(""),sourceSnapshot=useRef("");
@@ -324,7 +324,7 @@ de333bef (Sesli muayene sadece canlı akış + Foto Fikir anahtar-eksikliği fal
    <Text style={{color:muted,marginTop:8}}>Hazırlık · Metin · Klinik değerlendirme · Hekim onayı</Text>
    <View style={{marginTop:14,paddingTop:14,borderTopWidth:1,borderTopColor:line}}>
     <Text style={{fontWeight:"800",color:navy}}>Önceki hekim onaylı bilgiler</Text>
-    <Text style={{color:muted,lineHeight:20,marginTop:6}}>Yalnızca önceki sesli muayenede hekim tarafından kaydedilen hastalık, ilaç ve alerji beyanları getirilir. Güncel olduklarını hastayla doğrulamadan kullanmayın.</Text>
+    <Text style={{color:muted,lineHeight:20,marginTop:6}}>Önceki muayenede hekim onaylı hastalık, ilaç ve alerjiler. Kullanmadan önce hastayla doğrulayın.</Text>
     <Pressable accessibilityRole="button" disabled={historyLoading||processing||audioBusy||applyBusy} onPress={()=>void loadPreviousVoiceHistory()} style={{marginTop:10,padding:12,borderRadius:10,backgroundColor:"#E8F0FF",alignItems:"center"}}>
      <Text style={{color:"#1769AA",fontWeight:"800"}}>{historyLoading?"Önceki kayıtlar getiriliyor…":"Önceki kayıtları göster"}</Text>
     </Pressable>
@@ -346,14 +346,14 @@ de333bef (Sesli muayene sadece canlı akış + Foto Fikir anahtar-eksikliği fal
     {historyApplied&&<Text style={{color:"#1769AA",marginTop:9}}>Doğruladığınız bilgiler muayene taslağına eklendi. Önceki ve güncel beyanlar çelişiyorsa ayrıca gösterilir; hiçbir alan otomatik kaydedilmez.</Text>}
    </View>
    <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent,disabled:processing||applyBusy}} disabled={processing||applyBusy} onPress={()=>{if(consent){generation.current++;processingLock.current=false;setProcessing(false);setReview(null);setLastRemoved(null);setFinalResult(null);invalidateSourceReview();setClinicalError("")}setConsent(v=>!v)}} style={{flexDirection:"row",alignItems:"flex-start",gap:10,marginTop:18}}>
-    <Text style={{fontSize:21,color:navy}}>{consent?"☑":"☐"}</Text><Text style={{flex:1,color:navy,lineHeight:21}}>Hastayı bilgilendirdim. Sesin Gemini ile yazıya çevrilmesini; muayene bitince geçici metnin klinik bilgiler ve kaynaklarla Claude tarafından değerlendirilmesini onaylıyorum.</Text>
+    <Text style={{fontSize:21,color:navy}}>{consent?"☑":"☐"}</Text><Text style={{flex:1,color:navy,lineHeight:21}}>Hastayı bilgilendirdim: Ses yazıya çevrilir (Gemini) ve metin muayene sonunda AI ile değerlendirilir (Claude).</Text>
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:privacyExpanded}} onPress={()=>setPrivacyExpanded(v=>!v)} style={{marginTop:14,paddingVertical:10}}><Text style={{fontWeight:"700",color:navy}}>Veriler ve taslak hakkında {privacyExpanded?"−":"+"}</Text></Pressable>
    {privacyExpanded&&<Text style={{color:muted,lineHeight:20}}>Ses bölümleri, yazıya çevrilene kadar cihazın özel uygulama alanında geçici tutulur ve transkripsiyon için sunucu üzerinden Gemini'ye aktarılır. Klinik çıkarım ve kaynaklı değerlendirme yalnız muayeneyi bitirdiğinizde başlar; geçici görüşme metni Claude tarafından değerlendirilir. Doğrudan kimlik ve iletişim bilgileri azaltılır; bu tam anonimleştirme garantisi değildir. Gereksiz kimlik bilgilerini konuşmayın. Ham ses ve tam konuşma dökümü hasta dosyasına otomatik yazılmaz. Yalnız hekim tarafından seçilip onaylanan alanlar kaydedilir. Bekleyen ses ve metin taslaklarını bu ekrandan temizleyebilirsiniz.</Text>}
    {!!userId&&<NativeVoiceRecorder key={voiceRecorderRenderKey} token={token} userId={userId} patientId={selected!.id} consent={consent} value={transcript} disabled={processing||applyBusy} onBusyChanged={setAudioBusy} onSessionState={state=>{setAudioSession({started:state.started,finished:state.finished});setVoiceSessionId(state.sessionId)}} onTranscript={v=>{generation.current++;setTranscript(v);setReview(null);setLastRemoved(null);setFinalResult(null);invalidateSourceReview()}} onFinished={(v,sessionId)=>{setVoiceSessionId(sessionId);setTranscript(v);void processText(v,sessionId)}}/>}
    <Text style={{fontWeight:"800",color:navy,marginTop:20}}>Muayene metni</Text>
    <TextInput multiline maxLength={72000} accessibilityLabel="Muayene metni" placeholder="Muayene notunu buraya yazabilirsiniz." value={transcript} editable={!processing&&!audioBusy&&!applyBusy} onChangeText={v=>{generation.current++;setClinicalError("");setTranscript(v);setReview(null);setLastRemoved(null);setFinalResult(null);invalidateSourceReview()}} style={{marginTop:10,borderWidth:1,borderColor:line,borderRadius:12,minHeight:160,textAlignVertical:"top",padding:12,color:navy}}/>
-   <Text style={{color:muted,fontSize:12,marginTop:8}}>{transcript.length}/72000 karakter · Uzun görüşmeler 12.000 karakterlik güvenli bölümlere ayrılır; tamamlanan bölümler cihazın şifreli taslağında korunur.</Text>
+   <Text style={{color:muted,fontSize:12,marginTop:8}}>{transcript.length}/72000 karakter</Text>
    {!!extractionProgress&&<Text accessibilityLiveRegion="polite" style={{color:muted,marginTop:10}}>{extractionProgress}</Text>}
    {!!clinicalError&&<Text style={{color:"#B42318",marginTop:12}}>{clinicalError}</Text>}
    <Pressable accessibilityRole="button" disabled={processing||audioBusy||applyBusy||audioSession.started&&!audioSession.finished||!consent||!selected||!transcript.trim()||transcript.length>72000} onPress={()=>void processText()} style={{backgroundColor:processing||audioBusy||!consent||!selected||!transcript.trim()||transcript.length>72000?"#9BA7B7":"#1769AA",borderRadius:12,padding:15,alignItems:"center",marginTop:18}}><Text style={{color:"white",fontWeight:"800"}}>{processing?"Değerlendiriliyor…":"Muayeneyi Bitir ve Metni Çözümle"}</Text></Pressable>

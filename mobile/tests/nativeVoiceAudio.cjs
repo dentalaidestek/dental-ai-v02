@@ -110,9 +110,9 @@ test('persisted voice drafts reject traversal, encoded paths and malformed segme
 test('recorder deletion and draft reset use the same MIME-bound private-cache guard',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../src/NativeVoiceRecorder.tsx'),'utf8');
  assert.match(source,/if\(!isPrivateVoiceRecordingUri\(uri,FileSystem\.cacheDirectory,mime\)\)throw Error/);
- assert.match(source,/stopped\.current=false;\s*const uri=recorder\.uri/);
+ assert.match(source,/stopped\.current=false;\s*const id=Crypto\.randomUUID\(\);active\.current=id;chunkStartedAt\.current=null;\s*let uri=recorder\.uri/);
  assert.match(source,/if\(!uri\|\|!isPrivateVoiceRecordingUri\(uri\)\)/);
- assert.match(source,/unsafePreparedUri\.current=typeof uri==='string'&&uri\?uri:null/);
+ assert.match(source,/unsafePreparedUri\.current=uri;/);
  assert.match(source,/removePrivateVoiceCacheChildFile\(unsafePreparedUri\.current\)/);
  assert.match(source,/isPrivateVoiceCacheChildUri\(segment\.uri\)/);
  assert.match(source,/Güvenlik nedeniyle yeni kayıt engellendi/);

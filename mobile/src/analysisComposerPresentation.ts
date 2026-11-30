@@ -1,4 +1,4 @@
-import {ANALYSIS_MAX_BATCH_BYTES,ANALYSIS_MAX_IMAGE_BYTES,ANALYSIS_MAX_IMAGES,MIB} from './uploadLimits';
+import {ANALYSIS_MAX_IMAGES} from './uploadLimits';
 
 export type AnalysisComposerStepKey='tooth'|'clinical'|'images';
 export type AnalysisComposerStep={
@@ -12,14 +12,11 @@ export type AnalysisComposerStep={
 };
 
 const nonNegativeCount=(value:number)=>Number.isSafeInteger(value)&&value>0?value:0;
-const mibLabel=(bytes:number)=>`${Math.round(bytes/MIB)} MiB`;
 
 export function analysisComposerImageHelp(hasSavedMedia:boolean):string{
- const perFile=mibLabel(ANALYSIS_MAX_IMAGE_BYTES);
- const batch=mibLabel(ANALYSIS_MAX_BATCH_BYTES);
- return hasSavedMedia
-  ?`Kayıtlı görüntüler dahil toplam en fazla ${ANALYSIS_MAX_IMAGES} görüntü kullanılabilir. Yeni dosya başına ${perFile}, yeni dosyaların toplamı ${batch} sınırı vardır.`
-  :`En fazla ${ANALYSIS_MAX_IMAGES} görüntü yükleyebilirsiniz. Dosya başına ${perFile}, toplam yeni dosya boyutu ${batch} ile sınırlıdır.`;
+ void hasSavedMedia;
+ // Sınır teknik detayıdır: kullanıcı arayüzünde tek kısatır yeter.
+ return `En fazla ${ANALYSIS_MAX_IMAGES} görüntü.`;
 }
 
 export function analysisComposerImageCountLabel(savedMediaCount:number,newImageCount:number):string{
@@ -39,4 +36,4 @@ export function analysisComposerSteps(savedMediaCount:number):AnalysisComposerSt
  ];
 }
 
-export const ANALYSIS_COMPOSER_SAFETY_NOTE='AI mevcut klinik bilgi ve görüntüyü birlikte değerlendirir; kritik bilgi eksikse yalnızca gerekli soruları gösterir.';
+export const ANALYSIS_COMPOSER_SAFETY_NOTE='AI klinik bilgi ve görüntüyü birlikte değerlendirir.';

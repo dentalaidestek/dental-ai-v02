@@ -10,7 +10,7 @@ import {addVoiceElapsed,discardInterruptedVoiceSegment,formatVoiceElapsed,markVo
 import {isPrivateVoiceRecordingUri,isPrivateVoiceCacheChildUri,removePrivateVoiceCacheChildFile,readPrivateVoiceAudioDuration,transcribeNativeRecording,VoiceAsrError} from './nativeVoiceAudio';
 import {validateVoiceAudioDuration} from './voiceAudioImport';
 import {voiceDeviceSignalLevel} from './voiceDeviceCheck';
-import {isUnexpectedVoiceRecorderStop,restoreVoiceAudioMode} from './voiceRecorderLifecycle';
+import {isUnexpectedVoiceRecorderStop,restoreVoiceAudioMode,waitForVoiceRecorderStarted} from './voiceRecorderLifecycle';
 import {isVoiceDraftScopeCurrent} from './voiceDraftScope';
 
 const WAVE_BARS=[5,9,14,19,12,23,16,28,17,24,13,20,11,26,15,22,12,18,9,14,6];
@@ -283,13 +283,36 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
   // Expo has allocated a recorder/cache file even though record() has not run yet.
   // Mark it as active so background, cancellation and unmount paths must stop it.
   stopped.current=false;
-  const uri=recorder.uri;
-  if(!uri||!isPrivateVoiceRecordingUri(uri)){
-   unsafePreparedUri.current=typeof uri==='string'&&uri?uri:null;
-   setStorageBlocked(true);
-   throw Error('Mikrofon kayıt dosyası uygulamanın özel önbelleğinde doğrulanamadı. Yeni kayıt engellendi; taslağı temizleyerek güvenli dosya temizliğini yeniden deneyin.');
-  }
   const id=Crypto.randomUUID();active.current=id;chunkStartedAt.current=null;
+  let uri=recorder.uri,captureStarted=false;
+  if(!uri){
+   // Some Android builds expose the recorder cache uri only after capture
+   // begins. Probe with a real start before declaring storage broken — and
+   // only for a MISSING uri: an existing unvalidated path is never
+   // recorded to.
+   try{recorder.record();await waitForVoiceRecorderStarted(()=>recorder.getStatus());uri=recorder.uri;captureStarted=true;}catch{}
+  }
+  const cacheDirForCopy=FileSystem.cacheDirectory;
+  if(uri&&typeof cacheDirForCopy==='string'&&uri.startsWith(cacheDirForCopy)&&!isPrivateVoiceRecordingUri(uri,cacheDirForCopy)){
+   // A cache uri that misses the exact upload contract (subfolder or
+   // extension) is re-materialized under a contract-compliant name so the
+   // capture is not lost. The original stays untouched when it is not a
+   // direct cache child; the safety net never follows nested paths.
+   try{
+    const copyTarget=cacheDirForCopy+'voice-rec-'+id+'.m4a';
+    await FileSystem.copyAsync({from:uri,to:copyTarget});
+    if(isPrivateVoiceRecordingUri(copyTarget))uri=copyTarget;
+   }catch{}
+  }
+  if(!uri||!isPrivateVoiceRecordingUri(uri)){
+   if(uri){unsafePreparedUri.current=uri;}
+   if(!stopped.current){try{await recorder.stop();stopped.current=true;}catch(error){if(!confirmStoppedAfterStopError()){if(uri)unsafePreparedUri.current=uri;}}}
+   if(unsafePreparedUri.current)await removePrivateVoiceCacheChildFile(unsafePreparedUri.current).then(cleaned=>{if(cleaned)unsafePreparedUri.current=null;}).catch(()=>{});
+   if(mounted.current)setRecording(false);
+   // Retryable on purpose: nothing unvalidated was persisted, so the next
+   // attempt is safe. Recording is no longer permanently locked here.
+   throw Error('Mikrofon bu kez kayıt dosyası oluşturamadı. Tekrar deneyin; sürerse "Taslağı ve yerel sesleri sil" ile temizleyin.');
+  }
   try{await persist({...draft.current,ended:false,audioStarted:true,segments:[...draft.current.segments,{id,uri,ready:false}]});}
   catch(error){
    active.current=null;
@@ -300,7 +323,13 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
    throw error;
   }
   if(!wanted.current||!mounted.current||AppState.currentState!=='active'||!focus.current){await discardUnstartedSegment(id,uri);return;}
-  try{stopped.current=false;recorder.record();chunkStartedAt.current=Date.now();setElapsedMs(draft.current.elapsedMs||0);setRecording(true);timer.current=setTimeout(()=>void rotate(),15000);}
+  try{
+   if(!captureStarted&&!stopped.current){recorder.record();}
+   const recordingStarted=await waitForVoiceRecorderStarted(()=>recorder.getStatus());
+   if(!recordingStarted)throw Error('Mikrofon izni verildi ancak Android ses kaydedicisi kayıt durumuna geçmedi. Mikrofon iznini ve başka uygulamaların mikrofon kullanımını kontrol edin.');
+   if(!wanted.current||!mounted.current||AppState.currentState!=='active'||!focus.current){await discardUnstartedSegment(id,uri);return;}
+   chunkStartedAt.current=Date.now();setElapsedMs(draft.current.elapsedMs||0);setRecording(true);timer.current=setTimeout(()=>void rotate(),15000);
+  }
   catch(error){try{await recorder.stop();stopped.current=true;await discardUnstartedSegment(id,uri);}catch{}throw error;}
  }
  function cut():Promise<void>{
