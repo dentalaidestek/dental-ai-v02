@@ -112,6 +112,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: dental-ai-beta-V8
-          path: ${{ runner.temp }}/dental-ai-beta-arm64-v4.apk
+          path: ${{ runner.temp }}/dental-ai-beta-V8.apk
           if-no-files-found: error
           retention-days: 14
