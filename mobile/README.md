@@ -51,3 +51,16 @@ does not produce a signed IPA or prove TestFlight/device compatibility.
 See [audit](../docs/mobile-beta-2026-11-10.md) and
 [release gates](../docs/mobile-store-readiness-2026-11-10.md) for tested scope,
 deferred features, device acceptance and health/privacy obligations.
+
+## Beta derleme notları
+
+- **V10 (versionCode 10, dal: fix/mobile-ai-flows-20261128)** — Ekranlara JSX metni
+  olarak karışan `de333bef (...)` açıklama satırları kaldırıldı; Görüntü Değerlendirmesi'
+  nde seçili bulgu arka plan yenilemelerinde korunuyor ve görüntü boyutu `Image.onLoad`
+  vermediğinde `Image.getSizeWithHeaders` yedeğiyle bulgu kutuları çiziliyor; Akademik
+  çalışma geçmişi 100+ kaynaklı kayıtlarda da listeleniyor (kaynaklar 100'e kırpılır);
+  Foto Fikir'de Marka Kiti bölümü tamamen kaldırıldı, açılış hatasında "Tekrar dene"
+  artık bootstrap'ı yeniden çağırıyor. Tam paket 1234/1234 test yeşil.
+- **V9 (versionCode 9, 8119dcc8)** — Akademik AI web-parite arayüzü, Hermes tarih
+  ayrıştırma kök çözümü, bildirim izni girişte otomatik, google-services.json
+  secret kablosu.
