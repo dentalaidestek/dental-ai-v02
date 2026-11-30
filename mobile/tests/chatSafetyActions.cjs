@@ -4,6 +4,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),{test}=require('node:test');
 const src={
  screens:fs.readFileSync(__dirname+'/../src/ModernScreens.tsx','utf8'),
+ tools:fs.readFileSync(__dirname+'/../src/NativeChatTools.tsx','utf8'),
  modern:fs.readFileSync(__dirname+'/../src/modernApi.ts','utf8'),
  backend:fs.readFileSync(__dirname+'/../../app/mobile_api.py','utf8'),
  webRoom:fs.readFileSync(__dirname+'/../../app/templates/expert_case_room.html','utf8'),
@@ -19,23 +20,24 @@ test('chat exposes the five report reasons web sends',()=>{
 });
 
 test('report payload matches the web form fields exactly',()=>{
- assert.ok(src.screens.includes('{action:"report",reason:reportReason,detail:reportDetail.trim().slice(0,1000)}'));
- // Blok/kaldır ve backend delegasyonu değişmeden korunuyor.
- assert.ok(src.screens.includes('void submitSafety("unblock")'));
- assert.ok(src.screens.includes('confirmBlock()'));
+ assert.ok(src.screens.includes('{action:"report",reason:rowReason as ChatReportReason,detail:rowDetail.trim().slice(0,1000)}'));
+ assert.ok(src.screens.includes('void rowAction({action:rowMenu.blocked_by_me?"unblock":"block"})'),'block/unblock delegates through rowAction');
+ // Blok/kaldır ve backend delegasyonu değişmeden korunuyor (satır menüsü akışı).
+ assert.ok(src.screens.includes('rowMenu.blocked_by_me?"Engeli Kaldır":"Engelle"'));
  assert.ok(src.backend.includes('"block": (web.consultation_block_user, ())'));
  assert.ok(src.backend.includes('"unblock": (web.consultation_unblock_user, ())'));
  assert.ok(src.backend.includes('"report": (web.consultation_report_user, (payload.reason, payload.detail))'));
 });
 
-test('safety surface is reachable from the chat and shows the blocked state',()=>{
- assert.ok(src.screens.includes('🛡 Güvenlik ve Bloklama'));
- assert.ok(src.screens.includes('Karşılıklı mesajlaşma kapalı'));
- assert.ok(src.screens.includes('Raporu Gönder'));
- assert.ok(src.screens.includes('Karşılıklı Mesajlaşmayı Kapat'));
- assert.ok(src.screens.includes('Bloklamayı Kaldır'));
- assert.ok(src.screens.includes('Bloklama rapor yerine geçmez'));
- // Bloklu görüşmede kompozisyon zaten kapalı; yüzey her durumda erişilebilir.
+test('safety surface is reachable from the conversation row menu and the chat tools',()=>{
+ // Görüşme listesi satır menüsü: engelle/kaldır + sorun bildir (7288993f akışı).
+ assert.ok(src.screens.includes('"Sorun Bildir"'));
+ assert.ok(src.screens.includes('rowMenu.blocked_by_me?"Engeli Kaldır":"Engelle"'));
+ assert.ok(src.screens.includes('Kullanıcı engellensin mi?'));
+ assert.ok(src.screens.includes('Bu görüşmede mesajlaşma iki taraf için de kapatılır.'));
+ // Sohbet içi araçlar aynı aksiyonları sunar; kompozisyon blokta kapalıdır.
+ assert.ok(src.tools.includes('conversation.blocked_by_me?"Engeli kaldır":"Kullanıcıyı engelle"'));
+ assert.ok(src.tools.includes('"Sorun bildir"'));
  assert.ok(src.screens.includes('!visibleData.case?.blocked_either&&!waitingStart'));
 });
 

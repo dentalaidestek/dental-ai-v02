@@ -48,15 +48,16 @@ test('mevzuat check exposes remove and warn levels plus the local disclaimer',()
  assert.ok(src.api.includes('def mevzuat_local_check'));
 });
 
-test('web template keeps the full simplified layout with the tools accordion and required ids',()=>{
- for (const token of ['Foto Fikir','Marka Kiti','Reels','mevzuat','ffQuota','ffGenerateBtn',
-   'ffPanelMarka','ffPanelIg','ffPanelReels','ffPanelHistory','İçerik Stüdyosu','details'])
+test('web template keeps the simplified layout with tools accordion and required ids (Marka Kiti removed)',()=>{
+ for (const token of ['Foto Fikir','Reels','mevzuat','ffQuota','ffGenerateBtn',
+   'ffPanelIg','ffPanelReels','ffPanelHistory','İçerik Stüdyosu','details'])
    assert.ok(src.web.includes(token), token);
  for (const id of ['ffIdeas','ffTopic','ffIdeasBtn','ffSlidesBtn','ffSlideCount','ffTone','ffSlidesAgain',
-   'ffSlides','ffMevzuatBtn','ffMevzuatSummary','ffIncludeName','ffStyles','ffGallery','ffBrandFiles',
-   'ffBrandUpload','ffBrandState','ffScenes','ffBrandGenerate','ffIgBtn','ffIgResult','ffReelsTopic',
-   'ffReelsBtn','ffReelsResult','ffHistory','ffAlert'])
+   'ffSlides','ffMevzuatBtn','ffMevzuatSummary','ffIncludeName','ffStyles','ffGallery',
+   'ffIgBtn','ffIgResult','ffReelsTopic','ffReelsBtn','ffReelsResult','ffHistory','ffAlert'])
    assert.ok(new RegExp(`id="${id}"`).test(src.web), id);
+ for (const removed of ['Marka Kiti','ffPanelMarka','ffBrandFiles','ffBrandUpload','ffBrandState','ffScenes','ffBrandGenerate'])
+   assert.ok(!src.web.includes(removed), 'brand kit must stay removed from the web template: '+removed);
  assert.ok(src.web.includes('<details class="ff-tool"'));
 });
 

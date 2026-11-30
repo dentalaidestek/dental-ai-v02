@@ -38,6 +38,14 @@ test('academic timeline accepts every live server datetime shape and canonicaliz
  // Upload receipt ve learning tarihleri de aynı yol üzerinden doğrulanır.
  await assert.rejects(api(async()=>({course_id:3,request_key:'k'.repeat(20),material_id:1,name:'not.pdf',mime:'application/pdf',size:10,content_sha256:'a'.repeat(64),payload_hash:'b'.repeat(64),created_at:'hatalı'})).uploadReceipt('token',3,'k'.repeat(20)),'Akademik dosya kayıt fişi doğrulanamadı.');
 });
+test('timeline tolerates evidence-heavy messages by clamping sources instead of dropping the whole history',async()=>{
+ const a=api(async()=>({items:[timelineItem(1,{sources:Array.from({length:130},(_,n)=>({material_id:(n%6)+1,display_name:'Orto not '+(n%6+1)+'.pdf',page_start:1,page_end:2,section_title:'Bölüm',content_kind:'TEXT'}))})],next_before:null}));
+ const page=await a.timeline('token',3);
+ assert.equal(page.items.length,1);
+ assert.equal(page.items[0].sources.length,100,'sources are clamped to the display bound');
+ assert.equal(page.items[0].sources[0].material_id,1);
+ assert.equal(page.items[0].sources[99].material_id,4);
+});
 test('academic timeline validates bounded ordered pages and accepts nullable citation metadata',async()=>{
  const items=Array.from({length:50},(_,index)=>timelineItem(index+1));
  items[0]={...items[0],sources:[{title:null,page:null,page_start:null,page_end:null,url:null}]};

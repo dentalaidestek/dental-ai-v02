@@ -28,13 +28,11 @@ test('attachment preview is the compact web card, not a full-width image stack',
  const composer=src('ChatAttachmentComposer.tsx');
  // Web case room: attachmentPreview card = [attachmentThumb][attachmentName][× cancel]
  // with send as a compact primary action, never a stretched preview.
- assert.ok(composer.includes('accessibilityLabel="Seçimi kaldır"'),'the cancel control matches attachmentCancel (Dosyayı kaldır)');
- assert.ok(composer.includes('✎ Görseli düzenle'),'image annotate entry stays available');
- assert.ok(composer.includes('accessibilityLabel="Eki gönder"'),'send stays a labeled primary action');
+ assert.ok(composer.includes('accessibilityLabel={item.file.name+" ekini kaldır"}'),'per-attachment cancel control stays labeled');
+ assert.ok(composer.includes('✎ Düzenle'),'image annotate entry stays available');
  assert.ok(composer.includes('width:64,height:64,borderRadius:12'),'thumbnail is a compact square like the web card');
- assert.ok(composer.includes('numberOfLines={1}'),'long file names truncate inside the card');
+ assert.ok(composer.includes('Ek, gönder butonuyla gönderilir.'),'user copy explains the pending attachment flow');
  assert.ok(!composer.includes('resizeMode="contain" style={{height:130'),'the stretched 130px preview is gone');
- assert.ok(composer.includes('Seçilen ek bu görüşmeye gönderilecek.'),'user copy explains the pending attachment');
 });
 test('backend exposes the mobile unread route reusing the web counter',()=>{
  const backend=fs.readFileSync(require.resolve('../../app/mobile_modern_api_v3.py'),'utf8');

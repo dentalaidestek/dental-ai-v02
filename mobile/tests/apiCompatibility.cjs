@@ -30,7 +30,7 @@ function loadApi(status,body){
  vm.runInNewContext(compiled,{
   exports,
   require:name=>{
-   if(!(name in dependencies))throw new Error('Unexpected API test dependency: '+name);
+   if(!(name in dependencies)){if(name==='expo-secure-store')return{getItemAsync:async()=>null,setItemAsync:async()=>{},deleteItemAsync:async()=>{}};if(name==='expo-crypto')return{getRandomBytesAsync:async(n)=>new Uint8Array(Number(n)||32),randomUUID:()=>'00000000-0000-4000-8000-000000000000',digestStringAsync:async()=>'0'.repeat(64)};throw new Error('Unexpected API test dependency: '+name);}
    return dependencies[name];
   },
   fetch:async()=>({ok:status>=200&&status<300,status,text:async()=>JSON.stringify(body)}),

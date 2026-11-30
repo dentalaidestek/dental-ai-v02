@@ -24,15 +24,14 @@ test('legal content mirrors the shipped web documents',()=>{
   assert.ok(legal.includes(keyword),'rules content must mention '+keyword);
 });
 
-test('patient profile offers the support request entry instead of quick actions',()=>{
- assert.ok(profile.includes(`button('Destek Talebi Oluştur',actions.support)`));
- assert.doesNotMatch(profile,/HIZLI İŞLEMLER/);
- assert.doesNotMatch(profile,/actionColors/);
- assert.doesNotMatch(profile,/actionHandlers/);
- // Treatment creation entry stays in the clinical history card (web parity).
- assert.match(profile,/button\('Yeni Tedavi',newTreatment/);
- // App wires the support action to the existing support requests screen.
+test('patient profile hosts the quick actions grid and support stays reachable',()=>{
+ // 435950e1: quick actions grid is back on the patient profile.
+ assert.ok(profile.includes('HIZLI İŞLEMLER'));
+ assert.match(profile,/const actionHandlers=\{chart:actions\.chart,analysis:actions\.analysis,appointment:actions\.appointment,treatment:newTreatment\};/);
+ // The durable support wiring remains: patient profile action + profile tab + home menu.
  assert.match(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
+ assert.match(app,/\["Destek Taleplerim",\(\)=>nav\.navigate\("SupportRequests"\)\]/);
+ assert.match(app,/title="Destek Talepleri" sub="Yardım ve destek" onPress=\{\(\)=>nav\.navigate\("SupportRequests"\)\}/);
 });
 
 test('web legal index and contact page expose the new documents',()=>{
@@ -43,8 +42,8 @@ test('web legal index and contact page expose the new documents',()=>{
 });
 
 
-test('account (profile tab) offers the support request entry',()=>{
- for(const fragment of ['onSupport?:()=>void',"{onSupport&&button('Destek Talebi Oluştur',onSupport)}"])
-  assert.ok(account.includes(fragment),'account support entry missing: '+fragment);
- assert.ok(app.includes('onSupport={()=>nav.navigate("SupportRequests")}'),'profile tab wiring missing');
+test('profile tab quick nav offers the support requests entry',()=>{
+ assert.ok(app.includes('<Quick icon="messages" title="Destek Talepleri" sub="Yardım ve destek" onPress={()=>nav.navigate("SupportRequests")}/>'));
+ // Account screen quick access still exposes the expert support route.
+ assert.ok(account.includes("button('Uzmandan Destek Al',onExperts)"));
 });

@@ -18,7 +18,7 @@ export type FFBootstrap = {
   profile: { display_name: string; unvan?: string | null; specialty?: string | null };
   styles: FFStyle[];
   quota: FFQuota;
-  brand_kit: { exists: boolean; photos_count: number; photos: string[] };
+  brand_kit?: { exists: boolean; photos_count: number; photos: string[] };
   recent: FFJob[];
   mock?: boolean;
   uyari?: string;
@@ -35,9 +35,8 @@ export type FFHistory = { jobs: FFJob[] };
 const ffCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
 async function ffRequest<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
-  // Görsel üretimi ve marka sahne üretimi dakikalar sürebilir; yükleme kısa sınırda kalır.
-  const deadlineMs = /\/generate-image$|\/brand-kit\/generate$/.test(path) ? 600000
-    : /\/brand-kit$/.test(path) ? 120000 : 30000;
+  // Görsel üretimi dakikalar sürebilir; yükleme kısa sınırda kalır.
+  const deadlineMs = /\/generate-image$/.test(path) ? 600000 : 30000;
   const timeout = setTimeout(() => controller.abort(), deadlineMs);
   const externalSignal = init.signal;
   const abort = () => controller.abort();
@@ -92,7 +91,7 @@ export const getFFBootstrap = async (t: string): Promise<FFBootstrap> => {
   if (!r?.profile || typeof r.profile.display_name !== "string" ||
     !Array.isArray(r.styles) || r.styles.some(s => !s || typeof s.id !== "string" || typeof s.name !== "string") ||
     !r.quota || !ffCount(r.quota.used) || !ffCount(r.quota.limit) ||
-    !r.brand_kit || !Array.isArray(r.brand_kit.photos) || !Array.isArray(r.recent))
+    !Array.isArray(r.recent))
     throw new ApiError(502, "Foto Fikir açılış bilgileri doğrulanamadı.");
   return r;
 };

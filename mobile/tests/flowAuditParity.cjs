@@ -48,7 +48,7 @@ test('read-receipt retry and foreground re-arm',()=>{
 
 test('report detail slice is 1000 and inbox pill falls back to consultationStatusLabel',()=>{
 	const m=src('ModernScreens.tsx');
-	assert.match(m,/detail:reportDetail\.trim\(\)\.slice\(0,1000\)/);
+	assert.match(m,/detail:rowDetail\.trim\(\)\.slice\(0,1000\)/);
 	assert.match(m,/maxLength=\{1000\}/);
 	assert.match(m,/consultationStatusLabel\(item\.status_key\|\|item\.status\)/);
 });
@@ -86,7 +86,7 @@ test('TR status labels wired at the listed call sites',()=>{
 	assert.match(ac,/RUN_STATUS_TR\[run\.status\]\|\|run\.status/);
 	assert.match(ac,/RUN_STAGE_TR\[run\.stage\]\|\|run\.stage/);
 	assert.match(ac,/INDEX_STATE_TR\[index\.state\]\|\|index\.state/);
-	assert.match(ac,/INDEX_STATE_TR\[f\.state\]\|\|f\.state/);
+	assert.match(ac,/Badge state=\{f\.state\}/);
 	assert.match(src('NativeConsultationRequest.tsx'),/"Radyograf"/);
 	assert.match(src('SocialScreens.tsx'),/Otomatik kontrol yeniden denenecek/);
 });

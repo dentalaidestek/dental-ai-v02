@@ -27,6 +27,8 @@ function loadApi(fetchImpl){
    if(name==='./patientDirectoryPresentation')return directoryPresentation;
    if(name==='./dashboardPresentation')return dashboardPresentation;
    if(name==='./apiCompatibility')return compatibility;
+   if(name==='expo-secure-store')return{getItemAsync:async()=>null,setItemAsync:async()=>{},deleteItemAsync:async()=>{}};
+   if(name==='expo-crypto')return{getRandomBytesAsync:async(n)=>new Uint8Array(Number(n)||32),randomUUID:()=>'00000000-0000-4000-8000-000000000000',digestStringAsync:async()=>'0'.repeat(64)};
    throw Error('unexpected import '+name);
   },
   fetch:fetchImpl,

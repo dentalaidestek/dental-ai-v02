@@ -11,7 +11,7 @@ const src={
  screen:fs.readFileSync(root+'/mobile/src/NativeFotoFikir.tsx','utf8'),
  app:fs.readFileSync(root+'/mobile/App.tsx','utf8'),
 };
-const ffEndpoints=['','/ideas','/slides','/mevzuat-check','/generate-image','/brand-kit','/brand-kit/generate','/ig-profile','/reels','/history'];
+const ffEndpoints=['','/ideas','/slides','/mevzuat-check','/generate-image','/ig-profile','/reels','/history'];
 
 test('backend _ff_auth keeps the cookie-first web path and adds the mobile Bearer bridge',()=>{
  const body=src.api.slice(src.api.indexOf('def _ff_auth'),src.api.indexOf('@contextmanager'));
@@ -24,9 +24,10 @@ test('backend _ff_auth keeps the cookie-first web path and adds the mobile Beare
  assert.ok(body.includes('"Oturum gerekli."'),'same Turkish 401 copy for invalid or expired Bearer');
 });
 
-test('fotoFikirApi.ts declares all ten /api/foto-fikir endpoint callers',()=>{
+test('fotoFikirApi.ts declares all eight /api/foto-fikir endpoint callers (brand-kit removed from the mobile client)',()=>{
  assert.ok(src.ffApi.includes('const FF_BASE = FF_SITE + "/api/foto-fikir"'));
- const callers=['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','uploadFFBrandKit','generateFFBrandScene','getFFIgProfile','getFFReelsPlan','getFFHistory'];
+ const callers=['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','getFFIgProfile','getFFReelsPlan','getFFHistory'];
+ for(const removed of ['uploadFFBrandKit','generateFFBrandScene','brand-kit'])assert.ok(!src.ffApi.includes(removed),'brand-kit client code must stay removed: '+removed);
  for(const name of callers)assert.ok(new RegExp('export const '+name+' =|export const '+name+'=|export async function '+name).test(src.ffApi),name);
  for(const endpoint of ffEndpoints)assert.ok(src.ffApi.includes('"'+endpoint+'"'),endpoint);
 });
@@ -43,21 +44,15 @@ test('ffImageSource attaches the Bearer header only to first-party /uploads/foto
  assert.equal(other.headers,undefined,'never leak the session token to external hosts');
 });
 
-test('ffRequest sends the Bearer header and skips Content-Type on the multipart brand-kit upload',async()=>{
+test('ffRequest sends the Bearer header with JSON content-type on POST bodies',async()=>{
  const ffApi=require('../src/fotoFikirApi.ts');
  const original=global.fetch;const calls=[];
- global.fetch=async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify({exists:true,photos_count:1,photos:['/uploads/foto_fikir/3/brand_1.jpg'],saved:1}),{status:200})};
+ global.fetch=async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify({hooks:['a'],senaryo:[],capcut_adimlari:[]}),{status:200})};
  try{
-  await ffApi.uploadFFBrandKit('secret',[{uri:'file:///a.jpg',name:'a.jpg',type:'image/jpeg'}]);
-  assert.match(calls[0].url,/\/api\/foto-fikir\/brand-kit$/);
+  await ffApi.getFFReelsPlan('secret','kahve ağartma');
+  assert.match(calls[0].url,/\/api\/foto-fikir\/reels$/);
   assert.equal(calls[0].init.headers.Authorization,'Bearer secret');
-  assert.equal(calls[0].init.headers['Content-Type'],undefined,'multipart body must set its own boundary');
-  global.fetch=async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify({profile:{display_name:'Dr. Test'},styles:[{id:'sade-klinik',name:'Sade Klinik',hint:'beyaz'}],quota:{used:1,limit:30,period:'ay'},brand_kit:{exists:false,photos_count:0,photos:[]},recent:[]}),{status:200})};
-  const boot=await ffApi.getFFBootstrap('secret');
-  assert.equal(boot.quota.limit,30);
-  assert.match(calls[1].url,/\/api\/foto-fikir\/bootstrap$/);
-  assert.equal(calls[1].init.headers.Authorization,'Bearer secret');
-  assert.equal(calls[1].init.headers['Content-Type'],'application/json');
+  assert.equal(calls[0].init.headers['Content-Type'],'application/json');
  }finally{global.fetch=original}
 });
 
@@ -78,9 +73,7 @@ test('client validation mirrors the backend rules with Turkish copy and no netwo
  try{
   assert.throws(()=>ffApi.prepareFFSlides('t','konu',2),/3 ile 8 arasında/);
   assert.throws(()=>ffApi.checkFFMevzuat('t',['a','b','c','d','e','f','g','h','i','j','k','l','m']),/1 ile 12 arası/);
-  assert.throws(()=>ffApi.uploadFFBrandKit('t',[]),/En fazla 3 fotoğraf/);
-  assert.throws(()=>ffApi.uploadFFBrandKit('t',[{uri:'file:///a.gif',name:'a.gif',type:'image/gif'}]),/Yalnızca PNG veya JPEG/);
-  assert.throws(()=>ffApi.generateFFBrandScene('t',''),/Geçerli bir sahne/);
+  assert.throws(()=>ffApi.prepareFFSlides('t','konu',9),/3 ile 8 arasında/);
   assert.throws(()=>ffApi.getFFReelsPlan('t',''),/Reels konusu gerekli/);
   await assert.rejects(async()=>ffApi.generateFFImages('t',{topic:'',styleId:'sade-klinik',slides:[],includeName:false}),/Konu ve en az bir slayt metni gerekli/);
  }finally{global.fetch=original}
@@ -111,8 +104,8 @@ test('the studio screen keeps the quota header, three steps and mevzuat copy',()
  assert.ok(src.screen.includes('Fikir öner')&&src.screen.includes('Slayt metinlerini hazırla')&&src.screen.includes('Görselleri üret'));
 });
 
-test('the screen wires all ten endpoint callers and the authorized image source',()=>{
- for(const name of ['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','uploadFFBrandKit','generateFFBrandScene','getFFIgProfile','getFFReelsPlan','getFFHistory'])
+test('the screen wires all eight endpoint callers and the authorized image source',()=>{
+ for(const name of ['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','getFFIgProfile','getFFReelsPlan','getFFHistory'])
   assert.ok(src.screen.includes(name),name);
  assert.ok(src.screen.includes('ffImageSource(token,')&&src.screen.includes('<Image source={ffImageSource(token,'),'gallery uses the Bearer-header image pattern');
  assert.ok(src.screen.includes('Yönetmenlik: {row.shot}'),'reels shot row');
@@ -125,7 +118,7 @@ test('App.tsx registers the FotoFikir screen and home entry with the dashboard c
  const screenAt=src.app.indexOf('name="FotoFikir"');
  assert.ok(screenAt>src.app.indexOf('name="Academic"'),'registered next to the Academic screen');
  assert.ok(src.app.slice(screenAt-80,screenAt).includes('SessionScope scope={`${token}:${user.id}:foto-fikir`}')||src.app.includes('SessionScope scope={`${token}:${user.id}:foto-fikir`}'));
- assert.ok(src.app.includes('title="Foto Fikir — İçerik stüdyosu" description="Onaylı metinlerinizden karusel görselleri, marka kiti ve Reels planı."'));
+ assert.ok(src.app.includes('title="Foto Fikir — İçerik stüdyosu" description="Onaylı metinlerinizden karusel görselleri, Instagram planı ve Reels çekim planı."'));
  assert.ok(src.app.includes('asset="/static/dashboard/dental_ai_foto_fikir_card.webp"'));
  assert.ok(src.app.indexOf('title="Foto Fikir — İçerik stüdyosu"')>src.app.indexOf('title="Dental AI ile Analiz"'),'home entry after Dental AI ile Analiz');
  assert.ok(src.app.includes('asset.startsWith("/")?"https://dentalai.tr"+asset'),'backwards-compatible full-URL asset support');
@@ -135,14 +128,15 @@ test('the new Foto Fikir TS/TSX files carry no emoji and keep Turkish labels',()
  const emoji=/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F02F}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}]/u;
  assert.ok(!emoji.test(src.ffApi),'emoji in fotoFikirApi.ts');
  assert.ok(!emoji.test(src.screen),'emoji in NativeFotoFikir.tsx');
- for(const label of ['Foto Fikir','Marka Kiti','Instagram Profili','Reels Çekim Planı','Son İşlemler','Kancalar','Senaryo','Kurgu adımları (CapCut)','Sahne görseli üret','Fotoğraf seç ve yükle'])
+ for(const label of ['Foto Fikir','Instagram Profili','Reels Çekim Planı','Son İşlemler','Kancalar','Senaryo','Kurgu adımları (CapCut)'])
   assert.ok(src.screen.includes(label),label);
+ for(const removed of ['Marka Kiti','Sahne görseli üret','Fotoğraf seç ve yükle'])assert.ok(!src.screen.includes(removed),'brand-kit screen code must stay removed: '+removed);
 });
 
 test('response types gain role, style_recommendation, tips, uretim_ms and skipped fields',()=>{
  for(const token of ['role?: string | null','FFStyleRecommendation','style_recommendation?: FFStyleRecommendation','suggestion?: FFStyleRecommendation','tips?: string[]','uretim_ms?: number','skipped?: number'])
   assert.ok(src.ffApi.includes(token),token);
- assert.ok(src.ffApi.includes('uretim_ms?: number; quota: FFQuota'),'brand scene result carries uretim_ms');
+ assert.ok(src.ffApi.includes('uretim_ms?: number; skipped?: number'),'generate-image result carries uretim_ms and skipped');
  assert.ok(src.ffApi.includes('if (slides.length > 8) throw new ApiError(400, "En fazla 8 slayt gönderilebilir.");'),'client mirrors the 9-slide backend edge');
 });
 

@@ -83,9 +83,9 @@ function validateAcademicMessage(input:unknown,course:number):Message{
  if(!isRecord(input))throw Error('Akademik sohbet kaydı doğrulanamadı.');
  // Canlı (main) sözleşme toleransı: role küçük/büyük harf, content null,
  // sources null ve mikrosaniyeli tarih gelebilir; güvenle normalize edilir.
- const value:Record<string,unknown>={...input,role:String(input.role??'').toUpperCase(),content:input.content??'',sources:Array.isArray(input.sources)?input.sources:[]};
+ const value:Record<string,unknown>={...input,role:String(input.role??'').toUpperCase(),content:input.content??'',sources:Array.isArray(input.sources)?input.sources.slice(0,100):[]};
  const created_at=normalizeAcademicTimestamp(value.created_at);
- if(!safeId(value.id)||!['USER','ASSISTANT'].includes(String(value.role))||!boundedText(value.content,500000)||!created_at||!Array.isArray(value.sources)||value.sources.length>100)throw Error('Akademik sohbet kaydı doğrulanamadı.');
+ if(!safeId(value.id)||!['USER','ASSISTANT'].includes(String(value.role))||!boundedText(value.content,500000)||!created_at||!Array.isArray(value.sources))throw Error('Akademik sohbet kaydı doğrulanamadı.');
  value.created_at=created_at;
  if(value.quiz!==null&&value.quiz!==undefined){const quiz=validateAcademicQuiz(value.quiz);if(quiz.message_id!==value.id)throw Error('Soru seti başka bir sohbet kaydına bağlı.');}
  if(value.quiz_stale!==undefined&&typeof value.quiz_stale!=='boolean')throw Error('Soru kaynağı durumu doğrulanamadı.');

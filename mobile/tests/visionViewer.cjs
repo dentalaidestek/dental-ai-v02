@@ -26,6 +26,21 @@ test('native findings match web fallback descriptions without inventing an image
 test('selecting a native finding returns to the image so its overlay is visible',async()=>{const scrolls=[],Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}),value=>scrolls.push(value));let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:21,assetId:4,onClose(){}})));await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});const card=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='button'&&text(node).includes('Synthetic caries'));assert.ok(card);await renderer.act(async()=>card.props.onPress());assert.equal(scrolls.length,1);assert.equal(scrolls[0].y,0);assert.equal(scrolls[0].animated,true);const selectedCard=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='button'&&text(node).includes('Synthetic caries'));assert.ok(selectedCard.props.accessibilityHint.includes('görüntü'));await renderer.act(async()=>t.unmount())});
 
 test('native image dimensions drive SVG viewBox and a finding selection highlights its actual region',async()=>{const Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}));let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:1,assetId:4,onClose(){}})));await renderer.act(async()=>t.root.findByType('Image').props.onLoad({nativeEvent:{source:{width:1000,height:500}}}));assert.equal(t.root.findByType('Svg').props.viewBox,'0 0 1000 500');const box=t.root.findByType('Rect');assert.equal(box.props.x,200);assert.equal(box.props.y,150);const firstWidth=box.props.strokeWidth;await renderer.act(async()=>box.props.onPress());assert.equal(t.root.findByType('Rect').props.strokeWidth,firstWidth*2);assert.ok(text(t.toJSON()).includes('kesin lezyon sınırı'));await renderer.act(async()=>t.unmount())});
+test('a selected bulgu survives background refreshes while the finding still exists',async()=>{
+ let calls=0;const Component=ui(async()=>{calls++;return{pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}});
+ let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:7,assetId:4,onClose(){}})));
+ await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>t.root.findByType('Image').props.onLoad({nativeEvent:{source:{width:1000,height:500}}}));
+ const card=()=>t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='button'&&text(node).includes('Synthetic caries'));
+ await renderer.act(async()=>card().props.onPress());
+ const box=()=>t.root.findByType('Rect');const before=box().props.strokeWidth;
+ // Arka plan yenilemesi (poll / odaak dönüşü) seçimi silmemeli: bulgu hâlâ mevcutsa işaret kalır.
+ await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+ assert.ok(calls>=1);assert.equal(box().props.strokeWidth,before);
+ await renderer.act(async()=>card().props.onPress());await renderer.act(async()=>card().props.onPress());
+ assert.equal(box().props.strokeWidth,before);
+ await renderer.act(async()=>t.unmount())});
+
 test('unlocalized native finding is shown in list and never represented as an invented rectangle',async()=>{const Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[{label:'Synthetic unlocalized'}]},'INTRAORAL_PHOTO')}));let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:1,assetId:4,onClose(){}})));await renderer.act(async()=>t.root.findByType('Image').props.onLoad({nativeEvent:{source:{width:1000,height:500}}}));assert.equal(t.root.findAllByType('Rect').length,0);assert.ok(text(t.toJSON()).includes('doğrulanabilir konum bulunmuyor'));await renderer.act(async()=>t.unmount())});
 
 

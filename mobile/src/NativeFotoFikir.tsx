@@ -25,7 +25,7 @@ function Section({title,open,onToggle,children}:{title:string;open:boolean;onTog
 
 export default function NativeFotoFikir({token}:{token:string}){
  const activeToken=useRef(token);if(activeToken.current!==token)activeToken.current=token;
- const[boot,setBoot]=useState<FFBootstrap|null>(null),[bootErr,setBootErr]=useState("");
+ const[boot,setBoot]=useState<FFBootstrap|null>(null),[bootErr,setBootErr]=useState("");const[bootRetry,setBootRetry]=useState(0);
  const[step,setStep]=useState(1);
  const[topic,setTopic]=useState(""),[ideas,setIdeas]=useState<FFIdea[]>([]),[ideaTips,setIdeaTips]=useState<string[]>([]);
  const[ideaBusy,setIdeaBusy]=useState(false),[slideBusy,setSlideBusy]=useState(false);
@@ -49,7 +49,7 @@ export default function NativeFotoFikir({token}:{token:string}){
    setBoot(data);setStyleId(data.styles[0]?.id||"");
   }catch(e){if(alive&&activeToken.current===token)setBootErr(e instanceof Error?e.message:"Foto Fikir açılamadı.")}})();
   return()=>{alive=false};
- },[token]);
+ },[token,bootRetry]);
  const quota=boot?.quota;
  const refreshHistory=useCallback(async()=>{
   setHistBusy(true);setHistErr("");
@@ -110,7 +110,7 @@ export default function NativeFotoFikir({token}:{token:string}){
   <Text style={s.muted}>{boot?.profile.display_name||"Hekim"} · Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel</Text>
   <View style={{flexDirection:"row",gap:8,marginTop:12,marginBottom:12}}>{stepChip(1,"Konu")}{stepChip(2,"Metin onayı")}{stepChip(3,"Görsel")}</View>
   {!!boot?.mock&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>Örnek çıktı (mock) modu etkin: sunucu sağlayıcı anahtarları tanımlı değil; içerikler örnek olarak üretilir.</Text></View>}
-  {!!bootErr&&<View style={card}><Text style={{color:C.red}}>{bootErr}</Text><Btn title="Tekrar dene" onPress={()=>setBootErr("")}/></View>}
+  {!!bootErr&&<View style={card}><Text style={{color:C.red}}>{bootErr}</Text><Btn title="Tekrar dene" onPress={()=>{setBootErr("");setBootRetry(v=>v+1)}}/></View>}
   {step===1&&<View style={card}>
    <Text style={s.title}>1. Konu</Text>
    <TextInput accessibilityLabel="Foto Fikir konusu" style={s.input} value={topic} onChangeText={setTopic} placeholder="Konu yazın (ör. diş fırçalama alışkanlıkları)" placeholderTextColor={C.muted} maxLength={200}/>

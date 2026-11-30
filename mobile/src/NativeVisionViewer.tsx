@@ -39,7 +39,7 @@ export default function NativeVisionViewer({token,analysisId,assetId,assets=[],o
    const stillCurrent=()=>{const current=latestRequest.current;return alive.current&&generation===requestGeneration.current&&target.sessionKey===current.sessionKey&&target.analysisId===current.analysisId&&target.assetId===current.assetId&&target.modality===current.modality};
    try{
     const result=await getVision(token,target.analysisId,target.assetId,target.modality);
-    if(stillCurrent()){setPending(result.pending);setFindings(result.findings);setSelected('');setTreatmentTeeth(permanentTeeth.filter(tooth=>result.findings.some(f=>f.tooth===tooth)));setTreatmentMessage('');setPollDelay(result.pending?current=>Math.min(30000,Math.max(5000,resetBackoff?5000:current)*2):5000)}
+    if(stillCurrent()){setPending(result.pending);setFindings(result.findings);setSelected(current=>current&&result.findings.some(f=>f.id===current)?current:'');setTreatmentTeeth(permanentTeeth.filter(tooth=>result.findings.some(f=>f.tooth===tooth)));setTreatmentMessage('');setPollDelay(result.pending?current=>Math.min(30000,Math.max(5000,resetBackoff?5000:current)*2):5000)}
    }catch(e){if(stillCurrent()){setPending(false);setError(e instanceof Error?e.message:'Görüntü bulguları alınamadı.')}}
    finally{
     lock.current=false;
@@ -49,6 +49,8 @@ export default function NativeVisionViewer({token,analysisId,assetId,assets=[],o
   }
   useEffect(()=>{if(focused&&foreground)void load()},[token,focused,foreground,analysisId,assetId,modality]);
   useEffect(()=>{if(!pending||busy||!focused||!foreground)return;const timer=setTimeout(()=>void load(),pollDelay);return()=>clearTimeout(timer)},[pending,busy,focused,foreground,pollDelay]);
+  // Baz Android derlemelerinde Image.onLoad event'i source genisligi/yuksekligi tasimaz; o zaman bulgu isaretleri (Svg kutulari) hic cizilmez ve 'bulgu isaretlenmiyor' olarak görünür. Image.getSizeWithHeaders ile doğrudan boyut alınır; onLoad yolu birincil kural olarak kalır.
+  useEffect(()=>{if(size)return;if(typeof Image.getSizeWithHeaders!=='function')return;const src=clinicalImage(token,analysisId,assetId);if(!src||typeof src.uri!=='string'||!src.uri.startsWith('http'))return;let cancelled=false;try{Image.getSizeWithHeaders(src.uri,src.headers||{},(w:number,h:number)=>{if(!cancelled&&alive.current&&w>0&&h>0&&latestImageKey.current===imageKey&&latestRequest.current.assetId===assetId&&latestRequest.current.analysisId===analysisId)setSize(previous=>previous||{width:w,height:h});},()=>{})}catch{}return()=>{cancelled=true}},[token,analysisId,assetId,imageKey,size]);
   const visible=findings.filter(f=>filter==='Tümü'||f.category===filter),displayWidth=width*zoom,displayHeight=size?displayWidth*size.height/size.width:300,scale=size?size.width/displayWidth:1;
  const jobBusy=!!clinicalJob&&['QUEUED','RUNNING'].includes(clinicalJob.status),jobFailed=!!clinicalJob&&['FAILED','CANCELLED'].includes(clinicalJob.status),treatmentItems=Array.isArray(clinicalResult?.treatment_options)?clinicalResult!.treatment_options!:Array.isArray(clinicalResult?.treatments)?clinicalResult!.treatments!:[];
  const button=(label:string,action:()=>void,disabled=false,primary=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={action} style={[s.button,primary&&s.primaryButton,disabled&&s.disabled]}><Text style={[s.action,primary&&s.primaryAction]}>{label}</Text></Pressable>;

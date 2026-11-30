@@ -92,6 +92,7 @@ jobs:
             'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid geri geldi (435950e1)',
             'Derslerim': 'Akademik AI web-parite ana ekran (V9)',
             'Kaynaklar çalışmaya hazır': 'Akademik AI kaynak durumu kartı (V9)',
+            'Instagram Profili': 'Foto Fikir kalan araçlar (V10)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
@@ -102,34 +103,36 @@ jobs:
             'Ses dosyası seç': 'ses dosyası ekleme akışı kaldırıldı (efdf706b)',
             'Fotoğraf seç ve yükle': 'Marka Kiti kaldırıldı (efdf706b)',
             'Bu cihazın mikrofonunu test et': 'mikrofon testi kaldırıldı (efdf706b)',
+            'Marka Kiti': 'Foto Fikir marka kiti bölümü tamamen kaldırıldı (V10)',
+            'de333bef (Sesli muayene': 'ekrana karışan açıklama satırı kaldırıldı (V10)',
           }
           stale = [f'{k} ({v})' for k, v in removed.items() if present(k)]
           if stale:
             print('BAYAT BUNDLE — kaldırılması gereken stringler hâlâ bundle\'da VAR:')
             for m in stale: print('  -', m)
             sys.exit(1)
-          print('Bundle taze: V9 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
+          print('Bundle taze: V10 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
           PYEOF
       - name: Prepare named APK artifact
         run: |
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V9.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V10.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V9 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V10 hazır (artifact — herkese açık release YOK)"
             echo ""
             echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V9\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **9** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
-            echo "- Bu sürümde: Akademik AI ekranları web görünümüne göre baştan düzenlendi (rozetli kaynak durumu, istatistik kartları, sekme çubuğu, baloncuk sohbet, quiz kartları); 'Sırada · Sırada' çift başlığı düzeltildi; Akademik sohbet kaydı doğrulanamadı hatası (Hermes tarih ayrıştırma) kökünden çözüldü; bildirim izni artık uygulamaya girişte bir kez isteniyor; Firebase anahtarı eksikse 'Cihaz Bildirimlerini Aç' Türkçe ve net açıklama veriyor; google-services.json derlemeye secret'tan girmesi sağlandı; profil Hızlı Erişim'de Takip Ettiklerim diğer butonlarla aynı hizada"
-            echo "- Dosya: dental-ai-beta-V9.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **10** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
+            echo "- Bu sürümde (V10): Sesli Muayene, Klinik Değerlendirme ve Sesli kayıt ekranlarına karışan açıklama satırı (de333bef çöp metni) kaldırıldı; Görüntü Değerlendirmesi'nde seçilen bulgu arka plan yenilemelerinde artık silinmiyor ve görüntü boyutu onLoad vermezse bulgu işaretleri yine de çiziliyor (Image.getSizeWithHeaders yedeği); Akademik çalışma geçmişi 100'den fazla kaynaklı kayıtlarda da listeleniyor (kaynaklar 100'e kırpılıyor); Foto Fikir'de Marka Kiti bölümü ve anasayfa kartındaki marka kiti metni kaldırıldı, açılış hatasında 'Tekrar dene' artık gerçekten yeniden bağlanıyor; Anasayfa Foto Fikir kartı açıklaması güncellendi"
+            echo "- Dosya: dental-ai-beta-V10.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V9
-          path: ${{ runner.temp }}/dental-ai-beta-V9.apk
+          name: dental-ai-beta-V10
+          path: ${{ runner.temp }}/dental-ai-beta-V10.apk
           if-no-files-found: error
           retention-days: 14
