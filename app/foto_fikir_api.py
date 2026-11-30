@@ -1215,7 +1215,8 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
             used = foto_fikir_quota_used(session, user.id)
         _ff_check_quota(used)
         _ff_t0 = time.perf_counter()
-        mock = _ff_mock()
+        # Gorsel saglayicisi yoksa akis 503 ile kesilmez; ornek gorseller doner.
+        mock = _ff_mock() or not _ff_has_gemini()
         display_name = _ff_safe_attr(user, "display_name") or ""
         paths: List[str] = []
         skipped = 0
