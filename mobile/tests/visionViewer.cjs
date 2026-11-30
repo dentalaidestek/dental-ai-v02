@@ -1,4 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict'),{test}=require('node:test'),React=require('react'),renderer=require('react-test-renderer');
+require('./helpers/expoNativeStubs.cjs');// clinicalMediaPresentation → api.ts zinciri Metro-bağımlı expo ESM'i yükleyemesin; CJS stub enjekte edilir.
 global.IS_REACT_ACT_ENVIRONMENT=true;
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{fileName:f,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
 const useSessionRenderKeyExports=require('./helpers/useSessionRenderKeyModule.cjs');
@@ -20,12 +21,40 @@ test('Grad-CAM attention matches the web modality pools',()=>{
  assert.ok(!unknown.some(item=>item.attention));
  assert.ok(!model.visionFindings(snapshot).some(item=>item.attention),'missing modality fails closed');
 });
+test('image size fallback helpers fail closed on unusable sizes',()=>{assert.deepEqual(model.loadedImageSize({width:1000,height:500}),{width:1000,height:500});assert.deepEqual(model.loadedImageSize({width:'800',height:400}),{width:800,height:400});assert.equal(model.loadedImageSize({width:0,height:500}),null);assert.equal(model.loadedImageSize({width:1000,height:-2}),null);assert.equal(model.loadedImageSize({}),null);assert.equal(model.loadedImageSize(null),null);assert.equal(model.shouldProbeImageSize(null,true),true);assert.equal(model.shouldProbeImageSize({width:10,height:10},true),false);assert.equal(model.shouldProbeImageSize(null,false),false)});
+
 function ui(getVision,onScrollTo=()=>{},getClinicalImage=()=>({uri:'https://example.invalid/synthetic.png',headers:{Authorization:'Bearer synthetic'}})){const exports={},timers=[];let nextTimer=0;const schedule=(fn,delay)=>{const id=++nextTimer;timers.push({id,fn,delay,cancelled:false});return id},cancel=id=>{const timer=timers.find(x=>x.id===id);if(timer)timer.cancelled=true};const ScrollView=React.forwardRef((props,ref)=>{React.useImperativeHandle(ref,()=>({scrollTo:onScrollTo}));return React.createElement('ScrollView',props,props.children)});const native={StyleSheet:{create:x=>x},AppState:{currentState:'active',addEventListener:()=>({remove(){}})},...Object.fromEntries(['ActivityIndicator','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,x]))};native.ScrollView=ScrollView;vm.compileFunction(compile('../src/NativeVisionViewer.tsx'),['exports','require','Error','setTimeout','clearTimeout'])(exports,n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='react-native-svg'?{default:'Svg',Rect:'Rect'}:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='./visionModel'?model:n==='./clinicalMediaPresentation'?presentation:n==='./useSessionRenderKey'?useSessionRenderKeyExports:{getVision,clinicalImage:getClinicalImage},Error,schedule,cancel);exports.default.__timers=timers;return exports.default}
 test('native findings match web fallback descriptions without inventing an image region',()=>{const list=model.visionFindings({findings:[{finding_code:'CARIES',label:'Çürük şüphesi',confidence:.9,fdi:'36',surface:'O'},{label:'Unlocalized finding',confidence:null},{label:'Long description',confidence:.9,description:'x'.repeat(5000)}]},'INTRAORAL_PHOTO');assert.equal(list[0].description,'Çürük şüphesi 36 numaralı diş ile ilişkilendirilmiştir. İlgili yüzey: O.');assert.equal(list[1].description,'Unlocalized finding');assert.equal(list[1].box,null);assert.equal(list[2].description.length,4000)});
 
 test('selecting a native finding returns to the image so its overlay is visible',async()=>{const scrolls=[],Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}),value=>scrolls.push(value));let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:21,assetId:4,onClose(){}})));await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});const card=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='button'&&text(node).includes('Synthetic caries'));assert.ok(card);await renderer.act(async()=>card.props.onPress());assert.equal(scrolls.length,1);assert.equal(scrolls[0].y,0);assert.equal(scrolls[0].animated,true);const selectedCard=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='button'&&text(node).includes('Synthetic caries'));assert.ok(selectedCard.props.accessibilityHint.includes('görüntü'));await renderer.act(async()=>t.unmount())});
 
 test('native image dimensions drive SVG viewBox and a finding selection highlights its actual region',async()=>{const Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}));let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:1,assetId:4,onClose(){}})));await renderer.act(async()=>t.root.findByType('Image').props.onLoad({nativeEvent:{source:{width:1000,height:500}}}));assert.equal(t.root.findByType('Svg').props.viewBox,'0 0 1000 500');const box=t.root.findByType('Rect');assert.equal(box.props.x,200);assert.equal(box.props.y,150);const firstWidth=box.props.strokeWidth;await renderer.act(async()=>box.props.onPress());assert.equal(t.root.findByType('Rect').props.strokeWidth,firstWidth*2);assert.ok(text(t.toJSON()).includes('kesin lezyon sınırı'));await renderer.act(async()=>t.unmount())});
+test('when Image.onLoad carries no source size, the getSizeWithHeaders fallback still draws finding boxes',async()=>{
+ // Android derlemelerinde onLoad source boyutu taşımayabilir; yedek aynı yetkili kaynaktan boyut alır.
+ const probes=[];let fire=null;
+ String.prototype.getSizeWithHeaders=(uri,headers,success)=>{probes.push({uri,headers});fire=()=>success(1000,500)};
+ let t;
+ try{
+  const Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}),()=>{},(token,analysisId,assetId)=>({uri:'https://example.invalid/analyses/'+analysisId+'/assets/'+assetId,headers:{Authorization:'Bearer '+token}}));
+  await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:51,assetId:4,onClose(){}})));
+  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+  assert.equal(probes.length,1,'the fallback probes the authorized clinical image once');
+  assert.equal(probes[0].uri,'https://example.invalid/analyses/51/assets/4');
+  assert.equal(probes[0].headers.Authorization,'Bearer A');
+  assert.equal(t.root.findAllByType('Svg').length,0,'no overlay before a usable size exists');
+  await renderer.act(async()=>t.root.findByType('Image').props.onLoad({nativeEvent:{source:{}}}));
+  assert.equal(t.root.findAllByType('Svg').length,0,'an unusable onLoad payload must not draw the overlay');
+  await renderer.act(async()=>fire());
+  assert.equal(t.root.findByType('Svg').props.viewBox,'0 0 1000 500');
+  const box=t.root.findByType('Rect');
+  assert.equal(box.props.x,200);
+  assert.equal(box.props.y,150);
+  const unselected=box.props.strokeWidth;
+  await renderer.act(async()=>box.props.onPress());
+  assert.equal(t.root.findByType('Rect').props.strokeWidth,unselected*2,'selection feedback works on the fallback-drawn overlay');
+ }finally{delete String.prototype.getSizeWithHeaders}
+ await renderer.act(async()=>t.unmount());
+});
 test('a selected bulgu survives background refreshes while the finding still exists',async()=>{
  let calls=0;const Component=ui(async()=>{calls++;return{pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')}});
  let t;await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:7,assetId:4,onClose(){}})));
@@ -102,7 +131,7 @@ test('native viewer exposes the same three clinical tabs as the web viewer',asyn
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
  for(const label of ['Bulgular','Tedavi','Klinik Bilgi'])assert.ok(findPressable(t.root,label),label+' tab is present');
  await renderer.act(async()=>findPressable(t.root,'Klinik Bilgi').props.onPress());
- assert.ok(text(t.toJSON()).includes('Diş Şeması / Klinik Bilgi'));
+ assert.ok(text(t.toJSON()).includes('Klinik Bilgi'));
  await renderer.act(async()=>t.unmount());
 });
 
@@ -111,11 +140,29 @@ test('treatment tab preselects only supported permanent FDI findings and delegat
  await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:8,assetId:4,onRunTreatmentAnalysis:async teeth=>{calls.push(teeth);return true},onClose(){}})));
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
  await renderer.act(async()=>findPressable(t.root,'Tedavi').props.onPress());
- assert.ok(text(t.toJSON()).includes('36'));
- assert.ok(!text(t.toJSON()).includes('55'));
+ assert.ok(text(t.toJSON()).includes('İlgili dişler: 36'));
+ assert.ok(!t.root.findAllByType('Pressable').some(n=>n.props.accessibilityRole==='checkbox'&&text(n).includes('55')),'primary FDI 55 must not become a treatment selection chip');
  await renderer.act(async()=>findPressable(t.root,'Analiz Et').props.onPress());
  assert.deepEqual(calls,[['36']]);
  assert.ok(text(t.toJSON()).includes('Tedavi değerlendirmesi başlatıldı'));
+ await renderer.act(async()=>t.unmount());
+});
+
+test('treatment tab drops the 32-chip schema: image teeth become text plus a compact FDI add field',async()=>{
+ const Component=ui(async()=>({pending:false,findings:model.visionFindings({findings:[finding]},'PANORAMIC')})),calls=[];let t;
+ await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:18,assetId:4,onRunTreatmentAnalysis:async teeth=>{calls.push(teeth);return true},onClose(){}})));
+ await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>findPressable(t.root,'Tedavi').props.onPress());
+ const rendered=text(t.toJSON());
+ assert.ok(rendered.includes('İlgili dişler: 36'));
+ assert.ok(rendered.includes('Görüntüden Elde Edilen Bulgular'));
+ assert.ok(rendered.includes('Synthetic caries'));
+ assert.ok(!rendered.includes('Sağ üst'),'the quadrant chart must not appear in the treatment tab');
+ const input=t.root.findAllByType('TextInput').find(n=>n.props.accessibilityLabel==='Tedavi için FDI diş ekle');
+ assert.ok(input,'compact FDI add field replaces the tooth grid');
+ await renderer.act(async()=>input.props.onChangeText('46, 55, 99'));
+ await renderer.act(async()=>findPressable(t.root,'Analiz Et').props.onPress());
+ assert.deepEqual(calls,[['36','46']],'only permanent FDI teeth merge; 55 and 99 are rejected');
  await renderer.act(async()=>t.unmount());
 });
 
@@ -133,7 +180,7 @@ test('clinical information tab saves through the supplied durable parent callbac
  assert.deepEqual(saved,[{tooth:'36',finding:'Restorasyon kenarında açıklık',note:'Klinik kontrol önerildi.'}]);
  const after=t.root.findAllByType('TextInput');
  assert.ok(after.every(node=>node.props.value===''));
- assert.ok(text(t.toJSON()).includes('sunucuda doğrulandı'));
+ assert.ok(text(t.toJSON()).includes('Klinik bilgi kaydedildi'));
  await renderer.act(async()=>t.unmount());
 });
 
@@ -162,7 +209,7 @@ test('treatment tab shows the legacy flow: clinical findings, tooth number, opti
   clinicalJob:{id:91,kind:'PRELIMINARY',status:'DONE',retryable:false},onClose(){}})));
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
  await renderer.act(async()=>findPressable(t.root,'Tedavi').props.onPress());
- for(const fragment of ['Klinik Bulgular','36 numaralı dişte derin çürük','Diş Numarası','36, 37','Tedavi Seçenekleri','Kanal tedavisi değerlendirmesi','Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar','antibiyotik hekim kararıyla'])
+ for(const fragment of ['Klinik Bulgular','36 numaralı dişte derin çürük','Diş Numaraları','İlgili dişler: 36, 37','Tedavi Seçenekleri','Kanal tedavisi değerlendirmesi','Tedaviye Bağlı Dikkat Edilecekler','antibiyotik hekim kararıyla'])
   assert.ok(text(t.toJSON()).includes(fragment),fragment);
  assert.equal(findPressable(t.root,'Analiz Et'),undefined,'recorded result must not offer a duplicate analysis run');
  await renderer.act(async()=>t.unmount());
@@ -212,7 +259,10 @@ test('parent mutation lock disables treatment selection and prevents a duplicate
  await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:14,assetId:4,parentBusy:true,onRunTreatmentAnalysis:async teeth=>{calls.push(teeth);return true},onClose(){}})));
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
  await renderer.act(async()=>findPressable(t.root,'Tedavi').props.onPress());
- assert.equal(findPressable(t.root,'36').props.disabled,true);
+ const chip=t.root.findAllByType('Pressable').find(n=>n.props.accessibilityRole==='checkbox'&&text(n)==='36');
+ assert.ok(chip,'selected image tooth stays visible as a removable chip');
+ assert.equal(chip.props.disabled,true);
+ assert.equal(t.root.findAllByType('TextInput').find(n=>n.props.accessibilityLabel==='Tedavi için FDI diş ekle').props.editable,false);
  assert.equal(findPressable(t.root,'Analiz Et').props.disabled,true);
  assert.equal(calls.length,0);
  await renderer.act(async()=>t.unmount());

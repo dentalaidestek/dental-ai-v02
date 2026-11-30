@@ -6,6 +6,15 @@ import {ApiError,getPatient,getPatients,Patient} from "./api";
 import {ConsultationRequestContext,ConsultationRequestPayload,createConsultation,getConsultationRequestContext,getConsultationRequestStatus,getMedia} from "./modernApi";
 import {usePagedRecords} from "./usePagedRecords";
 
+// Kullanıcıya gösterilen hata metinleri sabit ve dosttur; teknik ayrıntı (HTTP/anahtarlar) ekrana sızmaz.
+function friendlyError(e:unknown,fallback:string):string{
+ if(e instanceof ApiError){
+  if(e.status===401)return "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.";
+  if(e.status===408||e.status>=500)return "Bağlantı sorunu var. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+ }
+ return fallback;
+}
+
 const color={navy:"#071B35",muted:"#63748A",line:"#E1E7EF",red:"#B42318"};
 type Draft={summary:string;opinion:string;question:string;tooth:string;urgency:string;patientId:number|null;mediaIds:number[];pending?:ConsultationRequestPayload};
 const blank=(patientId:number|null):Draft=>({summary:"",opinion:"",question:"",tooth:"",urgency:"NORMAL",patientId,mediaIds:[]});
@@ -33,7 +42,7 @@ export default function NativeConsultationRequest({token,userId,route,navigation
  async function loadContext(){
   const owner=scope.current,sequence=++contextSeq.current;setContext(null);setContextError("");
   try{const result=await getConsultationRequestContext(token,expertId);if(scope.current===owner&&sequence===contextSeq.current)setContext(result)}
-  catch(e){if(scope.current===owner&&sequence===contextSeq.current)setContextError(e instanceof Error?e.message:"Uzman bilgileri alınamadı.")}
+  catch(e){if(scope.current===owner&&sequence===contextSeq.current)setContextError(friendlyError(e,"Uzman bilgileri alınamadı. Bağlantıyı kontrol edip yeniden deneyin."))}
  }
  useEffect(()=>{
   let active=true;const owner=expectedScope;
@@ -61,7 +70,7 @@ export default function NativeConsultationRequest({token,userId,route,navigation
  useEffect(()=>{if(!ready)return;const owner=expectedScope;void persist(draft).then(()=>{if(scope.current===owner)setDraftWarning("")}).catch(()=>{if(scope.current===owner)setDraftWarning("Taslak güvenli kaydedilemedi. Uygulamayı kapatmadan önce yeniden deneyin.")})},[draft,ready,key,expectedScope]);
  useEffect(()=>{
   let active=true;const id=draft.patientId,owner=expectedScope;setPatient(null);setPatientError("");
-  if(id)void getPatient(token,id).then(result=>{if(active&&scope.current===owner)setPatient(result.patient)}).catch(e=>{if(active&&scope.current===owner)setPatientError(e instanceof Error?e.message:"Hasta doğrulanamadı.")});
+  if(id)void getPatient(token,id).then(result=>{if(active&&scope.current===owner)setPatient(result.patient)}).catch(e=>{if(active&&scope.current===owner)setPatientError(friendlyError(e,"Hasta bilgileri doğrulanamadı. Tekrar deneyin."))});
   return()=>{active=false};
  },[token,draft.patientId,expectedScope]);
  const frozen=busy||!!draft.pending;
@@ -89,7 +98,7 @@ export default function NativeConsultationRequest({token,userId,route,navigation
   }catch(e){
    if(scope.current!==owner)return;
    if(e instanceof ApiError&&e.status<500&&e.status!==408&&e.status!==429){pending.current=undefined;setDraft(previous=>{const next={...previous};delete next.pending;return next})}
-   setError(e instanceof Error?e.message:"Talep sonucu doğrulanamadı. Aynı talebin durumunu kontrol edin.");
+   setError(friendlyError(e,"Talep gönderilemedi. Form korundu; durumu kontrol edip tekrar deneyin."));
   }finally{if(scope.current===owner){lock.current=false;setBusy(false)}}
  }
  async function finish(caseId:number){
@@ -122,7 +131,7 @@ export default function NativeConsultationRequest({token,userId,route,navigation
  {(context?.urgencies||[]).map(item=><Button key={item.value} title={(draft.urgency===item.value?"✓ ":"")+item.label} disabled={frozen||!ready} onPress={()=>change("urgency",item.value)}/>)}
  {([["tooth","Diş / bölge","Örn. 46",false],["summary","Klinik bilgi","Vakayı anlamak için gerekli kısa klinik bilgi",true],["opinion","Kendi düşünceniz","Varsa ön değerlendirmeniz",true],["question","Uzmana sorunuz","Net olarak neyi değerlendirmesini istiyorsunuz?",true]] as const).map(([field,label,placeholder,multiline])=><View key={field}><Text style={{fontWeight:"800",color:color.navy,marginTop:18}}>{label}</Text><TextInput accessibilityLabel={label} placeholder={placeholder} value={draft[field]} onChangeText={value=>change(field,value)} editable={!frozen&&ready} multiline={multiline} style={{minHeight:multiline?100:48,borderWidth:1,borderColor:color.line,borderRadius:12,padding:12,color:color.navy,textAlignVertical:"top",marginTop:6}}/></View>)}
  {!!draftWarning&&<Text style={{color:color.red,marginTop:12}}>{draftWarning}</Text>}{!!error&&<Text style={{color:color.red,marginTop:12}}>{error}</Text>}
- {draft.pending&&<Text style={{color:color.muted,marginTop:12}}>Son gönderimin sonucu kontrol edilmeli. Form korundu; aynı talep anahtarıyla kontrol edilip yeniden denenecek.</Text>}
+ {draft.pending&&<Text style={{color:color.muted,marginTop:12}}>Son gönderimin sonucu kontrol edilmeli. Form korundu; durumu kontrol edilip yeniden denenecek.</Text>}
  <Button title={busy?"Kontrol ediliyor / gönderiliyor…":draft.pending?"Aynı talebin durumunu kontrol et ve yeniden dene":"Talebi Gönder"} disabled={busy||!ready||!context&&!draft.pending} onPress={()=>void send()}/>
  <Text style={{color:color.muted,marginTop:10}}>Uzmanın talebe yanıt vermesi için {context?.response_minutes||10} dakikası vardır.</Text>
  </ScrollView>;

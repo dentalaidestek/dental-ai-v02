@@ -1,3 +1,4 @@
+require('./helpers/expoNativeStubs.cjs'); // Node 24 yerel ortam: expo ESM zinciri yerelde stub ile çözülür (CI Node 20 gerçek paketle geçer).
 // Transport resilience contracts fixed by the adversarial audit: bounded
 // attachment deadlines, offline-vs-HTTP error separation, proxy HTML error
 // pages and the no-JSON-Content-Type multipart house pattern.
@@ -13,7 +14,7 @@ test('chat attachment uploads abort at 120s with the Turkish stalled-transfer co
   global.fetch=(_url,init)=>new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(new Error('aborted'))));
   const body=new FormData();body.append('file',{uri:'file:///f.png',name:'f.png',type:'image/png'});
   const pending=assert.rejects(()=>modern.modernRequest('/consultations/3/attachments','tok',{method:'POST',body}),
-   error=>error instanceof api.ApiError&&error.status===408&&/Sunucu yanıt vermedi/.test(error.message));
+   error=>error instanceof api.ApiError&&error.status===408&&/zaman aşımına uğradı/.test(error.message));
   t.mock.timers.tick(120000);
   await pending;
  }finally{global.fetch=original;t.mock.timers.reset()}
@@ -23,8 +24,8 @@ test('offline fetch failures stay a distinct 503 and non-transport errors keep t
  const original=global.fetch;
  try{
   global.fetch=async()=>{throw new TypeError('Network request failed')};
-  await assert.rejects(()=>api.getPatients('tok'),error=>error instanceof api.ApiError&&error.status===503&&/bağlanılamadı/.test(error.message));
-  await assert.rejects(()=>modern.getNotifications('tok'),error=>error instanceof api.ApiError&&error.status===503&&/bağlanılamadı/.test(error.message));
+  await assert.rejects(()=>api.getPatients('tok'),error=>error instanceof api.ApiError&&error.status===503&&/kurulamadı/.test(error.message));
+  await assert.rejects(()=>modern.getNotifications('tok'),error=>error instanceof api.ApiError&&error.status===503&&/kurulamadı/.test(error.message));
   global.fetch=async()=>{throw new Error('socket hang up')};
   await assert.rejects(()=>api.getPatients('tok'),error=>!(error instanceof api.ApiError)&&error.message==='socket hang up');
  }finally{global.fetch=original}
@@ -37,8 +38,8 @@ test('proxy HTML error pages surface Turkish copy instead of crashing either cli
   await assert.rejects(()=>api.getDashboard('tok'),error=>error instanceof api.ApiError&&error.status===502&&error.message.length>0);
   await assert.rejects(()=>modern.getNotifications('tok'),error=>error instanceof api.ApiError&&error.status===502);
   global.fetch=async()=>html(200);
-  await assert.rejects(()=>api.getDashboard('tok'),error=>error.status===502&&/beklenen JSON/.test(error.message));
-  await assert.rejects(()=>modern.getNotifications('tok'),error=>error.status===502&&/beklenen JSON/.test(error.message));
+  await assert.rejects(()=>api.getDashboard('tok'),error=>error.status===502&&/Veri alınamadı/.test(error.message));
+  await assert.rejects(()=>modern.getNotifications('tok'),error=>error.status===502&&/Veri alınamadı/.test(error.message));
   global.fetch=async()=>html(500);
   await assert.rejects(()=>api.uploadPatientMedia('tok',9,{uri:'file:///k.jpeg',name:'k.jpeg',type:'image/jpeg'}),
    error=>error instanceof api.ApiError&&error.status===500&&/Görüntü yüklenemedi/.test(error.message));

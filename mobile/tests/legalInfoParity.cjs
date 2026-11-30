@@ -28,8 +28,9 @@ test('patient profile hosts the quick actions grid and support stays reachable',
  // 435950e1: quick actions grid is back on the patient profile.
  assert.ok(profile.includes('HIZLI İŞLEMLER'));
  assert.match(profile,/const actionHandlers=\{chart:actions\.chart,analysis:actions\.analysis,appointment:actions\.appointment,treatment:newTreatment\};/);
- // The durable support wiring remains: patient profile action + profile tab + home menu.
- assert.match(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
+ // 20261201: destek kartı hasta profilinden kaldırıldı (kullanıcı talebi + web patient_detail.html paritesi);
+ // destek erişimi Hesabım > Destek Taleplerim ve Profil sekmelerinden devam eder.
+ assert.doesNotMatch(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
  assert.match(app,/\["Destek Taleplerim",\(\)=>nav\.navigate\("SupportRequests"\)\]/);
  assert.match(app,/title="Destek Talepleri" sub="Yardım ve destek" onPress=\{\(\)=>nav\.navigate\("SupportRequests"\)\}/);
 });

@@ -11,6 +11,15 @@ import type {ClinicalWorkspace} from "./clinicalApi";
 import{useRealtime}from"./realtime";
 import{useIsFocused}from"@react-navigation/native";
 import{shouldRefreshOnAppResume}from"./appResumeRefresh";
+// Durum kodları ham enum olarak ekrana sızmaz; kullanıcı kısa Türkçe etiket görür.
+const ANALYSIS_STATUS_LABELS:Record<string,string>={
+ PENDING:'İşlem devam ediyor',SUBMITTED:'İşlem devam ediyor',
+ ANALYZING:'Analiz devam ediyor',VISION_PENDING:'Görüntüler hazırlanıyor',AI_ANALYZING:'Analiz devam ediyor',
+ VISION_READY:'Görüntüler hazır',AI_ANALYZED:'Analiz tamamlandı',AI_FINAL:'Nihai değerlendirme hazır',FINAL:'Nihai değerlendirme hazır',
+ VISION_ERROR:'Görüntü işlenemedi',AI_ERROR:'Analiz tamamlanamadı',AI_INVALID:'Analiz tamamlanamadı',
+ FAILED:'İşlem tamamlanamadı',ERROR:'İşlem tamamlanamadı',CANCELLED:'İşlem iptal edildi',
+};
+const analysisStatusLabel=(status:string)=>ANALYSIS_STATUS_LABELS[String(status||'').trim().toUpperCase()]||'Durum güncelleniyor';
 
 export default function NativeDentalAI({token,userId,initialAnalysisId,initialPatientId}:{token:string;userId?:number;initialAnalysisId?:number;initialPatientId?:number}){
  const{lastEvent}=useRealtime();const focused=useIsFocused();
@@ -68,7 +77,7 @@ export default function NativeDentalAI({token,userId,initialAnalysisId,initialPa
   const poll=async()=>{
    if(disposed||scope!==sessionScope.current||AppState.currentState!=="active")return;
    if(attempts>=MAX_ANALYSIS_POLL_ATTEMPTS){
-    if(!disposed&&scope===sessionScope.current)setErr("Analiz sunucuda sürüyor. Otomatik kontrol sınırına ulaşıldı; Sonucu Yenile ile devam edin.");
+    if(!disposed&&scope===sessionScope.current)setErr("Analiz devam ediyor. Otomatik yenileme sınırına ulaşıldı; Sonucu Yenile ile güncel durumu görebilirsiniz.");
     return;
    }
    const attempt=attempts++,request=++refreshGeneration.current;
@@ -79,12 +88,12 @@ export default function NativeDentalAI({token,userId,initialAnalysisId,initialPa
     setAnalysis(result);
     if(analysisNeedsPolling(result)){
      if(attempts<MAX_ANALYSIS_POLL_ATTEMPTS)schedule(attempts);
-     else setErr("Analiz sunucuda sürüyor. Otomatik kontrol sınırına ulaşıldı; Sonucu Yenile ile devam edin.");
+     else setErr("Analiz devam ediyor. Otomatik yenileme sınırına ulaşıldı; Sonucu Yenile ile güncel durumu görebilirsiniz.");
     }
    }catch{
     if(disposed||scope!==sessionScope.current)return;
     if(attempts<MAX_ANALYSIS_POLL_ATTEMPTS)schedule(attempts);
-    else setErr("Analiz durumu otomatik doğrulanamadı. Yeniden denemek için Sonucu Yenile.");
+    else setErr("Analiz güncellenemedi. Yeniden denemek için Sonucu Yenile dokunun.");
    }
   };
   schedule(0);
@@ -124,6 +133,6 @@ export default function NativeDentalAI({token,userId,initialAnalysisId,initialPa
   {patients.length<patientTotal&&<Pressable accessibilityRole="button" disabled={patientBusy} onPress={()=>void load(patients.length)} style={{padding:12,marginTop:8,alignSelf:"center"}}><Text style={{fontWeight:"800",color:"#071B35"}}>Daha fazla hasta ({patients.length}/{patientTotal})</Text></Pressable>}
   {patientId&&userId?<NativeAnalysisUpload key={renderSessionKey+':'+patientId} token={token} userId={userId} patientId={patientId} patient={selectedPatient} onCreated={openUploaded}/>:<Text style={{padding:12,color:'#53657B'}}>{patientBusy?'Hasta listesi yükleniyor…':patients.length===0&&!patientError?'Analiz için önce Hastalar sekmesinden hasta oluşturun.':'Devam etmek için yukarıdan hasta seçin.'}</Text>}
   {!!err&&<Text style={{color:"#B42318",marginTop:8}}>{err}</Text>}
-  {analysis&&<View style={{backgroundColor:"#FFF",borderRadius:18,padding:16,borderWidth:1,borderColor:"#E5EAF0",marginTop:16}}><Text style={{fontSize:16,fontWeight:"900",color:"#102033"}}>Analiz #{analysis.analysis.id}</Text><Text style={{fontSize:13,color:"#718096",marginTop:4}}>Durum: {analysis.analysis.status}</Text><View style={{padding:12,marginTop:10,borderRadius:10,backgroundColor:"#EEF3FA",gap:4}}><Text style={{fontWeight:"800",color:"#071B35"}}>{analysis.patient.anonymous_id||`Hasta #${analysis.patient.id}`} · {analysis.patient.age===null||analysis.patient.age===undefined?"Hasta kaydı":`${analysis.patient.age} yaş`}</Text><Text style={{fontSize:13,lineHeight:20,color:"#53657B"}}>Ana şikâyet: {analysis.patient.chief_complaint?.trim()||"Belirtilmemiş"}</Text></View>{analysis.assets.map(a=><Text key={a.id} style={{fontSize:13,color:"#718096",marginTop:4}}>{a.original_filename} · {a.has_vision?"Görüntü hazır":"Görüntü işleniyor"}</Text>)}{analysis.analysis.status==="VISION_READY"&&<Pressable onPress={start} disabled={busy} style={{height:50,borderRadius:14,backgroundColor:"#071B35",alignItems:"center",justifyContent:"center",marginTop:12}}><Text style={{color:"#FFF",fontWeight:"800"}}>Klinik AI'yi Başlat</Text></Pressable>}{analysis.analysis.status!=="AI_ANALYZED"&&<Pressable onPress={()=>void refresh()} disabled={busy} style={{height:50,borderRadius:14,backgroundColor:"#FFF",borderWidth:1,borderColor:"#E5EAF0",alignItems:"center",justifyContent:"center",marginTop:12}}><Text style={{color:"#071B35",fontWeight:"800"}}>Sonucu Yenile</Text></Pressable>}<NativeClinicalReview key={renderSessionKey+':'+analysis.analysis.id} token={token} userId={userId} analysisId={analysis.analysis.id} legacyRadiographAvailable={analysis.analysis.legacy_radiograph_available===true} refreshKey={clinicalRefreshKey} onWorkspaceChange={syncClinicalWorkspace}/></View>}
+  {analysis&&<View style={{backgroundColor:"#FFF",borderRadius:18,padding:16,borderWidth:1,borderColor:"#E5EAF0",marginTop:16}}><Text style={{fontSize:16,fontWeight:"900",color:"#102033"}}>Analiz #{analysis.analysis.id}</Text><Text style={{fontSize:13,color:"#718096",marginTop:4}}>Durum: {analysisStatusLabel(analysis.analysis.status)}</Text><View style={{padding:12,marginTop:10,borderRadius:10,backgroundColor:"#EEF3FA",gap:4}}><Text style={{fontWeight:"800",color:"#071B35"}}>{analysis.patient.anonymous_id||`Hasta #${analysis.patient.id}`} · {analysis.patient.age===null||analysis.patient.age===undefined?"Hasta kaydı":`${analysis.patient.age} yaş`}</Text><Text style={{fontSize:13,lineHeight:20,color:"#53657B"}}>Ana şikâyet: {analysis.patient.chief_complaint?.trim()||"Belirtilmemiş"}</Text></View>{analysis.assets.map(a=><Text key={a.id} style={{fontSize:13,color:"#718096",marginTop:4}}>{a.original_filename} · {a.has_vision?"Görüntü hazır":"Görüntü işleniyor"}</Text>)}{analysis.analysis.status==="VISION_READY"&&<Pressable onPress={start} disabled={busy} style={{height:50,borderRadius:14,backgroundColor:"#071B35",alignItems:"center",justifyContent:"center",marginTop:12}}><Text style={{color:"#FFF",fontWeight:"800"}}>Klinik AI'yi Başlat</Text></Pressable>}{analysis.analysis.status!=="AI_ANALYZED"&&<Pressable onPress={()=>void refresh()} disabled={busy} style={{height:50,borderRadius:14,backgroundColor:"#FFF",borderWidth:1,borderColor:"#E5EAF0",alignItems:"center",justifyContent:"center",marginTop:12}}><Text style={{color:"#071B35",fontWeight:"800"}}>Sonucu Yenile</Text></Pressable>}<NativeClinicalReview key={renderSessionKey+':'+analysis.analysis.id} token={token} userId={userId} analysisId={analysis.analysis.id} legacyRadiographAvailable={analysis.analysis.legacy_radiograph_available===true} refreshKey={clinicalRefreshKey} onWorkspaceChange={syncClinicalWorkspace}/></View>}
  </View>
 }

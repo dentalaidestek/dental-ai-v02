@@ -1,3 +1,4 @@
+require('./helpers/expoNativeStubs.cjs'); // Node 24 yerel ortam: expo ESM zinciri yerelde stub ile çözülür (CI Node 20 gerçek paketle geçer).
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -58,7 +59,7 @@ function loadApi(status,body){
 test('bare FastAPI 404 is identified as a missing server route, not an app-update instruction',()=>{
  const error={status:404,message:compatibility.MISSING_API_ROUTE_MESSAGE};
  assert.equal(compatibility.isMissingApiRoute404(error),true);
- assert.match(compatibility.MISSING_API_ROUTE_MESSAGE,/sunucu API sürümü geride olabilir/i);
+ assert.match(compatibility.MISSING_API_ROUTE_MESSAGE,/şu anda kullanılamıyor/i);
  assert.doesNotMatch(compatibility.MISSING_API_ROUTE_MESSAGE,/uygulamayı güncelle/i);
 });
 

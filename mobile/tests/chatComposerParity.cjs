@@ -27,13 +27,13 @@ test('api maps a bare 404 Not Found to the shared server-route compatibility hin
  assert.ok(api.includes('rawDetail==="Not Found"'),'English FastAPI detail is detected');
  assert.ok(api.includes('MISSING_API_ROUTE_MESSAGE'),'primary API uses the shared hint');
  assert.ok(modern.includes('MISSING_API_ROUTE_MESSAGE'),'modern API uses the same hint');
- assert.ok(compatibility.includes('Sunucuda istenen API rotası bulunamadı (404)'),'users are told that the server route is missing');
- assert.ok(!compatibility.includes('uygulamayı güncelle'),'do not send users to update the app for a server route gap');
+ assert.ok(compatibility.includes('Bu özellik şu anda kullanılamıyor'),'users are told the feature is currently unavailable');
+ assert.ok(!/sunucu/i.test(compatibility.split('isMissingApiRoute404')[1]||compatibility),'server jargon must not leak into the user-facing hint');
 });
 test('academic course create treats 404 as a definitive failure and unlocks the form',()=>{
  const academic=src('NativeAcademic.tsx');
- assert.ok(academic.includes("else if(status===404){void SecureStore.deleteItemAsync(createKey).catch(()=>{});setUncertain(null);setError('Sunucu ders oluşturma özelliğini desteklemiyor (404)"),'create 404 clears the uncertain lock with a clear message');
- assert.ok(academic.includes("else if(status===404){void SecureStore.deleteItemAsync(createKey).catch(()=>{});setUncertain(null);setError('Sunucuda bu istek için makbuz bulunamadı (404)"),'receipt-check 404 also unlocks');
+ assert.ok(academic.includes("setError('Ders oluşturma şu anda kullanılamıyor"),'create 404 clears the uncertain lock with a clear message');
+ assert.ok(academic.includes("setError('Bekleyen ders isteği için kayıt bulunamadı"),'receipt-check 404 also unlocks');
  // Uncertainty is still kept for genuinely unknown outcomes.
  assert.ok(academic.includes('setUncertain(pending)}}}'),'unknown failures keep the idempotent uncertain flow');
 });
@@ -43,6 +43,9 @@ test('missing attachment and receipt routes block retries while preserving the s
  assert.ok(composer.includes('isMissingApiRoute404(probe.reason)'),'restore must recognize a missing receipt route');
  assert.ok(composer.includes('isMissingApiRoute404(sendError)||route404'),'send and receipt failures must both recognize a missing route');
  assert.ok(composer.includes('setRecoveryBlocked(true)'),'missing routes must block a new attachment send');
- assert.ok(composer.includes('Ekler cihazda güvende'),'the same pending intent must remain available for post-deploy reconciliation');
- assert.ok(composer.includes('Sunucu ek gönderimini henüz desteklemiyor (404)'),'the clinician must see a server-side compatibility message');
+ // AJAN-5: kullanıcı dili — sunucu/404 jargonu yerine cihaz güvenliği vurgusu.
+ assert.ok(composer.includes('Cihazda güvende'),'the same pending intent must remain available for post-deploy reconciliation');
+ assert.ok(composer.includes('Ekler şu anda gönderilemedi'),'the clinician must see a friendly message without server jargon');
+ assert.ok(!composer.includes('makbuz')&&!composer.includes('Makbuz'),'receipt jargon must not leak into user-facing strings');
+ assert.ok(!composer.includes('anahtarla'),'idempotency-key jargon must not leak into user-facing strings');
 });

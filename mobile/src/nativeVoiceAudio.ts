@@ -75,19 +75,19 @@ export async function readPrivateVoiceAudioDuration(uri:string,mime:string,timeo
   const inspect=(status:any)=>{
    const current=status||player.currentStatus;
    if(typeof current?.error==='string'&&current.error){
-    finish(Error('Ses dosyası okunamadı. MP3, WAV, WebM, OGG veya M4A biçimini kontrol edin.'));return;
+    finish(Error('Ses bölümü okunamadı. Mikrofonu duraklatıp yeniden başlatın.'));return;
    }
    if(current?.isLoaded!==true&&player.isLoaded!==true)return;
    const duration=typeof current?.duration==='number'&&current.duration>0?current.duration:player.duration;
    if(!Number.isFinite(duration)||duration<=0){
-    finish(Error('Ses dosyasının süresi okunamadı. Daha kısa bir MP3 veya WAV dosyası seçin.'));return;
+    finish(Error('Ses bölümünün süresi okunamadı. Bölümü kaldırıp yeniden kaydedin.'));return;
    }
    if(duration>90.5){
-    finish(Error('Ses dosyası en fazla 90 saniye olmalı. Daha kısa bir bölüm seçin.'));return;
+    finish(Error('Ses bölümü en fazla 90 saniye olabilir. Daha kısa kayıtla devam edin.'));return;
    }
    finish(undefined,duration);
   };
-  timer=setTimeout(()=>finish(Error('Ses süresi okunamadı. Daha kısa bir ses dosyası seçin.')),timeoutMs);
+  timer=setTimeout(()=>finish(Error('Ses bölümünün süresi zamanında okunamadı. Bölümü kaldırıp yeniden kaydedin.')),timeoutMs);
   try{
    subscription=player.addListener('playbackStatusUpdate',inspect);
    inspect(player.currentStatus);
@@ -104,10 +104,14 @@ export async function transcribeNativeRecording(
  if(!Number.isSafeInteger(patientId)||patientId<=0||!contentType||!isPrivateVoiceRecordingUri(uri,FileSystem.cacheDirectory,contentType))
   throw Error('Ses kaydı uygulamanın özel önbelleğinde doğrulanamadı veya hasta kimliği geçersiz.');
  if(typeof requestKey!=='string'||!REQUEST_KEY.test(requestKey))
-  throw Error('Ses bölümü işlem anahtarı geçersiz; yerel kayıt korundu.');
+  throw Error('Ses bölümü doğrulanamadı; yerel kayıt korundu.');
  const info=await FileSystem.getInfoAsync(uri),size=info.exists===true&&info.isDirectory!==true?info.size:0;
- if(!info.exists||typeof size!=='number'||!Number.isFinite(size)||size<100||size>8*1024*1024)
-  throw Error('Ses kaydı okunamadı veya 8 MB sınırını aşıyor. Yerel kaydı kontrol edin.');
+ if(!info.exists)
+  throw Error('Bu ses bölümü cihazda bulunamadı. Yarım kalan bölümü kaldırıp mikrofonu yeniden başlatın.');
+ if(typeof size!=='number'||!Number.isFinite(size)||size<100)
+  throw Error('Kayıt çok kısa kaldı. Mikrofonu başlatıp biraz konuşun, sonra duraklatıp muayeneyi bitirin.');
+ if(size>8*1024*1024)
+  throw Error('Ses bölümü 8 MB sınırını aşıyor. Yarım kalan bölümü kaldırıp konuşmaya devam edin.');
  const task=FileSystem.createUploadTask(
   BASE+'/patients/'+patientId+'/voice-exam/audio',
   uri,

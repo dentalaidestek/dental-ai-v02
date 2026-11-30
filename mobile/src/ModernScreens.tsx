@@ -13,6 +13,7 @@ import * as Crypto from "expo-crypto";
 import{ActivityIndicator,Alert,AppState,FlatList,Image,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View}from"react-native";
 import{getAnalysisHistory,getConsultation,getConsultationUpdates,getConsultations,getCourses,getAcademicMessages,getExperts,getNotifications,markNotificationRead,markAllNotificationsRead,askAcademic,sendConsultationMessage,getConsultationMessageReceipt,markConsultationRead,createConsultation,performChatAction,createAvailabilityWatch,getAvailabilityWatch,AvailabilityWatch,EXPERT_SPECIALTIES,Expert,Consultation,Course,ChatMessage,chatImageSource}from"./modernApi";
 import{useRealtime}from"./realtime";
+import {ApiError} from "./api";
 import {applyConsultationInboxEvent,applyConsultationChatEvent,mergeConsultationMessages,consultationStatusLabel,consultationMessagePreview} from "./consultationRealtime";
 import {patientAnalysisHistoryStatus} from "./patientHistoryPresentation";
 import {usePagedRecords} from "./usePagedRecords";
@@ -22,6 +23,14 @@ import {applyNotificationReadAllSnapshot,parseNotificationTimestamp} from "./not
 import {shouldRefreshNotificationList} from "./notificationRefresh";
 
 const C={navy:"#071B35",bg:"#F5F7FA",white:"#FFF",text:"#102033",muted:"#718096",line:"#E5EAF0",soft:"#EEF3F8",green:"#16803C",red:"#B42318"};
+// Kullanıcıya gösterilen hata metinleri sabit ve dosttur; teknik ayrıntı (HTTP/stack/body) ekrana sızmaz.
+function friendlyError(e:unknown,fallback:string):string{
+ if(e instanceof ApiError){
+  if(e.status===401)return "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.";
+  if(e.status===408||e.status>=500)return "Bağlantı sorunu var. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+ }
+ return fallback;
+}
 const card={backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:16,marginBottom:12} as any;
 function Btn({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable disabled={disabled} onPress={onPress} style={[s.btn,disabled&&{opacity:.5}]}><Text style={s.btnT}>{title}</Text></Pressable>}
 function Empty({title,sub}:{title:string;sub:string}){return <View style={s.empty}><Text style={s.emptyTitle}>{title}</Text><Text style={s.muted}>{sub}</Text></View>}
@@ -49,7 +58,7 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
      const result=await getNotifications(token,noticeId);
      if(request===requestGeneration.current&&activeToken.current===token){setD({...result,accountToken:token});setError("");}
     }catch(e){
-     if(request===requestGeneration.current&&activeToken.current===token)setError(e instanceof Error?e.message:"Bildirimler alınamadı.");
+     if(request===requestGeneration.current&&activeToken.current===token)setError(friendlyError(e,"Bildirimler alınamadı. Bağlantıyı kontrol edip yeniden deneyin."));
     }finally{
      if(request===requestGeneration.current&&activeToken.current===token)setBusy(false);
     }
@@ -65,7 +74,7 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
   const requestToken=token;
   const target=resolveNativeNotificationTarget(item.target_url);
   if(target.kind==="unsupported"){
-   Alert.alert("Bağlantı açılamıyor","Bu bildirimin hedef sayfası henüz mobil uygulamada bulunmuyor. Bildirim okunmamış bırakıldı.");
+   Alert.alert("Bağlantı açılamıyor","Bu bildirimin hedef sayfası mobil uygulamada yok. Bildirim okunmamış bırakıldı.");
    return;
   }
   if(!item.read_at){
@@ -74,7 +83,7 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
     if(activeToken.current!==requestToken)return;
     setD((old:any)=>old?.accountToken===requestToken?{...old,items:old.items.map((n:any)=>n.id===item.id?{...n,read_at:new Date().toISOString()}:n)}:old);
    }catch(e){
-    if(activeToken.current===requestToken)setError(e instanceof Error?e.message:"Bildirim okunmuş olarak işaretlenemedi.");
+    if(activeToken.current===requestToken)setError(friendlyError(e,"Bildirim okunmamış olarak işaretlenemedi. Tekrar deneyin."));
    }
   }
   if(activeToken.current!==requestToken)return;
@@ -103,7 +112,7 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
     return {...old,items,unread:result.unread_count};
    });
   }catch(e){
-   if(activeToken.current===token)setError(e instanceof Error?e.message:"Bildirimler okundu olarak işaretlenemedi.");
+   if(activeToken.current===token)setError(friendlyError(e,"Bildirimler okundu olarak işaretlenemedi. Tekrar deneyin."));
   }finally{
    if(activeToken.current===token)setMarkingAll(false);
   }
@@ -122,10 +131,10 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
 
 export function AnalysisHistory({token}:{token:string}){const nav:any=useNavigation();const[d,setD]=useState<any>();const{lastEvent}=useRealtime();const[busy,setBusy]=useState(false),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState("");const loadingMoreRef=useRef(false);const requestGeneration=useRef(0),activeToken=useRef(token);
  if(activeToken.current!==token){activeToken.current=token;requestGeneration.current++;}
- const load=useCallback(async()=>{const request=++requestGeneration.current;loadingMoreRef.current=false;setLoadingMore(false);setBusy(true);try{const result=await getAnalysisHistory(token);if(request===requestGeneration.current&&activeToken.current===token){setD({...result,accountToken:token});setError("")}}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(e instanceof Error?e.message:"Analiz geçmişi alınamadı.")}finally{if(request===requestGeneration.current&&activeToken.current===token)setBusy(false)}},[token]);
+ const load=useCallback(async()=>{const request=++requestGeneration.current;loadingMoreRef.current=false;setLoadingMore(false);setBusy(true);try{const result=await getAnalysisHistory(token);if(request===requestGeneration.current&&activeToken.current===token){setD({...result,accountToken:token});setError("")}}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(friendlyError(e,"Analiz geçmişi alınamadı. Bağlantıyı kontrol edip yeniden deneyin."))}finally{if(request===requestGeneration.current&&activeToken.current===token)setBusy(false)}},[token]);
  useEffect(()=>{setD(undefined);setError("");setBusy(false);setLoadingMore(false);loadingMoreRef.current=false;return()=>{requestGeneration.current++}},[token]);
  useEffect(()=>{void load()},[load]);useEffect(()=>{if(lastEvent&&["ANALYSIS_CREATED","ANALYSIS_UPDATED"].includes(String(lastEvent.event_type||lastEvent.type)))void load()},[lastEvent,load]);
- const loadMore=useCallback(async()=>{if(loadingMoreRef.current||busy||activeToken.current!==token||d?.accountToken!==token||!d.next_before)return;loadingMoreRef.current=true;setLoadingMore(true);const request=requestGeneration.current;try{const next=await getAnalysisHistory(token,d.next_before);if(request!==requestGeneration.current||activeToken.current!==token)return;setD((old:any)=>old?.accountToken===token?{...old,items:[...old.items,...next.items.filter((item:any)=>!old.items.some((existing:any)=>existing.id===item.id))],next_before:next.next_before}:old);setError("")}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(e instanceof Error?e.message:"Diğer analizler alınamadı.")}finally{if(request===requestGeneration.current&&activeToken.current===token){loadingMoreRef.current=false;setLoadingMore(false)}}},[token,d,busy]);
+ const loadMore=useCallback(async()=>{if(loadingMoreRef.current||busy||activeToken.current!==token||d?.accountToken!==token||!d.next_before)return;loadingMoreRef.current=true;setLoadingMore(true);const request=requestGeneration.current;try{const next=await getAnalysisHistory(token,d.next_before);if(request!==requestGeneration.current||activeToken.current!==token)return;setD((old:any)=>old?.accountToken===token?{...old,items:[...old.items,...next.items.filter((item:any)=>!old.items.some((existing:any)=>existing.id===item.id))],next_before:next.next_before}:old);setError("")}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(friendlyError(e,"Diğer analizler alınamadı. Tekrar deneyin."))}finally{if(request===requestGeneration.current&&activeToken.current===token){loadingMoreRef.current=false;setLoadingMore(false)}}},[token,d,busy]);
  return <FlatList style={s.page} contentContainerStyle={s.pad} data={d?.accountToken===token?d.items:[]} keyExtractor={x=>String(x.id)} refreshControl={<RefreshControl refreshing={busy&&(!d||d.accountToken===token)} onRefresh={()=>void load()}/>} onEndReachedThreshold={0.35} onEndReached={()=>void loadMore()} ListFooterComponent={loadingMore?<Text style={s.muted}>Diğer analizler yükleniyor...</Text>:!!error&&d?.accountToken===token&&d.items?.length>0?<Pressable accessibilityRole="button" onPress={()=>void loadMore()} style={s.btn}><Text style={s.btnT}>Diğer analizleri yeniden dene</Text></Pressable>:null} renderItem={({item})=><Pressable onPress={()=>nav.navigate("AnalysisResult",{id:item.id})} style={card}><View style={s.row}><Text style={s.title}>{item.patient_name||"Hasta"}</Text><Text style={s.pill}>{patientAnalysisHistoryStatus({status:item.status,is_voice_review:item.is_voice_review})}</Text></View><Text style={s.body}>{item.tooth_number?"Diş "+item.tooth_number+" · ":""}{item.clinical_notes||"Görüntü analizi"}</Text><Text style={s.meta}>{new Date(item.created_at).toLocaleString("tr-TR")}</Text></Pressable>} ListHeaderComponent={<View style={{marginBottom:12}}><Text style={s.big}>Analiz geçmişi</Text>{!!error&&(!d||d.accountToken===token)&&<Text accessibilityRole="alert" style={{color:C.red,marginTop:8}}>{error}</Text>}</View>} ListEmptyComponent={!busy&&(!d||d.accountToken===token)?<View><Empty title={error?"Analizler yüklenemedi":"Henüz analiz yok"} sub={error?"Bağlantıyı kontrol edip yeniden deneyin.":"Dental AI ile yaptığın analizler burada tutulur."}/>{!!error&&<Pressable accessibilityRole="button" onPress={()=>void load()} style={s.btn}><Text style={s.btnT}>Yeniden dene</Text></Pressable>}</View>:null}/>}
 
 export function ExpertDirectory({token,navigation,patientId}:{token:string;navigation:any;patientId?:number}){
@@ -138,7 +147,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
  function requestWatch(){
   const specialty=q.trim()||specialtyPick;if(!specialty||watchBusy)return;
   setWatchBusy(true);setWatchNotice("");setError("");
-  createAvailabilityWatch(token,specialty).then(v=>{if(activeToken.current===token){setWatches(v.watches||[]);setWatchNotice("Bu branşta uzman müsait olduğunda bildirim isteğiniz kaydedildi.")}}).catch(e=>{if(activeToken.current===token)setError(e instanceof Error?e.message:"Bildirim isteği kaydedilemedi.")}).finally(()=>{if(activeToken.current===token)setWatchBusy(false)});
+  createAvailabilityWatch(token,specialty).then(v=>{if(activeToken.current===token){setWatches(v.watches||[]);setWatchNotice("Bu branşta uzman müsait olduğunda bildirim isteğiniz kaydedildi.")}}).catch(e=>{if(activeToken.current===token)setError(friendlyError(e,"Bildirim isteği kaydedilemedi. Tekrar deneyin."))}).finally(()=>{if(activeToken.current===token)setWatchBusy(false)});
  }
  const seq=useRef(0),activeToken=useRef(token);if(activeToken.current!==token){activeToken.current=token;seq.current++;}
  const load=useCallback(async()=>{
@@ -148,7 +157,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
    const result=await getExperts(token,q.trim(),{specialty:specialtyPick,available:availableOnly});
    if(request===seq.current&&activeToken.current===token)setData({items:result.items,accountToken:token});
   }catch(e){
-   if(request===seq.current&&activeToken.current===token)setError(e instanceof Error?e.message:"Uzmanlar yüklenemedi.");
+   if(request===seq.current&&activeToken.current===token)setError(friendlyError(e,"Uzmanlar yüklenemedi. Bağlantıyı kontrol edip yeniden deneyin."));
   }finally{
    if(request===seq.current&&activeToken.current===token)setBusy(false);
   }
@@ -205,7 +214,7 @@ export function Consultations({token,userId,navigation}:{token:string;userId:num
   const target=rowMenu;if(!target||rowBusy)return;
   setRowBusy(true);
   try{await performChatAction(token,target.id,payload as any);setRowMenu(null);setRowReason("");setRowDetail("");await load()}
-  catch(e){Alert.alert("İşlem tamamlanamadı.",e instanceof Error?e.message:"Görüşmeyi yenileyip tekrar deneyin.")}
+  catch(e){Alert.alert("İşlem tamamlanamadı.",friendlyError(e,"Görüşmeyi yenileyip tekrar deneyin."))}
   finally{setRowBusy(false)}
  }
  const{lastEvent,lastEventId}=useRealtime(),isFocused=useIsFocused();
@@ -289,7 +298,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
     messages:mergeConsultationMessages(incoming,previous?.accountScope===scope?previous.messages||[]:[]),
     next_before:result.case?.messages_deleted_at?null:(previous?.accountScope===scope&&previous.next_before!==undefined?previous.next_before:result.next_before)}));
    if(!result.case?.messages_deleted_at)void catchUpRef.current(latest,true);
-  }catch(e){if(request===requestSeq.current&&scope===activeScope.current)setSendError(e instanceof Error?e.message:"Görüşme yüklenemedi.")}
+  }catch(e){if(request===requestSeq.current&&scope===activeScope.current)setSendError(friendlyError(e,"Görüşme yüklenemedi. Bağlantıyı kontrol edip yeniden deneyin."))}
  },[token,id,userId]);
  const catchUpMessages=useCallback(async(afterOverride?:number,ready=false)=>{
   if(!isFocused||(!hasVisibleCase&&!ready))return;
@@ -312,7 +321,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
      messages:mergeConsultationMessages(previous.messages||[],page.messages||[]),
     });
     if(page.has_more){
-     if(page.next_after===null||page.next_after<=cursor)throw Error("Yeni mesaj sayfalaması ilerlemedi.");
+     if(page.next_after===null||page.next_after<=cursor)throw Error("Yeni mesajlar tam yüklenemedi. Tekrar deneyin.");
      cursor=page.next_after;
      messageCursor.current=Math.max(messageCursor.current,cursor);
      if(pageIndex===4)catchUpAgain.current=true;
@@ -326,7 +335,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
    }
   })();
   catchUpPromise.current=task;
-  try{await task}catch(e){if(scope===activeScope.current)setSendError(e instanceof Error?e.message:"Yeni mesajlar alınamadı. Tekrar deneyin.")}
+  try{await task}catch(e){if(scope===activeScope.current)setSendError(friendlyError(e,"Yeni mesajlar alınamadı. Tekrar deneyin."))}
   finally{
    if(catchUpPromise.current===task)catchUpPromise.current=null;
    if(catchUpAgain.current&&generation===requestSeq.current){catchUpAgain.current=false;void catchUpRef.current();}
@@ -334,7 +343,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  },[token,id,isFocused,hasVisibleCase]);
  catchUpRef.current=catchUpMessages;
  useEffect(()=>{setData(null);setSendError("");setSendBusy(false);setReplyTo(null);setPendingMessage(false);sending.current=false;pending.current=null;messageCursor.current=0;lastProcessedEventId.current=0;catchUpAgain.current=false;void load();return()=>{requestSeq.current++;sending.current=false}},[load]);
- useEffect(()=>{let active=true;const revision=++draftRevision.current;setDraftReady(false);setText("");void Promise.all([SecureStore.getItemAsync(draftKey),SecureStore.getItemAsync(pendingKey)]).then(([draft,raw])=>{if(!active||draftRevision.current!==revision)return;let restored:any=null;try{restored=raw?JSON.parse(raw):null}catch{}if(restored){const valid=restored.version===1&&typeof restored.id==="string"&&/^[A-Za-z0-9_-]{16,96}$/.test(restored.id)&&restored.scope===intentScope&&(restored.replyTo===null||Number.isSafeInteger(restored.replyTo)&&restored.replyTo>0);if(valid){const restoredText=typeof draft==="string"&&draft.length<=4000?draft:"";pending.current={content:restoredText,id:restored.id,scope:intentScope,replyTo:restored.replyTo};setPendingMessage(true);setText(restoredText);setReplyTo(restored.replyTo);if(!restoredText)setSendError("Bekleyen mesaj taslağı bulunamadı.")}else{setPendingMessage(true);setText(typeof draft==="string"?draft:"");setSendError("Bekleyen mesaj kaydı doğrulanamadı; gönderim kilitli.")}}else{setText(typeof draft==="string"?draft:"");setPendingMessage(false)}setDraftReady(true)}).catch(()=>{if(active&&draftRevision.current===revision)setDraftReady(true)});return()=>{active=false;draftRevision.current++}},[draftKey,pendingKey,intentScope,token]);
+ useEffect(()=>{let active=true;const revision=++draftRevision.current;setDraftReady(false);setText("");void Promise.all([SecureStore.getItemAsync(draftKey),SecureStore.getItemAsync(pendingKey)]).then(([draft,raw])=>{if(!active||draftRevision.current!==revision)return;let restored:any=null;try{restored=raw?JSON.parse(raw):null}catch{}if(restored){const valid=restored.version===1&&typeof restored.id==="string"&&/^[A-Za-z0-9_-]{16,96}$/.test(restored.id)&&restored.scope===intentScope&&(restored.replyTo===null||Number.isSafeInteger(restored.replyTo)&&restored.replyTo>0);if(valid){const restoredText=typeof draft==="string"&&draft.length<=4000?draft:"";pending.current={content:restoredText,id:restored.id,scope:intentScope,replyTo:restored.replyTo};setPendingMessage(true);setText(restoredText);setReplyTo(restored.replyTo);if(!restoredText)setSendError("Bekleyen mesajın içeriği okunamadı.")}else{setPendingMessage(true);setText(typeof draft==="string"?draft:"");setSendError("Bekleyen mesaj doğrulanamadı; yeni gönderim durduruldu.")}}else{setText(typeof draft==="string"?draft:"");setPendingMessage(false)}setDraftReady(true)}).catch(()=>{if(active&&draftRevision.current===revision)setDraftReady(true)});return()=>{active=false;draftRevision.current++}},[draftKey,pendingKey,intentScope,token]);
  useEffect(()=>{
   if(!isFocused||!latestMessageId||visibleData?.case?.messages_deleted_at)return;
   const scope=activeScope.current;
@@ -358,7 +367,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
   });
   return()=>sub.remove();
  },[isFocused,latestMessageId,token,id,visibleData?.case?.messages_deleted_at]);
- async function loadOlder(){const cursor=visibleData?.next_before,scope=activeScope.current;if(!cursor||olderBusy)return;setOlderBusy(true);try{const page=await getConsultation(token,id,cursor);if(scope!==activeScope.current)return;setData((previous:any)=>previous?.accountScope!==scope||previous?.case?.messages_deleted_at?previous:{...previous,next_before:page.next_before??null,messages:mergeConsultationMessages(page.messages,previous.messages||[])});}catch(e){if(scope===activeScope.current)setSendError(e instanceof Error?e.message:"Önceki mesajlar yüklenemedi.")}finally{if(scope===activeScope.current)setOlderBusy(false)}}
+ async function loadOlder(){const cursor=visibleData?.next_before,scope=activeScope.current;if(!cursor||olderBusy)return;setOlderBusy(true);try{const page=await getConsultation(token,id,cursor);if(scope!==activeScope.current)return;setData((previous:any)=>previous?.accountScope!==scope||previous?.case?.messages_deleted_at?previous:{...previous,next_before:page.next_before??null,messages:mergeConsultationMessages(page.messages,previous.messages||[])});}catch(e){if(scope===activeScope.current)setSendError(friendlyError(e,"Önceki mesajlar yüklenemedi. Tekrar deneyin."))}finally{if(scope===activeScope.current)setOlderBusy(false)}}
  useEffect(()=>{
   if(!lastEvent)return;
   const eventId=Number(lastEvent.event_id||lastEvent.id||lastEventId||0);
@@ -420,7 +429,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  async function send(){
   const scope=activeScope.current,v=text.trim(),reply=replyTo,revisionAtSend=draftRevision.current;if(sending.current||!v||!canCompose||!draftReady)return;
   if(pending.current&&pending.current.scope===intentScope&&(pending.current.content!==v||pending.current.replyTo!==reply)){setSendError("Önce bekleyen mesajın sonucunu doğrulayın.");return}
-  if(pendingMessage&&!pending.current){setSendError("Bekleyen mesaj kaydı doğrulanamadı.");return}
+  if(pendingMessage&&!pending.current){setSendError("Bekleyen mesaj doğrulanamadı. Tekrar deneyin.");return}
   if(!pending.current||pending.current.scope!==intentScope)pending.current={content:v,scope:intentScope,replyTo:reply,id:"native-"+Crypto.randomUUID()};
   const intent=pending.current,messageId=intent.id;sending.current=true;setSendBusy(true);setPendingMessage(true);setSendError("");
   try{
@@ -429,7 +438,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
    if(scope!==activeScope.current)return;
    const result=await sendConsultationMessage(token,id,v,messageId,reply??undefined);
    if(scope!==activeScope.current)return;
-   if(!result?.ok||!result?.message?.id)throw Error("Gönderim doğrulanamadı. Aynı mesaj anahtarı korunuyor.");
+   if(!result?.ok||!result?.message?.id)throw Error("Gönderimin sonucu doğrulanamadı. Mesajınız korundu; tekrar deneyin.");
    const saved=await SecureStore.getItemAsync(draftKey);
    if(scope!==activeScope.current)return;
    if(saved===v&&draftRevision.current===revisionAtSend)await SecureStore.deleteItemAsync(draftKey);
@@ -438,7 +447,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
    setText(current=>current===v?"":current);setReplyTo(null);
    messageCursor.current=Math.max(messageCursor.current,result.message.id);
    setData((previous:any)=>previous?.accountScope!==scope?previous:{...previous,messages:mergeConsultationMessages(previous.messages||[],[result.message])});
-  }catch(e){if(scope===activeScope.current){setSendError(e instanceof Error?e.message:"Mesaj gönderilemedi. Aynı istek anahtarı korunuyor.");void reconcilePending()}}
+  }catch(e){if(scope===activeScope.current){setSendError(friendlyError(e,"Mesaj gönderilemedi. Mesajınız korundu; tekrar deneyin."));void reconcilePending()}}
   finally{if(scope===activeScope.current){sending.current=false;setSendBusy(false)}}
  }
  async function submitAnnotation(){
@@ -451,7 +460,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
    if(scope!==activeScope.current)return;
    setAnnotateMessage(null);setAnnotateText("");
    await load();
-  }catch(e){if(scope===activeScope.current)setSendError(e instanceof Error?e.message:"İşaretleme eklenemedi.")}
+  }catch(e){if(scope===activeScope.current)setSendError(friendlyError(e,"İşaretleme eklenemedi. Tekrar deneyin."))}
   finally{if(scope===activeScope.current)setAnnotateBusy(false)}
  }
  async function sendCurrent(){
@@ -483,11 +492,11 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
   messageCursor.current=Math.max(messageCursor.current,message.id);
   setData((previous:any)=>previous?.accountScope!==scope?previous:{...previous,messages:mergeConsultationMessages(previous.messages||[],[message])});
  }else await load();
-}}/><View style={s.composer}><Pressable accessibilityRole="button" accessibilityLabel="Dosya ekle" accessibilityHint="Fotoğraf, kamera veya PDF/Ses ekleme seçeneklerini açar ve kapatır" disabled={!canCompose||!draftReady||sendBusy} onPress={()=>setAttachOpen(v=>!v)} style={s.plusBtn}><Text style={s.plusT}>＋</Text></Pressable><TextInput style={[s.input,{flex:1,marginTop:0,maxHeight:120}]} multiline maxLength={4000} value={text} onChangeText={v=>{draftRevision.current++;setText(v);pending.current=null;void SecureStore.setItemAsync(draftKey,v).catch(()=>{})}} editable={!sendBusy&&!pendingMessage&&canCompose&&draftReady} placeholder="Mesaj yaz..." placeholderTextColor={C.muted}/><Pressable accessibilityRole="button" accessibilityLabel="Gönder" accessibilityHint="Mesajı ve seçili ekleri gönderir; bekleyen gönderim varsa aynı anahtarla tekrar dener" style={[s.send,(!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0))&&{opacity:.5}]} onPress={()=>void sendCurrent()} disabled={!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0)}><Text style={s.sendArrow}>↑</Text></Pressable></View>
+}}/><View style={s.composer}><Pressable accessibilityRole="button" accessibilityLabel="Dosya ekle" accessibilityHint="Fotoğraf, kamera veya PDF/Ses ekleme seçeneklerini açar ve kapatır" disabled={!canCompose||!draftReady||sendBusy} onPress={()=>setAttachOpen(v=>!v)} style={s.plusBtn}><Text style={s.plusT}>＋</Text></Pressable><TextInput style={[s.input,{flex:1,marginTop:0,maxHeight:120}]} multiline maxLength={4000} value={text} onChangeText={v=>{draftRevision.current++;setText(v);pending.current=null;void SecureStore.setItemAsync(draftKey,v).catch(()=>{})}} editable={!sendBusy&&!pendingMessage&&canCompose&&draftReady} placeholder="Mesaj yaz..." placeholderTextColor={C.muted}/><Pressable accessibilityRole="button" accessibilityLabel="Gönder" accessibilityHint="Mesajı ve seçili ekleri gönderir; bekleyen gönderim varsa güvenle tekrar dener" style={[s.send,(!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0))&&{opacity:.5}]} onPress={()=>void sendCurrent()} disabled={!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0)}><Text style={s.sendArrow}>↑</Text></Pressable></View>
  </KeyboardAvoidingView>;
 }
 
-export function Academic({token}:{token:string}){const{lastEvent}=useRealtime();const[course,setCourse]=useState<Course|null>(null),[q,setQ]=useState(""),[answer,setAnswer]=useState(""),[busy,setBusy]=useState(false);const selectedCourse=useRef<number|undefined>(course?.id);selectedCourse.current=course?.id;const academicScope=useRef(token+":"+(course?.id||0));academicScope.current=token+":"+(course?.id||0);const askInFlight=useRef(false);const askRequest=useRef(0);const coursePages=usePagedRecords<Course>(token,before=>getCourses(token,before),false,true);const courses=coursePages.items;useEffect(()=>{setCourse(null);setQ("");setAnswer("")},[token]);useEffect(()=>{if(!course&&courses.length)setCourse(courses[0]);else if(course&&courses.length&&!courses.some(item=>item.id===course.id)&&!coursePages.hasMore)setCourse(courses[0]);else if(course&&!courses.length&&!coursePages.busy&&!coursePages.error)setCourse(null)},[courses,course,coursePages.hasMore,coursePages.busy,coursePages.error]);const messagePages=usePagedRecords(token+":"+(course?.id||0),before=>course?getAcademicMessages(token,course.id,before):Promise.resolve({items:[],next_before:null}),true);const messages=messagePages.items;useEffect(()=>{askRequest.current++;askInFlight.current=false;setBusy(false);setAnswer("")},[token,course?.id]);useEffect(()=>{const type=String(lastEvent?.event_type||lastEvent?.type||"");const courseId=Number(lastEvent?.payload?.course_id||lastEvent?.entity_id||0);if(["STUDY_MATERIAL_CREATED","STUDY_MATERIAL_UPDATED","STUDY_COURSE_UPDATED"].includes(type)){coursePages.refresh();return}if(type==="ACADEMIC_MESSAGE_CREATED"&&course?.id===courseId)messagePages.refresh()},[lastEvent,coursePages.refresh,messagePages.refresh,course?.id]);async function ask(){if(!course||!q.trim()||askInFlight.current)return;askInFlight.current=true;const request=++askRequest.current,scope=academicScope.current,courseId=course.id,question=q.trim();setBusy(true);setAnswer("");try{const r=await askAcademic(token,courseId,question);if(request!==askRequest.current||scope!==academicScope.current)return;const next=r.answer||r.message||r.raw||JSON.stringify(r);setAnswer(next);messagePages.refresh()}catch(e:any){if(request===askRequest.current&&scope===academicScope.current)setAnswer(e?.message||"Yanıt alınamadı.")}finally{if(request===askRequest.current&&scope===academicScope.current){askInFlight.current=false;setBusy(false)}}}return <ScrollView style={s.page} contentContainerStyle={s.pad}><Text style={s.big}>Akademik AI</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:14}}>{courses.map(x=><Pressable key={x.id} onPress={()=>setCourse(x)} style={[s.course,course?.id===x.id&&s.courseActive]}><Text style={s.courseT}>{x.title}</Text><Text style={s.meta}>{x.material_count} kaynak</Text></Pressable>)}</ScrollView>{!!coursePages.error&&<><Text style={{color:C.red}}>{coursePages.error}</Text><Btn title="Dersleri tekrar yükle" onPress={coursePages.refresh}/></>}{coursePages.hasMore&&<Btn title={coursePages.busy?"Yükleniyor…":"Daha fazla ders"} disabled={coursePages.busy} onPress={coursePages.loadMore}/>} {!course?<Empty title="Ders bulunamadı" sub="Önce akademik ders notu ekle."/>:<><TextInput value={q} onChangeText={setQ} multiline placeholder="Notlarından ne öğrenmek istiyorsun?" placeholderTextColor={C.muted} style={[s.input,{height:110,textAlignVertical:"top"}]}/><Btn title={busy?"Yanıt hazırlanıyor...":"Sor"} disabled={busy} onPress={ask}/>{!!messagePages.error&&<><Text style={{color:C.red}}>{messagePages.error}</Text><Btn title="Mesajları tekrar yükle" onPress={messagePages.refresh}/></>}{messagePages.hasMore&&<Btn title={messagePages.busy?"Yükleniyor…":"Önceki mesajları yükle"} disabled={messagePages.busy} onPress={messagePages.loadMore}/>} {messages.length>0&&<View style={{marginTop:14}}>{messages.map(x=><View key={x.id} style={[card,x.role==="user"&&{backgroundColor:C.soft}]}><Text style={s.title}>{x.role==="user"?"Sen":"Akademik AI"}</Text><Text style={s.body}>{x.content}</Text></View>)}</View>}{!!answer&&!messages.some(message=>message.role.toLowerCase()==="assistant"&&message.content===answer)&&<View style={card}><Text style={s.title}>Akademik AI</Text><Text style={s.body}>{answer}</Text></View>}</>}</ScrollView>}
+export function Academic({token}:{token:string}){const{lastEvent}=useRealtime();const[course,setCourse]=useState<Course|null>(null),[q,setQ]=useState(""),[answer,setAnswer]=useState(""),[busy,setBusy]=useState(false);const selectedCourse=useRef<number|undefined>(course?.id);selectedCourse.current=course?.id;const academicScope=useRef(token+":"+(course?.id||0));academicScope.current=token+":"+(course?.id||0);const askInFlight=useRef(false);const askRequest=useRef(0);const coursePages=usePagedRecords<Course>(token,before=>getCourses(token,before),false,true);const courses=coursePages.items;useEffect(()=>{setCourse(null);setQ("");setAnswer("")},[token]);useEffect(()=>{if(!course&&courses.length)setCourse(courses[0]);else if(course&&courses.length&&!courses.some(item=>item.id===course.id)&&!coursePages.hasMore)setCourse(courses[0]);else if(course&&!courses.length&&!coursePages.busy&&!coursePages.error)setCourse(null)},[courses,course,coursePages.hasMore,coursePages.busy,coursePages.error]);const messagePages=usePagedRecords(token+":"+(course?.id||0),before=>course?getAcademicMessages(token,course.id,before):Promise.resolve({items:[],next_before:null}),true);const messages=messagePages.items;useEffect(()=>{askRequest.current++;askInFlight.current=false;setBusy(false);setAnswer("")},[token,course?.id]);useEffect(()=>{const type=String(lastEvent?.event_type||lastEvent?.type||"");const courseId=Number(lastEvent?.payload?.course_id||lastEvent?.entity_id||0);if(["STUDY_MATERIAL_CREATED","STUDY_MATERIAL_UPDATED","STUDY_COURSE_UPDATED"].includes(type)){coursePages.refresh();return}if(type==="ACADEMIC_MESSAGE_CREATED"&&course?.id===courseId)messagePages.refresh()},[lastEvent,coursePages.refresh,messagePages.refresh,course?.id]);async function ask(){if(!course||!q.trim()||askInFlight.current)return;askInFlight.current=true;const request=++askRequest.current,scope=academicScope.current,courseId=course.id,question=q.trim();setBusy(true);setAnswer("");try{const r=await askAcademic(token,courseId,question);if(request!==askRequest.current||scope!==academicScope.current)return;const next=r.answer||r.message||r.raw||JSON.stringify(r);setAnswer(next);messagePages.refresh()}catch(e:any){if(request===askRequest.current&&scope===academicScope.current)setAnswer(friendlyError(e,"Yanıt alınamadı. Bağlantıyı kontrol edip yeniden deneyin."))}finally{if(request===askRequest.current&&scope===academicScope.current){askInFlight.current=false;setBusy(false)}}}return <ScrollView style={s.page} contentContainerStyle={s.pad}><Text style={s.big}>Akademik AI</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:14}}>{courses.map(x=><Pressable key={x.id} onPress={()=>setCourse(x)} style={[s.course,course?.id===x.id&&s.courseActive]}><Text style={s.courseT}>{x.title}</Text><Text style={s.meta}>{x.material_count} kaynak</Text></Pressable>)}</ScrollView>{!!coursePages.error&&<><Text style={{color:C.red}}>{coursePages.error}</Text><Btn title="Dersleri tekrar yükle" onPress={coursePages.refresh}/></>}{coursePages.hasMore&&<Btn title={coursePages.busy?"Yükleniyor…":"Daha fazla ders"} disabled={coursePages.busy} onPress={coursePages.loadMore}/>} {!course?<Empty title="Ders bulunamadı" sub="Önce akademik ders notu ekle."/>:<><TextInput value={q} onChangeText={setQ} multiline placeholder="Notlarından ne öğrenmek istiyorsun?" placeholderTextColor={C.muted} style={[s.input,{height:110,textAlignVertical:"top"}]}/><Btn title={busy?"Yanıt hazırlanıyor...":"Sor"} disabled={busy} onPress={ask}/>{!!messagePages.error&&<><Text style={{color:C.red}}>{messagePages.error}</Text><Btn title="Mesajları tekrar yükle" onPress={messagePages.refresh}/></>}{messagePages.hasMore&&<Btn title={messagePages.busy?"Yükleniyor…":"Önceki mesajları yükle"} disabled={messagePages.busy} onPress={messagePages.loadMore}/>} {messages.length>0&&<View style={{marginTop:14}}>{messages.map(x=><View key={x.id} style={[card,x.role==="user"&&{backgroundColor:C.soft}]}><Text style={s.title}>{x.role==="user"?"Sen":"Akademik AI"}</Text><Text style={s.body}>{x.content}</Text></View>)}</View>}{!!answer&&!messages.some(message=>message.role.toLowerCase()==="assistant"&&message.content===answer)&&<View style={card}><Text style={s.title}>Akademik AI</Text><Text style={s.body}>{answer}</Text></View>}</>}</ScrollView>}
 
 export function RealtimeBadge({onEvent}:{token?:string;onEvent:(e:any)=>void}){const{lastEvent}=useRealtime();useEffect(()=>{if(lastEvent)onEvent(lastEvent)},[lastEvent,onEvent]);return null}
 const s=StyleSheet.create({page:{flex:1,backgroundColor:C.bg},pad:{padding:16,paddingBottom:110},center:{flex:1,alignItems:"center",justifyContent:"center"},big:{fontSize:27,fontWeight:"900",color:C.navy,marginBottom:5},title:{fontSize:16,fontWeight:"900",color:C.text},body:{fontSize:14,color:C.text,lineHeight:20,marginTop:5},muted:{fontSize:13,color:C.muted,lineHeight:19},meta:{fontSize:11,color:C.muted,marginTop:7},row:{flexDirection:"row",alignItems:"center",gap:10},pill:{fontSize:10,fontWeight:"800",color:C.navy,backgroundColor:C.soft,paddingHorizontal:8,paddingVertical:5,borderRadius:10},btn:{height:46,borderRadius:13,backgroundColor:C.navy,alignItems:"center",justifyContent:"center",marginTop:12},btnT:{color:C.white,fontWeight:"800"},input:{height:50,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.white,paddingHorizontal:14,color:C.text,marginTop:14},empty:{alignItems:"center",justifyContent:"center",padding:35},emptyTitle:{fontSize:18,fontWeight:"900",color:C.navy,marginBottom:5},availability:{fontSize:11,fontWeight:"800",color:C.muted},msg:{maxWidth:"82%",padding:12,borderRadius:16,marginBottom:9,backgroundColor:C.white,alignSelf:"flex-start"},mine:{alignSelf:"flex-end",backgroundColor:"#E8F0F8"},theirs:{alignSelf:"flex-start"},composer:{flexDirection:"row",gap:8,padding:10,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.white},mediaCap:{fontSize:13,color:C.text,lineHeight:18,marginTop:6},rowMenu:{width:34,height:34,alignItems:"center",justifyContent:"center"},send:{width:42,height:42,minWidth:42,borderRadius:21,backgroundColor:"#2563eb",alignItems:"center",justifyContent:"center"},sendArrow:{fontSize:24,lineHeight:26,color:"#fff",fontWeight:"800"},plusBtn:{width:42,height:42,minWidth:42,borderRadius:21,backgroundColor:"#eff6ff",alignItems:"center",justifyContent:"center"},plusT:{fontSize:24,color:"#2563eb"},course:{padding:12,borderRadius:14,backgroundColor:C.white,borderWidth:1,borderColor:C.line,marginRight:8,minWidth:120},courseActive:{borderColor:C.navy,backgroundColor:C.soft},courseT:{fontWeight:"800",color:C.text},mediaCard:{width:"48%",backgroundColor:C.white,borderRadius:15,padding:7,marginBottom:10},media:{width:"100%",height:150,borderRadius:10,backgroundColor:C.soft}});

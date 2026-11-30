@@ -10,14 +10,14 @@ async function send<T>(token:string,path:string,payload?:unknown,method:"GET"|"P
  try{const response=await fetch(BASE+path,{method,credentials:"omit",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(method==="GET"?{"Cache-Control":"no-store"}:{})},...(method==="GET"?{}:{body:JSON.stringify(payload)}),signal:controller.signal});
  if(response.status===401)await revalidateSession(token);
  if(response.status===429)throw Error("Klinik değerlendirme hizmeti şu anda yoğun. Metniniz korunuyor; biraz sonra tekrar deneyin.");
- if(response.status>=500)throw Error("Klinik değerlendirme sunucusuna şu anda ulaşılamıyor. Metniniz korunuyor; daha sonra tekrar deneyin.");
+ if(response.status>=500)throw Error("Klinik değerlendirme hizmetine şu anda ulaşılamıyor. Metniniz korunuyor; daha sonra tekrar deneyin.");
  const raw=await response.text();
  let body:Record<string,unknown>;
- try {body=raw?JSON.parse(raw):{};} catch {throw Error("Sunucudan geçersiz klinik değerlendirme yanıtı alındı. Metniniz bu ekranda korunuyor.");}
- if(!body||typeof body!=="object"||Array.isArray(body))throw Error("Sunucudan geçersiz klinik değerlendirme yanıtı alındı.");
+ try {body=raw?JSON.parse(raw):{};} catch {throw Error("Klinik değerlendirme geçersiz yanıt verdi. Metniniz bu ekranda korunuyor.");}
+ if(!body||typeof body!=="object"||Array.isArray(body))throw Error("Klinik değerlendirme geçersiz yanıt verdi.");
  if(!response.ok||body.ok===false){
   const rawDetail=typeof body.detail==="string"?body.detail:typeof body.error==="string"?body.error:"";
-  const detail=(response.status===404&&(!rawDetail||rawDetail==="Not Found"))?"Sunucuda istenen kayıt bulunamadı (404). Uygulama ile sunucu sürümü uyumsuz olabilir; güncellemeyi kontrol edip tekrar deneyin.":(rawDetail||(Array.isArray(body.detail)?"Gönderilen muayene bilgileri sunucu tarafından doğrulanamadı. Metninizi koruyup tekrar deneyin.":"Klinik değerlendirme başarısız."));
+  const detail=(response.status===404&&(!rawDetail||rawDetail==="Not Found"))?"İstenen kayıt bulunamadı (404). Uygulama ile hizmet sürümü uyumsuz olabilir; güncellemeyi kontrol edip tekrar deneyin.":(rawDetail||(Array.isArray(body.detail)?"Gönderilen muayene bilgileri doğrulanamadı. Metninizi koruyup tekrar deneyin.":"Klinik değerlendirme başarısız."));
   throw Error(detail);
  }
  if(body.ok!==true)throw Error("Klinik değerlendirme yanıtı beklenen başarı durumunu içermiyor. Metninizi koruyup tekrar deneyin.");
@@ -27,11 +27,11 @@ async function send<T>(token:string,path:string,payload?:unknown,method:"GET"|"P
 }
 export type AnonymousVoicePatient={id:number;anonymous_id:string;first_name:string|null;last_name:string|null;phone?:string|null;birth_date?:string|null;age?:number|null;chief_complaint?:string|null;created_at?:string};
 export async function createAnonymousVoicePatient(token:string,requestKey:string):Promise<{patient:AnonymousVoicePatient;already_created:boolean}>{
- if(typeof requestKey!=="string"||!/^[a-f0-9]{32}$/.test(requestKey))throw Error("Yeni hasta isteği doğrulanamadı. Güvenli anahtarı yeniden oluşturun.");
+ if(typeof requestKey!=="string"||!/^[a-f0-9]{32}$/.test(requestKey))throw Error("Yeni hasta isteği hazırlanamadı. Lütfen tekrar deneyin.");
  const result=await send<{ok:true;patient:AnonymousVoicePatient;already_created:boolean}>(token,"/voice-exam/anonymous",{request_key:requestKey});
  const patient=result.patient;
  if(result.ok!==true||!patient||!Number.isSafeInteger(patient.id)||patient.id<=0||typeof patient.anonymous_id!=="string"||!/^SES-[A-F0-9]{16}$/.test(patient.anonymous_id)||typeof result.already_created!=="boolean"||(patient.first_name!==null&&typeof patient.first_name!=="string")||(patient.last_name!==null&&typeof patient.last_name!=="string"))
-  throw Error("Yeni hasta kaydı sunucu tarafından doğrulanamadı. Aynı isteği güvenli biçimde tekrar deneyin.");
+  throw Error("Yeni hasta kaydı doğrulanamadı. Aynı isteği güvenli biçimde tekrar deneyin.");
  return {patient,already_created:result.already_created};
 }
 
@@ -134,7 +134,7 @@ export async function extractVoice(token:string,patientId:number,transcript:stri
  if(!chunks.length)throw Error("Muayene metni boş olamaz. Metniniz korunuyor.");
  const sessionId=options.sessionId||("ephemeral_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2));
  const transcriptHash=options.transcriptHash||"0".repeat(64);
- if(!/^[A-Za-z0-9_-]{16,80}$/.test(sessionId)||!/^[a-f0-9]{64}$/.test(transcriptHash))throw Error("Muayene oturum anahtarı doğrulanamadı.");
+ if(!/^[A-Za-z0-9_-]{16,80}$/.test(sessionId)||!/^[a-f0-9]{64}$/.test(transcriptHash))throw Error("Muayene oturumu doğrulanamadı.");
  let cursor=0,revision="",review:VoiceExtraction["review"]|undefined;
  if(options.resume){
   const saved=options.resume;
@@ -162,7 +162,7 @@ export async function finalizeVoice(token:string,patientId:number,payload:{conte
  if(!Number.isSafeInteger(patientId)||patientId<=0)throw Error("Son değerlendirme için geçerli bir hasta seçin.");
  if(!payload||!payload.context||typeof payload.context!=="object"||Array.isArray(payload.context)||!Array.isArray(payload.insights)||typeof payload.uncertain!=="string")throw Error("Klinik son değerlendirme bilgileri geçersiz. Metniniz korunuyor.");
  if(typeof payload.conversation_text!=="string"||payload.conversation_text.length>VOICE_TEXT_LIMIT||voiceUtf8Bytes(payload.conversation_text)>VOICE_TEXT_BYTE_LIMIT)throw Error("Görüşme metni 72.000 karakter / 216 KB sınırını aşıyor. Metniniz korunuyor.");
- if(payload.source_fingerprint!==undefined&&(typeof payload.source_fingerprint!=="string"||!/^[a-f0-9]{64}$/.test(payload.source_fingerprint)))throw Error("Önceki kaynak değerlendirmesi anahtarı doğrulanamadı.");
+ if(payload.source_fingerprint!==undefined&&(typeof payload.source_fingerprint!=="string"||!/^[a-f0-9]{64}$/.test(payload.source_fingerprint)))throw Error("Önceki kaynak değerlendirmesi doğrulanamadı.");
  if(expectedRevision!==undefined&&(typeof expectedRevision!=="string"||!/^[a-f0-9]{64}$/.test(expectedRevision)))throw Error("Hasta dosyası sürüm bilgisi doğrulanamadı.");
  const fields=(payload.context as Record<string,unknown>).fields;
  const teeth=(payload.context as Record<string,unknown>).teeth;
@@ -201,13 +201,13 @@ export async function transcribeVoiceAudio(token:string,patientId:number,audio:B
  const contentType=mime.split(";")[0].trim().toLowerCase();
  if(!AUDIO_MIMES.has(contentType))throw Error("Ses biçimi desteklenmiyor. WebM, OGG, MP4, MP3 veya WAV kaydı kullanın.");
  if(!Number.isSafeInteger(patientId)||patientId<=0)throw Error("Ses kaydı için geçerli bir hasta seçin.");
- if(typeof requestKey!=="string"||!/^[A-Za-z0-9_-]{16,96}$/.test(requestKey))throw Error("Ses bölümü işlem anahtarı geçersiz; yerel kaydı koruyun.");
+ if(typeof requestKey!=="string"||!/^[A-Za-z0-9_-]{16,96}$/.test(requestKey))throw Error("Ses bölümü doğrulanamadı; yerel kaydı koruyun.");
  if(!audio||!Number.isFinite(audio.size)||audio.size<100||audio.size>MAX_AUDIO_BYTES)throw Error("Ses kaydı 100 bayttan büyük ve en fazla 8 MB olmalıdır.");
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),150000);
  try{
   const response=await fetch(BASE+`/patients/${patientId}/voice-exam/audio`,{method:"POST",headers:{"Content-Type":contentType,"X-Voice-Consent":"yes","X-Voice-Request-Key":requestKey,"Cache-Control":"no-store",Authorization:"Bearer "+token},body:audio,signal:controller.signal});
   if(response.status===401)await revalidateSession(token);
-  if(response.status===429||response.status>=500)throw Error("Ses yazıya çevrilemedi; sunucu meşgul. Yerel kaydı silmeden tekrar deneyin.");
+  if(response.status===429||response.status>=500)throw Error("Ses yazıya çevrilemedi; hizmet şu anda yoğun. Yerel kaydı silmeden tekrar deneyin.");
   const raw=await response.text();let body:Record<string,unknown>;
   try{body=raw?JSON.parse(raw):{}}catch{throw Error("Ses aktarımından geçersiz yanıt alındı. Yerel kaydı koruyun.");}
   if(!body||typeof body!=="object"||Array.isArray(body))throw Error("Ses aktarımından geçersiz yanıt alındı. Yerel kaydı koruyun.");
@@ -229,7 +229,7 @@ export function validateVoiceApply(value:VoiceApply):VoiceApply{
 export async function applyVoiceReview(token:string,patientId:number,payload:VoiceApply){
  if(!Number.isSafeInteger(patientId)||patientId<=0)throw Error('Hasta kimliği geçersiz.');validateVoiceApply(payload);
  const {request}=await import('./api');const result=await request<{ok:boolean;analysis_id:number;already_saved?:boolean}>(`/patients/${patientId}/voice-exam/apply`,token,{method:'POST',body:JSON.stringify(payload)});
- if(result.ok!==true||!Number.isSafeInteger(result.analysis_id)||result.analysis_id<=0)throw Error('Muayene kayıt sonucu doğrulanamadı. Aynı işlem anahtarı korunuyor.');return result;
+ if(result.ok!==true||!Number.isSafeInteger(result.analysis_id)||result.analysis_id<=0)throw Error('Muayene kayıt sonucu doğrulanamadı. Bekleyen onay korunuyor; tekrar deneyin.');return result;
 }
 
 // Resmî kaynak dizini ve kaynaklı klinik kontrol noktaları — web voice-exam session akışının birebir mobil karşılığı.

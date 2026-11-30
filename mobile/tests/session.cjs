@@ -1,3 +1,4 @@
+require('./helpers/expoNativeStubs.cjs'); // Node 24 yerel ortamı: expo-secure-store ESM zinciri yerel koşularda stub ile çözülür (CI Node 20 gerçek paketle geçer).
 const ts = require('typescript');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');

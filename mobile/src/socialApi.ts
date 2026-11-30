@@ -184,7 +184,7 @@ export async function socialRequest<T>(
     if (response.status === 401) await revalidateSession(token);
     throw new ApiError(
       response.ok ? 502 : response.status,
-      "Sunucu yanıtı okunamadı. Taslağınız korundu.",
+      "Yanıt okunamadı. Taslağınız korundu; lütfen tekrar deneyin.",
     );
   }
   // An incorrect second-factor code is a 401 for the OTP, not for the

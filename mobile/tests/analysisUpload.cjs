@@ -1,4 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict'),{test}=require('node:test'),React=require('react'),renderer=require('react-test-renderer');
+require('./helpers/expoNativeStubs.cjs');// src/api.ts zinciri Metro-bağımlı expo-secure-store/expo-crypto ESM'i yüklemesin; CJS stub enjekte edilir.
 global.IS_REACT_ACT_ENVIRONMENT=true;
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{fileName:f,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
 const compile=f=>ts.transpileModule(fs.readFileSync(require.resolve(f),'utf8'),{fileName:f,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.React}}).outputText;
@@ -10,9 +11,9 @@ async function mount(h,onCreated=async()=>{},existingMediaIds=[],onExistingMedia
 test('native analysis composer sends multiple images, FDI and clinical notes with one stable key',async()=>{const h=ui(),opened=[],t=await mount(h,async id=>opened.push(id));await renderer.act(async()=>button(t,'Galeriden Ekle').props.onPress());await renderer.act(async()=>{t.root.findByProps({accessibilityLabel:'Analiz FDI diş numaraları'}).props.onChangeText('36,46');t.root.findByProps({accessibilityLabel:'Analiz klinik bilgileri'}).props.onChangeText('Synthetic history')});await renderer.act(async()=>{const b=button(t,'Analizi Başlat');b.props.onPress();b.props.onPress();await new Promise(r=>setImmediate(r))});assert.equal(h.calls.length,1);assert.equal(h.calls[0].images.length,2);assert.equal(h.calls[0].toothNumber,'36,46');assert.equal(h.calls[0].clinicalNotes,'Synthetic history');assert.deepEqual(opened,[41]);assert.equal(h.storage.size,0);await renderer.act(async()=>t.unmount())});
 test('saved uncertain upload checks server receipt before sending any bytes on reopen',async()=>{const h=ui({analysisUploadReceipt:async()=>receipt},JSON.stringify(intent)),opened=[],t=await mount(h,async id=>opened.push(id));assert.equal(h.calls.length,0);assert.deepEqual(opened,[41]);assert.equal(h.storage.size,0);await renderer.act(async()=>t.unmount())});
 
-test('server receipt recovers an upload even when encrypted local images were already removed before app restart',async()=>{const opened=[],h=ui({analysisUploadReceipt:async()=>receipt,ensureEncryptedAnalysisImages:async()=>{throw Error('Synthetic encrypted cache file is already gone')}},JSON.stringify(intent)),t=await mount(h,async id=>opened.push(id));await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});assert.deepEqual(opened,[41]);assert.equal(h.storage.size,0);assert.equal(h.calls.length,0,'receipt recovery must not upload a second analysis');assert.ok(!button(t,'Eski Taslağı Kontrol Et / Temizle'),'a valid server receipt must not leave the composer blocked');await renderer.act(async()=>t.unmount())});
+test('server receipt recovers an upload even when encrypted local images were already removed before app restart',async()=>{const opened=[],h=ui({analysisUploadReceipt:async()=>receipt,ensureEncryptedAnalysisImages:async()=>{throw Error('Synthetic encrypted cache file is already gone')}},JSON.stringify(intent)),t=await mount(h,async id=>opened.push(id));await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});assert.deepEqual(opened,[41]);assert.equal(h.storage.size,0);assert.equal(h.calls.length,0,'receipt recovery must not upload a second analysis');assert.ok(!button(t,'Eski Yüklemeyi Kontrol Et / Temizle'),'a valid server receipt must not leave the composer blocked');await renderer.act(async()=>t.unmount())});
 
-test('temporary receipt API failure preserves the durable intent without validating or deleting local images',async()=>{let localValidation=0;const h=ui({analysisUploadReceipt:async()=>{throw Object.assign(new Error('Synthetic offline'),{status:503})},ensureEncryptedAnalysisImages:async images=>{localValidation++;return images}},JSON.stringify(intent)),t=await mount(h);await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});assert.equal(localValidation,0,'local files are untouched until receipt status is known');assert.ok(h.storage.has('dai.analysis.upload.1.8'),'offline receipt lookup must retain the original request key and intent');assert.equal(h.calls.length,0);assert.ok(button(t,'Eski Taslağı Kontrol Et / Temizle'));await renderer.act(async()=>t.unmount())});
+test('temporary receipt API failure preserves the durable intent without validating or deleting local images',async()=>{let localValidation=0;const h=ui({analysisUploadReceipt:async()=>{throw Object.assign(new Error('Synthetic offline'),{status:503})},ensureEncryptedAnalysisImages:async images=>{localValidation++;return images}},JSON.stringify(intent)),t=await mount(h);await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});assert.equal(localValidation,0,'local files are untouched until receipt status is known');assert.ok(h.storage.has('dai.analysis.upload.1.8'),'offline receipt lookup must retain the original request key and intent');assert.equal(h.calls.length,0);assert.ok(button(t,'Eski Yüklemeyi Kontrol Et / Temizle'));await renderer.act(async()=>t.unmount())});
 test('explicit retry keeps the same stored upload intent after a lost response',async()=>{const sent=[],h=ui({uploadAnalysis:async(_t,v)=>{sent.push(v);throw Error('Synthetic connection loss')}},JSON.stringify(intent)),t=await mount(h);await renderer.act(async()=>button(t,'Aynı Yüklemeyi Sürdür').props.onPress());assert.equal(sent.length,1);assert.equal(sent[0].requestKey,intent.requestKey);assert.equal(sent[0].clinicalNotes,intent.clinicalNotes);assert.ok(h.storage.has('dai.analysis.upload.1.8'));assert.equal(button(t,'Galeriden Ekle').props.disabled,true);await renderer.act(async()=>t.unmount())});
 test('corrupt saved intent blocks a new upload instead of silently discarding it',async()=>{const h=ui({},'not-json'),t=await mount(h);assert.equal(button(t,'Galeriden Ekle').props.disabled,true);assert.equal(button(t,'Analizi Başlat').props.disabled,true);assert.equal(h.calls.length,0);await renderer.act(async()=>t.unmount())});
 test('receipt survives a failed result read with an explicit existing-analysis open action',async()=>{const h=ui({analysisUploadReceipt:async()=>receipt},JSON.stringify(intent)),t=await mount(h,async()=>{throw Error('Synthetic result read failed')});assert.ok(button(t,'Analiz #41 Kaydını Aç'));assert.ok(text(t.toJSON()).includes('Synthetic result read failed'));assert.equal(h.calls.length,0);await renderer.act(async()=>t.unmount())});
@@ -183,7 +184,7 @@ test('cancelling an active analysis transfer preserves the durable intent for re
  await renderer.act(async()=>{t.root.findByProps({accessibilityLabel:'Analiz FDI diş numaraları'}).props.onChangeText('36');t.root.findByProps({accessibilityLabel:'Analiz klinik bilgileri'}).props.onChangeText('Synthetic clinical note')});
  await renderer.act(async()=>{button(t,'Analizi Başlat').props.onPress();await new Promise(r=>setImmediate(r))});
  assert.ok(signal,'upload starts with an abort signal');
- assert.ok(text(t.toJSON()).includes('256 B / 1.0 KiB'));
+ assert.ok(text(t.toJSON()).includes('256 B / 1.0 KB'));
  const stop=button(t,'Aktarımı Durdur');assert.ok(stop);
  await renderer.act(async()=>{stop.props.onPress();await new Promise(r=>setImmediate(r))});
  assert.equal(signal.aborted,true);
@@ -202,9 +203,9 @@ test('failed local vault cleanup keeps the receipt intent until cleanup can be r
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
  assert.ok(h.storage.has('dai.analysis.upload.1.8'),'receipt must not erase the durable intent before local cleanup');
  assert.deepEqual(opened,[],'analysis navigation waits for verified cleanup');
- assert.ok(button(t,'Eski Taslağı Kontrol Et / Temizle'));
+ assert.ok(button(t,'Eski Yüklemeyi Kontrol Et / Temizle'));
  fail=false;
- await renderer.act(async()=>{button(t,'Eski Taslağı Kontrol Et / Temizle').props.onPress();await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>{button(t,'Eski Yüklemeyi Kontrol Et / Temizle').props.onPress();await new Promise(r=>setImmediate(r))});
  assert.equal(h.storage.size,0);
  assert.deepEqual(opened,[41]);
  assert.equal(h.calls.length,0,'receipt recovery must not create a second paid upload');
@@ -220,7 +221,7 @@ test('legacy plaintext deletion failure keeps both encrypted and legacy referenc
  const saved=JSON.parse(raw);
  assert.ok(saved.images[0].encryptedUri,'encrypted replacement is durably referenced');
  assert.equal(saved.images[0].legacyUri,intent.images[0].uri,'old plaintext URI remains available for a safe retry');
- assert.ok(button(t,'Eski Taslağı Kontrol Et / Temizle'));
+ assert.ok(button(t,'Eski Yüklemeyi Kontrol Et / Temizle'));
  assert.equal(h.calls.length,0,'no analysis request starts while legacy plaintext cleanup is unresolved');
  await renderer.act(async()=>t.unmount());
 });
@@ -236,12 +237,13 @@ test('missing analysis receipt route preserves the encrypted intent and blocks n
  assert.ok(h.storage.has(key),'the original request key and encrypted intent must remain durable');
  assert.equal(h.calls.length,0,'a missing receipt route must not start a second upload');
  const rendered=text(t.toJSON());
- assert.match(rendered,/Sunucu analiz yükleme makbuzu API rotasını desteklemiyor \(404\)/);
- assert.match(rendered,/Şifreli taslak ve aynı istek anahtarı korundu/);
- assert.ok(button(t,'Sunucu Fişini Yeniden Kontrol Et'));
+ assert.match(rendered,/Yüklemeniz güvenle saklandı/);
+ assert.ok(!rendered.includes('404'),'404 must not leak into the composer copy');
+ assert.ok(!rendered.includes('makbuz')&&!rendered.includes('istek anahtarı')&&!rendered.includes('şifreli taslak'),'technical wording must not leak into the composer copy');
+ assert.ok(button(t,'Kaydı Yeniden Kontrol Et'));
  assert.equal(button(t,'Analizi Başlat').props.disabled,true);
  await renderer.act(async()=>{
-  button(t,'Sunucu Fişini Yeniden Kontrol Et').props.onPress();
+  button(t,'Kaydı Yeniden Kontrol Et').props.onPress();
   await new Promise(r=>setImmediate(r));
  });
  assert.equal(lookups,2,'manual recovery checks the same server receipt endpoint');

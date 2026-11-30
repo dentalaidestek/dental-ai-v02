@@ -120,9 +120,9 @@ test('recorder deletion and draft reset use the same MIME-bound private-cache gu
 
 test('invalid segment key or local audio never starts an upload',async()=>{
  const before=uploads;
- await assert.rejects(()=>api.transcribeNativeRecording('token',42,'file:///cache/clip.m4a','bad'),/işlem anahtarı/);
+ await assert.rejects(()=>api.transcribeNativeRecording('token',42,'file:///cache/clip.m4a','bad'),/bölümü doğrulanamadı/);
  info={exists:false,size:0};
- await assert.rejects(()=>api.transcribeNativeRecording('token',42,'file:///cache/missing.m4a',REQUEST),/8 MB sınırını/);
+ await assert.rejects(()=>api.transcribeNativeRecording('token',42,'file:///cache/missing.m4a',REQUEST),/bulunamadı/);
  assert.equal(uploads,before);
  info={exists:true,size:1024};
 });
@@ -148,7 +148,7 @@ test('native recorder retries the same segment key and only creates a new key af
  assert.match(source,/const saved=\{\.\.\.next,updatedAt:Date\.now\(\)\};\s*await store\.setItemAsync\(key,JSON\.stringify\(saved\)\);\s*draft\.current=saved;\s*if\(mounted\.current\)setView\(saved\);\s*setIndeterminateSegmentId\(null\)/);
  assert.match(source,/VOICE_ASR_OUTCOME_UNKNOWN/);
  assert.match(source,/Önceki isteğin sonucu belirsiz/);
- assert.match(source,/Yeni deneme ayrı bir Gemini çağrısı oluşturabilir/);
+ assert.match(source,/Yeni deneme ayrı bir yazıya çevirme işlemi başlatır/);
  assert.match(source,/item\.id===segment\.id\?\{...item,id:Crypto\.randomUUID\(\),ready:true\}:item/);
  assert.match(source,/await store\.setItemAsync\(key,JSON\.stringify\(saved\)\);\s*draft\.current=saved;\s*if\(mounted\.current\)setView\(saved\);\s*setIndeterminateSegmentId\(null\);\s*setError\(''\);\s*await drain\(\)/);
 });

@@ -1,3 +1,4 @@
+require('./helpers/expoNativeStubs.cjs'); // Node 24 yerel ortam: expo ESM zinciri yerelde stub ile çözülür (CI Node 20 gerçek paketle geçer).
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),crypto=require('node:crypto'),assert=require('node:assert/strict'),{test}=require('node:test'),React=require('react'),renderer=require('react-test-renderer');
 const sessionRenderKeyExports=require('./helpers/sessionRenderKeyModule.cjs');
 assert.equal(typeof sessionRenderKeyExports.nextSessionRenderKey,'function','VoiceExamEntry VM tests must receive the real opaque-key export');
@@ -401,7 +402,7 @@ test('clinician approval selects explicit fields and retries exact persisted int
  const calls=[],h=approvalUI(async(_token,_patient,payload)=>{calls.push(payload);if(calls.length===1)throw Object.assign(new Error('Uncertain write'),{status:503});return{ok:true,analysis_id:17}});let tree;const props={token:'A',userId:1,patientId:8,review,labels:{chief_complaint:'Şikâyet',allergies:'Alerji'}};
  await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,props)));assert.equal(button(tree,'Seçili Bilgileri Kaydet').props.disabled,true);
  const boxes=tree.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='checkbox');await renderer.act(async()=>{boxes[0].props.onPress();boxes.at(-1).props.onPress()});await renderer.act(async()=>button(tree,'Seçili Bilgileri Kaydet').props.onPress());assert.equal(calls.length,1);assert.deepEqual(Object.keys(calls[0].fields),['chief_complaint']);assert.equal(calls[0].teeth.length,0);await renderer.act(async()=>tree.unmount());
- await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{...props,review:{...review,revision:'b'.repeat(64)}})));await renderer.act(async()=>button(tree,'Bekleyen Kaydı Aynı Anahtarla Doğrula').props.onPress());assert.equal(calls[0].request_key,calls[1].request_key);assert.equal(calls[1].revision,'a'.repeat(64));assert.ok(text(tree.toJSON()).includes('#17'));assert.equal(h.storage.size,0);await renderer.act(async()=>tree.unmount());
+ await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{...props,review:{...review,revision:'b'.repeat(64)}})));await renderer.act(async()=>button(tree,'Bekleyen Kaydı Doğrula').props.onPress());assert.equal(calls[0].request_key,calls[1].request_key);assert.equal(calls[1].revision,'a'.repeat(64));assert.ok(text(tree.toJSON()).includes('#17'));assert.equal(h.storage.size,0);await renderer.act(async()=>tree.unmount());
 });
 test('secure voice text can survive restart beyond the default social draft chunk limit',async()=>{
  const {chunkedDraftStore}=require('../src/socialDraft.ts'),map=new Map(),raw={getItemAsync:async k=>map.get(k)||null,setItemAsync:async(k,v)=>map.set(k,v),deleteItemAsync:async k=>map.delete(k)},store=chunkedDraftStore(raw,()=> 'revision',300),value='Synthetic voice text '.repeat(3300);
@@ -557,20 +558,20 @@ test('native voice history is loaded privately, requires patient confirmation, a
  assert.ok(historyCheck);
  await renderer.act(async()=>historyCheck.props.onPress());
  await renderer.act(async()=>button(tree,'Doğruladığım bilgileri muayeneye ekle').props.onPress());
- let consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim:'));
+ let consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim.'));
  assert.ok(consentCheck);
  const recorder=tree.root.findByType('NativeVoiceRecorder');
  await renderer.act(async()=>consentCheck.props.onPress());
  assert.equal(tree.root.findByType('NativeVoiceRecorder').props.consent,true,'recording starts only after explicit consent');
  await renderer.act(async()=>tree.root.findByType('NativeVoiceRecorder').props.onBusyChanged(true));
- consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim:'));
+ consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim.'));
  assert.equal(consentCheck.props.disabled,false,'consent remains withdrawable while native recording/ASR is busy');
  assert.equal(consentCheck.props.accessibilityState.disabled,false,'screen readers must expose the active consent control as enabled');
  await renderer.act(async()=>consentCheck.props.onPress());
  assert.equal(tree.root.findByType('NativeVoiceRecorder').props.consent,false);
  await renderer.act(async()=>tree.root.findByType('NativeVoiceRecorder').props.onFinished('Must not be processed after opt-out', '33333333-3333-4333-8333-333333333333'));
  assert.equal(extractCalls.length,0,'a stale finish callback cannot start extraction after consent withdrawal');
- consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim:'));
+ consentCheck=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&text(node).includes('Hastayı bilgilendirdim.'));
  await renderer.act(async()=>consentCheck.props.onPress());
  assert.equal(tree.root.findByType('NativeVoiceRecorder').props.consent,true);
  await renderer.act(async()=>tree.root.findByType('NativeVoiceRecorder').props.onBusyChanged(false));

@@ -4,6 +4,12 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{test}=require('node:test');
 const ts=require('typescript');
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
+// api.ts zinciri expo-secure-store / expo-crypto yerel modüllerini ister;
+// node'da yüklenemedikleri için test köstebekleriyle karşılanır.
+const Module=require('node:module');
+const nativeStubs={'expo-secure-store':path.join(__dirname,'helpers/fotoFikirSecureStoreStub.cjs'),'expo-crypto':path.join(__dirname,'helpers/fotoFikirCryptoStub.cjs')};
+const origResolveFilename=Module._resolveFilename;
+Module._resolveFilename=function(request,...args){return origResolveFilename.call(this,nativeStubs[request]||request,...args)};
 const root=path.join(__dirname,'../..');
 const src={
  api:fs.readFileSync(root+'/app/foto_fikir_api.py','utf8'),
@@ -91,10 +97,13 @@ test('generate-image waits on the long 600s deadline before the 408 timeout',asy
  }finally{global.fetch=original;t.mock.timers.reset()}
 });
 
-test('the studio screen keeps the quota header, three steps and mevzuat copy',()=>{
+test('the studio screen keeps the quota header, two steps and mevzuat copy',()=>{
  assert.ok(src.screen.includes('Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel'));
  assert.ok(src.screen.includes('Örnek çıktı (mock) modu etkin'),'mock warning when payload.mock');
- for(const step of ['1. Konu','2. Metin onayı','3. Görsel'])assert.ok(src.screen.includes(step),step);
+ assert.ok(!/sunucu/i.test(src.screen)&&!src.screen.includes('anahtar'),'no technical wording on screen');
+ for(const step of ['1. Konu','2. Görsel'])assert.ok(src.screen.includes(step),step);
+ assert.ok(src.screen.includes('{stepChip(1,"Konu")}{stepChip(2,"Görsel")}'),'exactly two step chips');
+ assert.ok(!src.screen.includes('2. Metin onayı')&&!src.screen.includes('3. Görsel'),'metin onayı ayrı bir adım değildir; metinler 1. adımda düzenlenir, 2. adımda özet çıkar');
  for(const level of ['OK','DİKKAT','KALDIR'])assert.ok(new RegExp('[,{"]'+level).test(src.screen),level);
  assert.ok(src.screen.includes('Yaratıcı alternatif:'));
  assert.ok(src.screen.includes('Mevzuat kontrolü yap'));
@@ -102,6 +111,28 @@ test('the studio screen keeps the quota header, three steps and mevzuat copy',()
  assert.ok(src.screen.includes('Görselin sağ alt köşesine adım yazılsın'));
  assert.ok(src.screen.includes('useState(true)'),'adım yazma varsayılan açık');
  assert.ok(src.screen.includes('Fikir öner')&&src.screen.includes('Slayt metinlerini hazırla')&&src.screen.includes('Görselleri üret'));
+ assert.ok(src.screen.includes('normalizeFFError('),'screen errors flow through the central normalize');
+ assert.ok(src.screen.includes('setIdeaAudit(r.creative_audit||null)'),'idea audit panel is rendered from the ideas response');
+});
+
+test('step two downloads every generated image via the cache + share pipeline',()=>{
+ assert.ok(src.screen.includes('expo-file-system/legacy')&&src.screen.includes('expo-sharing'),'download stack imported');
+ assert.ok(src.screen.includes('Görseli İndir'),'per-image download button under each gallery item');
+ assert.ok(src.screen.includes('İndiriliyor…'),'busy label on the download button');
+ assert.ok(src.screen.includes('FileSystem.downloadAsync'),'cache download with the authorized headers');
+ assert.ok(src.screen.includes('FileSystem.writeAsStringAsync'),'base64 fallback writer');
+ assert.ok(src.screen.includes('Sharing.shareAsync'),'share/save sheet opens the cached file');
+ assert.ok(src.screen.includes('ffErrorCopy("download")'),'friendly download error copy comes from the api module');
+ assert.ok(src.ffApi.includes('Görsel indirilemedi. Lütfen tekrar deneyin.'),'download copy text');
+});
+
+test('fotoFikirApi.ts keeps one central friendly error copy with no technical leaks',()=>{
+ assert.ok(src.ffApi.includes('Öneriler şu anda hazırlanamadı. Lütfen tekrar deneyin.'),'ideas copy');
+ assert.ok(src.ffApi.includes('Görsel şu anda oluşturulamadı. Lütfen tekrar deneyin.'),'generate copy');
+ assert.ok(src.ffApi.includes('"Oturum gerekli."'),'401 copy unchanged');
+ assert.ok(src.ffApi.includes('export function normalizeFFError'),'central normalize entry point');
+ assert.ok(src.ffApi.includes('export class FFUserError'),'client validation errors stay friendly');
+ for(const banned of ['Sunucu','sunucu','(404)','endpoint'])assert.ok(!src.ffApi.includes(banned),'no leak in the api module: '+banned);
 });
 
 test('the screen wires all eight endpoint callers and the authorized image source',()=>{
@@ -137,7 +168,7 @@ test('response types gain role, style_recommendation, tips, uretim_ms and skippe
  for(const token of ['role?: string | null','FFStyleRecommendation','style_recommendation?: FFStyleRecommendation','suggestion?: FFStyleRecommendation','tips?: string[]','uretim_ms?: number','skipped?: number'])
   assert.ok(src.ffApi.includes(token),token);
  assert.ok(src.ffApi.includes('uretim_ms?: number; skipped?: number'),'generate-image result carries uretim_ms and skipped');
- assert.ok(src.ffApi.includes('if (slides.length > 8) throw new ApiError(400, "En fazla 8 slayt gönderilebilir.");'),'client mirrors the 9-slide backend edge');
+ assert.ok(src.ffApi.includes('if (slides.length > 8) throw new FFUserError(400, "En fazla 8 slayt gönderilebilir.");'),'client mirrors the 9-slide backend edge');
 });
 
 test('the studio screen shows görev chips, tips, the style suggestion and the ready note with uretim_ms',()=>{

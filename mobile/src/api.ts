@@ -55,14 +55,14 @@ export async function request<T>(path:string,token?:string,options:RequestInit={
   try{body=raw?JSON.parse(raw):{}}catch{
    // A reverse proxy or expired web session may return HTML with HTTP 200.
    // Never treat that as a successful clinical API response.
-   if(response.ok)throw new ApiError(502,"Sunucu beklenen JSON yanıtını göndermedi. Lütfen tekrar deneyin.");
+   if(response.ok)throw new ApiError(502,"Veri alınamadı. Bağlantınızı kontrol edip tekrar deneyin.");
   }
-  if(response.ok&&(!raw.trim()||!body||typeof body!=="object"||Array.isArray(body)))throw new ApiError(502,"Sunucudan geçersiz API yanıtı alındı.");
+  if(response.ok&&(!raw.trim()||!body||typeof body!=="object"||Array.isArray(body)))throw new ApiError(502,"Veri okunamadı. Lütfen tekrar deneyin.");
   if(!response.ok){if(response.status===401&&token){if(path==="/me")reportSessionExpiry(token);else await revalidateSession(token)}const rawDetail=body?.detail;const notFound404=response.status===404&&(!rawDetail||rawDetail==="Not Found");const detail=notFound404?MISSING_API_ROUTE_MESSAGE:rawDetail;const duplicateId=path==="/patients"&&response.status===409&&Number.isSafeInteger(detail?.patient_id)&&detail.patient_id>0?detail.patient_id:undefined;throw new ApiError(response.status,typeof detail==="string"?detail:(typeof detail?.message==="string"?detail.message:"İstek başarısız."),duplicateId);}
   return body as T;
  }catch(error){
-  if(controller.signal.aborted&&!externalSignal?.aborted)throw new ApiError(408,"Sunucu yanıt vermedi. Bağlantınızı kontrol edip tekrar deneyin.");
-  if(error instanceof TypeError)throw new ApiError(503,"Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+  if(controller.signal.aborted&&!externalSignal?.aborted)throw new ApiError(408,"Bağlantı zaman aşımına uğradı. İnternetinizi kontrol edip tekrar deneyin.");
+  if(error instanceof TypeError)throw new ApiError(503,"İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.");
   throw error;
  }finally{
   clearTimeout(timeout);
@@ -87,7 +87,7 @@ export async function getDashboard(token:string){
       typeof item.status!=="string"||!item.status||item.status.length>40||
       typeof item.created_at!=="string"||!item.created_at||item.created_at.length>64)||
     new Set(analyses.map(item=>item.id)).size!==analyses.length))
-  throw new ApiError(502,"Ana sayfa analiz özeti beklenen veri minimizasyonu sözleşmesini karşılamıyor.");
+  throw new ApiError(502,"Ana sayfa analiz özeti okunamadı. Lütfen tekrar deneyin.");
  if(result?.dashboard_event!==undefined&&result.dashboard_event!==null&&!isDashboardProgramEvent(result.dashboard_event))
   throw new ApiError(502,"Ana sayfa program özeti doğrulanamadı.");
  if(result?.dashboard_event_label!==undefined&&!["Bugün","Yaklaşan Program"].includes(result.dashboard_event_label))

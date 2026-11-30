@@ -8,8 +8,18 @@ import * as Crypto from "expo-crypto";
 import {ChatFile,validateChatFile} from "./chatFiles";
 import {getConsultationMessageReceipt,sendChatFile} from "./modernApi";
 import {isMissingApiRoute404} from "./apiCompatibility";
+import {ApiError} from "./api";
 import type {ChatMessage} from "./modernApi";
 import NativeImageEditor from "./NativeImageEditor";
+
+// Kullanıcıya gösterilen hata metinleri sabit ve dosttur; teknik ayrıntı (HTTP, rota, kimlik bilgisi) ekrana sızmaz.
+function friendlyError(e:unknown,fallback:string):string{
+ if(e instanceof ApiError){
+  if(e.status===401)return "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.";
+  if(e.status===408||e.status>=500)return "Bağlantı sorunu var. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+ }
+ return fallback;
+}
 
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={{padding:12,minHeight:44,opacity:disabled ? 0.5 : 1}}><Text style={{color:"#071B35",fontWeight:"700"}}>{title}</Text></Pressable>}
 
@@ -49,7 +59,7 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
     :[];
    if(!scopeOk||!items.length){
     setRecoveryBlocked(true);
-    setError("Bekleyen ek kaydı okunamadı. Kayıt temizlenene kadar yeni gönderim kilitli.");
+    setError("Bekleyen ek gönderimi okunamadı. Sorun çözülene kadar yeni gönderim duraklatıldı.");
     return;
    }
    const recovered:StoredBatch={version:2,scope:value.scope,replyTo:value.replyTo,items};
@@ -59,7 +69,7 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
     if(!live)return;
     if(probes.some(probe=>probe.status==="rejected"&&isMissingApiRoute404(probe.reason))){
      setRecoveryBlocked(true);
-     setError("Sunucu ek makbuz rotasını henüz desteklemiyor (404). Ekler cihazda güvende.");
+     setError("Ekler şu anda gönderilemedi. Cihazda güvende; tekrar deneyin.");
      return;
     }
     const delivered=new Set<string>();
@@ -77,7 +87,7 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
     if(live)setUncertain(true);
    }
   }).catch(()=>{
-   if(live){setRecoveryBlocked(true);setError("Bekleyen ek kaydı okunamadı. Yeni gönderim için kaydı yeniden kontrol edin.")};
+   if(live){setRecoveryBlocked(true);setError("Bekleyen ek gönderimi okunamadı. Tekrar kontrol edin.")};
   }).finally(()=>{if(live)setRestoring(false)});
   return()=>{live=false};
  },[token,userId,caseId,pendingKey,deleted,restoreAttempt]);
@@ -166,10 +176,10 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
       if(current(owner)){
        if(isMissingApiRoute404(sendError)||route404){
         setRecoveryBlocked(true);
-        setError("Sunucu ek gönderimini henüz desteklemiyor (404). Ekler cihazda güvende.");
+        setError("Ekler şu anda gönderilemedi. Cihazda güvende; tekrar deneyin.");
        }else{
         setUncertain(true);
-        setError((sendError instanceof Error?sendError.message:"Ek gönderilemedi.")+" Kalan ekler listede; tekrar deneyebilirsiniz.");
+        setError(friendlyError(sendError,"Ek gönderilemedi.")+" Kalan ekler listede; tekrar deneyebilirsiniz.");
         void onRefresh();
        }
       }
@@ -185,15 +195,15 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
   if(!items.length){setUncertain(false);setError("");return}
   try{
    const probes=await Promise.allSettled(items.map(entry=>getConsultationMessageReceipt(token,caseId,entry.id)));
-   if(probes.some(probe=>probe.status==="rejected"&&isMissingApiRoute404(probe.reason))){setRecoveryBlocked(true);setError("Sunucu ek makbuz rotasını henüz desteklemiyor (404).");return}
+   if(probes.some(probe=>probe.status==="rejected"&&isMissingApiRoute404(probe.reason))){setRecoveryBlocked(true);setError("Ek gönderiminin sonucu şu anda kontrol edilemedi. Cihazda güvende; tekrar deneyin.");return}
    const delivered=new Set<string>();
    probes.forEach((probe,index)=>{if(probe.status==="fulfilled"&&(probe.value.message||probe.value.deleted))delivered.add(items[index].id)});
    const remaining=items.filter(entry=>!delivered.has(entry.id));
    await persist(remaining.length?{version:2,scope:userId+":"+caseId,replyTo:recordRef.current?.replyTo??replyTo,items:remaining}:null);
    if(delivered.size)await onSent(undefined);
    if(!remaining.length){setUncertain(false);setError("")}
-   else setError("Sunucuda henüz makbuz yok; aynı anahtarla tekrar deneyebilirsiniz.");
-  }catch{setError("Makbuz kontrol edilemedi.")}
+   else setError("Ek gönderimi henüz görünmüyor; sonucu tekrar kontrol edebilirsiniz.");
+  }catch{setError("Gönderim sonucu kontrol edilemedi. Bağlantınızı kontrol edip tekrar deneyin.")}
  }
  const showQueue=files.length>0;
  if(!optionsOpen&&!showQueue&&!error&&!recoveryBlocked&&!uncertain&&!(busy||restoring))return null;
@@ -211,9 +221,9 @@ const ChatAttachmentComposer=React.forwardRef<ChatComposerHandle,Props>(function
   </View>
   <Text style={{color:"#63748A",fontSize:12,marginTop:8}}>{files.length===1?"Ek, gönder butonuyla gönderilir.":files.length+" ek sırayla gönderilir; yazdığın metin ilk ekin mesajına yazılır."}</Text>
  </View>}
- {(recordRef.current?.items.length||0)>0&&!showQueue&&!recoveryBlocked&&<Text style={{color:"#63748A",padding:8}}>Bekleyen ek gönderimi var. Kalan ekleri aynı tür ve boyutta yeniden seçin; aynı anahtarla güvenle tamamlanır.</Text>}
+ {(recordRef.current?.items.length||0)>0&&!showQueue&&!recoveryBlocked&&<Text style={{color:"#63748A",padding:8}}>Bekleyen ek gönderimi var. Kalan ekleri aynı tür ve boyutta yeniden seçin; gönderiminiz güvenle tamamlanır.</Text>}
  {(busy||restoring)&&<ActivityIndicator/>}{restoring&&<Text style={{color:"#63748A",padding:8}}>Bekleyen ek kaydı kontrol ediliyor…</Text>}
- {recoveryBlocked&&<Button title="Bekleyen kaydı yeniden kontrol et" disabled={restoring} onPress={()=>setRestoreAttempt(value=>value+1)}/>}
+ {recoveryBlocked&&<Button title="Bekleyen gönderimi yeniden kontrol et" disabled={restoring} onPress={()=>setRestoreAttempt(value=>value+1)}/>}
  {!!error&&<Text style={{color:"#B42318"}}>{error}</Text>}
  {uncertain&&<><Button title="Sonucu kontrol et" onPress={()=>void probePending()}/><Button title="Son mesajları yenile" onPress={()=>void onRefresh()}/></>}
  {editing!==null&&files[editing]&&files[editing].file.type.startsWith("image/")&&<NativeImageEditor source={{uri:files[editing].file.uri}} visible={editing!==null} onClose={()=>setEditing(null)} onPrepared={value=>{if(active.current){try{select(value)}catch{}setEditing(null)}}}/>}

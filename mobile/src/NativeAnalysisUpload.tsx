@@ -11,6 +11,19 @@ import {ANALYSIS_COMPOSER_SAFETY_NOTE,analysisComposerImageCountLabel,analysisCo
 import type {Patient} from './api';
 import {cacheAnalysisImages,clearAnalysisImages,clearLegacyAnalysisSources,cleanupStaleClinicalMediaTemps,ensureEncryptedAnalysisImages,prepareAnalysisUploadImages,validateCachedAnalysisImages} from './nativeAnalysisFiles';
 const store=chunkedDraftStore(SecureStore,Crypto.randomUUID);
+// Kullanıcıya gösterilen yükleme metinleri teknik terim içermez (sunucu/fiş/makbuz/anahtar/API/404).
+// Kök neden teknik günlüklerde ve raporda tutulur; ekranda yalnız güvenli, kısa Türkçe açıklama var.
+const UPLOAD_COPY={
+ missingRoute:'Yüklemeniz güvenle saklandı. Bu sürüm yeni analiz başlatmayı engelliyor; uygulamayı güncelleyip tekrar deneyin.',
+ transferFailed:'Yükleme tamamlanamadı.',
+ technicalDetail:'Yükleme kaydı doğrulanamadı; yüklemeniz korundu. Tekrar deneyin.',
+};
+const TECHNICAL_UPLOAD_DETAIL=/yükleme fişi|fişini|fişi |makbuz|istek anahtarı|request[_ -]?key|API rotası|güvenlik anahtarı|şifreli taslak/i;
+function friendlyUploadError(error:unknown):string{
+ if(isMissingApiRoute404(error))return UPLOAD_COPY.missingRoute;
+ const message=error instanceof Error&&error.message?error.message:UPLOAD_COPY.transferFailed;
+ return TECHNICAL_UPLOAD_DETAIL.test(message)?UPLOAD_COPY.technicalDetail:message;
+}
 type Props={token:string;userId:number;patientId:number;patient?:Pick<Patient,'anonymous_id'|'age'|'chief_complaint'>|null;onCreated:(id:number)=>Promise<void>;existingMediaIds?:number[];initialToothNumber?:string;initialClinicalNotes?:string;intentScope?:'ai'|'patient-media';onExistingMediaIdsLoaded?:(ids:number[])=>void};
 function storedIntent(intent:UploadIntent):UploadIntent{return {...intent,images:intent.images.map(({previewUri,...image})=>image)}}
 export default function NativeAnalysisUpload({token,userId,patientId,patient,onCreated,existingMediaIds=[],initialToothNumber='',initialClinicalNotes='',intentScope='ai',onExistingMediaIdsLoaded}:Props){
@@ -37,7 +50,7 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
       setBlockedIntent(null);setCreatedId(recoveredReceipt.analysis_id);setIntent(null);setFiles([]);
       setReady(true);
       await onCreated(recoveredReceipt.analysis_id);
-      if(alive.current)setNotice('Önceki yükleme sunucuda bulundu; mevcut analiz açıldı.');
+      if(alive.current)setNotice('Önceki yüklemeniz bulundu; analiz kaydı açıldı.');
       return;
      }
      saved={...saved,images:await ensureEncryptedAnalysisImages(saved.images,userId,patientId)};
@@ -57,9 +70,9 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
      setBlockedIntent(null);
     }
     if(alive.current)setReady(true);
-   }catch(e){if(alive.current){if(hadSaved&&!cleanupCompleted)setBlocked(true);const missingRoute=isMissingApiRoute404(e);setBlockedByMissingReceiptRoute(missingRoute);setReady(true);setError(missingRoute?'Sunucu analiz yükleme makbuzu API rotasını desteklemiyor (404). Şifreli taslak ve aynı istek anahtarı korundu; sunucu güncellenene kadar yeni analiz başlatmayın.':e instanceof Error?e.message:'Bekleyen yükleme doğrulanamadı.');}}
+   }catch(e){if(alive.current){if(hadSaved&&!cleanupCompleted)setBlocked(true);const missingRoute=isMissingApiRoute404(e);setBlockedByMissingReceiptRoute(missingRoute);setReady(true);setError(friendlyUploadError(e));}}
   })();return()=>{alive.current=false;abort.current?.abort()}},[]);
-  async function perform(work:()=>Promise<void>){if(lock.current||!alive.current)return;lock.current=true;setBusy(true);setError('');setNotice('');try{await work()}catch(e){if(alive.current){if(isMissingApiRoute404(e)){setBlocked(true);setBlockedByMissingReceiptRoute(true)}setError(isMissingApiRoute404(e)?'Sunucu analiz yükleme makbuzu API rotasını desteklemiyor (404). Şifreli taslak ve aynı istek anahtarı korundu; sunucu güncellenene kadar yeni analiz başlatmayın.':e instanceof Error?e.message:'Analiz yüklemesi tamamlanamadı.')}}finally{lock.current=false;if(alive.current){setBusy(false);abort.current=null}}}
+  async function perform(work:()=>Promise<void>){if(lock.current||!alive.current)return;lock.current=true;setBusy(true);setError('');setNotice('');try{await work()}catch(e){if(alive.current){if(isMissingApiRoute404(e)){setBlocked(true);setBlockedByMissingReceiptRoute(true)}setError(friendlyUploadError(e))}}finally{lock.current=false;if(alive.current){setBusy(false);abort.current=null}}}
  async function pick(camera:boolean){if(intent||!ready||savedIds.length+files.length>=ANALYSIS_MAX_IMAGES)return;await perform(async()=>{const permission=camera?await Picker.requestCameraPermissionsAsync():await Picker.requestMediaLibraryPermissionsAsync();if(!alive.current)return;if(!permission.granted)throw Error(camera?'Kamera izni gerekli.':'Galeri izni gerekli.');const result=camera?await Picker.launchCameraAsync({mediaTypes:['images'],quality:1}):await Picker.launchImageLibraryAsync({mediaTypes:['images'],quality:1,allowsMultipleSelection:true,selectionLimit:ANALYSIS_MAX_IMAGES-savedIds.length-files.length,orderedSelection:true});if(!alive.current||result.canceled)return;const next=await cacheAnalysisImages(result.assets.map(a=>({uri:a.uri,name:a.fileName||undefined,type:a.mimeType||undefined})),userId,patientId);if(!alive.current){await clearAnalysisImages(next);return}if(savedIds.length+files.length+next.length>ANALYSIS_MAX_IMAGES){await clearAnalysisImages(next);throw Error(`Bir analizde en fazla ${ANALYSIS_MAX_IMAGES} görüntü olabilir.`)}setFiles(old=>[...old,...next])})}
  async function recoverBlockedIntent(){
    await perform(async()=>{
@@ -79,21 +92,21 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
       await store.deleteItemAsync(key);
       if(!alive.current)return;
       setBlockedIntent(null);setBlocked(false);setIntent(null);setFiles([]);setCreatedId(receipt.analysis_id);
-      setNotice('Önceki analiz sunucuda bulundu; mevcut kayıt açıldı.');
+      setNotice('Önceki yüklemeniz bulundu; analiz kaydı açıldı.');
       await onCreated(receipt.analysis_id);return;
      }
     }
-    Alert.alert('Eski yükleme taslağı silinsin mi?',pending?'Sunucuda yükleme fişi bulunamadı. Şifreli ve eski geçici dosyalar kaldırılacak; görüntüleri yeniden seçmeniz gerekecek.':'Taslak okunamadığı için sunucu fişi kontrol edilemedi. Hasta analiz geçmişini kontrol ettikten sonra bozuk yerel taslağı kaldırabilirsiniz.',[
+    Alert.alert('Yarım kalan yükleme silinsin mi?',pending?'Önceki kayıt bulunamadı. Saklanan görüntüler kaldırılacak; görüntüleri yeniden seçmeniz gerekecek.':'Yarım kalan kayıt okunamadı. Analiz geçmişini kontrol ettikten sonra silebilirsiniz.',[
      {text:'Vazgeç',style:'cancel'},
-     {text:'Taslağı Sil',style:'destructive',onPress:()=>{void(async()=>{
-      try{if(pending)await clearAnalysisImages(pending.images);await store.deleteItemAsync(key);if(!alive.current)return;setBlockedIntent(null);setBlocked(false);setIntent(null);setFiles([]);setError('Eski taslak kaldırıldı. Görüntüleri yeniden seçebilirsiniz.');}
-      catch(e){if(alive.current)setError(e instanceof Error?e.message:'Eski taslak kaldırılamadı.');}
+     {text:'Kaydı Sil',style:'destructive',onPress:()=>{void(async()=>{
+      try{if(pending)await clearAnalysisImages(pending.images);await store.deleteItemAsync(key);if(!alive.current)return;setBlockedIntent(null);setBlocked(false);setIntent(null);setFiles([]);setError('Yarım kalan kayıt silindi. Görüntüleri yeniden seçebilirsiniz.');}
+      catch(e){if(alive.current)setError(friendlyUploadError(e));}
      })()}}
     ]);
    });
   }
   async function send(checkOnly=false){await perform(async()=>{
-  setPhase('Sunucudaki mevcut yükleme kaydı kontrol ediliyor');setProgress(null);setTransferBytes({loaded:0,total:0});
+  setPhase('Önceki yüklemeniz kontrol ediliyor…');setProgress(null);setTransferBytes({loaded:0,total:0});
   let pending=intent;
   if(!pending){
    validateUploadFields(tooth,notes);
@@ -110,12 +123,12 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
     setIntent(pending);setFiles(pending.images);
    }
    const known=await analysisUploadReceipt(token,pending).catch(e=>{if(isMissingApiRoute404(e)){setBlocked(true);setBlockedByMissingReceiptRoute(true);setBlockedIntent(pending);setIntent(pending)}throw e});if(!alive.current)return;setBlockedByMissingReceiptRoute(false);
-  if(!known&&checkOnly){setPhase('');setNotice('Sunucuda henüz fiş bulunamadı. İsterseniz aynı anahtar ve şifreli dosyalarla yüklemeyi sürdürebilirsiniz.');return}
+  if(!known&&checkOnly){setPhase('');setNotice('Önceki bir kayıt bulunamadı. Yüklemeyi güvenle sürdürebilirsiniz.');return}
   let receipt=known;
   if(!receipt){
-   setPhase('Şifreli görüntüler doğrulanıyor');await validateCachedAnalysisImages(pending.images,userId,patientId);if(!alive.current)return;
+   setPhase('Görseller hazırlanıyor…');await validateCachedAnalysisImages(pending.images,userId,patientId);if(!alive.current)return;
    const prepared=await prepareAnalysisUploadImages(pending.images,userId,patientId);
-   abort.current=new AbortController();setProgress(0);setTransferBytes({loaded:0,total:0});setPhase('Görüntüler ve klinik bilgi aktarılıyor');
+   abort.current=new AbortController();setProgress(0);setTransferBytes({loaded:0,total:0});setPhase('Görseller yükleniyor…');
    try{receipt=await uploadAnalysis(token,{...pending,images:prepared.images},(p,loaded,total)=>{if(alive.current){setProgress(p);if(Number.isFinite(loaded)&&Number.isFinite(total))setTransferBytes({loaded:Math.max(0,loaded),total:Math.max(0,total)})}},abort.current.signal)}
    catch(e){
     if(typeof e==='object'&&e!==null&&'status' in e&&[400,404,413,415,422].includes(Number(e.status))){
@@ -124,13 +137,13 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
     throw e;
    }finally{await prepared.cleanup()}
   }
-  setPhase('Sunucu yükleme fişi doğrulandı');
+  setPhase('Yükleme tamamlanıyor…');
   await clearAnalysisImages(pending.images);
   await store.deleteItemAsync(key);
   if(!alive.current)return;
   setCreatedId(receipt.analysis_id);setIntent(null);setBlockedIntent(null);setFiles([]);setSavedIds([]);setProgress(null);setTransferBytes({loaded:0,total:0});
   const hasMedia=(pending.existingMediaIds?.length||0)+pending.images.length>0;
-  setNotice('Analiz #'+receipt.analysis_id+(hasMedia?' kaydedildi. Görüntü işleme sunucuda sürer.':' kaydedildi. Klinik ön değerlendirme sunucuda sürer.'));
+  setNotice('Analiz #'+receipt.analysis_id+(hasMedia?' kaydedildi. Görseller hazırlanıyor; sonuç bu ekranda güncellenecek.':' kaydedildi. Klinik ön değerlendirme hazırlanıyor; sonuç bu ekranda güncellenecek.'));
   setPhase('');await onCreated(receipt.analysis_id)
  })}
  const button=(label:string,action:()=>void,disabled=false,primary=false)=><Pressable accessibilityRole="button" disabled={busy||!ready||blocked||disabled} onPress={action} style={[s.button,primary&&s.primaryButton,(busy||!ready||blocked||disabled)&&{opacity:.4}]}><Text style={[s.action,primary&&s.primaryAction]}>{label}</Text></Pressable>;
@@ -189,20 +202,20 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
    {(!ready||busy)&&<ActivityIndicator/>}
    {!!phase&&<Text style={s.meta}>{phase}</Text>}
    <View style={s.safetyNote}><Text style={s.safetyText}>{ANALYSIS_COMPOSER_SAFETY_NOTE}</Text></View>
-   {progress!==null&&<Text style={s.meta}>Aktarım: %{progress} · {formatBytes(transferBytes.loaded)} / {formatBytes(transferBytes.total)}. %100 aktarım, sunucu kaydının onaylandığı anlamına gelmez.</Text>}
+   {progress!==null&&<Text style={s.meta}>Aktarım: %{progress} · {formatBytes(transferBytes.loaded)} / {formatBytes(transferBytes.total)}</Text>}
    {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
    {!!notice&&<Text accessibilityRole="alert" style={s.meta}>{notice}</Text>}
    {blocked&&<>
-    <Text style={s.error}>{blockedByMissingReceiptRoute?'Sunucu analiz yükleme makbuzu API rotasını desteklemiyor (404). Şifreli taslak ve aynı istek anahtarı korundu; sunucu güncellenene kadar yeni analiz başlatmayın.':'Bekleyen eski yükleme dosyası doğrulanamadı. Yeni analiz başlatmadan önce sunucu fişini kontrol edin.'}</Text>
+    <Text style={s.error}>{blockedByMissingReceiptRoute?UPLOAD_COPY.missingRoute:'Bekleyen yükleme doğrulanamadı. Yeni analiz başlatmadan önce kaydı kontrol edin.'}</Text>
     <Pressable accessibilityRole="button" disabled={busy||!ready} onPress={()=>void recoverBlockedIntent()} style={[s.button,(busy||!ready)&&{opacity:.4}]}>
-     <Text style={s.action}>{blockedByMissingReceiptRoute?'Sunucu Fişini Yeniden Kontrol Et':'Eski Taslağı Kontrol Et / Temizle'}</Text>
+     <Text style={s.action}>{blockedByMissingReceiptRoute?'Kaydı Yeniden Kontrol Et':'Eski Yüklemeyi Kontrol Et / Temizle'}</Text>
     </Pressable>
    </>}
    {createdId&&button('Analiz #'+createdId+' Kaydını Aç',()=>void perform(async()=>{await onCreated(createdId)}))}
    {intent
     ?<>
-      <Text style={s.meta}>Bekleyen yükleme korunuyor; önce sunucu kaydı kontrol edilir.</Text>
-      {button('Yükleme Fişini Kontrol Et',()=>void send(true))}
+      <Text style={s.meta}>Bekleyen yüklemeniz korunuyor; önce kayıt durumu kontrol edilir.</Text>
+      {button('Kaydı Yeniden Kontrol Et',()=>void send(true))}
       {button('Aynı Yüklemeyi Sürdür',()=>void send(false))}
      </>
     :button('Analizi Başlat',()=>void send(),!canStartAnalysis(tooth,notes,savedIds,files),true)}
@@ -210,5 +223,5 @@ export default function NativeAnalysisUpload({token,userId,patientId,patient,onC
   </View>
  );
 }
-function formatBytes(value:number){if(!Number.isFinite(value)||value<=0)return '0 B';if(value<1024)return `${Math.round(value)} B`;if(value<1024*1024)return `${(value/1024).toFixed(1)} KiB`;return `${(value/(1024*1024)).toFixed(1)} MiB`}
+function formatBytes(value:number){if(!Number.isFinite(value)||value<=0)return '0 B';if(value<1024)return `${Math.round(value)} B`;if(value<1024*1024)return `${(value/1024).toFixed(1)} KB`;return `${(value/(1024*1024)).toFixed(1)} MB`}
 const s=StyleSheet.create({panel:{padding:14,gap:12,marginVertical:14,borderWidth:1,borderColor:'#DCE3EB',borderRadius:12,backgroundColor:'white'},patientContext:{padding:12,gap:5,borderRadius:10,backgroundColor:'#EEF3FA',borderWidth:1,borderColor:'#DCE6F2'},patientIdentity:{fontSize:14,fontWeight:'800',color:'#071B35'},title:{fontSize:20,fontWeight:'800',color:'#102033'},intro:{paddingTop:2,paddingBottom:3},sectionTitle:{fontSize:16,fontWeight:'800',color:'#172033'},stepBlock:{paddingVertical:11,borderBottomWidth:1,borderBottomColor:'rgba(15,23,42,.08)'},lastStepBlock:{borderBottomWidth:0,paddingBottom:3},stepHeading:{flexDirection:'row',alignItems:'center',gap:8,marginBottom:8},stepNumber:{width:25,height:25,borderRadius:8,backgroundColor:'#EFF6FF',alignItems:'center',justifyContent:'center'},stepNumberText:{fontSize:12,fontWeight:'800',color:'#1D4ED8'},stepTitle:{fontSize:18,fontWeight:'800',color:'#172033'},fieldLabel:{fontSize:13,fontWeight:'700',color:'#172033',marginBottom:6},fieldHelp:{fontSize:12,lineHeight:18,color:'#64748B',marginTop:6},imageCount:{fontSize:12,fontWeight:'700',color:'#53657B',marginTop:8,marginBottom:5},meta:{fontSize:13,lineHeight:21,color:'#53657B'},row:{flexDirection:'row',gap:8,flexWrap:'wrap'},button:{padding:12,minHeight:44,borderRadius:9,backgroundColor:'#E8F0FF'},primaryButton:{width:'100%',minHeight:50,borderRadius:12,backgroundColor:'#071B35',justifyContent:'center',alignItems:'center'},action:{fontWeight:'700',color:'#1769AA'},primaryAction:{fontWeight:'800',color:'#FFFFFF'},input:{padding:12,minHeight:46,borderWidth:1,borderColor:'#DCE3EB',borderRadius:9,color:'#102033',backgroundColor:'#FFFFFF'},previewRow:{paddingVertical:6},previewItem:{width:130,marginRight:10},previewImage:{width:125,height:100,borderRadius:10},safetyNote:{marginTop:2,padding:10,borderRadius:11,borderWidth:1,borderColor:'rgba(15,23,42,.08)',backgroundColor:'#FBFCFE'},safetyText:{fontSize:12,lineHeight:18,color:'#64748B'},error:{color:'#B42318',lineHeight:21},encryptedPreview:{width:125,height:100,borderRadius:10,backgroundColor:'#EEF3FA',alignItems:'center',justifyContent:'center',gap:6}});

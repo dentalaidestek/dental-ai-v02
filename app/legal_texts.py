@@ -477,11 +477,11 @@ Hesap, teknik destek, gizlilik, topluluk kuralları veya platform
 kullanımıyla ilgili her konuda aşağıdaki kanalları kullanabilirsiniz.
 </p>
 <p>
-<b>Uygulama içi destek talebi:</b> Ana sayfa menüsünden veya hasta
-profilindeki <b>Destek Talebi Oluştur</b> seçeneğinden destek ekibine
-doğrudan ulaşabilirsiniz. Vaka ile ilgili bir bildirimdeyseniz, ilgili
-görüşmenin menüsünden <b>Sorun Bildir</b> seçeneğini kullanmanız
-incelemeyi hızlandırır.
+<b>Uygulama içi destek talebi:</b> Ana sayfa menüsündeki
+<b>Destek Taleplerim</b> girişinden veya Hesabım bölümündeki destek
+sekmesinden destek ekibine doğrudan ulaşabilirsiniz. Vaka ile ilgili bir
+bildirimdeyseniz, ilgili görüşmenin menüsünden <b>Sorun Bildir</b>
+seçeneğini kullanmanız incelemeyi hızlandırır.
 </p>
 <p>
 <b>E-posta:</b> <a href="mailto:destek@dentalai.tr">destek@dentalai.tr</a>

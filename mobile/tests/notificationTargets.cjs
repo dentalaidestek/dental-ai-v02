@@ -57,7 +57,7 @@ test('notification screen resolves the web route before marking it read',()=>{
  const open=source.slice(start,end);
  assert.ok(open.indexOf('resolveNativeNotificationTarget(item.target_url)')>=0);
  assert.ok(open.indexOf('target.kind==="unsupported"')<open.indexOf('markNotificationRead(token,item.id)'));
- assert.ok(open.includes('Bu bildirimin hedef sayfası henüz mobil uygulamada bulunmuyor'));
+ assert.ok(open.includes('Bu bildirimin hedef sayfası mobil uygulamada yok'));
 });
 
 test('support notification links retain a validated ticket id for native conversation detail',()=>{

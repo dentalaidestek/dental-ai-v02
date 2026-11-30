@@ -96,13 +96,14 @@ test('academic quizzes, learning and indexed source pages reject malformed paylo
 });
 test('academic persisted intent is user and course bound and rejects malformed work',()=>{const a=api(),v={user:1,course:3,request_key:'synthetic-key-0001',message:'Synthetic question'};assert.equal(a.parseIntent(JSON.stringify(v),1,3).message,v.message);assert.throws(()=>a.parseIntent(JSON.stringify(v),2,3));assert.throws(()=>a.parseIntent(JSON.stringify(v),1,4));assert.throws(()=>a.parseIntent(JSON.stringify({...v,message:''}),1,3));assert.equal(a.validateRun({run:{...running,partial:null,error:null}}).id,12);assert.throws(()=>a.validateRun({run:{...running,status:'mystery'}}));});
 function ui(overrides={},saved=null,timerApi={},hashFile=async()=>({size:100,content_sha256:'a'.repeat(64)})){const exports={},calls=[],courseCalls=[],removed=[],uploads=[],storage=new Map(),a=api();if(saved)storage.set('dai.academic.run.1.3',JSON.stringify(saved));const native={StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},AppState:{currentState:'active',addEventListener:()=>({remove(){}})},...Object.fromEntries(['ActivityIndicator','Image','KeyboardAvoidingView','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,x]))};native.FlatList=props=>React.createElement('FlatList',props,props.ListHeaderComponent,...props.data.map((item,index)=>React.createElement(React.Fragment,{key:index},props.renderItem({item,index}))),props.ListFooterComponent,props.data.length?null:props.ListEmptyComponent);
- const endpoint={...a,library:async()=>({items:[{id:3,title:'Synthetic course'}],next_before:null}),courseCreateReceipt:async()=>null,uploadReceipt:async()=>null,createCourse:async(_t,title,description,request_key)=>{courseCalls.push({title,description,request_key});return{course:{id:4,title,description},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}},workspace:async()=>({course:{id:3,title:'Synthetic course'},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}),timeline:async()=>({items:[],next_before:null}),quizzes:async()=>({quizzes:[]}),indexStatus:async()=>({ready:true,state:'ready',total:1,completed:1,files:[]}),learning:async()=>({learning:{practiced_facts:0,due_count:0,correct:0,wrong:0,weak_count:0,review:[]}}),activeRun:async()=>null,receipt:async()=>null,createRun:async(_t,_c,intent)=>{calls.push(intent);return running},...overrides};
+const materialsWorkspace=()=>({course:{id:3,title:'Synthetic course'},materials:[{id:7,name:'Orto.pdf',mime:'application/pdf',size:2048,index_status:'ready',url:'/api/mobile/v1/academic/courses/3/materials/7/file'}],max_file_bytes:157286400,max_upload_count:12,next_before:null});
+ const endpoint={...a,library:async()=>({items:[{id:3,title:'Synthetic course'}],next_before:null}),courseCreateReceipt:async()=>null,uploadReceipt:async()=>null,createCourse:async(_t,title,description,request_key)=>{courseCalls.push({title,description,request_key});return{course:{id:4,title,description},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}},workspace:async()=>materialsWorkspace(),timeline:async()=>({items:[],next_before:null}),quizzes:async()=>({quizzes:[]}),indexStatus:async()=>({ready:true,state:'ready',total:1,completed:1,files:[]}),learning:async()=>({learning:{practiced_facts:0,due_count:0,correct:0,wrong:0,weak_count:0,review:[]}}),activeRun:async()=>null,receipt:async()=>null,createRun:async(_t,_c,intent)=>{calls.push(intent);return running},...overrides};
  const secure={getItemAsync:async k=>storage.get(k)||null,setItemAsync:async(k,v)=>storage.set(k,v),deleteItemAsync:async k=>storage.delete(k)};
  vm.runInNewContext(compile('../src/NativeAcademic.tsx'),{exports,setTimeout:timerApi.setTimeout||setTimeout,clearTimeout:timerApi.clearTimeout||clearTimeout,AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='expo-secure-store'?secure:n==='expo-crypto'?{randomUUID:()=> '00000000-0000-4000-8000-000000000001'}:n==='./socialDraft'?{chunkedDraftStore:()=>secure}:n==='./academicApi'?endpoint:n==='./NativeAcademicComposer'?{default:composerComponent(native)}:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true})}:n==='./nativeAcademicFiles'?{uploadAcademic:async(...args)=>{uploads.push(args)},removeAcademicCacheFile:async uri=>{removed.push(uri);return true}}:n==='./academicFileHash'?{hashAcademicCacheFile:hashFile}:n==='./academicUploadQueue'?plainModule('../src/academicUploadQueue.ts',{'./academicApi':a}):n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./useSessionRenderKey'?require('./helpers/useSessionRenderKeyModule.cjs'):n==='./NativeAnswerText'?{default:answerTextComponent(native)}:{default:'NativeAcademicFile'}});return{Component:exports.default,calls,courseCalls,removed,uploads,storage,endpoint};}
 async function openLibrary(h){let tree;await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1})));return tree}
 async function open(h){const tree=await openLibrary(h);const course=tree.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)==='Synthetic course'));await renderer.act(async()=>course.props.onPress());return tree}
 test('native academic starts a durable job once despite rapid double tap',async()=>{const h=ui(),tree=await open(h);await renderer.act(async()=>tree.root.findAllByType('TextInput').find(n=>n.props.accessibilityLabel==='Akademik soru').props.onChangeText('Synthetic question'));await renderer.act(async()=>{const b=button(tree,'Gönder');b.props.onPress();b.props.onPress();await new Promise(r=>setImmediate(r))});assert.equal(h.calls.length,1);assert.equal(h.calls[0].message,'Synthetic question');assert.ok(text(tree.toJSON()).includes('Çalışıyor'));assert.equal(button(tree,'20 Soru Hazırla').props.disabled,true);await renderer.act(async()=>tree.unmount())});
-test('uncertain study creation reuses persisted UUID and exact question after reopen',async()=>{const saved={user:1,course:3,request_key:'synthetic-existing-key',message:'Original synthetic question'},calls=[],h=ui({createRun:async(_t,_c,intent)=>{calls.push(intent);return running}},saved),tree=await open(h);await renderer.act(async()=>button(tree,'Aynı İsteği Doğrula / Sürdür').props.onPress());assert.equal(calls.length,1);assert.equal(calls[0].request_key,saved.request_key);assert.equal(calls[0].message,saved.message);assert.equal(h.storage.size,0);await renderer.act(async()=>tree.unmount())});
+test('uncertain study creation reuses persisted UUID and exact question after reopen',async()=>{const saved={user:1,course:3,request_key:'synthetic-existing-key',message:'Original synthetic question'},calls=[],h=ui({createRun:async(_t,_c,intent)=>{calls.push(intent);return running}},saved),tree=await open(h);await renderer.act(async()=>button(tree,'Aynı Çalışmayı Sürdür').props.onPress());assert.equal(calls.length,1);assert.equal(calls[0].request_key,saved.request_key);assert.equal(calls[0].message,saved.message);assert.equal(h.storage.size,0);await renderer.act(async()=>tree.unmount())});
 test('known server receipt restores the existing job without another generation',async()=>{const saved={user:1,course:3,request_key:'synthetic-existing-key',message:'Original synthetic question'},h=ui({receipt:async()=>running},saved),tree=await open(h);assert.equal(h.calls.length,0);assert.ok(text(tree.toJSON()).includes('Çalışıyor'));assert.equal(h.storage.size,0);await renderer.act(async()=>tree.unmount())});
 test('source read failure blocks falsely acknowledged uncertain upload',async()=>{const h=ui(),tree=await open(h);h.storage.set('dai.academic.upload.1.3','Synthetic.pdf');h.endpoint.workspace=async()=>{throw Error('Synthetic network failure')};await renderer.act(async()=>button(tree,'Durumu Yenile').props.onPress());assert.ok(text(tree.toJSON()).includes('Synthetic network failure'));await renderer.act(async()=>tree.unmount())});
 test('native quiz submits real numbering and locks answer after authoritative selection',async()=>{const q={message_id:11,questions:[{number:14,stem:'Synthetic stem',options:['A1','B2','C3','D4','E5'],result:null}]},calls=[],h=ui({timeline:async()=>({items:[{id:11,role:'ASSISTANT',content:'',created_at:'2030-01-01',quiz:q,sources:[]}],next_before:null}),quizzes:async()=>({quizzes:[q]}),answer:async(_t,_c,m,n,c)=>{calls.push([m,n,c]);q.questions[0].result={selected:c,correct:false,correct_choice:'B'};q.questions[0].rationale='Synthetic grounded explanation';return{quiz:q}}}),tree=await open(h);assert.ok(!text(tree.toJSON()).includes('Synthetic grounded explanation'));await renderer.act(async()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityRole==='radio').props.onPress());assert.deepEqual(calls,[[11,14,'A']]);assert.ok(text(tree.toJSON()).includes('Synthetic grounded explanation'));assert.equal(tree.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='radio').every(n=>n.props.disabled),true);await renderer.act(async()=>tree.unmount())});
@@ -200,7 +201,7 @@ test('optional learning and quiz outages do not block the core Academic workspac
  await renderer.act(async()=>{tree.root.findAllByType('TextInput')[0].props.onChangeText('Synthetic outage question')});
  assert.equal(button(tree,'Gönder').props.disabled,false);
  assert.ok(button(tree,'Derslerime Dön'));
- assert.ok(text(tree.toJSON()).includes('Synthetic learning endpoint outage'));
+ assert.ok(text(tree.toJSON()).includes('Çalışma özeti şu anda yüklenemedi'));
  await renderer.act(async()=>tree.unmount());
 });
 
@@ -208,16 +209,24 @@ test('index readiness outage leaves the course readable but prevents AI generati
  const h=ui({indexStatus:async()=>{throw Error('Synthetic index status outage')}});
  const tree=await open(h);
  assert.ok(button(tree,'Derslerime Dön'));
- assert.equal(button(tree,'Gönder').props.disabled,true);
- assert.ok(text(tree.toJSON()).includes('Synthetic index status outage'));
+ assert.ok(!tree.root.findAllByType('TextInput').some(n=>n.props.accessibilityLabel==='Akademik soru'),'composer must not mount while sources are unresolved');
+ assert.ok(text(tree.toJSON()).includes('Kaynak durumu yüklenemedi'));
  await renderer.act(async()=>tree.unmount());
 });
 
 test('required workspace failure keeps Academic actions fail-closed',async()=>{
- const h=ui({timeline:async()=>{throw Error('Synthetic timeline outage')}});
+ const h=ui({workspace:async()=>{throw Error('Synthetic workspace outage')}});
  const tree=await open(h);
  assert.equal(button(tree,'Gönder').props.disabled,true);
- assert.ok(text(tree.toJSON()).includes('Synthetic timeline outage'));
+ assert.ok(text(tree.toJSON()).includes('Synthetic workspace outage'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('timeline outage shows a plain-language advisory without leaking validation jargon',async()=>{
+ const h=ui({timeline:async()=>{throw Error('Akademik sohbet kaydı doğrulanamadı.')}});
+ const tree=await open(h);
+ assert.ok(text(tree.toJSON()).includes('Çalışma geçmişi şu anda yüklenemedi. "Durumu Yenile" ile tekrar deneyin.'));
+ assert.ok(!text(tree.toJSON()).includes('Akademik sohbet kaydı doğrulanamadı'));
  await renderer.act(async()=>tree.unmount());
 });
 
@@ -267,10 +276,10 @@ test('persisted Academic upload intents preserve legacy v2 and require a SHA-256
 test('Academic upload recovery queries the exact receipt and never guesses by filename or size',()=>{
  const source=fs.readFileSync(require.resolve('../src/NativeAcademic.tsx'),'utf8');
  assert.ok(source.includes('A.uploadReceipt(token,course.id,pending.request_key)'));
- assert.ok(source.includes('reconcileUpload(uploadIntent)'));
+ assert.ok(source.includes('reconcileFirst&&await reconcileUpload(pending)'));
  assert.ok(source.includes('bound.request_key,bound.content_sha256!'));
- assert.doesNotMatch(source,/findUploadedMaterial|uploadIntent\.known_ids/);
- assert.ok(source.includes('Aynı Anahtarla Güvenli Yeniden Dene'));
+ assert.doesNotMatch(source,/findUploadedMaterial|uploadIntent\.known_ids|Sunucu Kaydını Doğrula|Aynı Anahtarla/);
+ assert.ok(source.includes('label="Tekrar Dene"'));
 });
 
 test('leaving Academic sources while hashing an uncertain upload never starts a later network retry',async()=>{
@@ -280,7 +289,7 @@ test('leaving Academic sources while hashing an uncertain upload never starts a 
  h.storage.set('dai.academic.upload.1.3',JSON.stringify(pending));
  const tree=await open(h);
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
- await renderer.act(async()=>{button(tree,'Aynı Anahtarla Güvenli Yeniden Dene').props.onPress();await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>{button(tree,'Tekrar Dene').props.onPress();await new Promise(r=>setImmediate(r))});
  await renderer.act(async()=>button(tree,'Derslerime Dön').props.onPress());
  finishHash({size:100,content_sha256:'a'.repeat(64)});
  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
@@ -327,7 +336,7 @@ test('uncertain Academic course creation survives restart and opens only after a
  });
  let tree;
  await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1})));
- await renderer.act(async()=>button(tree,'Yeni Ders').props.onPress());
+ await renderer.act(async()=>button(tree,'+ Ders Ekle').props.onPress());
  await renderer.act(async()=>tree.root.findAllByType('TextInput').find(n=>n.props.accessibilityLabel==='Ders adı').props.onChangeText('Recovered title'));
  await renderer.act(async()=>{button(tree,'Dersi Oluştur').props.onPress();await new Promise(r=>setImmediate(r))});
  const key='dai.academic.course-create.1';
@@ -356,10 +365,10 @@ test('native course creation persists a stable request key and retries the exact
   courseCreateReceipt:async()=>null
  });
  const tree=await openLibrary(h);
- await renderer.act(async()=>button(tree,'Yeni Ders').props.onPress());
+ await renderer.act(async()=>button(tree,'+ Ders Ekle').props.onPress());
  const fields=tree.root.findAllByType('TextInput');
- await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Ders adı').props.onChangeText('Synthetic receipt course'));
- await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Açıklama').props.onChangeText('Synthetic description'));
+ await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Örn. Çene Oklüzyon').props.onChangeText('Synthetic receipt course'));
+ await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Örn. 3. sınıf güz dönemi').props.onChangeText('Synthetic description'));
  await renderer.act(async()=>{button(tree,'Dersi Oluştur').props.onPress();await new Promise(r=>setImmediate(r))});
  const saved=JSON.parse(h.storage.get('dai.academic.course-create.1'));
  assert.equal(saved.version,2);
@@ -383,13 +392,13 @@ test('native course creation resolves a lost response from the server receipt wi
   courseCreateReceipt:async()=>{receiptReads++;return committed}
  });
  const tree=await openLibrary(h);
- await renderer.act(async()=>button(tree,'Yeni Ders').props.onPress());
- const field=tree.root.findAllByType('TextInput').find(n=>n.props.placeholder==='Ders adı');
+ await renderer.act(async()=>button(tree,'+ Ders Ekle').props.onPress());
+ const field=tree.root.findAllByType('TextInput').find(n=>n.props.placeholder==='Örn. Çene Oklüzyon');
  await renderer.act(async()=>field.props.onChangeText('Synthetic committed course'));
  await renderer.act(async()=>{button(tree,'Dersi Oluştur').props.onPress();await new Promise(r=>setImmediate(r))});
  assert.equal(posts,1);
  assert.ok(h.storage.has('dai.academic.course-create.1'));
- await renderer.act(async()=>{button(tree,'Sunucu kaydını doğrula').props.onPress();await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>{button(tree,'Ders Durumunu Kontrol Et').props.onPress();await new Promise(r=>setImmediate(r))});
  assert.equal(receiptReads,1);
  assert.equal(posts,1);
  assert.equal(h.storage.has('dai.academic.course-create.1'),false);
@@ -422,3 +431,69 @@ test('course create client sends the key and receipt lookup stays on the private
  await assert.rejects(malformed.courseCreateReceipt('private-token','synthetic-course-key-0001'));
 });
 
+
+
+test('queued run shows a single stage label and a plain in-progress notice',async()=>{
+ const h=ui({activeRun:async()=>({id:12,status:'QUEUED',stage:'QUEUED',question:'Synthetic question'})}),tree=await open(h);
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Sırada'));
+ assert.ok(!shown.includes('Sırada · Sırada'),'duplicate wording must collapse to one label');
+ assert.ok(shown.includes('İşlem devam ediyor'));
+ assert.ok(!shown.includes('Çalışma sunucuda sürer'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('run options sheet lists usable sources and the working text',async()=>{
+ const partial={...running,partial:'Synthetic partial answer'};
+ const h=ui({activeRun:async()=>partial,indexStatus:async()=>({ready:true,state:'ready',total:2,completed:1,files:[{id:1,filename:'Orto notu.pdf',state:'ready'},{id:2,filename:'Deneme.pdf',state:'preparing'}]})}),tree=await open(h);
+ await renderer.act(async()=>{tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Seçenekler').props.onPress()});
+ let shown=text(tree.toJSON());
+ assert.ok(shown.includes('Kullanılabilir Kaynaklar'));
+ assert.ok(shown.includes('Orto notu.pdf'));
+ assert.ok(shown.includes('Vazgeç'));
+ await renderer.act(async()=>button(tree,'Çalışma Metnini Kopyala').props.onPress());
+ assert.ok(text(tree.toJSON()).includes('Synthetic partial answer'));
+ await renderer.act(async()=>button(tree,'Vazgeç').props.onPress());
+ assert.ok(!text(tree.toJSON()).includes('Kullanılabilir Kaynaklar'),'sheet closes without leaving residue');
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('answer options sheet lists citations and the full answer text',async()=>{
+ const h=ui({timeline:async()=>({items:[{id:11,role:'ASSISTANT',content:'Synthetic answer body',created_at:'2026-11-29T10:00:00Z',quiz:null,quiz_stale:false,artifact:null,sources:[{display_name:'Orto ders notu.pdf',page:3}],vote:null}],next_before:null})}),tree=await open(h);
+ await renderer.act(async()=>{tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Seçenekler').props.onPress()});
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Kullanılabilir Kaynaklar'));
+ assert.ok(shown.includes('Orto ders notu.pdf'));
+ await renderer.act(async()=>button(tree,'Çalışma Metnini Kopyala').props.onPress());
+ assert.ok(text(tree.toJSON()).includes('Synthetic answer body'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('sourceless course shows guidance instead of study panels',async()=>{
+ const h=ui({workspace:async()=>({course:{id:3,title:'Synthetic course'},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null})}),tree=await open(h);
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Bu dersin kaynağı yok'));
+ assert.ok(button(tree,'Kaynak Yükle'));
+ assert.ok(!tree.root.findAllByType('TextInput').some(n=>n.props.accessibilityLabel==='Akademik soru'),'composer must be hidden without materials');
+ assert.ok(!shown.includes('Özetle'));
+ assert.ok(!shown.includes('Çalışma Durumum'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('library screen mirrors the web notes screen copy',async()=>{
+ const h=ui({library:async()=>({items:[],next_before:null})}),tree=await openLibrary(h);
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Notlarım'));
+ assert.ok(tree.root.findAllByType('TextInput').some(n=>n.props.placeholder==='Ders ara...'),'search placeholder mirrors the web copy');
+ assert.ok(shown.includes('İlk dersini oluştur'));
+ assert.ok(shown.includes('PDF, slayt fotoğrafı veya el yazısı notlarını derslerin altında topla.'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('academic screens avoid server jargon in user-facing copy',async()=>{
+ const h=ui({activeRun:async()=>running}),tree=await open(h);
+ const shown=text(tree.toJSON()).toLowerCase();
+ for(const word of ['sunucu','fiş','makbuz','anahtar'])assert.ok(!shown.includes(word),word);
+ assert.ok(!/\bapi\b|\b404\b/.test(shown));
+ await renderer.act(async()=>tree.unmount());
+});

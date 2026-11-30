@@ -99,7 +99,8 @@ test('Expo SDK 54 push registration is explicit, account-scoped and token-safe',
  assert.ok(push.includes('registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof)'));
  assert.ok(push.includes('registered.delivery_enabled ? "1" : "0"'));
  assert.ok(settings.includes('state.deliveryEnabled'));
- assert.ok(settings.includes('sunucu push dağıtımı henüz etkinleştirilmemiş'));
+ // AJAN-5: kullanıcı dilinde bildirim metni — sunucu/push jargonu ekrana sızmaz.
+ assert.ok(settings.includes('bildirim gönderimi henüz etkin değil'));
  assert.ok(!push.includes('console.log'));
  assert.ok(app.includes('subscribeToNativePushResponses'));
  assert.ok(app.includes('refreshNativePushRegistration(token,userId)'));

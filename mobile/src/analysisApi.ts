@@ -12,9 +12,9 @@ async function call<T>(path:string,token:string,options:RequestInit={}):Promise<
   if(external?.aborted)controller.abort();else external?.addEventListener('abort',abort,{once:true});
   try{
     const response=await fetch(API_BASE+path,{...options,credentials:"omit",signal:controller.signal,headers:{Authorization:"Bearer "+token,...(options.headers||{})}});
-    const raw=await response.text();let body:any={};try{body=raw?JSON.parse(raw):{}}catch{if(response.ok)throw new ApiError(502,"Sunucu beklenen JSON yanıtını göndermedi.")}
+    const raw=await response.text();let body:any={};try{body=raw?JSON.parse(raw):{}}catch{if(response.ok)throw new ApiError(502,"Veri alınamadı. Lütfen tekrar deneyin.")}
     if(!response.ok){if(response.status===401)await revalidateSession(token);throw new ApiError(response.status,typeof body?.detail==="string"?body.detail:(typeof body?.detail?.message==="string"?body.detail.message:"İstek başarısız."));}
-    if(!raw.trim()||!body||typeof body!=="object"||Array.isArray(body))throw new ApiError(502,"Sunucudan geçersiz analiz yanıtı alındı.");
+    if(!raw.trim()||!body||typeof body!=="object"||Array.isArray(body))throw new ApiError(502,"Geçersiz analiz yanıtı alındı; lütfen tekrar deneyin.");
     return body as T;
   }catch(error){if(controller.signal.aborted&&!external?.aborted)throw new ApiError(408,"Analiz isteği zaman aşımına uğradı. Yeniden göndermeden önce geçmişi kontrol edin.");throw error}
   finally{clearTimeout(timeout);external?.removeEventListener('abort',abort)}
@@ -110,7 +110,7 @@ export async function createAnalysis(token:string,payload:{patientId:number;toot
     form.append("images",{uri:image.uri,name:image.name,type:image.type} as any);
   });
   const result=await call<{ok:boolean;analysis_id:number;status:string}>("/analyses",token,{method:"POST",body:form});
-  if(!result?.ok||!Number.isSafeInteger(result.analysis_id)||result.analysis_id<=0)throw Error("Analiz oluşturuldu ancak sunucu geçerli bir iş kimliği döndürmedi.");
+  if(!result?.ok||!Number.isSafeInteger(result.analysis_id)||result.analysis_id<=0)throw Error("Analiz kaydı oluşturuldu ancak geçerli bir iş kimliği doğrulanamadı; analiz geçmişini kontrol edin.");
   return result;
 }
 

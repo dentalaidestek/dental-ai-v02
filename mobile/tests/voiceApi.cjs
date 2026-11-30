@@ -16,7 +16,7 @@ test('voice API surfaces HTTP errors without masking details',async()=>{
 test('voice API rejects malformed and ambiguous success payloads',async()=>{
  const original=global.fetch;
  try{
-  global.fetch=async()=>response('<html>bad gateway</html>',502);await assert.rejects(()=>api.extractVoice('secret',1,'text'),/sunucusuna şu anda ulaşılamıyor/);
+  global.fetch=async()=>response('<html>bad gateway</html>',502);await assert.rejects(()=>api.extractVoice('secret',1,'text'),/hizmetine şu anda ulaşılamıyor/);
   global.fetch=async()=>response('{}');await assert.rejects(()=>api.extractVoice('secret',1,'text'),/başarı durumunu/);
  }finally{global.fetch=original}
 });
@@ -52,7 +52,7 @@ test('voice finalization rejects stale patient revisions and untrusted source re
   await assert.rejects(()=>api.finalizeVoice('token',4,payload,'a'.repeat(64)),/Hasta dosyası görüşme sırasında değişti/);
   assert.equal(calls,1);
   global.fetch=async()=>{calls++;throw Error('unexpected request')};
-  await assert.rejects(()=>api.finalizeVoice('token',4,{...payload,source_fingerprint:'bad'},'a'.repeat(64)),/anahtarı doğrulanamadı/);
+  await assert.rejects(()=>api.finalizeVoice('token',4,{...payload,source_fingerprint:'bad'},'a'.repeat(64)),/Önceki kaynak değerlendirmesi doğrulanamadı/);
   await assert.rejects(()=>api.finalizeVoice('token',4,payload,'bad'),/sürüm bilgisi doğrulanamadı/);
   assert.equal(calls,1);
   global.fetch=async()=>response(JSON.stringify({ok:true,revision:'a'.repeat(64),final:{source_fingerprint:'c'.repeat(64),not_modified:true,review_status:{source_retryable:true}}}));
@@ -63,7 +63,7 @@ test('voice finalization rejects stale patient revisions and untrusted source re
 test('voice API gives actionable validation feedback',async()=>{
  const original=global.fetch;
  global.fetch=async()=>response(JSON.stringify({detail:[{msg:'Invalid input'}]}),422);
- try{await assert.rejects(()=>api.extractVoice('token',1,'text'),/sunucu tarafından doğrulanamadı/)}finally{global.fetch=original}
+ try{await assert.rejects(()=>api.extractVoice('token',1,'text'),/muayene bilgileri doğrulanamadı/)}finally{global.fetch=original}
 });
 
 test('voice API reports aborted clinical requests without discarding transcript',async()=>{
@@ -96,7 +96,7 @@ test('voice API expires matching session even when unauthorized response is HTML
  const stop=subscribeSessionExpiry('current',()=>events.push('expired'));
  try{
   global.fetch=async()=>response('<html>Unauthorized</html>',401);
-  await assert.rejects(()=>api.extractVoice('current',12,'muayene'),/geçersiz klinik/);
+  await assert.rejects(()=>api.extractVoice('current',12,'muayene'),/geçersiz yanıt/);
   assert.deepEqual(events,['expired']);
  }finally{stop();global.fetch=original}
 });
@@ -107,7 +107,7 @@ test('voice API explains overload and server outages without losing transcript',
   global.fetch=async()=>response(JSON.stringify({detail:'rate limited'}),429);
   await assert.rejects(()=>api.extractVoice('token',1,'metin'),/hizmeti şu anda yoğun.*Metniniz korunuyor/);
   global.fetch=async()=>response(JSON.stringify({detail:'internal error'}),503);
-  await assert.rejects(()=>api.extractVoice('token',1,'metin'),/sunucusuna şu anda ulaşılamıyor.*Metniniz korunuyor/);
+  await assert.rejects(()=>api.extractVoice('token',1,'metin'),/hizmetine şu anda ulaşılamıyor.*Metniniz korunuyor/);
  }finally{global.fetch=original}
 });
 
@@ -117,7 +117,7 @@ test('voice API handles HTML gateway failures and rate limits before parsing',as
   global.fetch=async()=>response('<html>Too Many Requests</html>',429);
   await assert.rejects(()=>api.extractVoice('token',1,'metin'),/hizmeti şu anda yoğun/);
   global.fetch=async()=>response('<html>Bad Gateway</html>',502);
-  await assert.rejects(()=>api.extractVoice('token',1,'metin'),/sunucusuna şu anda ulaşılamıyor/);
+  await assert.rejects(()=>api.extractVoice('token',1,'metin'),/hizmetine şu anda ulaşılamıyor/);
  }finally{global.fetch=original}
 });
 
@@ -144,7 +144,7 @@ test('native voice audio rejects unsupported formats and oversized files without
   await assert.rejects(()=>transcribeVoiceAudio('token',1,valid,'application/octet-stream','voice-import-request-123456'),/desteklenmiyor/);
   await assert.rejects(()=>transcribeVoiceAudio('token',1,new Blob([new Uint8Array(8)]),'audio/mp4','voice-import-request-123456'),/8 MB/);
   await assert.rejects(()=>transcribeVoiceAudio('token',1,{size:8*1024*1024+1},'audio/mp4','voice-import-request-123456'),/8 MB/);
-  await assert.rejects(()=>transcribeVoiceAudio('token',1,valid,'audio/mp4',''),/işlem anahtarı/);
+  await assert.rejects(()=>transcribeVoiceAudio('token',1,valid,'audio/mp4',''),/bölümü doğrulanamadı/);
   assert.equal(calls,0);
  }finally{global.fetch=original}
 });
@@ -441,7 +441,7 @@ test('anonymous voice patient creation rejects invalid keys and ambiguous receip
  const original=global.fetch;let calls=0;
  try{
   global.fetch=async()=>{calls++;return response(JSON.stringify({ok:true,already_created:false,patient:{id:0,anonymous_id:'SES-INVALID',first_name:null,last_name:null}}))};
-  await assert.rejects(()=>api.createAnonymousVoicePatient('token','bad-key'),/anahtarı/);
+  await assert.rejects(()=>api.createAnonymousVoicePatient('token','bad-key'),/hazırlanamadı/);
   await assert.rejects(()=>api.createAnonymousVoicePatient('token','b'.repeat(32)),/doğrulanamadı/);
   assert.equal(calls,1);
  }finally{global.fetch=original}

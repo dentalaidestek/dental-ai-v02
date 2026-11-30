@@ -105,15 +105,17 @@ jobs:
           def present(s):
             return s.encode('utf-8') in raw or s.encode('utf-16-le') in raw
           required = {
-            'Destek Talebi Oluştur': 'profil DESTEK bölümü + Profil sekmesi girişi',
+            'Destek Taleplerim': 'destek girişi Ana sayfa/Hesabım (profil kartı kaldırıldı)',
             'Hakkımızda': 'anasayfa/profil bilgi penceresi (376ebd12)',
             'Bulguyu işaretlemek için dokunun': 'klinik sonuç bulgu işaretleme (efdf706b)',
-            'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'Tedavi sekmesi eski akış (efdf706b)',
+            'Tedaviye Bağlı Dikkat Edilecekler': 'Tedavi sekmesi web-parite başlık (V11)',
             'Klinik Bulgular': 'Tedavi sekmesi eski akış (efdf706b)',
             'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid geri geldi (435950e1)',
-            'Derslerim': 'Akademik AI web-parite ana ekran (V9)',
+            'Notlarım': 'Akademik AI web-parite ana ekran (V11, web notes.html ile aynı)',
             'Kaynaklar çalışmaya hazır': 'Akademik AI kaynak durumu kartı (V9)',
             'Instagram Profili': 'Foto Fikir kalan araçlar (V10)',
+            'Görseli İndir': 'Foto Fikir 2. adım indirilebilir görsel (V11)',
+            'Kullanılabilir Kaynaklar': 'Akademik AI üç nokta kaynak menüsü (V11)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
@@ -126,6 +128,10 @@ jobs:
             'Bu cihazın mikrofonunu test et': 'mikrofon testi kaldırıldı (efdf706b)',
             'Marka Kiti': 'Foto Fikir marka kiti bölümü tamamen kaldırıldı (V10)',
             'de333bef (Sesli muayene': 'ekrana karışan açıklama satırı kaldırıldı (V10)',
+            'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'yapılandırılmamış alanı vaat eden başlık web paritesine çekildi (V11)',
+            'Sunucu yanıtı okunamadı': 'teknik hata metni kullanıcı diline çekildi (V11)',
+            'Çalışma sunucuda sürer': 'akademik işlem metni “İşlem devam ediyor…” oldu (V11)',
+            'Sırada · Sırada': 'çift başlık dedupe (V11)',
           }
           stale = [f'{k} ({v})' for k, v in removed.items() if present(k)]
           if stale:
@@ -156,21 +162,21 @@ jobs:
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V10.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V11.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V10 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V11 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V9\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V11\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **10** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
-            echo "- Bu sürümde (V10): Sesli Muayene, Klinik Değerlendirme ve Sesli kayıt ekranlarına karışan açıklama satırı (de333bef çöp metni) kaldırıldı; Görüntü Değerlendirmesi'nde seçilen bulgu arka plan yenilemelerinde artık silinmiyor ve görüntü boyutu onLoad vermezse bulgu işaretleri yine de çiziliyor (Image.getSizeWithHeaders yedeği); Akademik çalışma geçmişi 100'den fazla kaynaklı kayıtlarda da listeleniyor (kaynaklar 100'e kırpılıyor); Foto Fikir'de Marka Kiti bölümü ve anasayfa kartındaki marka kiti metni kaldırıldı, açılış hatasında 'Tekrar dene' artık gerçekten yeniden bağlanıyor; Anasayfa Foto Fikir kartı açıklaması güncellendi"
-            echo "- Dosya: dental-ai-beta-V10.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **11** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
+            echo "- Bu sürümde (V11): Foto Fikir'de fikir seçilince 2. adım doğrudan indirilebilir görsel üretimi (Görseli İndir butonu: paylaş/kaydet); görsel ve öneri hataları teknik jargonsuz kullanıcı diline çekildi; Dental AI analiz ekranındaki 'sunucuya gönderiliyor' türü teknik metinler 'İşlem devam ediyor…' tarzına alındı; Tedavi sekmesi eski akışa döndü (Klinik Bulgular + Diş Numaraları + Görüntü bulguları → Tedavi Seçenekleri + Tedaviye Bağlı Dikkat Edilecekler; Tedavi sekmesinden 32'lik diş ızgarası kalktı); bulgu işaretleme boyut-yedeği test edildi ve sağlamlaştırıldı; Akademik AI'da çalışma ve yanıt panosuna üç nokta menüsü (Kullanılabilir Kaynaklar + çalışma metni + paylaş), 'Sırada · Sırada' çift başlığı dedupe, ders listesi web (Notlarım) paritesi ve kaynağı olmayan derste çalışma yerine kaynak yükleme rehberi; hasta profilindeki DESTEK kartı kaldırıldı (destek Ana sayfa > Destek Taleplerim + Hesabım üzerinden sürüyor), yasal metin ve genel hata mesajları bu yapıya göre güncellendi"
+            echo "- Dosya: dental-ai-beta-V11.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V10
-          path: ${{ runner.temp }}/dental-ai-beta-V10.apk
+          name: dental-ai-beta-V11
+          path: ${{ runner.temp }}/dental-ai-beta-V11.apk
           if-no-files-found: error
           retention-days: 14

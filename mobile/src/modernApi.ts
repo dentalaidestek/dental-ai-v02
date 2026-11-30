@@ -19,10 +19,10 @@ async function req<T>(path:string,token:string,init:RequestInit={}):Promise<T>{
   const raw=await r.text(); let b:any={};
   try{b=raw?JSON.parse(raw):{}}catch{
    // Never interpret an HTML login page or proxy error as successful API data.
-   if(r.ok)throw new ApiError(502,"Sunucu beklenen JSON yanıtını göndermedi. Lütfen tekrar deneyin.");
+   if(r.ok)throw new ApiError(502,"Veri alınamadı. Bağlantınızı kontrol edip tekrar deneyin.");
   }
   if(r.ok&&(!raw.trim()||!b||typeof b!=="object"||Array.isArray(b)))
-   throw new ApiError(502,"Sunucudan geçersiz API yanıtı alındı.");
+   throw new ApiError(502,"Veri okunamadı. Lütfen tekrar deneyin.");
   if(!r.ok){
    if(r.status===401)await revalidateSession(token);
    const rawDetail=typeof b?.detail==="string"?b.detail:(typeof b?.detail?.message==="string"?b.detail.message:"");
@@ -33,8 +33,8 @@ async function req<T>(path:string,token:string,init:RequestInit={}):Promise<T>{
   return b as T;
  }catch(error){
   if(controller.signal.aborted&&!init.signal?.aborted)
-   throw new ApiError(408,"Sunucu yanıt vermedi. Bağlantınızı kontrol edip tekrar deneyin.");
-  if(error instanceof TypeError)throw new ApiError(503,"Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+   throw new ApiError(408,"Bağlantı zaman aşımına uğradı. İnternetinizi kontrol edip tekrar deneyin.");
+  if(error instanceof TypeError)throw new ApiError(503,"İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.");
   throw error;
  }finally{
   clearTimeout(timeout);

@@ -35,11 +35,13 @@ test('opaque voice identities still rotate on account, patient and review scope 
  assert.match(source,/voiceApprovalRenderKey=useMemo\(\(\)=>nextSessionRenderKey\(\),\[token,userId,selected\?\.id,review\?\.revision\]\)/);
 });
 
-test('native voice consent discloses the same Gemini transcription and Claude review boundary as web',()=>{
- assert.ok(source.includes('Ses yazıya çevrilir (Gemini)'));
- assert.ok(source.includes('AI ile değerlendirilir (Claude)'));
- assert.ok(source.includes('bu tam anonimleştirme garantisi değildir'));
+test('native voice consent and privacy copy stay brand-free with the patient privacy boundary',()=>{
+ assert.ok(source.includes('Hastayı bilgilendirdim. Sesin yazıya çevrilmesini'));
+ assert.ok(source.includes('geçici metnin klinik bilgilerle birlikte değerlendirilmesini onaylıyorum'));
+ assert.ok(!/Gemini|Claude/.test(source),'voice user-facing copy must not name transcription/evaluation brands');
+ assert.ok(source.includes('tam bir anonimleştirme garantisi değildir'));
  assert.ok(source.includes('Ham ses ve tam konuşma dökümü hasta dosyasına otomatik yazılmaz'));
+ assert.ok(!source.includes('sunucu üzerinden'),'transcription routing jargon stays out of user copy');
 });
 
 test('native voice entry follows the web patient-first hierarchy and privacy guidance',()=>{

@@ -53,3 +53,19 @@ export function visionBox(finding:VisionFinding,width:number,height:number){
  y1=Math.max(0,Math.min(height,y1));y2=Math.max(0,Math.min(height,y2));
  return x2>x1&&y2>y1?{x:x1,y:y1,width:x2-x1,height:y2-y1}:null;
 }
+
+/**
+ * Baz Android derlemelerinde Image.onLoad event'i source genişliği/yüksekliği
+ * taşımaz; boyut okunamazsa bulgu kutuları (Svg Rect) hiç çizilmez ve kullanıcı
+ * "bulgu işaretlenmiyor" görür. onLoad kaynağını burada tek yerde doğrularız.
+ */
+export function loadedImageSize(source:unknown):{width:number;height:number}|null{
+ if(!source||typeof source!=='object')return null;
+ const width=Number((source as {width?:unknown}).width),height=Number((source as {height?:unknown}).height);
+ return Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0?{width,height}:null;
+}
+
+/** getSizeWithHeaders yedeği yalnız onLoad boyut bırakmadıysa ve native API gerçekten varsa çalışır. */
+export function shouldProbeImageSize(size:{width:number;height:number}|null,probeAvailable:boolean):boolean{
+ return size===null&&probeAvailable===true;
+}

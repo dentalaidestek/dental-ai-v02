@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Linking, Pressable, Text, View } from "react-native";
 import { disableNativePush, enableNativePush, getNativePushState, NativePushState } from "./nativePush";
+import { ApiError } from "./api";
+
+// Kullanıcıya gösterilen hata metinleri sabit ve dosttur; teknik ayrıntı (EAS/proje kimliği, HTTP, stack) ekrana sızmaz.
+function friendlyError(e:unknown,fallback:string):string{
+  if(e instanceof ApiError){
+    if(e.status===401)return "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.";
+    if(e.status===408||e.status>=500)return "Bağlantı sorunu var. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+  }
+  return fallback;
+}
 
 export default function NativePushSettings({ token, userId }: { token: string; userId: number }) {
   const [state, setState] = useState<NativePushState | null>(null);
@@ -14,7 +24,7 @@ export default function NativePushSettings({ token, userId }: { token: string; u
       const result = await getNativePushState(userId);
       if (mounted.current) setState(result);
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error ? e.message : "Bildirim ayarı okunamadı.");
+      if (mounted.current) setError(friendlyError(e, "Bildirim ayarı okunamadı. Bağlantıyı kontrol edip yeniden deneyin."));
     }
   }, [userId]);
 
@@ -41,10 +51,10 @@ export default function NativePushSettings({ token, userId }: { token: string; u
         : await enableNativePush(token, userId);
       if (mounted.current) {
         setState(next);
-        setNotice(next.enabled ? (next.deliveryEnabled ? "Bu cihazda bildirim kaydı açıldı." : "Cihaz kaydedildi; sunucu push dağıtımı henüz açılmadı.") : "Bu cihazın bildirim kaydı kapatıldı.");
+        setNotice(next.enabled ? (next.deliveryEnabled ? "Bu cihazda bildirim kaydı açıldı." : "Cihaz kaydedildi; bildirim gönderimi henüz etkin değil.") : "Bu cihazın bildirim kaydı kapatıldı.");
       }
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error ? e.message : "Cihaz bildirimi ayarı tamamlanamadı.");
+      if (mounted.current) setError(friendlyError(e, "Bildirim ayarı tamamlanamadı. Tekrar deneyin."));
       await refresh();
     } finally {
       if (mounted.current) setBusy(false);
@@ -75,8 +85,8 @@ export default function NativePushSettings({ token, userId }: { token: string; u
       <Text style={{ color: "#53657B", lineHeight: 21 }}>
         {state?.enabled
           ? state.deliveryEnabled
-            ? "Bu cihaz kaydedildi ve sunucu push gönderim anahtarı etkin."
-            : "Bu cihaz kaydedildi; ancak sunucu push dağıtımı henüz etkinleştirilmemiş."
+            ? "Bu cihazda bildirim kaydı açık; bildirimler gönderiliyor."
+            : "Bu cihaz kaydedildi; bildirim gönderimi henüz etkin değil."
           : "Sistem bildirimleri isteğe bağlıdır. İzin yalnızca aşağıdaki düğmeye bastığınızda istenir."}
       </Text>
       <Text style={{ color: "#718096", fontSize: 12, lineHeight: 18, marginTop: 8 }}>
@@ -87,7 +97,7 @@ export default function NativePushSettings({ token, userId }: { token: string; u
       )}
       {state && state.supported && !state.configured && (
         <Text style={{ color: "#B42318", lineHeight: 20, marginTop: 10 }}>
-          EAS proje kimliği yapılandırılmadığı için cihaz kaydı açılamıyor. Bu nedenle işletim sistemi izni istenmedi.
+          Bildirim kaydı şu anda açılamıyor. Lütfen daha sonra tekrar deneyin.
         </Text>
       )}
       {state?.permission === "denied" && !state.canAskAgain && state.configured && (
