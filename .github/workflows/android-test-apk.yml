@@ -70,36 +70,47 @@ jobs:
           required = {
             'Destek Talebi Oluştur': 'profil DESTEK bölümü + Profil sekmesi girişi',
             'Hakkımızda': 'anasayfa/profil bilgi penceresi (376ebd12)',
-            'Topluluk ve İletişim Kuralları': 'yasal metin (376ebd12)',
-            'Gönderiliyor': 'Destek Talepleri ekranı (376ebd12)',
-            'Sorun Bildir': 'görüşme menüsü (7288993f)',
+            'Bulguyu işaretlemek için dokunun': 'klinik sonuç bulgu işaretleme (efdf706b)',
+            'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'Tedavi sekmesi eski akış (efdf706b)',
+            'Klinik Bulgular': 'Tedavi sekmesi eski akış (efdf706b)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
             print('BAYAT BUNDLE — bu stringler bundle\'da YOK:')
             for m in missing: print('  -', m)
             sys.exit(1)
-          print('Bundle taze: tüm özellik stringleri bundle içinde (utf-8 + utf-16le araması).')
+          removed = {
+            'Ses dosyası seç': 'ses dosyası ekleme akışı kaldırıldı (efdf706b)',
+            'Fotoğraf seç ve yükle': 'Marka Kiti kaldırıldı (efdf706b)',
+            'Bu cihazın mikrofonunu test et': 'mikrofon testi kaldırıldı (efdf706b)',
+          }
+          stale = [f'{k} ({v})' for k, v in removed.items() if present(k)]
+          if stale:
+            print('BAYAT BUNDLE — kaldırılması gereken stringler hâlâ bundle\'da VAR:')
+            for m in stale: print('  -', m)
+            sys.exit(1)
+          print('Bundle taze: V8 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
           PYEOF
       - name: Prepare named APK artifact
         run: |
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-arm64-v4.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V8.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK v4 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V8 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-arm64-v4\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V8\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **6** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir; mikrofon preflight metering zorunluluğu kaldırıldı (ses testi metering'siz cihazlarda da geçer) + AI Analiz ilk hastayı otomatik seçer ve sadeleşti"
-            echo "- Dosya: dental-ai-beta-arm64-v4.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **8** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
+            echo "- Bu sürümde: Sesli Muayenede yalnız canlı akış (Mikrofonu başlat / Duraklat / Muayeneyi bitir); mikrofon testi ve ses dosyası ekleme akışları kaldırıldı; boş ses bölümü hatası sessiz atımla çözüldü; Foto Fikir'de Marka Kiti kaldırıldı ve anahtar eksikliğinde akış örnek çıktıyla sürer (503 yok); klinik sonuçta bulguya dokunarak işaretleme; Tedavi sekmesinde eski akış (Klinik Bulgular - Diş Numarası - Tedavi Seçenekleri - Endikasyon/Kontrendikasyon/Yaşanabilecek Durumlar)"
+            echo "- Dosya: dental-ai-beta-V8.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-arm64-v4
+          name: dental-ai-beta-V8
           path: ${{ runner.temp }}/dental-ai-beta-arm64-v4.apk
           if-no-files-found: error
           retention-days: 14
