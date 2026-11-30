@@ -167,22 +167,6 @@
 <h2 class="ff-tools-head">Araçlar</h2>
 <p class="ff-tools-sub">Ana akış yukarıdaki üç adımda tamamlanır; bu araçlar isteğe bağlıdır.</p>
 
-<details class="ff-tool" id="ffPanelMarka">
-  <summary>Marka Kiti <small>Kendi fotoğraflarınızdan klinik kareler</small></summary>
-  <div class="ff-tool-body">
-    <p class="ff-note" style="margin-top:12px">1-3 fotoğraf yükleyin (PNG veya JPG, her biri en fazla 8 MB). Üretimde sahne görselleri bu fotoğraflara referansla uydurulur.</p>
-    <input class="ff-field" type="file" id="ffBrandFiles" multiple accept="image/png,image/jpeg">
-    <div class="ff-row" style="margin-top:10px">
-      <button type="button" class="ff-btn" id="ffBrandUpload">Fotoğrafları kaydet</button>
-    </div>
-    <p class="ff-note" id="ffBrandState">Marka kiti henüz yüklenmedi.</p>
-    <div class="ff-chips" id="ffScenes" style="margin-top:12px"></div>
-    <div class="ff-row">
-      <button type="button" class="ff-btn ff-btn-navy" id="ffBrandGenerate">Sahne görseli üret</button>
-    </div>
-  </div>
-</details>
-
 <details class="ff-tool" id="ffPanelIg">
   <summary>Instagram Profili <small>Bio, öne çıkanlar, 9 gönderilik ızgara</small></summary>
   <div class="ff-tool-body">
@@ -221,7 +205,7 @@
 <script>
 (function () {
   "use strict";
-  var state = { styles: [], styleId: "", slides: [], scenes: [], scene: "" };
+  var state = { styles: [], styleId: "", slides: [] };
 
   var ffAlert = document.getElementById("ffAlert");
 
@@ -434,22 +418,6 @@
     box.hidden = false;
   }
 
-  function renderScenes(scenes) {
-    state.scenes = scenes || [];
-    var box = document.getElementById("ffScenes");
-    box.replaceChildren();
-    state.scenes.forEach(function (scene) {
-      var chip = el("button", "ff-chip", scene);
-      chip.type = "button";
-      chip.addEventListener("click", function () {
-        state.scene = scene;
-        Array.prototype.forEach.call(box.children, function (child) { child.classList.remove("active"); });
-        chip.classList.add("active");
-      });
-      box.appendChild(chip);
-    });
-  }
-
   function galleryFigure(url, caption) {
     var figure = el("figure");
     var img = el("img");
@@ -578,41 +546,6 @@
     });
   });
 
-  document.getElementById("ffBrandUpload").addEventListener("click", function () {
-    var input = document.getElementById("ffBrandFiles");
-    if (!input.files || !input.files.length) {
-      alert("Kaydetmek için en az bir fotoğraf seçin.", "err");
-      return;
-    }
-    var form = new FormData();
-    Array.prototype.forEach.call(input.files, function (file) { form.append("files", file); });
-    call("/api/foto-fikir/brand-kit", { method: "POST", body: form }).then(function (data) {
-      document.getElementById("ffBrandState").textContent = "Marka kiti kaydedildi: " + data.photos_count + " fotoğraf.";
-      alert("Marka kiti güncellendi." + mockNote(data), "info");
-    }).catch(function () {});
-  });
-
-  document.getElementById("ffBrandGenerate").addEventListener("click", function () {
-    if (!state.scene) {
-      alert("Önce bir sahne çipi seçin.", "err");
-      return;
-    }
-    var button = this;
-    button.disabled = true;
-    post("/api/foto-fikir/brand-kit/generate", { scene: state.scene }).then(function (data) {
-      document.getElementById("ffGallery").appendChild(galleryFigure(data.image_url, "Marka kiti — " + data.scene));
-      paintQuota(data.quota);
-      if (data.reason === "referanssız") {
-        alert("Kit fotoğrafları referans olarak kullanılamadı; stil uyumlu bir görsel üretildi." + mockNote(data), "info");
-      } else {
-        alert("Sahne görseli hazır." + mockNote(data), "info");
-      }
-      loadHistory();
-    }).catch(function () {}).finally(function () {
-      button.disabled = false;
-    });
-  });
-
   document.getElementById("ffIgBtn").addEventListener("click", function () {
     post("/api/foto-fikir/ig-profile", {}).then(function (data) {
       var box = document.getElementById("ffIgResult");
@@ -685,7 +618,6 @@
   });
 
   function boot() {
-    renderScenes(["Loupe takarken", "Eldivenle kalp yaparken", "Ağız içi tarayıcıyla çalışırken", "Diş modeliyle anlatırken", "Hastayla konuşurken", "Resepsiyonda"]);
     call("/api/foto-fikir/bootstrap").then(function (data) {
       paintQuota(data.quota);
       renderStyles(data.styles);
@@ -698,10 +630,6 @@
       line.textContent = parts.length
         ? parts.join(" · ") + " için hasta eğitimi içeriği hazırlayın; konu seçin, metinleri onaylayın."
         : "Hasta eğitimi için bir konu seçin; fikir önerisi isteyebilir veya doğrudan yazabilirsiniz.";
-      var kit = data.brand_kit || {};
-      document.getElementById("ffBrandState").textContent = kit.exists
-        ? "Marka kiti yüklü: " + kit.photos_count + " fotoğraf. Yeni fotoğraf seçip kaydedebilirsiniz."
-        : "Marka kiti henüz yüklenmedi.";
       renderHistory(data.recent);
     }).catch(function () {});
   }

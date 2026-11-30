@@ -136,6 +136,23 @@ test('uncertain clinical-note acknowledgement preserves native inputs and does n
  await renderer.act(async()=>t.unmount());
 });
 
+test('treatment tab shows the legacy flow: clinical findings, tooth number, options and cautions',async()=>{
+ const Component=ui(async()=>({pending:false,findings:[]}));let t;
+ await renderer.act(async()=>t=renderer.create(React.createElement(Component,{
+  token:'A',analysisId:15,assetId:4,
+  clinicalResult:{status:'INITIAL',findings:['36 numaralı dişte derin çürük','Üst çenede genel diş taşı'],
+   treatment_options:['Kanal tedavisi değerlendirmesi','Dolgu yenileme'],
+   treatment_cautions:['Kanal tedavisi endikasyonu dönemsel kontrol gerektirir','Enfeksiyon riski durumunda antibiyotik hekim kararıyla']},
+  clinicalToothNumber:'36,37',
+  clinicalJob:{id:91,kind:'PRELIMINARY',status:'DONE',retryable:false},onClose(){}})));
+ await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>findPressable(t.root,'Tedavi').props.onPress());
+ for(const fragment of ['Klinik Bulgular','36 numaralı dişte derin çürük','Diş Numarası','36, 37','Tedavi Seçenekleri','Kanal tedavisi değerlendirmesi','Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar','antibiyotik hekim kararıyla'])
+  assert.ok(text(t.toJSON()).includes(fragment),fragment);
+ assert.equal(findPressable(t.root,'Analiz Et'),undefined,'recorded result must not offer a duplicate analysis run');
+ await renderer.act(async()=>t.unmount());
+});
+
 test('treatment tab renders the canonical result and only offers retry for retryable preliminary jobs',async()=>{
  const Component=ui(async()=>({pending:false,findings:[]}));let t;
  await renderer.act(async()=>t=renderer.create(React.createElement(Component,{token:'A',analysisId:11,assetId:4,clinicalResult:{status:'INITIAL',treatment_options:[{title:'Restorasyon değerlendirmesi',description:'Klinik muayene ile doğrulanmalı.'}]},clinicalJob:{id:77,kind:'PRELIMINARY',status:'DONE',retryable:false},onClose(){}})));

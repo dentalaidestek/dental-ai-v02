@@ -35,35 +35,26 @@ test('voice draft accepts private imported audio only with a matching supported 
  assert.throws(()=>api.parseVoiceDraft(JSON.stringify({...imported,segments:[{...imported.segments[0],uri:'file:///cache/../Documents/voice.mp3'}]}),1,8,2000),/içeriği doğrulanamadı/);
 });
 
-test('native recorder mirrors web audio-file import through the private idempotent ASR draft',()=>{
+test('native recorder has no audio-file import flow; live microphone is the only capture path',()=>{
  const source=fs.readFileSync(require.resolve('../src/NativeVoiceRecorder.tsx'),'utf8');
- for(const fragment of [
-  'DocumentPicker.getDocumentAsync',
-  'pickerUri=asset.uri',
-  'copyToCacheDirectory:true',
-  'FileSystem.deleteAsync(pickerUri,{idempotent:true})',
-  'pickerUri.startsWith(cacheDirectory)',
+ for(const forbidden of [
+  'DocumentPicker',
+  'importAudioFile',
+  'Ses dosyası seç',
   'voice-import-',
-  'readPrivateVoiceAudioDuration(uri,resolved.mime)',
-  'if(gate.current||draining.current||occupied',
-  'elapsedMs:(draft.current.elapsedMs||0)+duration*1000',
-  'segments:[...draft.current.segments,segment]',
+  'resolveVoiceAudioAsset',
+  'validateVoiceAudioBytes',
+  "type:'audio/*'"
+ ])assert.ok(!source.includes(forbidden),'removed file-import artifact must stay out of the recorder: '+forbidden);
+ for(const required of [
+  "'Mikrofonu başlat'",
+  "'Ⅱ  Duraklat'",
+  "'Muayeneyi bitir'",
   "transcribeNativeRecording(token,patientId,segment.uri,segment.id,requestController.signal,segment.mime||'audio/mp4')",
   'validateVoiceAudioDuration(duration)',
-  "type:'audio/*'",
-  'canAcceptVoiceAudioInput',
-  'if(!audioInputAllowed())throw Error(audioLimitMessage)',
-  'if(segment.mime){',
-  'const duration=await readPrivateVoiceAudioDuration(segment.uri,segment.mime)'
- ])assert.ok(source.includes(fragment),fragment);
- const importStart=source.indexOf('async function importAudioFile');
- assert.ok(source.indexOf('pickerUri=asset.uri',importStart)<source.indexOf("if(!consentRef.current)throw Error('Ses aktarımı onayı geri çekildi",importStart));
- const durationCheck=source.indexOf('validateVoiceAudioDuration(duration)',importStart);
- const budgetRecheck=source.indexOf('if(!audioInputAllowed())throw Error(audioLimitMessage)',importStart);
- const persist=source.indexOf('const saved=await persist(',importStart);
- assert.ok(durationCheck>=0&&durationCheck<budgetRecheck&&budgetRecheck<persist,'the latest transcript budget is checked after async duration parsing and before the private draft is persisted');
- const consentChecks=[...source.slice(importStart,source.indexOf('async function startChunk',importStart)).matchAll(/if\(!consentRef\.current\)/g)];
- assert.ok(consentChecks.length>=3,'consent is rechecked after picker, copy, and duration awaits');
+  'const duration=await readPrivateVoiceAudioDuration(segment.uri,segment.mime)',
+  'canAcceptVoiceAudioInput'
+ ])assert.ok(source.includes(required),required);
 });
 
 test('native voice audio input follows the web 54k-character and 180KB pre-ASR budget',()=>{
@@ -177,17 +168,35 @@ function recorderUI({saved=null,loadDraft=null,transcribe=async()=>({transcript:
  vm.runInNewContext(code,{exports,Date:{now:()=>clockNow},setInterval:fn=>{const id=++nextInterval;intervals.set(id,fn);return id},clearInterval:id=>intervals.delete(id),setTimeout:(fn,ms)=>ms===15000?(timers.push(fn),timers.length):setTimeout(fn,ms),clearTimeout:id=>{if(typeof id!=='number')clearTimeout(id)},AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='expo-audio'?{useAudioRecorder:()=>audio,useAudioRecorderState:()=>state,RecordingPresets:{HIGH_QUALITY:{extension:'.m4a',android:{outputFormat:'mpeg4',audioEncoder:'aac'},ios:{}}},requestRecordingPermissionsAsync:async()=>{if(permissionGate)await permissionGate();return{granted:true}},setAudioModeAsync:async mode=>{modeCalls.push(mode?.allowsRecording===true);if(modeCalls.length===audioModeFailureAt)throw Error('Synthetic audio mode restore failure')}}:n==='expo-file-system/legacy'?{cacheDirectory:'file:///cache/',deleteAsync:async uri=>files.set(uri,{exists:false,size:0}),getInfoAsync:async uri=>files.get(uri)||{exists:false,size:0}}:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true,assets:[]})}:n==='expo-secure-store'?secure:n==='expo-crypto'?{randomUUID:()=>crypto.randomUUID()} :n==='@react-navigation/native'?{useIsFocused:()=>{const [current,setCurrent]=React.useState(focusValue);React.useEffect(()=>{focusSubs.add(setCurrent);return()=>{focusSubs.delete(setCurrent)}},[]);return current},usePreventRemove(){}}:n==='./socialDraft'?{chunkedDraftStore:()=>({getItemAsync:async key=>loadDraft?loadDraft(key):saved,setItemAsync:async(k,v)=>{if(persistGate?.current)await persistGate.current;store.set('draft',v);store.set(k,v)},deleteItemAsync:async k=>store.delete(k)})}:n==='./voiceDraftScope'?require('../src/voiceDraftScope.ts'):n==='./voiceSession'?require('../src/voiceSession.ts'):n==='./nativeVoiceAudio'?nativeVoiceAudioModule(files,transcribe):n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):n==='./voiceDeviceCheck'?require('../src/voiceDeviceCheck.ts'):n==='./voiceRecorderLifecycle'?require('../src/voiceRecorderLifecycle.ts'):(()=>{throw Error('Unexpected NativeVoiceRecorder dependency: '+n)})()});
  return{Component:exports.default,calls,modeCalls,store,timers,files,alerts,focus:value=>{focusValue=value;for(const notify of[...focusSubs])notify(value)},background:()=>{appState.currentState='background';appStateListener?.('background')},foreground:()=>{appState.currentState='active';appStateListener?.('active')},advance:ms=>{clockNow+=ms;for(const fn of intervals.values())fn()}};
 }
-test('native recorder disables new microphone and file input at the web transcript budget',async()=>{
+test('native recorder disables new microphone input at the web transcript budget and offers no file input',async()=>{
  const h=recorderUI();let tree;
  await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{
   token:'A',userId:1,patientId:8,consent:true,value:'x'.repeat(54000),onTranscript(){},onFinished(){}
  })));
  await renderer.act(async()=>new Promise(resolve=>setImmediate(resolve)));
  const microphone=button(tree,'Mikrofonu başlat');
- const audioFile=button(tree,'Ses dosyası seç');
  assert.ok(microphone);assert.equal(microphone.props.disabled,true);
- assert.ok(audioFile);assert.equal(audioFile.props.disabled,true);
+ assert.ok(!button(tree,'Ses dosyası seç'),'the audio-file import button is removed entirely');
  assert.ok(text(tree.toJSON()).includes('54.000 karakter / 180 KB'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('an empty recorded segment is discarded silently instead of raising an empty-file error',async()=>{
+ const h=recorderUI();let tree;
+ await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1,patientId:8,consent:true,value:'',onTranscript(){},onFinished(){}})));
+ await renderer.act(async()=>button(tree,'Mikrofonu başlat').props.onPress());
+ const emptyFile=h.files.get('file:///cache/record-1.m4a');
+ assert.ok(emptyFile,'rotation segment file is tracked');
+ emptyFile.size=40;
+ await renderer.act(async()=>{h.timers[0]();await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));});
+ const rendered=text(tree.toJSON());
+ assert.ok(!rendered.includes('boş'),'no empty-file error is shown');
+ assert.ok(!button(tree,'Bekleyen sesleri yazıya çevir'),'the empty segment is not queued for ASR');
+ const stored=[...h.store.values()].map(raw=>{try{return JSON.parse(raw)}catch{return null}}).filter(Boolean);
+ const drafts=stored.filter(value=>Array.isArray(value.segments));
+ assert.ok(drafts.length,'a voice draft was persisted');
+ for(const draft of drafts)assert.ok(!draft.segments.some(segment=>segment.uri==='file:///cache/record-1.m4a'),'the empty segment was removed from the persisted draft');
+ assert.ok(stored.filter(value=>value&&typeof value==='object').some(value=>JSON.stringify(value).includes('record-2.m4a')),'recording continued with a fresh segment after the empty one was dropped');
  await renderer.act(async()=>tree.unmount());
 });
 

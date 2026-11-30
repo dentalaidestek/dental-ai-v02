@@ -1,19 +1,17 @@
 // Foto Fikir mobil stüdyosu: SocialDent web akışının birebir mobil karşılığı
-// (konu -> metin onayı -> görsel); araçlar (marka kiti, Instagram profili,
+// (konu -> metin onayı -> görsel); araçlar (Instagram profili,
 // Reels planı, son işlemler) isteğe bağlıdır. UI'da anlatı/teorik metin yoktur.
-import * as ImagePicker from "expo-image-picker";
 import React,{useCallback,useEffect,useRef,useState}from"react";
 import{ActivityIndicator,Image,Modal,Pressable,ScrollView,Text,TextInput,View}from"react-native";
 import{
  ffImageSource,getFFBootstrap,suggestFFIdeas,prepareFFSlides,checkFFMevzuat,
- generateFFImages,uploadFFBrandKit,generateFFBrandScene,getFFIgProfile,
+ generateFFImages,getFFIgProfile,
  getFFReelsPlan,getFFHistory,
  type FFBootstrap,FFIdea,FFSlide,FFMevzuatResult,FFIgProfile,FFReelsPlan,FFReelsShot,FFJob,FFStyleRecommendation,FFCreativeAudit,
 }from"./fotoFikirApi";
 
 const C={navy:"#071B35",bg:"#F5F7FA",white:"#FFF",text:"#102033",muted:"#718096",line:"#E5EAF0",soft:"#EEF3F8",green:"#16803C",red:"#B42318"};
 const card={backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:16,marginBottom:12} as any;
-const FF_SCENES=["Loupe takarken","Eldivenle kalp yaparken","Ağız içi tarayıcıyla çalışırken","Diş modeliyle anlatırken","Hastayla konuşurken","Resepsiyonda"];
 const FF_TONES=[["bilgilendirici","Bilgilendirici"],["samimi","Samimi"],["profesyonel","Profesyonel"],["eğitici","Eğitici"]];
 const FF_TONE_LABELS:Record<string,string>=Object.fromEntries(FF_TONES);
 const FF_LEVEL_COLORS:Record<string,{bg:string;fg:string}>={OK:{bg:"#ECFDF5",fg:"#047857"},DIKKAT:{bg:"#FFF7ED",fg:"#C2410C"},DİKKAT:{bg:"#FFF7ED",fg:"#C2410C"},KALDIR:{bg:"#FEF2F2",fg:"#B91C1C"}};
@@ -38,7 +36,6 @@ export default function NativeFotoFikir({token}:{token:string}){
  const[styleId,setStyleId]=useState(""),[includeName,setIncludeName]=useState(true);
  const[genBusy,setGenBusy]=useState(false),[gallery,setGallery]=useState<Array<{path:string;caption:string}>>([]);
  const[genNote,setGenNote]=useState(""),[genTips,setGenTips]=useState<string[]>([]),[recommendation,setRecommendation]=useState<FFStyleRecommendation|null>(null),[audit,setAudit]=useState<FFCreativeAudit|null>(null);
- const[brandOpen,setBrandOpen]=useState(false),[brandBusy,setBrandBusy]=useState(false),[brandErr,setBrandErr]=useState(""),[brandScene,setBrandScene]=useState(""),[brandSceneErr,setBrandSceneErr]=useState(""),[brandSceneBusy,setBrandSceneBusy]=useState(false);
  const[igOpen,setIgOpen]=useState(false),[igBusy,setIgBusy]=useState(false),[ig,setIg]=useState<FFIgProfile|null>(null),[igErr,setIgErr]=useState("");
  const[reelsOpen,setReelsOpen]=useState(false),[reelsTopic,setReelsTopic]=useState(""),[reelsBusy,setReelsBusy]=useState(false),[reels,setReels]=useState<FFReelsPlan|null>(null),[reelsErr,setReelsErr]=useState("");
  const[histOpen,setHistOpen]=useState(false),[histBusy,setHistBusy]=useState(false),[histErr,setHistErr]=useState(""),[jobs,setJobs]=useState<FFJob[]>([]);
@@ -94,32 +91,6 @@ export default function NativeFotoFikir({token}:{token:string}){
    setGenNote("Görseller hazır"+(typeof r.uretim_ms==="number"?" ("+(r.uretim_ms/1000).toFixed(1)+" sn)":"")+(r.skipped?" — "+(r.uyari||r.skipped+" slayt atlandı"):""));
   }catch(e){if(activeToken.current===token)setFlowErr(e instanceof Error?e.message:"Görseller üretilemedi.")}
   finally{if(activeToken.current===token)setGenBusy(false)}}
- async function pickBrand(){if(brandBusy)return;
-  try{const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
-   if(!permission.granted)throw Error("Marka kiti için galeri izni gerekli.");
-   const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"],quality:1,allowsMultipleSelection:true,selectionLimit:3,orderedSelection:true});
-   if(result.canceled||!result.assets?.length)return;
-   if(activeToken.current!==token)return;
-   if(result.assets.length>3)throw Error("En fazla 3 fotoğraf yükleyin.");
-   for(const asset of result.assets){
-    const mime=String(asset.mimeType||(asset.fileName||"").toLowerCase().endsWith(".png")?"image/png":"image/jpeg");
-    if(!/^image\/(png|jpeg)$/.test(mime))throw Error("Yalnızca PNG veya JPEG fotoğraf yükleyin.");
-    if(asset.fileSize&&asset.fileSize>8*1024*1024)throw Error("Fotoğraflar en fazla 8 MB olabilir.");
-   }
-   setBrandBusy(true);setBrandErr("");
-   const r=await uploadFFBrandKit(token,result.assets.map(asset=>({uri:asset.uri,name:asset.fileName||"marka.jpg",type:asset.mimeType||"image/jpeg"})));
-   if(activeToken.current!==token)return;
-   setBoot(previous=>previous?{...previous,brand_kit:{exists:true,photos_count:r.photos_count,photos:r.photos}}:previous);
-  }catch(e){if(activeToken.current===token)setBrandErr(e instanceof Error?e.message:"Fotoğraflar yüklenemedi.")}
-  finally{if(activeToken.current===token)setBrandBusy(false)}}
- async function makeScene(){if(brandSceneBusy)return;
-  if(!boot?.brand_kit?.exists){setBrandSceneErr("Önce marka kiti fotoğrafı yükleyin.");return}
-  setBrandSceneBusy(true);setBrandSceneErr("");
-  try{const r=await generateFFBrandScene(token,brandScene);if(activeToken.current!==token)return;
-   setGallery(previous=>[...previous,{path:r.image_url,caption:"Marka kiti — "+r.scene}]);
-   setBoot(previous=>previous?{...previous,quota:r.quota}:previous);refreshHistory();
-  }catch(e){if(activeToken.current===token)setBrandSceneErr(e instanceof Error?e.message:"Sahne görseli üretilemedi.")}
-  finally{if(activeToken.current===token)setBrandSceneBusy(false)}}
  async function loadIg(){if(igBusy)return;setIgBusy(true);setIgErr("");
   try{const r=await getFFIgProfile(token);if(activeToken.current===token)setIg(r)}
   catch(e){if(activeToken.current===token)setIgErr(e instanceof Error?e.message:"Instagram planı alınamadı.")}
@@ -206,14 +177,6 @@ export default function NativeFotoFikir({token}:{token:string}){
    <Btn title="Metin adımına dön" onPress={()=>setStep(2)}/>
   </View>}
   {!!flowErr&&<Text style={{color:C.red,marginBottom:10}}>{flowErr}</Text>}
-  <Section title="Marka Kiti" open={brandOpen} onToggle={()=>setBrandOpen(v=>!v)}>
-   {!!boot?.brand_kit?.exists&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{(boot.brand_kit.photos||[]).map((path,index)=><Image key={index} source={ffImageSource(token,path)} style={{width:64,height:64,borderRadius:8,borderWidth:1,borderColor:C.line}} accessibilityIgnoresInvertColors/>)}</View>}
-   <Btn title={brandBusy?"Fotoğraflar yükleniyor…":"Fotoğraf seç ve yükle"} disabled={brandBusy} onPress={()=>void pickBrand()}/>
-   {!!brandErr&&<Text style={{color:C.red,marginTop:6}}>{brandErr}</Text>}
-   <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:10}}>{FF_SCENES.map(scene=><Chip key={scene} label={scene} active={brandScene===scene} onPress={()=>setBrandScene(scene)}/>)}</View>
-   <Btn title={brandSceneBusy?"Sahne görseli üretiliyor…":"Sahne görseli üret"} disabled={brandSceneBusy||!brandScene} primary onPress={()=>void makeScene()}/>
-   {!!brandSceneErr&&<Text style={{color:C.red,marginTop:6}}>{brandSceneErr}</Text>}
-  </Section>
   <Section title="Instagram Profili" open={igOpen} onToggle={()=>setIgOpen(v=>{if(!v&&!ig)void loadIg();return !v})}>
    {igBusy&&<ActivityIndicator color={C.navy}/>}
    {ig&&<View>

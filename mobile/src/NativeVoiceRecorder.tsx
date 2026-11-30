@@ -3,13 +3,12 @@ import {ActivityIndicator,Alert,AppState,Pressable,StyleSheet,Text,View} from 'r
 import {useIsFocused,usePreventRemove} from '@react-navigation/native';
 import {RecordingPresets,requestRecordingPermissionsAsync,setAudioModeAsync,useAudioRecorder,useAudioRecorderState} from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as DocumentPicker from 'expo-document-picker';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import {chunkedDraftStore} from './socialDraft';
 import {addVoiceElapsed,discardInterruptedVoiceSegment,formatVoiceElapsed,markVoiceSegmentReady,markVoiceSegmentTranscribed,newVoiceDraft,canResumeVoiceDraft,parseVoiceDraft,recoverInterruptedVoiceSegment,removeVoiceSegment,VoiceDraft,voiceDraftKey,canAcceptVoiceAudioInput} from './voiceSession';
 import {isPrivateVoiceRecordingUri,isPrivateVoiceCacheChildUri,removePrivateVoiceCacheChildFile,readPrivateVoiceAudioDuration,transcribeNativeRecording,VoiceAsrError} from './nativeVoiceAudio';
-import {resolveVoiceAudioAsset,validateVoiceAudioBytes,validateVoiceAudioDuration} from './voiceAudioImport';
+import {validateVoiceAudioDuration} from './voiceAudioImport';
 import {voiceDeviceSignalLevel} from './voiceDeviceCheck';
 import {isUnexpectedVoiceRecorderStop,restoreVoiceAudioMode} from './voiceRecorderLifecycle';
 import {isVoiceDraftScopeCurrent} from './voiceDraftScope';
@@ -276,62 +275,6 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
    ]
   );
  }
- async function importAudioFile(){
-  if(gate.current||draining.current||occupied||disabled||!ready||!consentRef.current||draft.current.ended)return;
-  if(!audioInputAllowed()){setError(audioLimitMessage);return;}
-  if(draft.current.segments.length>=5){setError('Bekleyen sesler işleniyor. Önce mevcut bölümü yazıya çevirin.');return;}
-  gate.current=true;setWorking(true);setError('');
-  let copiedUri:string|null=null,copiedMime:string|undefined,pickerUri:string|null=null;
-  try{
-   const selection=await DocumentPicker.getDocumentAsync({
-    type:'audio/*',
-    copyToCacheDirectory:true,multiple:false
-   });
-   if(selection.canceled||!selection.assets?.length)return;
-   const asset=selection.assets[0];
-   pickerUri=asset.uri;
-   if(!consentRef.current)throw Error('Ses aktarımı onayı geri çekildi; dosya gönderilmedi.');
-   if(!scopeIsCurrent(key))throw Error('Hasta veya hesap değişti; ses dosyası aktarılmadı.');
-   const resolved=resolveVoiceAudioAsset(asset.mimeType,asset.name);
-   const sourceInfo=await FileSystem.getInfoAsync(asset.uri);
-   validateVoiceAudioBytes(sourceInfo.exists===true&&sourceInfo.isDirectory!==true?sourceInfo.size:0);
-   const cacheDirectory=FileSystem.cacheDirectory;
-   if(typeof cacheDirectory!=='string'||!cacheDirectory.startsWith('file:///')||!cacheDirectory.endsWith('/'))
-    throw Error('Uygulamanın özel ses önbelleği kullanılamıyor.');
-   const id=Crypto.randomUUID(),uri=cacheDirectory+'voice-import-'+id+'.'+resolved.extension;
-   copiedUri=uri;copiedMime=resolved.mime;
-   await FileSystem.copyAsync({from:asset.uri,to:uri});
-   if(!isPrivateVoiceRecordingUri(uri,cacheDirectory,resolved.mime))
-    throw Error('Seçilen ses dosyası uygulamanın özel önbelleğine güvenli biçimde kopyalanamadı.');
-   const copiedInfo=await FileSystem.getInfoAsync(uri);
-   validateVoiceAudioBytes(copiedInfo.exists===true&&copiedInfo.isDirectory!==true?copiedInfo.size:0);
-   if(pickerUri&&pickerUri!==uri&&pickerUri.startsWith(cacheDirectory)){
-    await FileSystem.deleteAsync(pickerUri,{idempotent:true});pickerUri=null;
-   }
-   if(!consentRef.current)throw Error('Ses aktarımı onayı geri çekildi; dosya gönderilmedi.');
-   if(!scopeIsCurrent(key))throw Error('Hasta veya hesap değişti; ses dosyası aktarılmadı.');
-   const duration=await readPrivateVoiceAudioDuration(uri,resolved.mime);
-   validateVoiceAudioDuration(duration);
-   if(!consentRef.current)throw Error('Ses aktarımı onayı geri çekildi; dosya gönderilmedi.');
-   if(!scopeIsCurrent(key))throw Error('Hasta veya hesap değişti; ses dosyası aktarılmadı.');
-   if(!audioInputAllowed())throw Error(audioLimitMessage);
-   const segment={id,uri,ready:true,mime:resolved.mime};
-   const saved=await persist({...draft.current,audioStarted:true,ended:false,segments:[...draft.current.segments,segment],elapsedMs:(draft.current.elapsedMs||0)+duration*1000});
-   if(!saved)throw Error('Ses taslağı güvenli biçimde kaydedilemedi; dosya gönderilmedi.');
-   copiedUri=null;
-   setError('Ses dosyası güvenli taslağa eklendi. Yazıya çevriliyor…');
-   await drain();
-  }catch(error){
-   if(copiedUri)await removeFile(copiedUri,copiedMime).catch(()=>{});
-   if(mounted.current)setError(error instanceof Error?error.message:'Ses dosyası işlenemedi. Yerel kopya korunuyor.');
-  }finally{
-   const cacheDirectory=FileSystem.cacheDirectory;
-   if(pickerUri&&typeof cacheDirectory==='string'&&pickerUri.startsWith(cacheDirectory))
-    await FileSystem.deleteAsync(pickerUri,{idempotent:true}).catch(()=>{});
-   gate.current=false;
-   if(mounted.current)setWorking(false);
-  }
- }
  async function startChunk(){
   if(!wanted.current||!mounted.current||!focus.current)return;
   if(!audioInputAllowed()){wanted.current=false;if(mounted.current){setRecording(false);setError(audioLimitMessage);}return;}
@@ -375,13 +318,21 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
    if(startedAt===null){await discardUnstartedSegment(id,segment.uri);wasRecording.current=false;if(!wanted.current){const restored=await restoreAudioModeAfterStop();if(restored===false&&mounted.current)setError(AUDIO_MODE_RESTORE_WARNING);}if(mounted.current)setRecording(false);return;}
    const info=await FileSystem.getInfoAsync(segment.uri);
    let next=addVoiceElapsed(draft.current,startedAt,Date.now());
-   if(!info.exists)next=discardInterruptedVoiceSegment(next,id);
-   else if(typeof info.size==='number'&&info.size>=100&&info.size<=8*1024*1024)next=markVoiceSegmentReady(next,id);
+   // Boş/neredeyse boş bölüm (0-99 bayt) normaldir: sessiz veya çok kısa kesit.
+   // Kullanıcıya "ses dosyası boş" hatası yerine bölüm sessizce atılır, akış sürer.
+   if(!info.exists||(typeof info.size==='number'&&info.size<100)){
+    next=discardInterruptedVoiceSegment(next,id);
+    if(info.exists){
+     try{await removeFile(segment.uri,segment.mime);}
+     catch{unsafePreparedUri.current=segment.uri;setStorageBlocked(true);}
+    }
+   }
+   else if(typeof info.size==='number'&&info.size<=8*1024*1024)next=markVoiceSegmentReady(next,id);
    await persist(next);
    active.current=null;chunkStartedAt.current=null;stopped.current=true;wasRecording.current=false;
    if(mounted.current)setElapsedMs(next.elapsedMs||0);
    if(!wanted.current){const restored=await restoreAudioModeAfterStop();if(restored===false&&mounted.current)setError(AUDIO_MODE_RESTORE_WARNING);}
-   if(mounted.current){setRecording(false);if(info.exists&&!next.segments.some(item=>item.id===id&&item.ready))setError('Ses bölümü boş veya 8 MB sınırını aşıyor. Yarım kalan bölümü kaldırıp yeniden kaydedin.');}
+   if(mounted.current){setRecording(false);if(info.exists&&!next.segments.some(item=>item.id===id&&item.ready))setError('Ses bölümü 8 MB sınırını aştı. Yarım kalan bölümü kaldırıp konuşmaya devam edin.');}
   })();
   cutting.current=work;void work.finally(()=>{if(cutting.current===work)cutting.current=null}).catch(()=>{});return work;
  }
@@ -440,8 +391,7 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
    {active.current&&stopped.current&&!recording&&button('Ses bölümünü güvenle tamamla',()=>void(async()=>{await cut();await drain()})().catch(error=>setError(error instanceof Error?error.message:'Ses bölümü tamamlanamadı; yerel kayıt korundu.')),occupied)}
    {button('Muayeneyi bitir',()=>void finish(),working||view.ended||!recording&&!view.transcript&&!view.segments.length,true)}
   </View>
-  {button('Ses dosyası seç',()=>void importAudioFile(),occupied||view.ended||view.segments.length>0||!audioInputAllowed())}
-  <Text style={s.helper}>MP3, WAV, WebM, OGG veya M4A · en fazla 90 saniye ve 8 MB.</Text>
+de333bef (Sesli muayene sadece canlı akış + Foto Fikir anahtar-eksikliği fallback + Marka Kiti kaldırma + klinik bulgu işaretleme + Tedavi sekmesi eski akış)
    {!audioInputAllowed()&&<Text accessibilityLiveRegion="polite" style={s.error}>{audioLimitMessage}</Text>}
   {view.segments.some(segment=>segment.ready)&&!recording&&button('Bekleyen sesleri yazıya çevir',()=>{setError('');void(async()=>{await persist({...draft.current,segments:draft.current.segments.map(s=>s.transcribed?s:{...s,ready:true})});await drain()})().catch(()=>setError('Ses taslağı güncellenemedi.'))},occupied)}
   {view.segments.filter(segment=>!segment.ready&&!segment.transcribed&&isPrivateVoiceRecordingUri(segment.uri,FileSystem.cacheDirectory,segment.mime)).map(segment=><Pressable key={segment.id} accessibilityRole="button" disabled={occupied||disabled||!ready} onPress={()=>discardInterruptedSegment(segment.id)} style={[s.cleanupButton,(occupied||disabled||!ready)&&s.disabledButton]}><Text style={s.cleanupText}>Yarım kalan ses bölümünü kaldır</Text></Pressable>)}

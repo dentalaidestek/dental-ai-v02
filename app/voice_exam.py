@@ -152,17 +152,6 @@ def _access(request, patient_id):
     return user, fingerprint, None
 
 
-@router.get('/voice-exams/device-check')
-def device_check(request: Request):
-    from app import main
-    user = _user(request)
-    if not user:
-        return RedirectResponse('/login?next=%2Fvoice-exams%2Fdevice-check', status_code=303)
-    response = main.templates.TemplateResponse(request=request, name='voice_exam_device_check.html', context={'user': user})
-    response.headers.update(HEADERS)
-    return response
-
-
 @router.get('/voice-exams')
 def voice_entry(request: Request, q: str = ''):
     from app import main

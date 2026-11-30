@@ -10,6 +10,7 @@ export type FFStyle = { id: string; name: string; hint: string };
 export type FFIdea = { title: string; angle: string; hook: string };
 export type FFSlide = { headline: string; body: string; note?: string | null; role?: string | null };
 export type FFStyleRecommendation = { style_id: string; reason: string };
+export type FFCreativeAudit={kind:string;score:number;max:number;notes:string[];level:string};
 export type FFMevzuatResult = { index: number; text: string; level: string; reason: string; suggestion: string; creative_alternative?: string };
 export type FFJob = { id: number; kind: string; label: string; topic: string; created_at: string; image_url?: string | null; status: string };
 export type FFQuota = { used: number; limit: number; period: string };
@@ -22,12 +23,10 @@ export type FFBootstrap = {
   mock?: boolean;
   uyari?: string;
 };
-export type FFIdeasResult = { ideas: FFIdea[]; creative_audit?: unknown; tips?: string[]; mock?: boolean; uyari?: string };
+export type FFIdeasResult = { ideas: FFIdea[]; creative_audit?: FFCreativeAudit; tips?: string[]; mock?: boolean; uyari?: string };
 export type FFSlidesResult = { slides: FFSlide[]; mock?: boolean; uyari?: string };
 export type FFMevzuatCheckResult = { results: FFMevzuatResult[]; disclaimer: string };
-export type FFGenerateResult = { job_id: string; image_url?: string | null; images: string[]; style: string; quota: FFQuota; style_recommendation?: FFStyleRecommendation; suggestion?: FFStyleRecommendation; tips?: string[]; uretim_ms?: number; skipped?: number; uyari?: string; mock?: boolean };
-export type FFBrandKitResult = { exists: boolean; photos_count: number; photos: string[]; saved: number; mock?: boolean; uyari?: string };
-export type FFBrandGenerateResult = { job_id: string; image_url: string; scene: string; reason: string; uretim_ms?: number; quota: FFQuota; mock?: boolean; uyari?: string };
+export type FFGenerateResult = { job_id: string; image_url?: string | null; images: string[]; style: string; quota: FFQuota; style_recommendation?: FFStyleRecommendation; suggestion?: FFStyleRecommendation; creative_audit?: FFCreativeAudit; tips?: string[]; uretim_ms?: number; skipped?: number; uyari?: string; mock?: boolean };
 export type FFIgProfile = { bio: string; highlights: string[]; grid_plan: Array<{ idea: string; format: string }>; mock?: boolean; uyari?: string };
 export type FFReelsShot = { plan?: string; kamera?: string; hareket?: string; isik?: string; overlay?: string; ses_ritim?: string };
 export type FFReelsPlan = { hooks: string[]; senaryo: Array<{ aralik: string; metin: string; shot?: FFReelsShot }>; capcut_adimlari: string[]; tips?: string[]; mock?: boolean; uyari?: string };
@@ -130,19 +129,6 @@ export const generateFFImages = async (t: string, payload: { topic: string; styl
   if (!Array.isArray(r?.images) || !r.job_id || !r.quota || !ffCount(r.quota.used) || !ffCount(r.quota.limit))
     throw new ApiError(502, "Görsel üretim yanıtı doğrulanamadı.");
   return r;
-};
-export const uploadFFBrandKit = (t: string, files: Array<{ uri: string; name: string; type: string }>) => {
-  if (!Array.isArray(files) || !files.length || files.length > 3) throw new ApiError(400, "En fazla 3 fotoğraf yükleyin.");
-  if (files.some(f => !f?.uri || !/^image\/(png|jpeg)$/.test(String(f.type || ""))))
-    throw new ApiError(400, "Yalnızca PNG veya JPEG fotoğraf yükleyin.");
-  const body = new FormData();
-  for (const file of files) body.append("files", file as any);
-  return ffRequest<FFBrandKitResult>(t, "/brand-kit", { method: "POST", body });
-};
-export const generateFFBrandScene = (t: string, scene: string) => {
-  const clean = String(scene ?? "").trim();
-  if (!clean || clean.length > 80) throw new ApiError(400, "Geçerli bir sahne seçin.");
-  return ffRequest<FFBrandGenerateResult>(t, "/brand-kit/generate", { method: "POST", body: JSON.stringify({ scene: clean }) });
 };
 export const getFFIgProfile = (t: string) =>
   ffRequest<FFIgProfile>(t, "/ig-profile", { method: "POST", body: JSON.stringify({}) });

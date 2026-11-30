@@ -297,6 +297,24 @@ test('clinical workspace rejects malformed or oversized result fields before nat
 });
 
 
+test('tapping a clinical finding marks it and a second tap clears the mark',async()=>{
+ const h=harness({getClinical:async()=>base}),t=await open(h);
+ await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+ const rendered=text(t.toJSON());
+ assert.ok(rendered.includes('Bulguyu işaretlemek için dokunun'),'findings expose a marking affordance');
+ const finding=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&String(text(node)).includes('Synthetic string finding'));
+ assert.ok(finding,'the finding row is pressable');
+ assert.equal(finding.props.accessibilityState.checked,false);
+ await renderer.act(async()=>finding.props.onPress());
+ const marked=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&String(text(node)).includes('Synthetic string finding'));
+ assert.equal(marked.props.accessibilityState.checked,true,'the finding is marked after the tap');
+ assert.ok(String(text(marked)).includes('Bulgu işaretlendi'));
+ await renderer.act(async()=>marked.props.onPress());
+ const cleared=t.root.findAllByType('Pressable').find(node=>node.props.accessibilityRole==='checkbox'&&String(text(node)).includes('Synthetic string finding'));
+ assert.equal(cleared.props.accessibilityState.checked,false,'a second tap clears the mark');
+ await renderer.act(async()=>t.unmount());
+});
+
 test('legacy ANALYSIS_COMPLETE preliminary results keep their web question and consent step',async()=>{
  const h=harness({getClinical:async()=>({...base,result:{...base.result,status:'ANALYSIS_COMPLETE'}})}),t=await open(h);
  const rendered=text(t.toJSON());

@@ -7,7 +7,9 @@ listesiyle calisir; hicbir metin sunucuda saklanmaz, yalnizca is kaydi tutulur.
 
 Mod: FOTO_FIKIR_MOCK=1 ile her ucap anahtarsiz ornek uretir. Anahtarlar
 (ANTHROPIC_API_KEY / GEMINI_API_KEY) tanimliyken mock kapaliysa gercek
-saglayicilar kullanilir; anahtar yoksa tum ucmlar 503 doner.
+saglayicilar kullanilir. Anahtar eksikse akis bosalmaz: ilgili uc 503
+yerine "ornek cikti (mock)" modunda yanit verir (mock bayragi true doner);
+anahtar eklendiginde gercek saglayici otomatik devreye girer.
 """
 from __future__ import annotations
 
@@ -1090,13 +1092,12 @@ def foto_fikir_ideas(request: Request, body: FFIdeasRequest):
     with _ff_engine_guard():
         _ff_throttle(main_module, user.id, "ideas", limit=10)
         topic = _ff_clean(body.topic_hint, 200)
-        mock = _ff_mock()
+        # Metin saglayicisi yoksa akis 503 ile kesilmez; ornek fikirler doner.
+        mock = _ff_mock() or not _ff_has_claude()
         if mock:
             ideas = _ff_mock_ideas(topic)
             provider, model = "mock", "mock"
         else:
-            if not _ff_has_claude():
-                raise FFUnavailable("ANTHROPIC_API_KEY tanımlı değil.")
             prompt = (
                 "Bir diş hekiminin sosyal medya içerik fikirlerini hazırla. Konu ipucu: "
                 f"{topic or 'ağız ve diş sağlığı'}. Beş fikir üret; her fikir hasta eğitimi amaçlı, "
@@ -1132,13 +1133,12 @@ def foto_fikir_slides(request: Request, body: FFSlidesRequest):
         if slide_count < 3 or slide_count > FF_SLIDE_MAX_COUNT:
             raise HTTPException(status_code=400, detail="Slayt sayısı 3 ile 8 arasında olmalı.")
         tone = _ff_clean(body.tone, 40) or "bilgilendirici"
-        mock = _ff_mock()
+        # Metin saglayicisi yoksa akis 503 ile kesilmez; ornek slaytlar doner.
+        mock = _ff_mock() or not _ff_has_claude()
         if mock:
             slides = _ff_mock_slides(topic, slide_count, tone)
             provider, model = "mock", "mock"
         else:
-            if not _ff_has_claude():
-                raise FFUnavailable("ANTHROPIC_API_KEY tanımlı değil.")
             prompt = (
                 f"Diş hekimliği hastası için {slide_count} kartlık karusel metni yaz. Konu: {topic or 'ağız ve diş sağlığı'}. "
                 f"Ton: {tone}. Her kart 120 karakteri geçmeyen başlık ve 220 karakteri geçmeyen gövde metni içersin; "
@@ -1226,8 +1226,6 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
                     png = foto_fikir_overlay_name(png, display_name)
                 paths.append(_ff_save_image(main_module, user.id, png))
         else:
-            if not _ff_has_gemini():
-                raise FFUnavailable("GEMINI_API_KEY tanımlı değil.")
             with _ff_ai_budget(user.id):
                 drafts = _ff_visual_prompt_drafts(topic, style, slides)
             prompts: List[str] = []
@@ -1355,13 +1353,12 @@ def foto_fikir_brand_generate(request: Request, body: FFBrandGenerateRequest):
             used = foto_fikir_quota_used(session, user.id)
         _ff_check_quota(used)
         _ff_t0 = time.perf_counter()
-        mock = _ff_mock()
+        # Gorsel saglayicisi yoksa akis 503 ile kesilmez; ornek sahne doner.
+        mock = _ff_mock() or not _ff_has_gemini()
         reason = "referanslı"
         if mock:
             png = _ff_mock_image(scene, scene, "Marka Kiti")
         else:
-            if not _ff_has_gemini():
-                raise FFUnavailable("GEMINI_API_KEY tanımlı değil.")
             references = _ff_brand_reference_parts(main_module, user.id)
             prompt = (
                 "Marka kitindeki gerçek kişiye sadık kal; yüzü değiştirme, görselde yazı üretme. "
@@ -1400,13 +1397,12 @@ def foto_fikir_ig_profile(request: Request, body: FFIgRequest):
         return auth_error
     with _ff_engine_guard():
         _ff_throttle(main_module, user.id, "ig", limit=5)
-        mock = _ff_mock()
+        # Metin saglayicisi yoksa akis 503 ile kesilmez; ornek plan doner.
+        mock = _ff_mock() or not _ff_has_claude()
         if mock:
             plan = _ff_mock_ig()
             provider, model = "mock", "mock"
         else:
-            if not _ff_has_claude():
-                raise FFUnavailable("ANTHROPIC_API_KEY tanımlı değil.")
             prompt = (
                 "Bir diş hekimi kliniği için Instagram profil planı hazırla. 150 karakteri geçmeyen bio, "
                 "5 öne çıkan albüm adı ve 9 gönderilik ızgara planı öner; mevzuata uygun dil kullan.\n"
@@ -1432,13 +1428,11 @@ def foto_fikir_reels(request: Request, body: FFReelsRequest):
         topic = _ff_clean(body.topic, 200)
         if not topic:
             raise HTTPException(status_code=400, detail="Reels konusu gerekli.")
-        mock = _ff_mock()
+        mock = _ff_mock() or not _ff_has_claude()
         if mock:
             plan = _ff_mock_reels(topic)
             provider, model = "mock", "mock"
         else:
-            if not _ff_has_claude():
-                raise FFUnavailable("ANTHROPIC_API_KEY tanımlı değil.")
             prompt = (
                 f"Diş hekimliği konusu için kısa video çekim planı hazırla: {topic}. Üç kanca cümlesi, "
                 "saniye aralıklı senaryo (aralik + metin) ve sekiz adımlı kurgu listesi (CapCut) öner; mevzuata uygun yaz.\n"
