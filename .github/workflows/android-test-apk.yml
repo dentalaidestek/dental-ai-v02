@@ -65,6 +65,25 @@ jobs:
       # prebuild gerektirdigi icin test burada degil, orada dogrulanir.
       - name: Generate Android native project
         run: npx expo prebuild --platform android --non-interactive --no-install
+      # Sadece string aramasi YETMEZ: expo-image-picker microphonePermission:false
+      # girdisi RECORD_AUDIO'yu tools:node="remove" ile yazar; grep bulur ama
+      # gradle merger izni siler (v4-v7 APK'larindaki mikrofon hatasinin koku).
+      - name: Verify generated Android microphone permission
+        run: |
+          set -o pipefail
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          test -f "$MANIFEST"
+          python3 - <<'PYEOF'
+          import re, sys
+          manifest = open('android/app/src/main/AndroidManifest.xml', encoding='utf-8').read()
+          entries = re.findall(r'<uses-permission\b[^>]*android:name="android\.permission\.RECORD_AUDIO"[^>]*/?>', manifest)
+          if not entries:
+            print('RECORD_AUDIO uretilen manifestte hic yok'); sys.exit(1)
+          blocked = [e for e in entries if 'tools:node="remove"' in e]
+          if blocked:
+            print('RECORD_AUDIO tools:node="remove" ile engellenmis (microphonePermission:false tuzaigi)'); sys.exit(1)
+          print('RECORD_AUDIO uretilen manifestte duzgun tanimli (remove etiketi yok).')
+          PYEOF
       - name: Build standalone release APK (arm64-v8a, JS bundle embedded, forced fresh)
         working-directory: mobile/android
         run: ./gradlew clean assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 --rerun-tasks
@@ -114,6 +133,23 @@ jobs:
             for m in stale: print('  -', m)
             sys.exit(1)
           print('Bundle taze: V10 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
+          PYEOF
+      # Paketlenmis APK manifest'i son kapi: gradle manifest merger'i remove
+      # etiketlerini gercekte uygular; v7'ye kadar bu kapi yoktu ve izin
+      # APK'ya hic girmiyordu (uretilen manifestte vardi ama remove etiketli).
+      - name: Verify packaged APK microphone permission
+        run: |
+          set -o pipefail
+          python3 - <<'PYEOF'
+          import zipfile, sys, glob
+          apks = glob.glob('android/app/build/outputs/apk/release/*.apk')
+          assert apks, 'release APK bulunamadi'
+          raw = zipfile.ZipFile(apks[0]).read('AndroidManifest.xml')
+          utf8 = b'RECORD_AUDIO' in raw
+          utf16 = b'R\x00E\x00C\x00O\x00R\x00D\x00_\x00A\x00U\x00D\x00I\x00O\x00' in raw
+          if not (utf8 or utf16):
+            print('PAKETLENMIS APK manifestinde RECORD_AUDIO yok — izin derlemede silinmis.'); sys.exit(1)
+          print('Paketlenmis APK manifestinde RECORD_AUDIO mevcut (utf8:', utf8, ', utf16le:', utf16, ').')
           PYEOF
       - name: Prepare named APK artifact
         run: |
