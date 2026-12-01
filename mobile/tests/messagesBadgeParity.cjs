@@ -10,7 +10,7 @@ test('modernApi maps bare 404 Not Found to Turkish like api.ts',()=>{
  // modernApi.ts so both clients can never drift apart again.
  assert.ok(modern.includes('rawDetail==="Not Found"'),'modernApi must detect the bare FastAPI 404 detail');
  assert.ok(modern.includes('MISSING_API_ROUTE_MESSAGE'),'the mapped message must be the shared apiCompatibility constant, like api.ts');
- assert.ok(src('apiCompatibility.ts').includes('Uygulama güncel olsa bile'),'the shared mapping must explain the version mismatch and protect drafts');
+ assert.ok(src('apiCompatibility.ts').includes('Bu özellik şu anda kullanılamıyor'),'the shared mapping must stay user-friendly and protect drafts');
 });
 test('messages tab badge mirrors the web paintMessageBadge contract',()=>{
  const source=app(),modern=src('modernApi.ts');
