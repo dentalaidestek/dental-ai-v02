@@ -125,7 +125,16 @@ _FF_UPLOAD_NAME_RE = re.compile(r"^(ff_|brand_)[A-Za-z0-9._-]+\.(png|jpe?g)$")
 
 
 class FFUnavailable(RuntimeError):
-    """Foto Fikir motoru yapılandırılmadığında veya sağlayıcı başarısız olduğunda yükselir."""
+    """Foto Fikir motoru yapılandırılmadığında veya sağlayıcı başarısız olduğunda yükselir.
+
+    user_detail verilirse _ff_engine_guard bu metni kullanıcıya gösterir;
+    verilmezse genel yapılandırılmadı metni döner. Böylece "anahtar eksik"
+    ile "sağlayıcı hata verdi" ayrımı ekrana yansır.
+    """
+
+    def __init__(self, message: str, user_detail: Optional[str] = None):
+        super().__init__(message)
+        self.user_detail = user_detail
 
 
 def _ff_mock() -> bool:
@@ -373,10 +382,14 @@ def _ff_engine_guard():
         raise
     except FFUnavailable as exc:
         logger.warning("Foto Fikir sağlayıcı kullanılamıyor: %r", exc)
-        raise HTTPException(status_code=503, detail=FOTO_FIKIR_UNAVAILABLE) from exc
+        raise HTTPException(status_code=503, detail=getattr(exc, "user_detail", None) or FOTO_FIKIR_UNAVAILABLE) from exc
     except (json.JSONDecodeError, KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
         logger.warning("Foto Fikir motoru hatası: %r", exc)
-        raise HTTPException(status_code=503, detail=FOTO_FIKIR_UNAVAILABLE) from exc
+        # Ayrıştırma/tip hataları "yapılandırılmadı" gibi görünmemeli; dürüst mesaj.
+        raise HTTPException(
+            status_code=503,
+            detail="İçerik motoru beklenmeyen bir hata verdi; kısa süre sonra tekrar deneyin.",
+        ) from exc
 
 
 def _ff_clean(value, limit: int) -> str:
@@ -581,7 +594,10 @@ def _ff_claude_text(prompt: str, *, max_tokens: int = 1600, system: Optional[str
     """Metin üretimi Claude messages API üzerinden; repo study_anthropic deseni."""
     api_key = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
     if not api_key:
-        raise FFUnavailable("ANTHROPIC_API_KEY tanımlı değil.")
+        raise FFUnavailable(
+            "ANTHROPIC_API_KEY tanımlı değil.",
+            user_detail="Fikir motoru anahtarı (ANTHROPIC_API_KEY) sunucuda tanımlı değil; yöneticiye bildirin.",
+        )
     payload = {
         "model": FOTO_FIKIR_CLAUDE_MODEL,
         "max_tokens": max_tokens,
@@ -602,16 +618,34 @@ def _ff_claude_text(prompt: str, *, max_tokens: int = 1600, system: Optional[str
     try:
         with urlopen(request, timeout=FF_PROVIDER_TIMEOUT) as response:
             result = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        logger.warning("Foto Fikir Claude hatası model=%s error=%r", FOTO_FIKIR_CLAUDE_MODEL, exc)
-        raise FFUnavailable("Metin sağlayıcısı yanıt vermedi.") from exc
+    except urllib.error.HTTPError as exc:
+        logger.warning("Foto Fikir Claude HTTP hatası model=%s status=%s", FOTO_FIKIR_CLAUDE_MODEL, exc.code)
+        raise FFUnavailable(
+            f"Metin sağlayıcısı HTTP {exc.code} döndürdü.",
+            user_detail=f"Fikir motoru sağlayıcıdan hata aldı (HTTP {exc.code}); anahtar geçerliliğini ve sağlayıcı kotasını kontrol edin.",
+        ) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        logger.warning("Foto Fikir Claude erişim hatası model=%s error=%r", FOTO_FIKIR_CLAUDE_MODEL, exc)
+        raise FFUnavailable(
+            "Metin sağlayıcısına ulaşılamadı.",
+            user_detail="Fikir motoruna şu anda ulaşılamadı; kısa süre sonra tekrar deneyin.",
+        ) from exc
+    except json.JSONDecodeError as exc:
+        logger.warning("Foto Fikir Claude yanıt ayrıştırma hatası model=%s", FOTO_FIKIR_CLAUDE_MODEL)
+        raise FFUnavailable(
+            "Metin sağlayıcısı yanıtı okunamadı.",
+            user_detail="Fikir motorundan beklenmeyen bir yanıt geldi; tekrar deneyin.",
+        ) from exc
     text = "".join(
         block.get("text", "")
         for block in result.get("content", [])
         if isinstance(block, dict) and block.get("type") == "text"
     ).strip()
     if not text:
-        raise FFUnavailable("Metin sağlayıcısı boş yanıt döndürdü.")
+        raise FFUnavailable(
+            "Metin sağlayıcısı boş yanıt döndürdü.",
+            user_detail="Fikir motoru boş yanıt döndürdü; tekrar deneyin.",
+        )
     return text
 
 
@@ -619,7 +653,10 @@ def _ff_gemini_image(prompt: str, reference_parts: Optional[list] = None) -> byt
     """Görsel üretimi Gemini image modelleri üzerinden sırayla denenir."""
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
-        raise FFUnavailable("GEMINI_API_KEY tanımlı değil.")
+        raise FFUnavailable(
+            "GEMINI_API_KEY tanımlı değil.",
+            user_detail="Görsel motoru anahtarı (GEMINI_API_KEY) sunucuda tanımlı değil; yöneticiye bildirin.",
+        )
     parts = list(reference_parts or [])
     parts.append({"text": prompt})
     last_error: Optional[Exception] = None
@@ -645,9 +682,20 @@ def _ff_gemini_image(prompt: str, reference_parts: Optional[list] = None) -> byt
                 if data_b64:
                     return base64.b64decode(data_b64)
             last_error = FFUnavailable("Model görsel parçası döndürmedi.")
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            logger.warning("Foto Fikir Gemini görsel hatası model=%s error=%r", model, exc)
-            last_error = exc
+        except urllib.error.HTTPError as exc:
+            logger.warning("Foto Fikir Gemini görsel HTTP hatası model=%s status=%s", model, exc.code)
+            last_error = FFUnavailable(f"Görsel sağlayıcısı HTTP {exc.code} döndürdü ({model}).")
+        except (urllib.error.URLError, TimeoutError) as exc:
+            logger.warning("Foto Fikir Gemini görsel erişim hatası model=%s error=%r", model, exc)
+            last_error = FFUnavailable(f"Görsel sağlayıcısına ulaşılamadı ({model}).")
+        except json.JSONDecodeError as exc:
+            logger.warning("Foto Fikir Gemini görsel yanıt ayrıştırma hatası model=%s", model)
+            last_error = FFUnavailable(f"Görsel sağlayıcısı yanıtı okunamadı ({model}).")
+    if isinstance(last_error, FFUnavailable):
+        raise FFUnavailable(
+            str(last_error),
+            user_detail="Görsel motoru sağlayıcısı hata verdi; sağlayıcı kotasını ve anahtar geçerliliğini kontrol edin. Ayrıntı: " + str(last_error),
+        )
     raise FFUnavailable(f"Görsel sağlayıcısı başarısız oldu ({last_error!r}).")
 
 
@@ -1056,6 +1104,8 @@ def foto_fikir_bootstrap(request: Request):
             "quota": {"used": used, "limit": FOTO_FIKIR_QUOTA_LIMIT, "period": "ay"},
             "brand_kit": {"exists": bool(brand_urls), "photos_count": len(brand_urls), "photos": brand_urls},
             "recent": [_ff_job_view(row) for row in reversed(recent_rows)],
+            # Motor durumu: UI, anahtar eksikliğini üretim çağrısına gitmeden gösterebilir.
+            "engine": {"text": _ff_has_claude(), "image": _ff_has_gemini(), "mock": _ff_mock()},
             **_ff_mock_flag(_ff_mock()),
         })
 
