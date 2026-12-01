@@ -51,6 +51,7 @@ export type FFBootstrap = {
   quota: FFQuota;
   brand_kit?: { exists: boolean; photos_count: number; photos: string[] };
   recent: FFJob[];
+  engine?: { text: boolean; image: boolean; mock: boolean };
   mock?: boolean;
   uyari?: string;
 };

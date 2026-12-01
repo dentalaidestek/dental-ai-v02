@@ -162,21 +162,21 @@ jobs:
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V11.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V12.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
             echo "## Beta APK V11 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V11\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V12\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **11** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
+            echo "- versionCode: **12** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
             echo "- Bu sürümde (V11): Foto Fikir'de fikir seçilince 2. adım doğrudan indirilebilir görsel üretimi (Görseli İndir butonu: paylaş/kaydet); görsel ve öneri hataları teknik jargonsuz kullanıcı diline çekildi; Dental AI analiz ekranındaki 'sunucuya gönderiliyor' türü teknik metinler 'İşlem devam ediyor…' tarzına alındı; Tedavi sekmesi eski akışa döndü (Klinik Bulgular + Diş Numaraları + Görüntü bulguları → Tedavi Seçenekleri + Tedaviye Bağlı Dikkat Edilecekler; Tedavi sekmesinden 32'lik diş ızgarası kalktı); bulgu işaretleme boyut-yedeği test edildi ve sağlamlaştırıldı; Akademik AI'da çalışma ve yanıt panosuna üç nokta menüsü (Kullanılabilir Kaynaklar + çalışma metni + paylaş), 'Sırada · Sırada' çift başlığı dedupe, ders listesi web (Notlarım) paritesi ve kaynağı olmayan derste çalışma yerine kaynak yükleme rehberi; hasta profilindeki DESTEK kartı kaldırıldı (destek Ana sayfa > Destek Taleplerim + Hesabım üzerinden sürüyor), yasal metin ve genel hata mesajları bu yapıya göre güncellendi"
-            echo "- Dosya: dental-ai-beta-V11.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- Dosya: dental-ai-beta-V12.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V11
-          path: ${{ runner.temp }}/dental-ai-beta-V11.apk
+          name: dental-ai-beta-V12
+          path: ${{ runner.temp }}/dental-ai-beta-V12.apk
           if-no-files-found: error
           retention-days: 14
