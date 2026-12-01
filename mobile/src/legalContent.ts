@@ -26,7 +26,7 @@ export const LEGAL_DOCS:Record<string,LegalDoc>={
   intro:"Hesap, teknik destek, gizlilik, topluluk kuralları veya platform kullanımıyla ilgili her konuda aşağıdaki kanalları kullanabilirsiniz.",
   sections:[
    {heading:"Uygulama içi destek talebi (en hızlı kanal)",paragraphs:[
-    "Ana sayfa menüsündeki “Destek Taleplerim” girişinden veya Hesabım bölümündeki destek sekmesinden destek ekibine doğrudan ulaşabilirsiniz.",
+    "Ana sayfa menüsünden veya hasta profilindeki “Destek Talebi Oluştur” seçeneğinden destek ekibine doğrudan ulaşabilirsiniz.",
     "Vaka ile ilgili bir bildirimdeyseniz, ilgili görüşmenin kartındaki “Sorun Bildir” seçeneğini kullanmanız incelemeyi hızlandırır.",
    ]},
    {heading:"E-posta",paragraphs:["destek@dentalai.tr"]},

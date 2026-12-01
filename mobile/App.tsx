@@ -338,7 +338,7 @@ function Patients({token,route,chartMode=false}:{token:string;route?:any;chartMo
 function PatientDetailScreen({token,userId,route,navigation}:{token:string;userId:number;route:any;navigation:any}){
  const id=route.params.id,root=()=>navigation.getParent()?.getParent();
  const profileRenderKey=useSessionRenderKey(`${token}:${userId}:${id}`);
- return <NativePatientProfile key={profileRenderKey} token={token} userId={userId} patientId={id} actions={{chart:()=>navigation.navigate("ToothChart",{id}),analysis:()=>root()?.navigate("AppTabs",{screen:"AI",params:{patientId:id}}),appointment:()=>root()?.navigate("Program",{patientId:id}),expert:()=>root()?.navigate("ExpertDirectory",{patientId:id}),analysisResult:analysisId=>root()?.navigate("AnalysisResult",{id:analysisId}),deleted:()=>navigation.goBack()}}/>;
+ return <NativePatientProfile key={profileRenderKey} token={token} userId={userId} patientId={id} actions={{chart:()=>navigation.navigate("ToothChart",{id}),analysis:()=>root()?.navigate("AppTabs",{screen:"AI",params:{patientId:id}}),appointment:()=>root()?.navigate("Program",{patientId:id}),expert:()=>root()?.navigate("ExpertDirectory",{patientId:id}),support:()=>root()?.navigate("SupportRequests"),analysisResult:analysisId=>root()?.navigate("AnalysisResult",{id:analysisId}),deleted:()=>navigation.goBack()}}/>;
 }
 
 function AI({token,userId,patientId}:{token:string;userId:number;patientId?:number}){return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Dental AI" sub="Görüntü analizi"/><NativeDentalAI key={patientId||"new-analysis"} token={token} userId={userId} initialPatientId={patientId}/></ScrollView>}
