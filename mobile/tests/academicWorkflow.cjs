@@ -323,7 +323,7 @@ test('Academic upload receipt lookup is owner course and request-key scoped',asy
 
 
 test('persisted Academic course creation intent is account-bound',()=>{
- const a=api(),intent={version:1,user:1,title:'Synthetic legacy course',description:'',known_ids:[1]};
+ const a=api(),intent={version:1,user:1,title:'Synthetic course',description:'',known_ids:[3,4]};
  assert.equal(a.parseCourseCreateIntent(JSON.stringify(intent),1).title,intent.title);
  assert.throws(()=>a.parseCourseCreateIntent(JSON.stringify(intent),2));
  assert.throws(()=>a.parseCourseCreateIntent(JSON.stringify({...intent,known_ids:['3']}),1));
