@@ -54,7 +54,7 @@ deferred features, device acceptance and health/privacy obligations.
 
 ## Beta derleme notları
 
-- **V14 (versionCode 14, dal: fix/mobile-ai-flows-20261128)** — Hasta profilindeki destek girişi eski haline alındı; kaldırma işlemi kullanıcı talebi olmadan yapılmıştı ve "kullanıcı talebi" nitelemesi düzeltildi. Yasal destek metinleri (mobil + web) bu akışa geri döndü; bundle tazelik kapısı 'Destek Talebi Oluştur' stringini yeniden dayatır.
+- **V15 (versionCode 15, dal: fix/mobile-ai-flows-20261128)** — Hasta profilindeki destek kartı tamamen kaldırıldı (commit d040129): kart kullanıcı talebi olmadan eklenmişti, eski görünümde kart yoktu; alan bundan böyle DONDURULDU, bir daha değiştirilmeyecek. Destek girişi yalnızca Destek Taleplerim ekranında (NativeSupportRequests) — bundle tazelik kapısı 'Destek Talebi Oluştur' stringini buradan dayatır. Akademik AI sohbet görünümü web `notes_ai.html` ile birebir doğrulandı (commit c09a2f6): her yanıtın altındaki `N kaynak · yanıt menüsünden (⋮) inceleyin` satırı ve mesaj başına ⋮ butonu kaldırıldı (web mesajların altında kaynak GÖSTERMEZ); ⋮ menüsü web'deki gibi hızlı komutlar satırının sonunda (kaynak dosyaları + son yanıt atıfları + çalışma metni paylaşımı); "Notlarım" rehber metni web ile aynı (`… → Dental AI Akademik ile soru sor …`).
 - **V13 (versionCode 13, dal: fix/mobile-ai-flows-20261128)** — Foto Fikir motor uyarısı "sunucuda hazır değil / anahtar eksik" teknik terimlerinden arındırıldı (kullanıcı diline çekildi); bundle tazelik kontrolüne iki yasak terim eklendi; render.yaml'de ANTHROPIC_API_KEY beyan edildi (Foto Fikir fikir motorunun Render panelinde görünür olması için).
 
 - **V10 (versionCode 10, dal: fix/mobile-ai-flows-20261128)** — Ekranlara JSX metni
