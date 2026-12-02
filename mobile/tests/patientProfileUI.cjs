@@ -829,15 +829,15 @@ test('voice examination is grouped under Clinic and retains its dedicated stack 
   const voiceEntry=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(t=>text(t.children).trim()==='Sesli Muayene'));
   assert.equal(voiceEntry,undefined,'patient detail must not duplicate the separate voice-exam entry');
   const app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
-  assert.match(app,/\\{title:"Sesli Muayene"[\\s\\S]*?target:"VoiceExam"\\}/,'voice examination must be listed inside the Clinic category');
-  assert.match(app,/const open=\\(target:CategoryFeatureTarget\\)=>\\{[\\s\\S]*?nav\\.navigate\\(target\\);/,'category feature entries must forward to their existing stack route');
-  assert.match(app,/Stack\\.Screen name="VoiceExam"/,'the existing voice examination screen must remain registered');
+  assert.match(app,/\{title:"Sesli Muayene"[\s\S]*?target:"VoiceExam"\}/,'voice examination must be listed inside the Clinic category');
+  assert.match(app,/const open=\(target:CategoryFeatureTarget\)=>\{[\s\S]*?nav\.navigate\(target\);/,'category feature entries must forward to their existing stack route');
+  assert.match(app,/Stack\.Screen name="VoiceExam"/,'the existing voice examination screen must remain registered');
   await renderer.act(async()=>tree.unmount());
 });
 
 test('home groups the existing feature destinations into exactly four category cards',()=>{
   const app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
-  const start=app.indexOf('function Home('),end=app.indexOf('\\nfunction NewPatient(',start);
+  const start=app.indexOf('function Home('),end=app.indexOf('\nfunction NewPatient(',start);
   assert.ok(start>=0&&end>start,'Home component boundaries must remain discoverable');
   const home=app.slice(start,end);
   for(const title of ['Klinik','Sosyal Diş Hekimliği','Diş Yapay Zekâsı','Uzmandan Destek Al']){
@@ -858,15 +858,15 @@ test('home groups the existing feature destinations into exactly four category c
     const block=app.slice(pos,next<0?app.length:next);
     for(const target of targets)assert.ok(block.includes(target),screen+' must include '+target);
   }
-  assert.match(app,/onPress=\\{\\(\\)=>nav\\.navigate\\("ExpertDirectory"\\)\\}/,'expert support must open the existing directory directly');
-  assert.match(app,/nav\\.navigate\\("PatientsEntry",\\{screen:"ToothChartBrowser"\\}\\)/,'tooth-chart navigation must keep the existing patient selection flow');
-  assert.match(app,/name="PatientsEntry"[\\s\\S]*?<PatientStack token=\\{token\\} userId=\\{user\\.id\\}\\/>/,'patient features must reuse PatientStack');
-  assert.match(app,/name="DentalAIEntry"[\\s\\S]*?<AI token=\\{token\\} userId=\\{user\\.id\\} patientId=\\{route\\.params\\?\\.patientId\\}\\/>/,'Dental AI must reuse the existing AI screen and patient parameter');
+  assert.match(app,/onPress=\{\(\)=>nav\.navigate\("ExpertDirectory"\)\}/,'expert support must open the existing directory directly');
+  assert.match(app,/nav\.navigate\("PatientsEntry",\{screen:"ToothChartBrowser"\}\)/,'tooth-chart navigation must keep the existing patient selection flow');
+  assert.match(app,/name="PatientsEntry"[\s\S]*?<PatientStack token=\{token\} userId=\{user\.id\}\/>/,'patient features must reuse PatientStack');
+  assert.match(app,/name="DentalAIEntry"[\s\S]*?<AI token=\{token\} userId=\{user\.id\} patientId=\{route\.params\?\.patientId\}\/>/,'Dental AI must reuse the existing AI screen and patient parameter');
 });
 
 test('home dashboard data, lower sections and realtime refresh remain in place after category grouping',()=>{
   const app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
-  const start=app.indexOf('function Home('),end=app.indexOf('\\nfunction NewPatient(',start);
+  const start=app.indexOf('function Home('),end=app.indexOf('\nfunction NewPatient(',start);
   const home=app.slice(start,end);
   for(const value of ['getDashboard(token)','getAnalysisHistory(token)','recent_patients','upcoming_events','recent_analyses','Son Hastalar','Son Analizler','PROGRAM_CREATED','PATIENT_CREATED','ANALYSIS_CREATED','l="Hasta"','l="Analiz"','l="Yaklaşan"']){
     assert.ok(home.includes(value),'Home must preserve '+value);
