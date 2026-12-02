@@ -1190,7 +1190,7 @@ def foto_fikir_slides(request: Request, body: FFSlidesRequest):
             provider, model = "mock", "mock"
         else:
             prompt = (
-                f"Diş hekimliği hastası için {slide_count} kartlık karusel metni yaz. Konu: {topic or 'ağız ve diş sağlığı'}. "
+                f"Diş hekimliği hastası için tam olarak {slide_count} kartlık karusel metni yaz. Konu: {topic or 'ağız ve diş sağlığı'}. "
                 f"Ton: {tone}. Her kart 120 karakteri geçmeyen başlık ve 220 karakteri geçmeyen gövde metni içersin; "
                 "mevzuata uygun yaz (garanti, üstünlük, kampanya iddiası yok; öncesi/sonrası karşılaştırması yok).\n"
                 'Yalnızca şu JSON biçimini döndür: {"slides": [{"headline": "...", "body": "...", "note": "..."}]}'
@@ -1200,6 +1200,25 @@ def foto_fikir_slides(request: Request, body: FFSlidesRequest):
             slides = data.get("slides") or []
             if len(slides) < 3:
                 raise FFUnavailable("Slayt sağlayıcısının yanıtı okunamadı.")
+            # Kullanıcının seçtiği kart sayısı gerçektir: model eksik döndüyse
+            # tek ek çağrıyla fark tamamlanır, sonra istenen sayıya kırpılır.
+            if len(slides) < slide_count:
+                missing = slide_count - len(slides)
+                written = ", ".join(
+                    _ff_clean(slide.get("headline"), 60)
+                    for slide in slides[:FF_SLIDE_MAX_COUNT]
+                    if slide.get("headline")
+                )
+                topup_prompt = (
+                    f"Aynı karusel için tam olarak {missing} kart DAHA yaz. Konu: {topic or 'ağız ve diş sağlığı'}. Ton: {tone}. "
+                    + ("Bu başlıklar zaten yazıldı; bunlardan farklı konular seç: " + written + ". " if written else "")
+                    + "Her kart 120 karakteri geçmeyen başlık ve 220 karakteri geçmeyen gövde metni içersin; "
+                    "mevzuata uygun yaz (garanti, üstünlük, kampanya iddiası yok; öncesi/sonrası karşılaştırması yok).\n"
+                    'Yalnızca şu JSON biçimini döndür: {"slides": [{"headline": "...", "body": "...", "note": "..."}]}'
+                )
+                with _ff_ai_budget(user.id):
+                    topup = _ff_json_object(_ff_claude_text(topup_prompt, system=CREATIVE_DIRECTOR_BRIEF)) or {}
+                slides = slides + (topup.get("slides") or [])
             slides = [
                 {
                     "headline": _ff_clean(slide.get("headline"), 120),

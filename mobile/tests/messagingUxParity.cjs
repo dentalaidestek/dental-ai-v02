@@ -92,7 +92,8 @@ test("foto fikir speaks the backend contract", () => {
   assert.match(foto, /DIKKAT:\{bg:"#FFF7ED"/);
   // reels shot plan is an object from the server, not a string
   assert.match(foto, /typeof row\.shot==="string"\?row\.shot:\[row\.shot\.plan/);
-  // selecting an idea flows straight into slide preparation
+  // ideas are multi-select cards; the selected ones generate one image each in a single call
   assert.match(foto, /async function makeSlides\(topicOverride\?:string\)/);
-  assert.match(foto, /void makeSlides\(idea\.title\)/);
+  assert.match(foto, /accessibilityRole="checkbox" accessibilityState=\{\{checked:picked\}\}/);
+  assert.match(foto, /void generateFromIdeas\(\)/);
 });

@@ -119,6 +119,8 @@ jobs:
             'Destek Talebi Oluştur': 'hasta profili destek girişi geri alındı (V14)',
             'Sosyal Diş Hekimliği': 'ana ekran dört kategori kartı (V17 merge)',
             'Diş Yapay Zekâsı': 'ana ekran dört kategori kartı (V17 merge)',
+            'Görsel Oluştur': 'seçilen fikirlerden tek çağrıyla görsel (V18)',
+            'Galeriye kaydedildi': 'görsel galeriye kaydetme sonucu (V18)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
@@ -167,21 +169,21 @@ jobs:
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V17.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V18.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V17 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V18 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V17\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V18\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **17** (paket: tr.dentalai.app) — kurulu sürümlerin (V10/V14/V15 dahil, ara parity 16) üzerine yüklenebilir, veri ve oturum korunur"
-            echo "- Bu sürümde (V17): ana ekran dört ana kategoriye gruplandı (Klinik / Sosyal Diş Hekimliği / Diş Yapay Zekâsı / Uzmandan Destek Al) — parity dalındaki kategori işi bu dala merge edildi; alt kısımlar (istatistik kutuları, Yaklaşan Program, Son Hastalar, Son Analizler) ve tüm V15 ekranları aynen korunuyor; Klinik > Diş Şemaları PatientsEntry üzerinden diş şeması hasta seçim akışını açar"
-            echo "- Dosya: dental-ai-beta-V17.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **18** (paket: tr.dentalai.app) — V17 dahil kurulu sürümlerin üzerine yüklenebilir, veri ve oturum korunur"
+            echo "- Bu sürümde (V18): Foto Fikir yeniden akışlandı — fikirler seçilebilir kartlar, seçilen her fikir için bir görsel tek çağrıda üretilir; üretilen görselin sağ üstündeki Kaydet ikonu galeriye kaydeder (izin yoksa paylaş sayfası) + Tümünü kaydet; karuselde seçilen slayt sayısı gerçekten sayıdır (model eksik dönerse tek ek çağrıyla tamamlanır); Instagram Profili ayrı sade ekran (bio + öne çıkanlar + 9 gönderilik plan + gönderi fikirleri, hepsi kopyalanabilir) ve Sosyal kategorisinden erişilir"
+            echo "- Dosya: dental-ai-beta-V18.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V17
-          path: ${{ runner.temp }}/dental-ai-beta-V17.apk
+          name: dental-ai-beta-V18
+          path: ${{ runner.temp }}/dental-ai-beta-V18.apk
           if-no-files-found: error
           retention-days: 14

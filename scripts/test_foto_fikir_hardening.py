@@ -366,6 +366,48 @@ def test_brand_scene_uretim_ms_mock():
     _use_user(1200)
 
 
+def test_slide_count_topped_up_to_requested():
+    """Gerçek modda model istenen sayıdan az kart döndürürse tek ek çağrıyla tamamlanır."""
+    _use_user(1280)
+    original_claude = ff._ff_claude_text
+    previous_mock = os.environ.get("FOTO_FIKIR_MOCK")
+    previous_key = os.environ.pop("ANTHROPIC_API_KEY", None)
+    os.environ["FOTO_FIKIR_MOCK"] = "0"
+    os.environ["ANTHROPIC_API_KEY"] = "test-key-topup"
+    calls = []
+    try:
+        def scripted_claude(prompt, system=None):
+            calls.append(prompt)
+            if len(calls) == 1:
+                return json.dumps({"slides": [
+                    {"headline": f"İlk {n}", "body": "Kısa metin."} for n in range(1, 5)
+                ]})
+            assert "DAHA yaz" in prompt, prompt[:160]
+            return json.dumps({"slides": [
+                {"headline": f"Devam {n}", "body": "Kısa metin."} for n in range(1, 5)
+            ]})
+        ff._ff_claude_text = scripted_claude
+        response = client.post("/api/foto-fikir/slides", json={"topic": "implant bakımı", "slide_count": 8})
+        assert response.status_code == 200, response.text
+        slides = response.json()["slides"]
+        assert len(slides) == 8, len(slides)
+        assert [slide["headline"] for slide in slides][:4] == ["İlk 1", "İlk 2", "İlk 3", "İlk 4"], slides
+        assert [slide["headline"] for slide in slides][4:] == ["Devam 1", "Devam 2", "Devam 3", "Devam 4"], slides
+        assert len(calls) == 2, len(calls)
+        return f"istenen 8 kart, {len(calls)} çağrı"
+    finally:
+        ff._ff_claude_text = original_claude
+        if previous_mock is None:
+            os.environ.pop("FOTO_FIKIR_MOCK", None)
+        else:
+            os.environ["FOTO_FIKIR_MOCK"] = previous_mock
+        if previous_key is not None:
+            os.environ["ANTHROPIC_API_KEY"] = previous_key
+        else:
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+        _use_user(1200)
+
+
 check("paralel gerçek mod: sıra korunur, eşzamanlı, uretim_ms", test_parallel_real_mode)
 check("kısmi hata: slayt atlanır, Türkçe not, kota şişmez", test_partial_failure_skips_slide)
 check("mock 8 slayt kıyası: 1500 ms altı", test_mock_benchmark_8_slides)
@@ -381,6 +423,7 @@ check("denetim ipuçları: zayıf dolu, iyi 2 ve altı", test_audit_tips)
 check("denetim hızı: 1000 çağrı 1.0 sn altı", test_audit_speed_1000_calls)
 check("api ipuçları ve roller (mock)", test_api_tips_and_roles_mock)
 check("marka sahne uretim_ms (mock)", test_brand_scene_uretim_ms_mock)
+check("slayt sayısı: eksik kart tek ek çağrıyla tamamlanır", test_slide_count_topped_up_to_requested)
 
 print()
 print(f"KISAS KARTI — mock 8 slayt karusel ve 1000 denetim çağrısı yukarıdaki sürelerle ölçüldü.")
@@ -389,4 +432,4 @@ if failures:
     for name, exc in failures:
         print("-", name, "->", exc)
     sys.exit(1)
-print("HARDENING OK: 15 test geçti")
+print("HARDENING OK: 16 test geçti")

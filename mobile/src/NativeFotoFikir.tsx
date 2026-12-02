@@ -1,21 +1,21 @@
-// Foto Fikir mobil stüdyosu: web akışının iki adımlı mobil karşılığı
-// (1 Konu: fikir seçimi + slayt metinleri, 2 Görsel: üretim + görsel başına
-// indirme); araçlar (Instagram profili, Reels planı, son işlemler) isteğe bağlıdır.
+// Foto Fikir mobil stüdyosu: fikirler seçilebilir kartlardır; seçilen her fikir
+// için tek çağrıda bir görsel üretilir ve sağ üst köşedeki Kaydet ikonuyla
+// galeriye iner. Karusel yolu (slayt sayısı + ton + mevzuat) 1. adımda korunur.
 import React,{useCallback,useEffect,useRef,useState}from"react";
 import{ActivityIndicator,Image,Modal,Pressable,ScrollView,Text,TextInput,View}from"react-native";
 import*as FileSystem from"expo-file-system/legacy";
+import*as MediaLibrary from"expo-media-library";
 import*as Sharing from"expo-sharing";
 import{
  ffImageSource,getFFBootstrap,suggestFFIdeas,prepareFFSlides,checkFFMevzuat,
- generateFFImages,getFFIgProfile,
+ generateFFImages,
  getFFReelsPlan,getFFHistory,ffErrorCopy,normalizeFFError,
- type FFBootstrap,FFIdea,FFSlide,FFMevzuatResult,FFIgProfile,FFReelsPlan,FFReelsShot,FFJob,FFStyleRecommendation,FFCreativeAudit,
+ type FFBootstrap,FFIdea,FFSlide,FFMevzuatResult,FFReelsPlan,FFReelsShot,FFJob,FFStyleRecommendation,FFCreativeAudit,
 }from"./fotoFikirApi";
 
 const C={navy:"#071B35",bg:"#F5F7FA",white:"#FFF",text:"#102033",muted:"#718096",line:"#E5EAF0",soft:"#EEF3F8",green:"#16803C",red:"#B42318"};
 const card={backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:16,marginBottom:12} as any;
 const FF_TONES=[["bilgilendirici","Bilgilendirici"],["samimi","Samimi"],["profesyonel","Profesyonel"],["eğitici","Eğitici"]];
-const FF_TONE_LABELS:Record<string,string>=Object.fromEntries(FF_TONES);
 const FF_LEVEL_COLORS:Record<string,{bg:string;fg:string}>={OK:{bg:"#ECFDF5",fg:"#047857"},DIKKAT:{bg:"#FFF7ED",fg:"#C2410C"},DİKKAT:{bg:"#FFF7ED",fg:"#C2410C"},KALDIR:{bg:"#FEF2F2",fg:"#B91C1C"}};
 function Btn({title,onPress,disabled=false,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;primary?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,primary&&{backgroundColor:C.navy},disabled&&{opacity:.5}]}><Text style={s.btnT}>{title}</Text></Pressable>}
 function Chip({label,active,onPress}:{label:string;active:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={{paddingVertical:7,paddingHorizontal:12,borderRadius:16,borderWidth:1,borderColor:active?C.navy:C.line,backgroundColor:active?C.navy:C.white,marginRight:8,marginBottom:8}}><Text style={{color:active?C.white:C.navy,fontSize:12,fontWeight:"700"}}>{label}</Text></Pressable>}
@@ -25,11 +25,12 @@ function Section({title,open,onToggle,children}:{title:string;open:boolean;onTog
  {open&&<View style={{marginTop:10}}>{children}</View>}
 </View>;}
 
-export default function NativeFotoFikir({token}:{token:string}){
+export default function NativeFotoFikir({token,onInstagram}:{token:string;onInstagram?:()=>void}){
  const activeToken=useRef(token);if(activeToken.current!==token)activeToken.current=token;
  const[boot,setBoot]=useState<FFBootstrap|null>(null),[bootErr,setBootErr]=useState("");const[bootRetry,setBootRetry]=useState(0);
  const[step,setStep]=useState(1);
- const[topic,setTopic]=useState(""),[ideas,setIdeas]=useState<FFIdea[]>([]),[ideaTips,setIdeaTips]=useState<string[]>([]),[ideaAudit,setIdeaAudit]=useState<FFCreativeAudit|null>(null),[ideaIndex,setIdeaIndex]=useState(-1);
+ const[topic,setTopic]=useState(""),[ideas,setIdeas]=useState<FFIdea[]>([]),[ideaTips,setIdeaTips]=useState<string[]>([]),[ideaAudit,setIdeaAudit]=useState<FFCreativeAudit|null>(null);
+ const[ideaPicked,setIdeaPicked]=useState<Record<number,boolean>>({});
  const[ideaBusy,setIdeaBusy]=useState(false),[slideBusy,setSlideBusy]=useState(false);
  const[slideCount,setSlideCount]=useState(5),[tone,setTone]=useState("bilgilendirici");
  const[slides,setSlides]=useState<FFSlide[]>([]);
@@ -38,14 +39,13 @@ export default function NativeFotoFikir({token}:{token:string}){
  const[styleId,setStyleId]=useState(""),[includeName,setIncludeName]=useState(true);
  const[genBusy,setGenBusy]=useState(false),[gallery,setGallery]=useState<Array<{path:string;caption:string}>>([]);
  const[genNote,setGenNote]=useState(""),[genTips,setGenTips]=useState<string[]>([]),[recommendation,setRecommendation]=useState<FFStyleRecommendation|null>(null),[audit,setAudit]=useState<FFCreativeAudit|null>(null);
- const[dlBusy,setDlBusy]=useState<Record<number,boolean>>({}),[dlErr,setDlErr]=useState<Record<number,string>>({});
- const[igOpen,setIgOpen]=useState(false),[igBusy,setIgBusy]=useState(false),[ig,setIg]=useState<FFIgProfile|null>(null),[igErr,setIgErr]=useState("");
+ const[dlBusy,setDlBusy]=useState<Record<number,boolean>>({}),[dlErr,setDlErr]=useState<Record<number,string>>({}),[dlOk,setDlOk]=useState<Record<number,string>>({});
  const[reelsOpen,setReelsOpen]=useState(false),[reelsTopic,setReelsTopic]=useState(""),[reelsBusy,setReelsBusy]=useState(false),[reels,setReels]=useState<FFReelsPlan|null>(null),[reelsErr,setReelsErr]=useState("");
  const[histOpen,setHistOpen]=useState(false),[histBusy,setHistBusy]=useState(false),[histErr,setHistErr]=useState(""),[jobs,setJobs]=useState<FFJob[]>([]);
  const[preview,setPreview]=useState<string|null>(null);
  useEffect(()=>{
   let alive=true;
-  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaIndex(-1);setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setIg(null);setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenTips([]);setRecommendation(null);setAudit(null);
+  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaPicked({});setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setDlOk({});setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenTips([]);setRecommendation(null);setAudit(null);
   void(async()=>{try{
    const data=await getFFBootstrap(token);
    if(!alive||activeToken.current!==token)return;
@@ -61,7 +61,8 @@ export default function NativeFotoFikir({token}:{token:string}){
   finally{if(activeToken.current===token)setHistBusy(false)}
  },[token]);
  async function suggestIdeas(){if(ideaBusy)return;setIdeaBusy(true);setFlowErr("");
-  try{const r=await suggestFFIdeas(token,topic);if(activeToken.current===token){setIdeas(r.ideas||[]);setIdeaTips(r.tips||[]);setIdeaAudit(r.creative_audit||null);setIdeaIndex(-1)}}
+  try{const r=await suggestFFIdeas(token,topic);if(activeToken.current!==token)return;
+   setIdeas(r.ideas||[]);setIdeaTips(r.tips||[]);setIdeaAudit(r.creative_audit||null);setIdeaPicked({})}
   catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("ideas",e).message)}
   finally{if(activeToken.current===token)setIdeaBusy(false)}}
  async function makeSlides(topicOverride?:string){if(slideBusy)return;setSlideBusy(true);setFlowErr("");
@@ -83,22 +84,41 @@ export default function NativeFotoFikir({token}:{token:string}){
    setMevSummary(parts.length?"Kontrol tamamlandı: "+parts.join(", ")+".":"Kontrol tamamlandı: sorun bulunmadı.")}
   catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("mevzuat",e).message)}
   finally{if(activeToken.current===token)setMevBusy(false)}}
+ function applyGenerateResult(previousLength:number,images:string[],styleLabel:string,pickedTitles:string[],result:any){
+  setGallery(previous=>[...previous,...images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:pickedTitles.length?(index<pickedTitles.length?"Fikir: "+pickedTitles[index]+" — ":"")+(styleLabel||""):"Slayt "+(previousLength+index+1)+" — "+styleLabel}))]);
+  setBoot(state=>state?{...state,quota:result.quota}:state);refreshHistory();
+  setRecommendation(result.style_recommendation||result.suggestion||null);
+  setGenTips(result.tips||[]);setAudit(result.creative_audit||null);
+  setGenNote("Görseller hazır"+(typeof result.uretim_ms==="number"?" ("+(result.uretim_ms/1000).toFixed(1)+" sn)":"")+(result.skipped?" — "+(result.uyari||result.skipped+" slayt atlandı"):""));
+ }
+ async function generateFromIdeas(){
+  if(genBusy)return;
+  const picked=ideas.filter((_,index)=>ideaPicked[index]);
+  if(!picked.length)return;
+  setGenBusy(true);setFlowErr("");setStep(2);
+  try{
+   const r=await generateFFImages(token,{
+    topic:topic.trim()||picked[0].title,
+    styleId,
+    slides:picked.map(idea=>({headline:idea.title.slice(0,120),body:((idea.angle||"")+" "+(idea.hook||"")).trim().slice(0,220)})),
+    includeName,
+   });
+   if(activeToken.current!==token)return;
+   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,picked.map(idea=>idea.title),r);
+  }catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("generate",e).message)}
+  finally{if(activeToken.current===token)setGenBusy(false)}}
  async function generate(){if(genBusy)return;setGenBusy(true);setFlowErr("");
   try{const r=await generateFFImages(token,{topic,styleId,slides,includeName});
    if(activeToken.current!==token)return;
-   const styleLabel=r.style||styleId;
-   setGallery(previous=>[...previous,...r.images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:"Slayt "+(previous.length+index+1)+" — "+styleLabel}))]);
-   setBoot(previous=>previous?{...previous,quota:r.quota}:previous);refreshHistory();
-   setRecommendation(r.style_recommendation||r.suggestion||null);
-   setGenTips(r.tips||[]);setAudit(r.creative_audit||null);
-   setGenNote("Görseller hazır"+(typeof r.uretim_ms==="number"?" ("+(r.uretim_ms/1000).toFixed(1)+" sn)":"")+(r.skipped?" — "+(r.uyari||r.skipped+" slayt atlandı"):""));
+   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,[],r);
   }catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("generate",e).message)}
   finally{if(activeToken.current===token)setGenBusy(false)}}
- // Görsel başına indirme: önce önbelleğe indir (yetkili başlıkla), sonra
- // paylaş/kaydet sayfası açılır. Hata ekrana yalnızca dost cümle olarak yansır.
+ // Görsel başına kaydetme: dosya önbelleğe yetkili başlıkla iner; galeri izni
+ // varsa MediaLibrary ile Galeri'ye yazılır, izin yoksa paylaş sayfası açılır
+ // (kullanıcı oradan da kaydedebilir). Hata ekrana dost cümle olarak yansır.
  async function downloadImage(index:number,item:{path:string;caption:string}){
   if(dlBusy[index])return;
-  setDlBusy(old=>({...old,[index]:true}));setDlErr(old=>({...old,[index]:""}));
+  setDlBusy(old=>({...old,[index]:true}));setDlErr(old=>({...old,[index]:""}));setDlOk(old=>({...old,[index]:""}));
   try{
    const source=ffImageSource(token,item.path);
    const uri=String(source.uri);
@@ -119,16 +139,27 @@ export default function NativeFotoFikir({token}:{token:string}){
     if(result.status>=400)throw new Error("indirme başarısız");
     fileUri=result.uri;
    }
-   if(!(await Sharing.isAvailableAsync()))throw new Error("paylaşım kullanılamıyor");
-   await Sharing.shareAsync(fileUri,{mimeType:mime,dialogTitle:"Görseli indir",UTI:"public.image"});
+   let saved=false;
+   try{
+    const permission=await MediaLibrary.requestPermissionsAsync();
+    if(permission?.granted){await MediaLibrary.saveToLibraryAsync(fileUri);saved=true}
+   }catch{saved=false}
+   if(saved)setDlOk(old=>({...old,[index]:"Galeriye kaydedildi"}));
+   else{
+    if(!(await Sharing.isAvailableAsync()))throw new Error("paylaşım kullanılamıyor");
+    await Sharing.shareAsync(fileUri,{mimeType:mime,dialogTitle:"Görseli indir",UTI:"public.image"});
+    setDlOk(old=>({...old,[index]:"Paylaş sayfası açıldı; galeriye kaydetmeyi seçebilirsin."}));
+   }
   }catch(e){
    if(activeToken.current===token)setDlErr(old=>({...old,[index]:ffErrorCopy("download")}));
   }finally{if(activeToken.current===token)setDlBusy(old=>({...old,[index]:false}))}
  }
- async function loadIg(){if(igBusy)return;setIgBusy(true);setIgErr("");
-  try{const r=await getFFIgProfile(token);if(activeToken.current===token)setIg(r)}
-  catch(e){if(activeToken.current===token)setIgErr(normalizeFFError("ig",e).message)}
-  finally{if(activeToken.current===token)setIgBusy(false)}}
+ async function saveAllImages(){
+  for(let index=0;index<gallery.length;index++){
+   if(dlOk[index]||dlErr[index])continue;
+   await downloadImage(index,gallery[index]);
+  }
+ }
  async function loadReels(){if(reelsBusy)return;setReelsBusy(true);setReelsErr("");
   try{const r=await getFFReelsPlan(token,reelsTopic);if(activeToken.current===token)setReels(r)}
   catch(e){if(activeToken.current===token)setReelsErr(normalizeFFError("reels",e).message)}
@@ -139,6 +170,7 @@ export default function NativeFotoFikir({token}:{token:string}){
    <Text style={{fontSize:11,fontWeight:"800",color:step===number?C.white:C.navy}}>{number}</Text>
    <Text style={{fontSize:12,fontWeight:"700",color:step===number?C.white:C.text}} numberOfLines={1}>{title}</Text>
   </Pressable>);
+ const pickedCount=ideas.filter((_,index)=>ideaPicked[index]).length;
  return <ScrollView style={s.page} contentContainerStyle={s.pad}>
   <Text style={s.big}>Foto Fikir</Text>
   <Text style={s.muted}>{boot?.profile.display_name||"Hekim"} · Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel</Text>
@@ -146,25 +178,37 @@ export default function NativeFotoFikir({token}:{token:string}){
   {!!boot?.mock&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>Örnek çıktı (mock) modu etkin: içerikler örnek olarak üretilir ve gerçek üretime göre farklılık gösterebilir.</Text></View>}
   {!!boot?.engine&&!boot.engine.mock&&(!boot.engine.text||!boot.engine.image)&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>{!boot.engine.text&&!boot.engine.image?"İçerik motoru şu anda hazır değil: öneriler ve görseller hata verebilir. Destek onarımı tamamlanana kadar bekleyin.":!boot.engine.text?"Fikir motoru şu anda hazır değil: öneriler hata verebilir.":"Görsel motoru şu anda hazır değil: görsel üretimi hata verebilir."}</Text></View>}
   {!!bootErr&&<View style={card}><Text style={{color:C.red}}>{bootErr}</Text><Btn title="Tekrar dene" onPress={()=>{setBootErr("");setBootRetry(v=>v+1)}}/></View>}
+  {!!flowErr&&<View style={[card,{borderColor:"#F2C48D",backgroundColor:"#FFF7ED"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>{flowErr}</Text></View>}
   {step===1&&<View style={card}>
    <Text style={s.title}>1. Konu</Text>
    <TextInput accessibilityLabel="Foto Fikir konusu" style={s.input} value={topic} onChangeText={setTopic} placeholder="Konu yazın (ör. diş fırçalama alışkanlıkları)" placeholderTextColor={C.muted} maxLength={200}/>
-   <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:10}}>{ideas.map((idea,index)=><Chip key={index} label={idea.title} active={ideaIndex===index} onPress={()=>{setIdeaIndex(index);setTopic(idea.title);void makeSlides(idea.title)}}/>)}</View>
-   {ideaIndex>=0&&!!ideas[ideaIndex]&&<Text style={s.meta}>Seçilen fikir: {ideas[ideaIndex].title} — {ideas[ideaIndex].angle}</Text>}
-   {ideas.map((idea,index)=><Text key={"a"+index} style={s.meta}>{idea.title+" — "+idea.angle}{idea.hook?" · Kanca: "+idea.hook:""}</Text>)}
+   <Btn title={ideaBusy?"Öneriler hazırlanıyor…":"Fikir öner"} disabled={ideaBusy} onPress={()=>void suggestIdeas()}/>
+   {!!ideas.length&&<Text style={[s.meta,{fontWeight:"800",color:C.text,marginTop:12}]}>Fikirler — üretilmesini istediklerini seç:</Text>}
+   {ideas.map((idea,index)=>{
+    const picked=!!ideaPicked[index];
+    return <Pressable key={index} accessibilityRole="checkbox" accessibilityState={{checked:picked}} accessibilityLabel={"Fikir seç: "+idea.title} onPress={()=>setIdeaPicked(old=>({...old,[index]:!old[index]}))} style={{borderRadius:14,borderWidth:1,borderColor:picked?C.navy:C.line,backgroundColor:picked?C.soft:C.white,padding:12,marginBottom:8,flexDirection:"row",gap:10,alignItems:"flex-start",marginTop:index?0:8}}>
+     <View style={{width:22,height:22,borderRadius:7,borderWidth:2,borderColor:picked?C.navy:C.muted,backgroundColor:picked?C.navy:C.white,marginTop:2}}/>
+     <View style={{flex:1}}>
+      <Text style={{fontSize:14,fontWeight:"800",color:C.text}}>{idea.title}</Text>
+      {!!idea.angle&&<Text style={s.meta}>{idea.angle}</Text>}
+      {!!idea.hook&&<Text style={s.meta}>{"Kanca: "+idea.hook}</Text>}
+     </View>
+    </Pressable>})}
+   <Btn title={genBusy?"Görseller üretiliyor…":"Görsel Oluştur"+(pickedCount?" ("+pickedCount+" fikir)":"")} disabled={genBusy||!pickedCount} primary onPress={()=>void generateFromIdeas()}/>
+   {!!pickedCount&&<Text style={s.meta}>Seçtiğin her fikir için bir görsel üretilir; sonuçlar Görsel adımında listelenir, sağ üstteki Kaydet ikonuyla galerine iner.</Text>}
    {!!ideaAudit&&typeof ideaAudit.score==="number"&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
     <Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>Öneri Yapı Puanı: {ideaAudit.score}/{ideaAudit.max}{ideaAudit.level?" — "+ideaAudit.level:""}</Text>
     {!!ideaAudit.notes?.length&&<View style={{marginTop:4}}>{ideaAudit.notes.map((note,index)=><Text key={index} style={s.meta}>{"· "+note}</Text>)}</View>}
    </View>}
    {!!ideaTips.length&&<Text style={s.meta}>{ideaTips.join(" · ")}</Text>}
-   <Btn title={ideaBusy?"Öneriler hazırlanıyor…":"Fikir öner"} disabled={ideaBusy} onPress={()=>void suggestIdeas()}/>
    <View style={{marginTop:14,borderTopWidth:1,borderTopColor:C.line,paddingTop:4}}>
-    <Text style={s.title}>Slayt metinleri</Text>
+    <Text style={s.title}>Karusel (slaytlı gönderi)</Text>
+    <Text style={s.meta}>Tek görsel yerine slaytlı gönderi istersen konu yaz, slayt sayısını seç; yazılan metinler 2. adımda görselleştirilir.</Text>
     <Text style={s.meta}>Slayt sayısı</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{[3,4,5,6,7,8].map(count=><Chip key={count} label={String(count)} active={slideCount===count} onPress={()=>setSlideCount(count)}/>)}</View>
     <Text style={s.meta}>Ton</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{FF_TONES.map(([value,label])=><Chip key={value} label={label} active={tone===value} onPress={()=>setTone(value)}/>)}</View>
-    <Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Slayt metinlerini hazırla"} disabled={slideBusy||!topic.trim()} primary onPress={()=>void makeSlides()}/>
+    <Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Slayt metinlerini hazırla"} disabled={slideBusy||!topic.trim()} onPress={()=>void makeSlides()}/>
     {!!slides.length&&<Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Metinleri yenile"} disabled={slideBusy||!topic.trim()} onPress={()=>void makeSlides()}/>}
     {slides.map((slide,index)=><View key={index} style={{marginTop:10,borderTopWidth:index?1:0,borderTopColor:C.line,paddingTop:index?10:0}}>
      <View style={s.row}><Text style={s.meta}>{index+1}. kart</Text>{!!slide.role&&<Text style={{fontSize:10,fontWeight:"800",color:"#2B5CAD",backgroundColor:"#E8EEF9",paddingHorizontal:8,paddingVertical:4,borderRadius:10}}>Görev: {slide.role}</Text>}{mevzuat[index]&&<LevelBadge level={mevzuat[index].level}/>}</View>
@@ -178,10 +222,10 @@ export default function NativeFotoFikir({token}:{token:string}){
       {!!mevzuat[index].creative_alternative&&<Text style={{color:C.navy,fontSize:12,fontWeight:"700",marginTop:4}}>Yaratıcı alternatif: {mevzuat[index].creative_alternative}</Text>}
      </View>}
     </View>)}
-    <Btn title={mevBusy?"Mevzuat kontrolü yapılıyor…":"Mevzuat kontrolü yap"} disabled={mevBusy} onPress={()=>void runMevzuat()}/>
+    {!!slides.length&&<Btn title={mevBusy?"Mevzuat kontrolü yapılıyor…":"Mevzuat kontrolü yap"} disabled={mevBusy} onPress={()=>void runMevzuat()}/>}
     {!!mevSummary&&<Text style={{color:C.navy,fontSize:13,fontWeight:"700",marginTop:8}}>{mevSummary}</Text>}
     {!!disclaimer&&<Text style={[s.meta,{marginTop:6}]}>{disclaimer}</Text>}
-    <Btn title="Görsel adımına geç" disabled={!topic.trim()&&!slides.length} primary onPress={()=>setStep(2)}/>
+    {!!slides.length&&<Btn title="Görsel adımına geç" primary onPress={()=>setStep(2)}/>}
    </View>
   </View>}
   {step===2&&<View style={card}>
@@ -208,7 +252,7 @@ export default function NativeFotoFikir({token}:{token:string}){
    <Pressable accessibilityRole="checkbox" accessibilityState={{checked:includeName}} onPress={()=>setIncludeName(v=>!v)} style={s.row}>
     <Text style={[s.meta,{fontWeight:"800",color:includeName?C.navy:C.muted}]}>Görselin sağ alt köşesine adım yazılsın</Text>
    </Pressable>
-   <Btn title={genBusy?"Görseller üretiliyor…":"Görselleri üret"} disabled={genBusy||!styleId} primary onPress={()=>void generate()}/>
+   {!!slides.length&&<Btn title={genBusy?"Görseller üretiliyor…":"Görselleri üret"} disabled={genBusy||!styleId} primary onPress={()=>void generate()}/>}
    {!!genNote&&<Text style={{color:C.green,fontSize:13,fontWeight:"700",marginTop:8}}>{genNote}</Text>}
    {!!(audit||genTips.length)&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
     {!!audit&&typeof audit.score==="number"&&<Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>Yapı Puanı: {audit.score}/100{audit.level?" — "+audit.level:""}</Text>}
@@ -218,32 +262,31 @@ export default function NativeFotoFikir({token}:{token:string}){
     </View>}
    </View>}
    {!!gallery.length&&<View style={{marginTop:12}}>
-    <Text style={s.title}>Üretilen görseller</Text>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8}}>{gallery.map((item,index)=><View key={index} style={{width:"47%",flexGrow:1,borderRadius:12,overflow:"hidden",borderWidth:1,borderColor:C.line,marginBottom:8,backgroundColor:C.soft}}>
+    <View style={s.row}>
+     <Text style={s.title}>Üretilen görseller</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel="Tümünü galeriye kaydet" onPress={()=>void saveAllImages()}><Text style={{color:C.navy,fontWeight:"800"}}>Tümünü kaydet</Text></Pressable>
+    </View>
+    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8}}>{gallery.map((item,index)=><View key={index} style={{width:"47%",flexGrow:1,borderRadius:12,borderWidth:1,borderColor:C.line,marginBottom:8,backgroundColor:C.soft}}>
      <Pressable accessibilityRole="button" accessibilityLabel="Görseli aç" onPress={()=>setPreview(item.path)}>
       <Image source={ffImageSource(token,item.path)} style={{width:"100%",height:150}} accessibilityIgnoresInvertColors/>
-      <Text style={{fontSize:11,color:C.muted,padding:8}} numberOfLines={1}>{item.caption}</Text>
      </Pressable>
-     <View style={{paddingHorizontal:8,paddingBottom:8}}>
-      <Btn title={dlBusy[index]?"İndiriliyor…":"Görseli İndir"} disabled={!!dlBusy[index]} primary onPress={()=>void downloadImage(index,item)}/>
-      {!!dlErr[index]&&<Text style={{color:C.red,fontSize:12,marginTop:6}}>{dlErr[index]}</Text>}
-     </View>
+     <Pressable accessibilityRole="button" accessibilityLabel="Görseli İndir" onPress={()=>void downloadImage(index,item)} style={{position:"absolute",top:6,right:6,backgroundColor:"rgba(255,255,255,.95)",borderRadius:14,borderWidth:1,borderColor:C.line,paddingHorizontal:10,paddingVertical:5}}>
+      <Text style={{fontSize:11,fontWeight:"800",color:C.navy}}>{dlBusy[index]?"İndiriliyor…":"Kaydet"}</Text>
+     </Pressable>
+     <Text style={{fontSize:11,color:C.muted,padding:8}} numberOfLines={1}>{item.caption}</Text>
+     {!!dlOk[index]&&<Text style={{color:C.green,fontSize:11,paddingHorizontal:8}}>{dlOk[index]}</Text>}
+     {!!dlErr[index]&&<Text style={{color:C.red,fontSize:11,paddingHorizontal:8,paddingBottom:6}}>{dlErr[index]}</Text>}
     </View>)}</View>
    </View>}
    <Btn title="Konu adımına dön" onPress={()=>setStep(1)}/>
   </View>}
-  {!!flowErr&&<Text style={{color:C.red,marginBottom:10}}>{flowErr}</Text>}
-  <Section title="Instagram Profili" open={igOpen} onToggle={()=>setIgOpen(v=>{if(!v&&!ig)void loadIg();return !v})}>
-   {igBusy&&<ActivityIndicator color={C.navy}/>}
-   {ig&&<View>
-    <Text style={s.meta}>Bio</Text><Text style={s.body}>{ig.bio}</Text>
-    <Text style={[s.meta,{marginTop:8}]}>Öne çıkanlar</Text>
-    <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:4}}>{(ig.highlights||[]).map((item,index)=><Chip key={index} label={item} active={false} onPress={()=>{}}/>)}</View>
-    <Text style={[s.meta,{marginTop:8}]}>Izgara planı</Text>
-    {(ig.grid_plan||[]).map((row,index)=><Text key={index} style={s.body}>{(index+1)+". "+row.idea+" · "+row.format}</Text>)}
-   </View>}
-   {!!igErr&&<Text style={{color:C.red,marginTop:6}}>{igErr}</Text>}
-  </Section>
+  <Pressable accessibilityRole="button" onPress={onInstagram} style={[card,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}>
+   <View style={{flex:1}}>
+    <Text style={s.title}>Instagram Profili</Text>
+    <Text style={s.meta}>Bio, öne çıkanlar ve 9 gönderilik hesap planı ayrı ekranda: fikir üret, kopyala, uygula.</Text>
+   </View>
+   <Text style={{color:C.navy,fontWeight:"800"}}>Aç</Text>
+  </Pressable>
   <Section title="Reels Çekim Planı" open={reelsOpen} onToggle={()=>setReelsOpen(v=>!v)}>
    <TextInput accessibilityLabel="Reels konusu" style={s.input} value={reelsTopic} onChangeText={setReelsTopic} placeholder="Reels konusu yazın" placeholderTextColor={C.muted} maxLength={200}/>
    <Btn title={reelsBusy?"Plan hazırlanıyor…":"Çekim planı hazırla"} disabled={reelsBusy||!reelsTopic.trim()} primary onPress={()=>void loadReels()}/>
@@ -261,7 +304,7 @@ export default function NativeFotoFikir({token}:{token:string}){
    </View>}
    {!!reelsErr&&<Text style={{color:C.red,marginTop:6}}>{reelsErr}</Text>}
   </Section>
-  <Section title="Son İşlemler" open={histOpen} onToggle={()=>setHistOpen(v=>{if(!v)void refreshHistory();return !v})}>
+  <Section title="Son İşlemler" open={histOpen} onToggle={()=>{setHistOpen(v=>{if(!v)void refreshHistory();return !v})}}>
    {histBusy&&<ActivityIndicator color={C.navy}/>}
    {!!histErr&&<Text style={{color:C.red}}>{histErr}</Text>}
    {jobs.map(job=><View key={job.id} style={{borderTopWidth:1,borderTopColor:C.line,paddingTop:8,marginTop:8}}>

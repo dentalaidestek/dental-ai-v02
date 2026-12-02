@@ -115,15 +115,44 @@ test('the studio screen keeps the quota header, two steps and mevzuat copy',()=>
  assert.ok(src.screen.includes('setIdeaAudit(r.creative_audit||null)'),'idea audit panel is rendered from the ideas response');
 });
 
-test('step two downloads every generated image via the cache + share pipeline',()=>{
+test('step two saves every generated image to the device gallery with a top-right save pill',()=>{
  assert.ok(src.screen.includes('expo-file-system/legacy')&&src.screen.includes('expo-sharing'),'download stack imported');
- assert.ok(src.screen.includes('Görseli İndir'),'per-image download button under each gallery item');
- assert.ok(src.screen.includes('İndiriliyor…'),'busy label on the download button');
+ assert.ok(src.screen.includes('expo-media-library'),'gallery save module imported');
+ assert.ok(src.screen.includes('MediaLibrary.saveToLibraryAsync'),'image goes straight to the device gallery');
+ assert.ok(src.screen.includes('MediaLibrary.requestPermissionsAsync'),'gallery permission asked before saving');
+ assert.ok(src.screen.includes('Galeriye kaydedildi'),'success copy after the gallery save');
+ assert.ok(src.screen.includes('accessibilityLabel="Görseli İndir"'),'save pill is the per-image download action');
+ assert.ok(src.screen.includes('İndiriliyor…'),'busy label on the save pill');
+ assert.ok(src.screen.includes('?"İndiriliyor…":"Kaydet"'),'save pill sits on the image top-right');
+ assert.ok(src.screen.includes('Tümünü kaydet'),'bulk save action next to the gallery title');
  assert.ok(src.screen.includes('FileSystem.downloadAsync'),'cache download with the authorized headers');
  assert.ok(src.screen.includes('FileSystem.writeAsStringAsync'),'base64 fallback writer');
- assert.ok(src.screen.includes('Sharing.shareAsync'),'share/save sheet opens the cached file');
+ assert.ok(src.screen.includes('Sharing.shareAsync'),'share/save sheet stays as the fallback when the gallery permission is denied');
  assert.ok(src.screen.includes('ffErrorCopy("download")'),'friendly download error copy comes from the api module');
  assert.ok(src.ffApi.includes('Görsel indirilemedi. Lütfen tekrar deneyin.'),'download copy text');
+});
+
+test('ideas are selectable cards that drive one image per idea in a single call',()=>{
+ assert.ok(src.screen.includes('accessibilityRole="checkbox"')&&src.screen.includes('accessibilityState={{checked:picked}}'),'idea cards are checkboxes');
+ assert.ok(src.screen.includes('Görsel Oluştur'),'selected ideas go straight to image generation');
+ assert.ok(src.screen.includes('generateFromIdeas'),'per-idea generation path exists');
+ assert.ok(src.screen.includes('slides:picked.map(idea=>({headline:idea.title'),'each selected idea becomes one image in the single generate call');
+ assert.ok(src.screen.includes('prepareFFSlides(token,chosen,slideCount,tone)'),'the chosen slide count and tone are actually sent');
+ assert.ok(src.screen.includes('[3,4,5,6,7,8].map(count=>'),'slide count chips exist');
+ assert.ok(src.screen.includes('Karusel (slaytlı gönderi)'),'carousel path is clearly labeled');
+});
+
+test('Instagram Profili is its own screen wired from the social category and the studio',()=>{
+ const igScreen=fs.readFileSync(root+'/mobile/src/NativeInstagramProfile.tsx','utf8');
+ assert.ok(src.app.includes('import NativeInstagramProfile from"./src/NativeInstagramProfile"'),'screen imported');
+ assert.ok(src.app.includes('name="InstagramProfile" options={{title:"Instagram Profili"}}'),'route registered');
+ assert.ok(src.app.includes('target:"InstagramProfile"'),'social category entry exists');
+ assert.ok(src.app.includes('onInstagram={()=>navigation.navigate("InstagramProfile")}'),'studio links to the Instagram screen');
+ for(const label of ['Hesap planı','Gönderi fikirleri','Profil planı üret','Fikir üret','Kopyala','Kopyalandı','Bio önerisi','İlk 9 gönderi planı'])
+  assert.ok(igScreen.includes(label),label);
+ assert.ok(igScreen.includes('accessibilityLabel="Bio önerisini kopyala"'),'bio copy is accessible');
+ const emoji=/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F02F}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}]/u;
+ assert.ok(!emoji.test(igScreen),'emoji in NativeInstagramProfile.tsx');
 });
 
 test('fotoFikirApi.ts keeps one central friendly error copy with no technical leaks',()=>{
@@ -135,9 +164,12 @@ test('fotoFikirApi.ts keeps one central friendly error copy with no technical le
  for(const banned of ['Sunucu','sunucu','(404)','endpoint'])assert.ok(!src.ffApi.includes(banned),'no leak in the api module: '+banned);
 });
 
-test('the screen wires all eight endpoint callers and the authorized image source',()=>{
- for(const name of ['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','getFFIgProfile','getFFReelsPlan','getFFHistory'])
+test('the screen wires seven endpoint callers and the Instagram screen wires the plan callers',()=>{
+ const igScreen=fs.readFileSync(root+'/mobile/src/NativeInstagramProfile.tsx','utf8');
+ for(const name of ['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','getFFReelsPlan','getFFHistory'])
   assert.ok(src.screen.includes(name),name);
+ for(const name of ['getFFIgProfile','suggestFFIdeas','Clipboard.setStringAsync'])
+  assert.ok(igScreen.includes(name),'Instagram screen caller: '+name);
  assert.ok(src.screen.includes('ffImageSource(token,')&&src.screen.includes('<Image source={ffImageSource(token,'),'gallery uses the Bearer-header image pattern');
  assert.ok(src.screen.includes('Yönetmenlik: {row.shot}'),'reels shot row');
  assert.ok(src.screen.includes('Görseli aç'),'history preview entry');

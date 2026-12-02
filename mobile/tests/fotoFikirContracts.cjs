@@ -133,3 +133,10 @@ test('web template shows görev chips, audit panel and the style suggestion chip
  for (const token of ['#fotoFikir .ff-badge.ff-badge-role', '#fotoFikir .ff-audit', '#fotoFikir .ff-suggest'])
   assert.ok(src.web.includes(token), 'prefixed CSS for '+token);
 });
+
+test('slide count is a contract: exact prompt + single top-up call when the model falls short',()=>{
+ assert.ok(src.api.includes('tam olarak {slide_count} kartlık karusel metni yaz'),'the prompt demands the exact card count');
+ assert.ok(src.api.includes('if len(slides) < slide_count:'),'short model responses are detected');
+ assert.ok(src.api.includes('slides = slides + (topup.get("slides") or [])'),'missing cards are topped up in one extra call');
+ assert.ok(src.api.includes('for slide in slides[:slide_count]'),'the final list stays cut to the requested count');
+});
