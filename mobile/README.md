@@ -51,3 +51,15 @@ does not produce a signed IPA or prove TestFlight/device compatibility.
 See [audit](../docs/mobile-beta-2026-11-10.md) and
 [release gates](../docs/mobile-store-readiness-2026-11-10.md) for tested scope,
 deferred features, device acceptance and health/privacy obligations.
+
+## Navigation fix note (2026-12-02)
+
+The four-category home groups every feature behind existing screens. One fix
+landed on top of this branch: Klinik > Diş Şemaları navigates with
+`{screen:'ToothChartBrowser'}` and the `PatientsEntry` route now forwards that
+param to `PatientStack` (`initialRouteName` + remount key) instead of always
+opening the patient list. The Patients tab keeps its default start screen;
+`patientProfileUI` pins the forwarding contract. The commit that first carried
+this fix arrived on the branch with placeholder file contents and was restored
+in `551beae4` (full `App.tsx` and `patientProfileUI.cjs`); typecheck and the
+full mobile suite (1055 tests) pass on the restored tree.
