@@ -24,13 +24,14 @@ test('legal content mirrors the shipped web documents',()=>{
   assert.ok(legal.includes(keyword),'rules content must mention '+keyword);
 });
 
-test('patient profile hosts the quick actions grid and its own destek entry',()=>{
+test('patient profile hosts the quick actions grid; destek entry lives only in Destek Taleplerim',()=>{
  // 435950e1: quick actions grid is back on the patient profile.
  assert.ok(profile.includes('HIZLI İŞLEMLER'));
  assert.match(profile,/const actionHandlers=\{chart:actions\.chart,analysis:actions\.analysis,appointment:actions\.appointment,treatment:newTreatment\};/);
- // V14 geri alma: hasta profilindeki destek girişi, kullanıcı onayı olmadan
- // kaldırılmıştı; eski akış iade edildi ve "kullanıcı talebi" nitelemesi düzeltildi.
- assert.ok(profile.includes("button('Destek Talebi Oluştur',actions.support)"));
+ // V15 (d040129): hasta profilindeki destek kartı tamamen kaldırıldı — alan
+ // donduruldu; destek girişi yalnızca Destek Taleplerim ekranında (V14 testi
+ // bu geri almadan sonra güncellenmemişti ve fix dalında da kırmızıydı).
+ assert.ok(!profile.includes('Destek Talebi Oluştur'),'patient profile must not host the destek entry (V15, d040129)');
  assert.match(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
  assert.match(app,/\["Destek Taleplerim",\(\)=>nav\.navigate\("SupportRequests"\)\]/);
  assert.match(app,/title="Destek Talepleri" sub="Yardım ve destek" onPress=\{\(\)=>nav\.navigate\("SupportRequests"\)\}/);

@@ -117,6 +117,8 @@ jobs:
             'Görseli İndir': 'Foto Fikir 2. adım indirilebilir görsel (V11)',
             'Kullanılabilir Kaynaklar': 'Akademik AI üç nokta kaynak menüsü (V11)',
             'Destek Talebi Oluştur': 'hasta profili destek girişi geri alındı (V14)',
+            'Sosyal Diş Hekimliği': 'ana ekran dört kategori kartı (V17 merge)',
+            'Diş Yapay Zekâsı': 'ana ekran dört kategori kartı (V17 merge)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
           if missing:
@@ -165,21 +167,21 @@ jobs:
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V14.apk"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V17.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V14 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V17 hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V14\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V17\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **14** (paket: tr.dentalai.app) — kurulu sürümlerin üzerine yüklenebilir"
-            echo "- Bu sürümde (V14): hasta profilindeki destek girişi, kullanıcı talebi olmadan yapıldığı için eski haline alındı (yanlış 'kullanıcı talebi' nitelemesi de düzeltildi); V13 içeriği aynen korunuyor: Foto Fikir'de fikir seçilince 2. adım doğrudan indirilebilir görsel üretimi (Görseli İndir butonu: paylaş/kaydet); görsel ve öneri hataları teknik jargonsuz kullanıcı diline çekildi; Dental AI analiz ekranındaki 'sunucuya gönderiliyor' türü teknik metinler 'İşlem devam ediyor…' tarzına alındı; Tedavi sekmesi eski akışa döndü (Klinik Bulgular + Diş Numaraları + Görüntü bulguları → Tedavi Seçenekleri + Tedaviye Bağlı Dikkat Edilecekler; Tedavi sekmesinden 32'lik diş ızgarası kalktı); bulgu işaretleme boyut-yedeği test edildi ve sağlamlaştırıldı; Akademik AI'da çalışma ve yanıt panosuna üç nokta menüsü (Kullanılabilir Kaynaklar + çalışma metni + paylaş), 'Sırada · Sırada' çift başlığı dedupe, ders listesi web (Notlarım) paritesi ve kaynağı olmayan derste çalışma yerine kaynak yükleme rehberi; hasta profili destek girişi V14'te eski haline alındı; V13'te Foto Fikir motor uyarısı tamamen kullanıcı diline çekildi (sunucu/anahtar terimleri kaldırıldı), bundle tazelik kontrolüne iki yeni yasak terim eklendi"
-            echo "- Dosya: dental-ai-beta-V14.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **17** (paket: tr.dentalai.app) — kurulu sürümlerin (V10/V14/V15 dahil, ara parity 16) üzerine yüklenebilir, veri ve oturum korunur"
+            echo "- Bu sürümde (V17): ana ekran dört ana kategoriye gruplandı (Klinik / Sosyal Diş Hekimliği / Diş Yapay Zekâsı / Uzmandan Destek Al) — parity dalındaki kategori işi bu dala merge edildi; alt kısımlar (istatistik kutuları, Yaklaşan Program, Son Hastalar, Son Analizler) ve tüm V15 ekranları aynen korunuyor; Klinik > Diş Şemaları PatientsEntry üzerinden diş şeması hasta seçim akışını açar"
+            echo "- Dosya: dental-ai-beta-V17.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V14
-          path: ${{ runner.temp }}/dental-ai-beta-V14.apk
+          name: dental-ai-beta-V17
+          path: ${{ runner.temp }}/dental-ai-beta-V17.apk
           if-no-files-found: error
           retention-days: 14
