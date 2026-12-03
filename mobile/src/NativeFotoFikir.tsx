@@ -120,7 +120,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
  // Görsel başına kaydetme: dosya önbelleğe yetkili başlıkla iner; galeri izni
  // varsa MediaLibrary ile Galeri'ye yazılır, izin yoksa paylaş sayfası açılır
  // (kullanıcı oradan da kaydedebilir). Hata ekrana dost cümle olarak yansır.
- async function downloadImage(index:number,item:{path:string;caption:string}){
+ async function downloadImage(index:number,item:{path:string;caption:string},forceShare=false){
   if(dlBusy[index])return;
   setDlBusy(old=>({...old,[index]:true}));setDlErr(old=>({...old,[index]:""}));setDlOk(old=>({...old,[index]:""}));
   try{
@@ -144,15 +144,17 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     fileUri=result.uri;
    }
    let saved=false;
-   try{
-    const permission=await MediaLibrary.requestPermissionsAsync();
-    if(permission?.granted){await MediaLibrary.saveToLibraryAsync(fileUri);saved=true}
-   }catch{saved=false}
+   if(!forceShare){
+    try{
+     const permission=await MediaLibrary.requestPermissionsAsync();
+     if(permission?.granted){await MediaLibrary.saveToLibraryAsync(fileUri);saved=true}
+    }catch{saved=false}
+   }
    if(saved)setDlOk(old=>({...old,[index]:"Galeriye kaydedildi"}));
    else{
     if(!(await Sharing.isAvailableAsync()))throw new Error("paylaşım kullanılamıyor");
-    await Sharing.shareAsync(fileUri,{mimeType:mime,dialogTitle:"Görseli indir",UTI:"public.image"});
-    setDlOk(old=>({...old,[index]:"Paylaş sayfası açıldı; galeriye kaydetmeyi seçebilirsin."}));
+    await Sharing.shareAsync(fileUri,{mimeType:mime,dialogTitle:forceShare?"Görseli paylaş":"Görseli indir",UTI:"public.image"});
+    setDlOk(old=>({...old,[index]:forceShare?"Paylaş sayfası açıldı.":"Paylaş sayfası açıldı; galeriye kaydetmeyi seçebilirsin."}));
    }
   }catch(e){
    if(activeToken.current===token)setDlErr(old=>({...old,[index]:ffErrorCopy("download")}));
@@ -177,6 +179,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
  const pickedCount=ideas.filter((_,index)=>ideaPicked[index]).length;
  const slideReady=!!topic.trim()||pickedCount>0;
  const activeIndex=Math.min(slideIndex,Math.max(0,gallery.length-1));
+ const previewKey=preview===null?-1:gallery.findIndex(g=>g.path===preview);
  return <ScrollView style={s.page} contentContainerStyle={s.pad}>
   <Text style={s.big}>Foto Fikir</Text>
   <Text style={s.muted}>{boot?.profile.display_name||"Hekim"} · Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel</Text>
@@ -277,14 +280,17 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     <View style={{borderRadius:14,borderWidth:1,borderColor:C.line,backgroundColor:C.soft,marginTop:8,overflow:"hidden"}} onLayout={event=>setCarouselWidth(event.nativeEvent.layout.width)}>
      {carouselWidth>0&&<ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event=>{const next=Math.round(event.nativeEvent.contentOffset.x/carouselWidth);if(Number.isFinite(next)&&next>=0&&next<gallery.length&&next!==slideIndex)setSlideIndex(next)}}>
       {gallery.map((item,index)=><View key={index} style={{width:carouselWidth}}>
-       <Pressable accessibilityRole="button" accessibilityLabel={"Görsel "+(index+1)+" aç"} onPress={()=>setPreview(item.path)}>
-        <Image source={ffImageSource(token,item.path)} style={{width:carouselWidth,height:carouselWidth}} accessibilityIgnoresInvertColors/>
-       </Pressable>
+       <View>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Görsel "+(index+1)+" aç"} onPress={()=>setPreview(item.path)}>
+         <Image source={ffImageSource(token,item.path)} style={{width:carouselWidth,height:carouselWidth}} accessibilityIgnoresInvertColors/>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Görseli indir" onPress={()=>void downloadImage(index,item)} style={{position:"absolute",top:8,right:8,backgroundColor:"rgba(255,255,255,.95)",borderRadius:14,borderWidth:1,borderColor:C.line,paddingHorizontal:10,paddingVertical:5}}>
+         <Text style={{fontSize:11,fontWeight:"800",color:C.navy}}>{dlBusy[index]?"İndiriliyor…":dlOk[index]?"Kaydedildi":"İndir"}</Text>
+        </Pressable>
+       </View>
        <View style={{padding:10,alignItems:"flex-start"}}>
         <Text style={{fontSize:11,color:C.muted}} numberOfLines={1}>{(index+1)+"/"+gallery.length+" · "+item.caption}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Görseli indir" onPress={()=>void downloadImage(index,item)} style={{marginTop:6,borderWidth:1,borderColor:C.navy,borderRadius:12,paddingHorizontal:10,paddingVertical:5}}>
-         <Text style={{fontSize:11,fontWeight:"800",color:C.navy}}>{dlBusy[index]?"İndiriliyor…":dlOk[index]?"Galeriye kaydedildi":dlErr[index]?"Tekrar dene":"Kaydet"}</Text>
-        </Pressable>
+        {!!dlOk[index]&&<Text style={{color:C.green,fontSize:11,marginTop:4}}>{dlOk[index]}</Text>}
         {!!dlErr[index]&&<Text style={{color:C.red,fontSize:11,marginTop:4}}>{dlErr[index]}</Text>}
        </View>
       </View>)}
@@ -330,7 +336,17 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   </Section>
   <Modal visible={preview!==null} transparent animationType="fade" onRequestClose={()=>setPreview(null)}>
    <View style={{flex:1,backgroundColor:"rgba(7,27,53,.85)",justifyContent:"center",alignItems:"center",padding:16}}>
-    {preview&&<Image source={ffImageSource(token,preview)} style={{width:"100%",height:"72%",borderRadius:12}} resizeMode="contain" accessibilityIgnoresInvertColors/>}
+    {preview&&<Image source={ffImageSource(token,preview)} style={{width:"100%",height:"62%",borderRadius:12}} resizeMode="contain" accessibilityIgnoresInvertColors/>}
+    <View style={{flexDirection:"row",gap:10,marginTop:12}}>
+     <Pressable accessibilityRole="button" accessibilityLabel="Görseli galeriye kaydet" onPress={()=>{if(preview)void downloadImage(previewKey,{path:preview,caption:"Görsel"})}} style={{borderWidth:1,borderColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:9}}>
+      <Text style={{color:C.white,fontWeight:"800"}}>{dlBusy[previewKey]?"İndiriliyor…":"Galeriye kaydet"}</Text>
+     </Pressable>
+     <Pressable accessibilityRole="button" accessibilityLabel="Görseli paylaş" onPress={()=>{if(preview)void downloadImage(previewKey,{path:preview,caption:"Görsel"},true)}} style={{borderWidth:1,borderColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:9}}>
+      <Text style={{color:C.white,fontWeight:"800"}}>Paylaş</Text>
+     </Pressable>
+    </View>
+    {!!dlOk[previewKey]&&<Text style={{color:C.green,fontSize:12,marginTop:8}}>{dlOk[previewKey]}</Text>}
+    {!!dlErr[previewKey]&&<Text style={{color:"#FCA5A5",fontSize:12,marginTop:8}}>{dlErr[previewKey]}</Text>}
     <Btn title="Kapat" onPress={()=>setPreview(null)}/>
    </View>
   </Modal>

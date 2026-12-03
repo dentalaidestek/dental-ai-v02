@@ -114,7 +114,7 @@ jobs:
             'Notlarım': 'Akademik AI web-parite ana ekran (V11, web notes.html ile aynı)',
             'Kaynaklar çalışmaya hazır': 'Akademik AI kaynak durumu kartı (V9)',
             'Instagram Profili': 'Foto Fikir kalan araçlar (V10)',
-            'Görseli İndir': 'Foto Fikir 2. adım indirilebilir görsel (V11)',
+            'Görseli indir': 'Foto Fikir 2. adım indirilebilir görsel (V19: buton dinamik metinli, etiket küçük i ile yeniden adlandı)',
             'Kullanılabilir Kaynaklar': 'Akademik AI üç nokta kaynak menüsü (V11)',
             'Destek Talebi Oluştur': 'hasta profili destek girişi geri alındı (V14)',
             'Sosyal Diş Hekimliği': 'ana ekran dört kategori kartı (V17 merge)',
