@@ -169,21 +169,24 @@ jobs:
           set -o pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V18.apk"
+          # Sürüm etiketini app.json'dan türet (V18 gibi bayat sabit etiket tekrar etmesin)
+          VC="$(python3 -c "import json;print(json.load(open('mobile/app.json'))['expo']['android']['versionCode'])")"
+          echo "VC=$VC" >> "$GITHUB_ENV"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V$VC.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           {
-            echo "## Beta APK V18 hazır (artifact — herkese açık release YOK)"
+            echo "## Beta APK V$VC hazır (artifact — herkese açık release YOK)"
             echo ""
-            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V18\` (repo erişimi olan hesapla)"
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V$VC\` (repo erişimi olan hesapla)"
             echo "- Kaynak commit: \`${{ github.sha }}\`"
-            echo "- versionCode: **18** (paket: tr.dentalai.app) — V17 dahil kurulu sürümlerin üzerine yüklenebilir, veri ve oturum korunur"
-            echo "- Bu sürümde (V18): Foto Fikir yeniden akışlandı — fikirler seçilebilir kartlar, seçilen her fikir için bir görsel tek çağrıda üretilir; üretilen görselin sağ üstündeki Kaydet ikonu galeriye kaydeder (izin yoksa paylaş sayfası) + Tümünü kaydet; karuselde seçilen slayt sayısı gerçekten sayıdır (model eksik dönerse tek ek çağrıyla tamamlanır); Instagram Profili ayrı sade ekran (bio + öne çıkanlar + 9 gönderilik plan + gönderi fikirleri, hepsi kopyalanabilir) ve Sosyal kategorisinden erişilir"
-            echo "- Dosya: dental-ai-beta-V18.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- versionCode: **$VC** (paket: tr.dentalai.app) — önceki kurulu sürümlerin üzerine yüklenebilir, veri ve oturum korunur"
+            echo "- Bu sürümde: kaynak commit mesajına bakın (sürüm başına değişiklik listesi commit notlarında tutulur)"
+            echo "- Dosya: dental-ai-beta-V$VC.apk (arm64-v8a, JS bundle gömülü)"
             echo "- sha256: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: dental-ai-beta-V18
-          path: ${{ runner.temp }}/dental-ai-beta-V18.apk
+          name: dental-ai-beta-V${{ env.VC }}
+          path: ${{ runner.temp }}/dental-ai-beta-V${{ env.VC }}.apk
           if-no-files-found: error
           retention-days: 14
