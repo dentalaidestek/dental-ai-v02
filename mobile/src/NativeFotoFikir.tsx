@@ -17,7 +17,7 @@ const C={navy:"#071B35",bg:"#F5F7FA",white:"#FFF",text:"#102033",muted:"#718096"
 const card={backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:16,marginBottom:12} as any;
 const FF_TONES=[["bilgilendirici","Bilgilendirici"],["samimi","Samimi"],["profesyonel","Profesyonel"],["eğitici","Eğitici"]];
 const FF_LEVEL_COLORS:Record<string,{bg:string;fg:string}>={OK:{bg:"#ECFDF5",fg:"#047857"},DIKKAT:{bg:"#FFF7ED",fg:"#C2410C"},DİKKAT:{bg:"#FFF7ED",fg:"#C2410C"},KALDIR:{bg:"#FEF2F2",fg:"#B91C1C"}};
-function Btn({title,onPress,disabled=false,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;primary?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,primary&&{backgroundColor:C.navy},disabled&&{opacity:.5}]}><Text style={s.btnT}>{title}</Text></Pressable>}
+function Btn({title,onPress,disabled=false,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;primary?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,primary&&{backgroundColor:C.navy},disabled&&{opacity:.5}]}><Text style={[s.btnT,primary&&{color:C.white}]}>{title}</Text></Pressable>}
 function Chip({label,active,onPress}:{label:string;active:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={{paddingVertical:7,paddingHorizontal:12,borderRadius:16,borderWidth:1,borderColor:active?C.navy:C.line,backgroundColor:active?C.navy:C.white,marginRight:8,marginBottom:8}}><Text style={{color:active?C.white:C.navy,fontSize:12,fontWeight:"700"}}>{label}</Text></Pressable>}
 function LevelBadge({level}:{level:string}){const v=FF_LEVEL_COLORS[level]||{bg:C.soft,fg:C.navy};return <Text style={{fontSize:10,fontWeight:"800",color:v.fg,backgroundColor:v.bg,paddingHorizontal:8,paddingVertical:4,borderRadius:10}}>{level==="DIKKAT"?"DİKKAT":level}</Text>}
 function Section({title,open,onToggle,children}:{title:string;open:boolean;onToggle:()=>void;children:React.ReactNode}){return <View style={card}>
@@ -43,9 +43,10 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
  const[reelsOpen,setReelsOpen]=useState(false),[reelsTopic,setReelsTopic]=useState(""),[reelsBusy,setReelsBusy]=useState(false),[reels,setReels]=useState<FFReelsPlan|null>(null),[reelsErr,setReelsErr]=useState("");
  const[histOpen,setHistOpen]=useState(false),[histBusy,setHistBusy]=useState(false),[histErr,setHistErr]=useState(""),[jobs,setJobs]=useState<FFJob[]>([]);
  const[preview,setPreview]=useState<string|null>(null);
+ const[carouselWidth,setCarouselWidth]=useState(0),[slideIndex,setSlideIndex]=useState(0);
  useEffect(()=>{
   let alive=true;
-  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaPicked({});setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setDlOk({});setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenTips([]);setRecommendation(null);setAudit(null);
+  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaPicked({});setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setDlOk({});setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenTips([]);setRecommendation(null);setAudit(null);setSlideIndex(0);
   void(async()=>{try{
    const data=await getFFBootstrap(token);
    if(!alive||activeToken.current!==token)return;
@@ -66,7 +67,9 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("ideas",e).message)}
   finally{if(activeToken.current===token)setIdeaBusy(false)}}
  async function makeSlides(topicOverride?:string){if(slideBusy)return;setSlideBusy(true);setFlowErr("");
-  const chosen=(topicOverride??topic).trim();
+  // Konu boşsa seçili fikirlerden ilki slayt konusu olur; "Slayt metinlerini
+  // hazırla" böylece fikir seçilmişken de çalışır.
+  const chosen=(topicOverride??topic).trim()||ideas.find((_,index)=>ideaPicked[index])?.title.trim()||"";
   try{if(!chosen)throw new Error("Önce bir konu yazın veya fikir seçin.");
    const r=await prepareFFSlides(token,chosen,slideCount,tone);if(activeToken.current!==token)return;
    setSlides(r.slides||[]);setMevzuat({});setMevSummary("")}
@@ -86,6 +89,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   finally{if(activeToken.current===token)setMevBusy(false)}}
  function applyGenerateResult(previousLength:number,images:string[],styleLabel:string,pickedTitles:string[],result:any){
   setGallery(previous=>[...previous,...images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:pickedTitles.length?(index<pickedTitles.length?"Fikir: "+pickedTitles[index]+" — ":"")+(styleLabel||""):"Slayt "+(previousLength+index+1)+" — "+styleLabel}))]);
+  setSlideIndex(previousLength);
   setBoot(state=>state?{...state,quota:result.quota}:state);refreshHistory();
   setRecommendation(result.style_recommendation||result.suggestion||null);
   setGenTips(result.tips||[]);setAudit(result.creative_audit||null);
@@ -171,6 +175,8 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    <Text style={{fontSize:12,fontWeight:"700",color:step===number?C.white:C.text}} numberOfLines={1}>{title}</Text>
   </Pressable>);
  const pickedCount=ideas.filter((_,index)=>ideaPicked[index]).length;
+ const slideReady=!!topic.trim()||pickedCount>0;
+ const activeIndex=Math.min(slideIndex,Math.max(0,gallery.length-1));
  return <ScrollView style={s.page} contentContainerStyle={s.pad}>
   <Text style={s.big}>Foto Fikir</Text>
   <Text style={s.muted}>{boot?.profile.display_name||"Hekim"} · Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel</Text>
@@ -208,8 +214,9 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{[3,4,5,6,7,8].map(count=><Chip key={count} label={String(count)} active={slideCount===count} onPress={()=>setSlideCount(count)}/>)}</View>
     <Text style={s.meta}>Ton</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{FF_TONES.map(([value,label])=><Chip key={value} label={label} active={tone===value} onPress={()=>setTone(value)}/>)}</View>
-    <Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Slayt metinlerini hazırla"} disabled={slideBusy||!topic.trim()} onPress={()=>void makeSlides()}/>
-    {!!slides.length&&<Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Metinleri yenile"} disabled={slideBusy||!topic.trim()} onPress={()=>void makeSlides()}/>}
+    <Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Slayt metinlerini hazırla"} disabled={slideBusy||!slideReady} onPress={()=>void makeSlides()}/>
+    {!slideReady&&!slideBusy&&<Text style={s.meta}>Slayt metinleri için yukarıya bir konu yazın ya da "Fikir öner"den seçim yapıp butona basın.</Text>}
+    {!!slides.length&&<Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Metinleri yenile"} disabled={slideBusy||!slideReady} onPress={()=>void makeSlides()}/>}
     {slides.map((slide,index)=><View key={index} style={{marginTop:10,borderTopWidth:index?1:0,borderTopColor:C.line,paddingTop:index?10:0}}>
      <View style={s.row}><Text style={s.meta}>{index+1}. kart</Text>{!!slide.role&&<Text style={{fontSize:10,fontWeight:"800",color:"#2B5CAD",backgroundColor:"#E8EEF9",paddingHorizontal:8,paddingVertical:4,borderRadius:10}}>Görev: {slide.role}</Text>}{mevzuat[index]&&<LevelBadge level={mevzuat[index].level}/>}</View>
      <TextInput accessibilityLabel={"Kart "+(index+1)+" başlığı"} style={s.input} value={slide.headline} onChangeText={v=>setSlides(old=>old.map((item,i)=>i===index?{...item,headline:v}:item))} maxLength={120} placeholder="Başlık" placeholderTextColor={C.muted}/>
@@ -263,20 +270,27 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    </View>}
    {!!gallery.length&&<View style={{marginTop:12}}>
     <View style={s.row}>
-     <Text style={s.title}>Üretilen görseller</Text>
+     <Text style={s.title}>Üretilen görseller{gallery.length>1?" — karusel":""}</Text>
      <Pressable accessibilityRole="button" accessibilityLabel="Tümünü galeriye kaydet" onPress={()=>void saveAllImages()}><Text style={{color:C.navy,fontWeight:"800"}}>Tümünü kaydet</Text></Pressable>
     </View>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8}}>{gallery.map((item,index)=><View key={index} style={{width:"47%",flexGrow:1,borderRadius:12,borderWidth:1,borderColor:C.line,marginBottom:8,backgroundColor:C.soft}}>
-     <Pressable accessibilityRole="button" accessibilityLabel="Görseli aç" onPress={()=>setPreview(item.path)}>
-      <Image source={ffImageSource(token,item.path)} style={{width:"100%",height:150}} accessibilityIgnoresInvertColors/>
-     </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel="Görseli İndir" onPress={()=>void downloadImage(index,item)} style={{position:"absolute",top:6,right:6,backgroundColor:"rgba(255,255,255,.95)",borderRadius:14,borderWidth:1,borderColor:C.line,paddingHorizontal:10,paddingVertical:5}}>
-      <Text style={{fontSize:11,fontWeight:"800",color:C.navy}}>{dlBusy[index]?"İndiriliyor…":"Kaydet"}</Text>
-     </Pressable>
-     <Text style={{fontSize:11,color:C.muted,padding:8}} numberOfLines={1}>{item.caption}</Text>
-     {!!dlOk[index]&&<Text style={{color:C.green,fontSize:11,paddingHorizontal:8}}>{dlOk[index]}</Text>}
-     {!!dlErr[index]&&<Text style={{color:C.red,fontSize:11,paddingHorizontal:8,paddingBottom:6}}>{dlErr[index]}</Text>}
-    </View>)}</View>
+    {gallery.length>1&&<Text style={s.meta}>Instagram karusel sırası: kaydırarak sıralı görüntüle; "Tümünü kaydet" görselleri sırayla galerine indirir.</Text>}
+    <View style={{borderRadius:14,borderWidth:1,borderColor:C.line,backgroundColor:C.soft,marginTop:8,overflow:"hidden"}} onLayout={event=>setCarouselWidth(event.nativeEvent.layout.width)}>
+     {carouselWidth>0&&<ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event=>{const next=Math.round(event.nativeEvent.contentOffset.x/carouselWidth);if(Number.isFinite(next)&&next>=0&&next<gallery.length&&next!==slideIndex)setSlideIndex(next)}}>
+      {gallery.map((item,index)=><View key={index} style={{width:carouselWidth}}>
+       <Pressable accessibilityRole="button" accessibilityLabel={"Görsel "+(index+1)+" aç"} onPress={()=>setPreview(item.path)}>
+        <Image source={ffImageSource(token,item.path)} style={{width:carouselWidth,height:carouselWidth}} accessibilityIgnoresInvertColors/>
+       </Pressable>
+       <View style={{padding:10,alignItems:"flex-start"}}>
+        <Text style={{fontSize:11,color:C.muted}} numberOfLines={1}>{(index+1)+"/"+gallery.length+" · "+item.caption}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Görseli indir" onPress={()=>void downloadImage(index,item)} style={{marginTop:6,borderWidth:1,borderColor:C.navy,borderRadius:12,paddingHorizontal:10,paddingVertical:5}}>
+         <Text style={{fontSize:11,fontWeight:"800",color:C.navy}}>{dlBusy[index]?"İndiriliyor…":dlOk[index]?"Galeriye kaydedildi":dlErr[index]?"Tekrar dene":"Kaydet"}</Text>
+        </Pressable>
+        {!!dlErr[index]&&<Text style={{color:C.red,fontSize:11,marginTop:4}}>{dlErr[index]}</Text>}
+       </View>
+      </View>)}
+     </ScrollView>}
+    </View>
+    {gallery.length>1&&<View style={{flexDirection:"row",justifyContent:"center",marginTop:8}}>{gallery.map((_,index)=><View key={index} style={{width:7,height:7,borderRadius:4,marginHorizontal:3,backgroundColor:index===activeIndex?C.navy:C.line}}/>)}</View>}
    </View>}
    <Btn title="Konu adımına dön" onPress={()=>setStep(1)}/>
   </View>}
