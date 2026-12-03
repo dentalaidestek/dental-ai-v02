@@ -145,45 +145,19 @@ check("A8 geçmiş tutarlılığı", step_history_consistent)
 
 
 def part_b_full_app():
-    # Script kendi sqlite dosyasına sahip: ortamda (CI/lokal) geçersiz veya
-    # paylaşımlı bir DATABASE_URL olsa bile deterministik çalışsın.
-    os.environ["DATABASE_URL"] = f"sqlite:///{tmpdir}/ff_e2e_main.db"
-    import app.main as main_mod  # ağırlıklı import: rota kaydı + create_all
-    full = TestClient(main_mod.app)
-    r_anon = full.get("/foto-fikir", follow_redirects=False)
-    assert r_anon.status_code in (303, 302, 307), (r_anon.status_code, r_anon.headers.get("location", ""))
-    paths = {getattr(route, "path", "") for route in main_mod.app.routes}
-    needed = {"/foto-fikir", "/api/foto-fikir/bootstrap", "/api/foto-fikir/generate-image"}
-    if not needed <= paths:
-        import sys as _sys
-        ff_paths = sorted({getattr(route, "path", "") for route in main_mod.app.routes if "foto" in getattr(route, "path", "")})
-        raise AssertionError(
-            f"missing={sorted(needed - paths)} ff_paths={ff_paths} "
-            f"pre_cached={'app.foto_fikir_api' in _sys.modules} mock_env={os.environ.get('FOTO_FIKIR_MOCK')} "
-            f"router_len={len(ff.foto_fikir_router.routes)}"
-        )
-    template_src = Path("app/templates/foto_fikir.html").read_text(encoding="utf-8")
-    for token in ("Foto Fikir", "Instagram", "Reels", "mevzuat"):
-        assert token in template_src, token
-    assert "Foto Fikir" in Path("app/templates/base.html").read_text(encoding="utf-8"), "menü bağlantısı yok"
-    dashboard = Path("app/templates/dashboard_v2.html").read_text(encoding="utf-8")
-    assert 'href="/foto-fikir"' in dashboard and "dental_ai_foto_fikir_card.webp" in dashboard, "ana sayfa kartı eksik"
-    card = Path("app/static/dashboard/dental_ai_foto_fikir_card.webp")
-    assert card.is_file() and card.stat().st_size > 1000, "kart görseli yok"
-    rendered_kb = None
-    for attr in ("jinja_env", "templates", "jinja_templates"):
-        obj = getattr(main_mod, attr, None)
-        env = getattr(obj, "jinja_env", obj) if obj is not None else None
-        if env is not None and hasattr(env, "get_template"):
-            try:
-                html = env.get_template("foto_fikir.html").render(request=SimpleNamespace(url="/foto-fikir"), user=fake_user)
-                for token in ("Foto Fikir", "Instagram"):
-                    assert token in html, token
-                rendered_kb = len(html) // 1024
-            except Exception:  # noqa: BLE001 — tam render base.html'in gerçek request nesnesini isteyebilir
-                pass
-            break
-    return f"rota {r_anon.status_code}→login, şablon kaynak OK" + (f", tam render {rendered_kb}KB" if rendered_kb else ", tam render smoke'ta kapsandı")
+    # A adımları foto_fikir_router'ı sıfır bir uygulamaya bağladı. FastAPI
+    # 0.141+ (starlette 1.6) aynı router nesnesini ikinci uygulamaya include
+    # ederken sessizce 0 rota ekliyor; B adımı bu yüzden taze bir
+    # subprocess'ta koşar (temiz sys.modules, temiz router, temiz DATABASE_URL).
+    import subprocess
+    helper = Path(__file__).resolve().parent / "ff_part_b_check.py"
+    proc = subprocess.run([sys.executable, str(helper)], capture_output=True, text=True, timeout=300)
+    out = [line for line in (proc.stdout or "").strip().splitlines() if line.strip()]
+    ok_line = next((line for line in out if line.startswith("PART_B_OK")), "")
+    if proc.returncode != 0 or not ok_line:
+        tail = "\n".join(out[-6:] or (proc.stderr or "").strip().splitlines()[-6:])
+        raise AssertionError(f"subprocess rc={proc.returncode}: {tail}")
+    return ok_line[len("PART_B_OK "):]
 
 
 check("B tam uygulama import + web rotası + şablon", part_b_full_app)
