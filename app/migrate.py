@@ -60,6 +60,27 @@ def _ensure_mobile_push_delivery_table(engine):
             index.create(connection, checkfirst=True)
 
 
+def _ensure_foto_fikir_job_table(engine):
+    """Create the additive Foto Fikir job table without changing schema revision.
+
+    FotoFikirJob was introduced after the current baseline revision and init_db()
+    never runs on Render, so the table must be ensured through the same small,
+    serialized compatibility path used for admin MFA and mobile push tables.
+    Without it every Foto Fikir endpoint that touches quota/history fails with
+    UndefinedTable on existing Render databases.
+    """
+    from app.foto_fikir_api import FotoFikirJob
+
+    table = FotoFikirJob.__table__
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048237)'))
+        table.create(connection, checkfirst=True)
+        for index in table.indexes:
+            index.create(connection, checkfirst=True)
+
+
 def _approved_anamnesis_has_unique_provenance(connection):
     """Require one immutable source-analysis/field pair per ledger entry."""
     constraints = inspect(connection).get_unique_constraints("approvedanamnesis")
@@ -123,6 +144,7 @@ def require_schema(engine,*,require_study=False):
             connection.execute(text('CREATE INDEX IF NOT EXISTS ix_adminverifiedsession_user_id ON adminverifiedsession (user_id)'))
     _ensure_mobile_push_device_table(engine)
     _ensure_mobile_push_delivery_table(engine)
+    _ensure_foto_fikir_job_table(engine)
     if require_study:
         inspector=inspect(engine)
         if any(not inspector.has_table(table) for table in ('studylearningstate','studyreview','studyattempt','studyrun','studycoursecreatereceipt')):
