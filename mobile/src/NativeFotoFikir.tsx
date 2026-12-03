@@ -1,6 +1,7 @@
-// Foto Fikir mobil stüdyosu: fikirler seçilebilir kartlardır; seçilen her fikir
-// için tek çağrıda bir görsel üretilir ve sağ üst köşedeki Kaydet ikonuyla
-// galeriye iner. Karusel yolu (slayt sayısı + ton + mevzuat) 1. adımda korunur.
+// Foto Fikir mobil stüdyosu: net üç adımlı akış — 1 Konu (fikirler + karusel
+// metinleri), 2 Görünüm (stil + adım yazma + üretim), 3 Görseller (sonuçlar,
+// galeriye kaydetme). Her adım tek işi yapar; sonuçlar yalnızca 3. adımda
+// gösterilir, böylece stil seçerken "görseller hazır" uyarısı karışmaz.
 import React,{useCallback,useEffect,useRef,useState}from"react";
 import{ActivityIndicator,Image,Modal,Pressable,ScrollView,Text,TextInput,View}from"react-native";
 import*as FileSystem from"expo-file-system/legacy";
@@ -55,6 +56,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   return()=>{alive=false};
  },[token,bootRetry]);
  const quota=boot?.quota;
+ const pickedCount=ideas.filter((_,index)=>ideaPicked[index]).length;
  const refreshHistory=useCallback(async()=>{
   setHistBusy(true);setHistErr("");
   try{const r=await getFFHistory(token);if(activeToken.current===token)setJobs(r.jobs)}
@@ -87,6 +89,8 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    setMevSummary(parts.length?"Kontrol tamamlandı: "+parts.join(", ")+".":"Kontrol tamamlandı: sorun bulunmadı.")}
   catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("mevzuat",e).message)}
   finally{if(activeToken.current===token)setMevBusy(false)}}
+ // Üretim sonucu her zaman 3. adıma taşır: stil seçimi (2) ile sonuç listesi
+ // (3) hiçbir zaman aynı ekranda karşılaşmaz.
  function applyGenerateResult(previousLength:number,images:string[],styleLabel:string,pickedTitles:string[],result:any){
   setGallery(previous=>[...previous,...images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:pickedTitles.length?(index<pickedTitles.length?"Fikir: "+pickedTitles[index]+" — ":"")+(styleLabel||""):"Slayt "+(previousLength+index+1)+" — "+styleLabel}))]);
   setSlideIndex(previousLength);
@@ -94,12 +98,13 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   setRecommendation(result.style_recommendation||result.suggestion||null);
   setGenTips(result.tips||[]);setAudit(result.creative_audit||null);
   setGenNote("Görseller hazır"+(typeof result.uretim_ms==="number"?" ("+(result.uretim_ms/1000).toFixed(1)+" sn)":"")+(result.skipped?" — "+(result.uyari||result.skipped+" slayt atlandı"):""));
+  setStep(3);
  }
  async function generateFromIdeas(){
   if(genBusy)return;
   const picked=ideas.filter((_,index)=>ideaPicked[index]);
   if(!picked.length)return;
-  setGenBusy(true);setFlowErr("");setStep(2);
+  setGenBusy(true);setFlowErr("");
   try{
    const r=await generateFFImages(token,{
     topic:topic.trim()||picked[0].title,
@@ -117,6 +122,8 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    applyGenerateResult(gallery.length,r.images||[],r.style||styleId,[],r);
   }catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("generate",e).message)}
   finally{if(activeToken.current===token)setGenBusy(false)}}
+ function produce(){if(pickedCount>0)return void generateFromIdeas();return void generate()}
+ const canProduce=!!styleId&&!genBusy&&(pickedCount>0||!!slides.length||!!topic.trim());
  // Görsel başına kaydetme: dosya önbelleğe yetkili başlıkla iner; galeri izni
  // varsa MediaLibrary ile Galeri'ye yazılır, izin yoksa paylaş sayfası açılır
  // (kullanıcı oradan da kaydedebilir). Hata ekrana dost cümle olarak yansır.
@@ -171,28 +178,31 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   catch(e){if(activeToken.current===token)setReelsErr(normalizeFFError("reels",e).message)}
   finally{if(activeToken.current===token)setReelsBusy(false)}}
  const senaryoRows=((reels?.senaryo||[]) as Array<{aralik:string;metin:string;shot:FFReelsShot|string}>).map(row=>({...row,shot:typeof row.shot==="string"?row.shot:[row.shot.plan,row.shot.kamera,row.shot.hareket,row.shot.isik,row.shot.overlay,row.shot.ses_ritim].filter(value=>typeof value==="string"&&value.trim()).join(" · ")}));
+ // Adım çipleri: geriye her zaman serbest; 3. adıma ileri yalnızca üretilmiş
+ // görsel varken açılır. Böylece boş sonuç ekranı hiç görünmez.
  const stepChip=(number:number,title:string)=>(
-  <Pressable key={number} accessibilityRole="button" onPress={()=>{if(step>number)setStep(number)}} style={{flexDirection:"row",alignItems:"center",gap:6,flex:1,paddingVertical:8,paddingHorizontal:10,borderRadius:12,borderWidth:1,borderColor:step===number?C.navy:C.line,backgroundColor:step===number?C.navy:C.white,opacity:step>=number?1:.55}}>
+  <Pressable key={number} accessibilityRole="button" accessibilityLabel={"Adım "+number+": "+title} onPress={()=>{if(step>number||(number===3&&gallery.length>0))setStep(number)}} style={{flexDirection:"row",alignItems:"center",gap:6,flex:1,paddingVertical:8,paddingHorizontal:10,borderRadius:12,borderWidth:1,borderColor:step===number?C.navy:C.line,backgroundColor:step===number?C.navy:C.white,opacity:step===number?1:step>number?1:number===3&&gallery.length>0?1:.55}}>
    <Text style={{fontSize:11,fontWeight:"800",color:step===number?C.white:C.navy}}>{number}</Text>
    <Text style={{fontSize:12,fontWeight:"700",color:step===number?C.white:C.text}} numberOfLines={1}>{title}</Text>
   </Pressable>);
- const pickedCount=ideas.filter((_,index)=>ideaPicked[index]).length;
  const slideReady=!!topic.trim()||pickedCount>0;
  const activeIndex=Math.min(slideIndex,Math.max(0,gallery.length-1));
  const previewKey=preview===null?-1:gallery.findIndex(g=>g.path===preview);
+ const pickedTitles=ideas.filter((_,index)=>ideaPicked[index]).map(idea=>idea.title);
  return <ScrollView style={s.page} contentContainerStyle={s.pad}>
   <Text style={s.big}>Foto Fikir</Text>
   <Text style={s.muted}>{boot?.profile.display_name||"Hekim"} · Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel</Text>
-  <View style={{flexDirection:"row",gap:8,marginTop:12,marginBottom:12}}>{stepChip(1,"Konu")}{stepChip(2,"Görsel")}</View>
+  <View style={{flexDirection:"row",gap:8,marginTop:12,marginBottom:12}}>{stepChip(1,"Konu")}{stepChip(2,"Görünüm")}{stepChip(3,"Görseller")}</View>
   {!!boot?.mock&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>Örnek çıktı (mock) modu etkin: içerikler örnek olarak üretilir ve gerçek üretime göre farklılık gösterebilir.</Text></View>}
-  {!!boot?.engine&&!boot.engine.mock&&(!boot.engine.text||!boot.engine.image)&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>{!boot.engine.text&&!boot.engine.image?"İçerik motoru şu anda hazır değil: öneriler ve görseller hata verebilir. Destek onarımı tamamlanana kadar bekleyin.":!boot.engine.text?"Fikir motoru şu anda hazır değil: öneriler hata verebilir.":"Görsel motoru şu anda hazır değil: görsel üretimi hata verebilir."}</Text></View>}
+  {!!boot?.engine&&!boot.engine.mock&&(!boot.engine.text||!boot.engine.image)&&<View style={[card,{backgroundColor:"#FFF7ED",borderColor:"#F2C48D"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>{!boot.engine.text&&!boot.engine.image?"İçerik motoru şu anda kapalı: öneriler ve görsel üretimi çalışmayabilir. Kısa süre sonra tekrar deneyin.":!boot.engine.text?"Fikir motoru şu anda kapalı: öneri alınamayabilir.":"Görsel motoru şu anda kapalı: görsel üretimi başarısız olabilir."}</Text></View>}
   {!!bootErr&&<View style={card}><Text style={{color:C.red}}>{bootErr}</Text><Btn title="Tekrar dene" onPress={()=>{setBootErr("");setBootRetry(v=>v+1)}}/></View>}
   {!!flowErr&&<View style={[card,{borderColor:"#F2C48D",backgroundColor:"#FFF7ED"}]}><Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>{flowErr}</Text></View>}
   {step===1&&<View style={card}>
    <Text style={s.title}>1. Konu</Text>
+   <Text style={s.meta}>Paylaşım konunu yaz ya da sana fikir önerelim.</Text>
    <TextInput accessibilityLabel="Foto Fikir konusu" style={s.input} value={topic} onChangeText={setTopic} placeholder="Konu yazın (ör. diş fırçalama alışkanlıkları)" placeholderTextColor={C.muted} maxLength={200}/>
-   <Btn title={ideaBusy?"Öneriler hazırlanıyor…":"Fikir öner"} disabled={ideaBusy} onPress={()=>void suggestIdeas()}/>
-   {!!ideas.length&&<Text style={[s.meta,{fontWeight:"800",color:C.text,marginTop:12}]}>Fikirler — üretilmesini istediklerini seç:</Text>}
+   <Btn title={ideaBusy?"Fikirler hazırlanıyor…":"Fikir öner"} disabled={ideaBusy} onPress={()=>void suggestIdeas()}/>
+   {!!ideas.length&&<Text style={[s.meta,{fontWeight:"800",color:C.text,marginTop:12}]}>Fikirler — üretmek istediklerini seç:</Text>}
    {ideas.map((idea,index)=>{
     const picked=!!ideaPicked[index];
     return <Pressable key={index} accessibilityRole="checkbox" accessibilityState={{checked:picked}} accessibilityLabel={"Fikir seç: "+idea.title} onPress={()=>setIdeaPicked(old=>({...old,[index]:!old[index]}))} style={{borderRadius:14,borderWidth:1,borderColor:picked?C.navy:C.line,backgroundColor:picked?C.soft:C.white,padding:12,marginBottom:8,flexDirection:"row",gap:10,alignItems:"flex-start",marginTop:index?0:8}}>
@@ -200,25 +210,25 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
      <View style={{flex:1}}>
       <Text style={{fontSize:14,fontWeight:"800",color:C.text}}>{idea.title}</Text>
       {!!idea.angle&&<Text style={s.meta}>{idea.angle}</Text>}
-      {!!idea.hook&&<Text style={s.meta}>{"Kanca: "+idea.hook}</Text>}
+      {!!idea.hook&&<Text style={s.meta}>{"Giriş cümlesi: "+idea.hook}</Text>}
      </View>
     </Pressable>})}
-   <Btn title={genBusy?"Görseller üretiliyor…":"Görsel Oluştur"+(pickedCount?" ("+pickedCount+" fikir)":"")} disabled={genBusy||!pickedCount} primary onPress={()=>void generateFromIdeas()}/>
-   {!!pickedCount&&<Text style={s.meta}>Seçtiğin her fikir için bir görsel üretilir; sonuçlar Görsel adımında listelenir, sağ üstteki Kaydet ikonuyla galerine iner.</Text>}
+   {!!pickedCount&&<Btn title={"Görsel Oluştur ("+pickedCount+" fikir)"} disabled={genBusy} primary onPress={()=>setStep(2)}/>}
+   {!!pickedCount&&<Text style={s.meta}>Seçtiğin her fikir için bir görsel üretilir; stil seçtikten sonra sonuçlar 3. adımda listelenir.</Text>}
    {!!ideaAudit&&typeof ideaAudit.score==="number"&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
-    <Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>Öneri Yapı Puanı: {ideaAudit.score}/{ideaAudit.max}{ideaAudit.level?" — "+ideaAudit.level:""}</Text>
+    <Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>İçerik puanı: {ideaAudit.score}/{ideaAudit.max}{ideaAudit.level?" — "+ideaAudit.level:""}</Text>
     {!!ideaAudit.notes?.length&&<View style={{marginTop:4}}>{ideaAudit.notes.map((note,index)=><Text key={index} style={s.meta}>{"· "+note}</Text>)}</View>}
    </View>}
    {!!ideaTips.length&&<Text style={s.meta}>{ideaTips.join(" · ")}</Text>}
    <View style={{marginTop:14,borderTopWidth:1,borderTopColor:C.line,paddingTop:4}}>
     <Text style={s.title}>Karusel (slaytlı gönderi)</Text>
-    <Text style={s.meta}>Tek görsel yerine slaytlı gönderi istersen konu yaz, slayt sayısını seç; yazılan metinler 2. adımda görselleştirilir.</Text>
+    <Text style={s.meta}>Tek görsel yerine Instagram kaydırmalı gönderi istersen: konunu yaz, kart sayısını seç, metinleri hazırla. Metinler 2. adımda görselleşir.</Text>
     <Text style={s.meta}>Slayt sayısı</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{[3,4,5,6,7,8].map(count=><Chip key={count} label={String(count)} active={slideCount===count} onPress={()=>setSlideCount(count)}/>)}</View>
     <Text style={s.meta}>Ton</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:6}}>{FF_TONES.map(([value,label])=><Chip key={value} label={label} active={tone===value} onPress={()=>setTone(value)}/>)}</View>
     <Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Slayt metinlerini hazırla"} disabled={slideBusy||!slideReady} onPress={()=>void makeSlides()}/>
-    {!slideReady&&!slideBusy&&<Text style={s.meta}>Slayt metinleri için yukarıya bir konu yazın ya da "Fikir öner"den seçim yapıp butona basın.</Text>}
+    {!slideReady&&!slideBusy&&<Text style={s.meta}>Slayt metinleri için yukarıya bir konu yaz ya da "Fikir öner" ile seçim yap.</Text>}
     {!!slides.length&&<Btn title={slideBusy?"Slaytlar hazırlanıyor…":"Metinleri yenile"} disabled={slideBusy||!slideReady} onPress={()=>void makeSlides()}/>}
     {slides.map((slide,index)=><View key={index} style={{marginTop:10,borderTopWidth:index?1:0,borderTopColor:C.line,paddingTop:index?10:0}}>
      <View style={s.row}><Text style={s.meta}>{index+1}. kart</Text>{!!slide.role&&<Text style={{fontSize:10,fontWeight:"800",color:"#2B5CAD",backgroundColor:"#E8EEF9",paddingHorizontal:8,paddingVertical:4,borderRadius:10}}>Görev: {slide.role}</Text>}{mevzuat[index]&&<LevelBadge level={mevzuat[index].level}/>}</View>
@@ -235,22 +245,25 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     {!!slides.length&&<Btn title={mevBusy?"Mevzuat kontrolü yapılıyor…":"Mevzuat kontrolü yap"} disabled={mevBusy} onPress={()=>void runMevzuat()}/>}
     {!!mevSummary&&<Text style={{color:C.navy,fontSize:13,fontWeight:"700",marginTop:8}}>{mevSummary}</Text>}
     {!!disclaimer&&<Text style={[s.meta,{marginTop:6}]}>{disclaimer}</Text>}
-    {!!slides.length&&<Btn title="Görsel adımına geç" primary onPress={()=>setStep(2)}/>}
+    {!!slides.length&&<Btn title="Görünüme geç" primary onPress={()=>setStep(2)}/>}
    </View>
   </View>}
   {step===2&&<View style={card}>
-   <Text style={s.title}>2. Görsel</Text>
-   <Text style={s.meta}>{topic.trim()?"Konu: "+topic.trim():"Konu: seçilmedi"}</Text>
-   {!!slides.length&&<View style={{marginTop:6}}>
-    <Text style={[s.meta,{fontWeight:"800",color:C.text}]}>Slayt metinleri (özet)</Text>
-    {slides.map((slide,index)=><View key={index} style={{marginTop:6}}>
-     <Text style={{fontSize:13,fontWeight:"800",color:C.text}}>{(index+1)+". "+slide.headline}</Text>
-     <Text style={s.meta}>{slide.body}</Text>
-     {!!slide.role&&<Text style={{fontSize:10,fontWeight:"800",color:"#2B5CAD"}}>Görev: {slide.role}</Text>}
-    </View>)}
-    <Text style={s.meta}>Düzenlemek için "Konu adımına dön" düğmesini kullanın.</Text>
+   <Text style={s.title}>2. Görünüm</Text>
+   <Text style={s.meta}>Görsellerin tarzını seç; hazır olunca üret.</Text>
+   {pickedCount>0?<View style={{marginTop:8,backgroundColor:C.soft,borderRadius:13,padding:12,borderWidth:1,borderColor:C.line}}>
+    <Text style={{fontSize:13,fontWeight:"800",color:C.text}}>Üretilecek: {pickedCount} fikir — her biri için bir görsel</Text>
+    {pickedTitles.slice(0,3).map((title,index)=><Text key={index} style={s.meta}>{"· "+title}</Text>)}
+    {pickedTitles.length>3&&<Text style={s.meta}>{"… ve "+(pickedTitles.length-3)+" fikir daha"}</Text>}
+   </View>:slides.length?<View style={{marginTop:8,backgroundColor:C.soft,borderRadius:13,padding:12,borderWidth:1,borderColor:C.line}}>
+    <Text style={{fontSize:13,fontWeight:"800",color:C.text}}>Karusel: {slides.length} kart</Text>
+    {slides.slice(0,3).map((slide,index)=><Text key={index} style={s.meta} numberOfLines={1}>{(index+1)+". "+slide.headline}</Text>)}
+    {slides.length>3&&<Text style={s.meta}>{"… ve "+(slides.length-3)+" kart daha"}</Text>}
+   </View>:topic.trim()?<Text style={[s.meta,{marginTop:8}]}>Konudan tek görsel üretilecek: {topic.trim()}</Text>:<View style={{marginTop:8,backgroundColor:"#FFF7ED",borderColor:"#F2C48D",borderWidth:1,borderRadius:13,padding:12}}>
+    <Text style={{color:"#C2410C",fontSize:12,fontWeight:"700"}}>Henüz üretilecek içerik yok. 1. adımda fikir seç ya da konu yaz.</Text>
+    <Btn title="1. adıma dön" onPress={()=>setStep(1)}/>
    </View>}
-   <Text style={[s.meta,{fontWeight:"800",color:C.text}]}>Görsel stili</Text>
+   <Text style={[s.meta,{fontWeight:"800",color:C.text,marginTop:12}]}>Görsel stili</Text>
    <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:10,gap:8}}>{(boot?.styles||[]).map(style=>(
     <Pressable key={style.id} accessibilityRole="button" accessibilityState={{selected:styleId===style.id}} onPress={()=>setStyleId(style.id)} style={{width:"47%",flexGrow:1,borderRadius:12,borderWidth:1,borderColor:styleId===style.id?C.navy:C.line,backgroundColor:styleId===style.id?C.soft:C.white,padding:11,marginBottom:2}}>
      <Text style={{fontSize:13,fontWeight:"800",color:C.navy}}>{style.name}</Text>
@@ -262,14 +275,21 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    <Pressable accessibilityRole="checkbox" accessibilityState={{checked:includeName}} onPress={()=>setIncludeName(v=>!v)} style={s.row}>
     <Text style={[s.meta,{fontWeight:"800",color:includeName?C.navy:C.muted}]}>Görselin sağ alt köşesine adım yazılsın</Text>
    </Pressable>
-   {!!slides.length&&<Btn title={genBusy?"Görseller üretiliyor…":"Görselleri üret"} disabled={genBusy||!styleId} primary onPress={()=>void generate()}/>}
-   {!!genNote&&<Text style={{color:C.green,fontSize:13,fontWeight:"700",marginTop:8}}>{genNote}</Text>}
-   {!!(audit||genTips.length)&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
-    {!!audit&&typeof audit.score==="number"&&<Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>Yapı Puanı: {audit.score}/100{audit.level?" — "+audit.level:""}</Text>}
-    {!!genTips.length&&<View style={{marginTop:6}}>
-     <Text style={{fontSize:13,fontWeight:"800",color:C.text}}>Geliştirme önerileri</Text>
-     {genTips.map((tip,index)=><Text key={index} style={s.meta}>{"· "+tip}</Text>)}
-    </View>}
+   <Btn title={genBusy?"Görseller üretiliyor…":"Görselleri üret"+(pickedCount?" ("+pickedCount+" fikir)":"")} disabled={!canProduce} primary onPress={()=>produce()}/>
+   {genBusy&&<View style={{flexDirection:"row",alignItems:"center",gap:8,marginTop:10}}><ActivityIndicator color={C.navy}/><Text style={s.meta}>Bu işlem birkaç dakika sürebilir; ekranı kapatmayın.</Text></View>}
+   {pickedCount>0&&!genBusy&&<Text style={s.meta}>Her fikir için ayrı bir görsel üretilir ve 3. adımda listelenir.</Text>}
+  </View>}
+  {step===3&&<View style={card}>
+   <Text style={s.title}>3. Görseller</Text>
+   {!!genNote&&!genBusy&&<Text style={{color:C.green,fontSize:13,fontWeight:"700",marginTop:8}}>{genNote}</Text>}
+   {genBusy&&<View style={{flexDirection:"row",alignItems:"center",gap:8,marginTop:8}}><ActivityIndicator color={C.navy}/><Text style={s.meta}>Yeni görseller üretiliyor…</Text></View>}
+   {!(gallery.length||genBusy)&&<Text style={s.meta}>Henüz görsel üretilmedi. 2. adımda "Görselleri üret" düğmesine bas.</Text>}
+   {!!audit&&typeof audit.score==="number"&&!genBusy&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
+    <Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>İçerik puanı: {audit.score}/100{audit.level?" — "+audit.level:""}</Text>
+   </View>}
+   {!!genTips.length&&!genBusy&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
+    <Text style={{fontSize:13,fontWeight:"800",color:C.text}}>Geliştirme önerileri</Text>
+    {genTips.map((tip,index)=><Text key={index} style={s.meta}>{"· "+tip}</Text>)}
    </View>}
    {!!gallery.length&&<View style={{marginTop:12}}>
     <View style={s.row}>
@@ -297,8 +317,8 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
      </ScrollView>}
     </View>
     {gallery.length>1&&<View style={{flexDirection:"row",justifyContent:"center",marginTop:8}}>{gallery.map((_,index)=><View key={index} style={{width:7,height:7,borderRadius:4,marginHorizontal:3,backgroundColor:index===activeIndex?C.navy:C.line}}/>)}</View>}
+    <Btn title="Yeni görsel üret" onPress={()=>setStep(2)}/>
    </View>}
-   <Btn title="Konu adımına dön" onPress={()=>setStep(1)}/>
   </View>}
   <Pressable accessibilityRole="button" onPress={onInstagram} style={[card,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}>
    <View style={{flex:1}}>

@@ -16,7 +16,9 @@ import {isVoiceDraftScopeCurrent} from './voiceDraftScope';
 const WAVE_BARS=[5,9,14,19,12,23,16,28,17,24,13,20,11,26,15,22,12,18,9,14,6];
 const AUDIO_MODE_RESTORE_WARNING='Mikrofon durdu ancak cihazın ses yönlendirmesi geri yüklenemedi. Uygulamanın ses ayarını kontrol edin.';
 export default function NativeVoiceRecorder({token,userId,patientId,consent,value,disabled=false,onTranscript,onFinished,onBusyChanged,onSessionState}:{token:string;userId:number;patientId:number;consent:boolean;value:string;disabled?:boolean;onTranscript:(text:string)=>void;onFinished:(text:string,sessionId:string)=>void;onBusyChanged?:(busy:boolean)=>void;onSessionState?:(state:{started:boolean;finished:boolean;sessionId:string})=>void}){
- const options={...RecordingPresets.HIGH_QUALITY,directory:'cache' as const,isMeteringEnabled:true,numberOfChannels:1,bitRate:64000,android:{...RecordingPresets.HIGH_QUALITY.android,maxFileSize:8*1024*1024}},recorder=useAudioRecorder(options),status=useAudioRecorderState(recorder,250);
+ // Kayıt biçimi web akışıyla aynıdır: 16 kHz mono, düşük bitrate. 15 saniyelik
+ // bölümler ~60 KB kalır; 8 MB yükleme duvarı hiçbir zaman görünmez hale gelir.
+ const options={...RecordingPresets.HIGH_QUALITY,directory:'cache' as const,isMeteringEnabled:true,sampleRate:16000,numberOfChannels:1,bitRate:32000,android:{...RecordingPresets.HIGH_QUALITY.android,sampleRate:16000,maxFileSize:8*1024*1024}},recorder=useAudioRecorder(options),status=useAudioRecorderState(recorder,250);
  const store=useMemo(()=>chunkedDraftStore(SecureStore,Crypto.randomUUID,300),[]),key=voiceDraftKey(userId,patientId),draft=useRef<VoiceDraft>(newVoiceDraft(userId,patientId,Date.now(),Crypto.randomUUID())),mounted=useRef(true),wanted=useRef(false),active=useRef<string|null>(null),stopped=useRef(true),unsafePreparedUri=useRef<string|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),gate=useRef(false),cutting=useRef<Promise<void>|null>(null),draining=useRef<Promise<void>|null>(null),controller=useRef<AbortController|null>(null),lastInput=useRef(value),transcriptRef=useRef(value),wasRecording=useRef(false);
  transcriptRef.current=value;
  const scopeRef=useRef(key),scopeCleanup=useRef<Promise<void>>(Promise.resolve());scopeRef.current=key;
@@ -240,9 +242,9 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
   const segment=draft.current.segments.find(item=>item.id===id);
   if(!segment||segment.ready||segment.transcribed||occupied||disabled||!ready)return;
   if(!isPrivateVoiceRecordingUri(segment.uri,FileSystem.cacheDirectory,segment.mime)){setStorageBlocked(true);setError('Ses yolu doğrulanamadı; dış konuma dokunulmadı.');return;}
-  Alert.alert('Yarım kalan ses bölümü kaldırılsın mı?','Yalnızca bu kesintiye uğramış ses dosyası kaldırılır; önceki konuşma metni korunur.',[
+  Alert.alert('Kesilen bölüm silinsin mi?','Yalnızca bu kesintiye uğrayan ses dosyası silinir; önceki konuşma metnin korunur.',[
    {text:'Vazgeç',style:'cancel'},
-   {text:'Ses bölümünü kaldır',style:'destructive',onPress:()=>void(async()=>{
+   {text:'Bölümü sil',style:'destructive',onPress:()=>void(async()=>{
     const info=await FileSystem.getInfoAsync(segment.uri);
     if(info.exists)await removeFile(segment.uri,segment.mime);
     await persist(discardInterruptedVoiceSegment(draft.current,id));
@@ -361,7 +363,7 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
    active.current=null;chunkStartedAt.current=null;stopped.current=true;wasRecording.current=false;
    if(mounted.current)setElapsedMs(next.elapsedMs||0);
    if(!wanted.current){const restored=await restoreAudioModeAfterStop();if(restored===false&&mounted.current)setError(AUDIO_MODE_RESTORE_WARNING);}
-   if(mounted.current){setRecording(false);if(info.exists&&!next.segments.some(item=>item.id===id&&item.ready))setError('Ses bölümü 8 MB sınırını aştı. Yarım kalan bölümü kaldırıp konuşmaya devam edin.');}
+   if(mounted.current){setRecording(false);if(info.exists&&!next.segments.some(item=>item.id===id&&item.ready))setError('Bir kayıt beklenenden uzun sürdü. Devam etmek için kesilen bölümü kaldır, sonra konuşmaya devam et.');}
   })();
   cutting.current=work;void work.finally(()=>{if(cutting.current===work)cutting.current=null}).catch(()=>{});return work;
  }
@@ -417,12 +419,12 @@ useEffect(()=>{if(value===lastInput.current)return;lastInput.current=value;if(re
   {!ready&&<ActivityIndicator color="#1769AA"/>}
   <View style={s.controls}>
    {recording?button('Ⅱ  Duraklat',()=>void pause(),working,true):button(view.ended?'Muayene tamamlandı':view.audioStarted?'▶  Devam et':'Mikrofonu başlat',()=>void start(),occupied||view.segments.length>0||view.ended||!audioInputAllowed(),true)}
-   {active.current&&stopped.current&&!recording&&button('Ses bölümünü güvenle tamamla',()=>void(async()=>{await cut();await drain()})().catch(error=>setError(error instanceof Error?error.message:'Ses bölümü tamamlanamadı; yerel kayıt korundu.')),occupied)}
+   {active.current&&stopped.current&&!recording&&button('Yarım bölümü yazıya çevir',()=>void(async()=>{await cut();await drain()})().catch(error=>setError(error instanceof Error?error.message:'Ses bölümü tamamlanamadı; yerel kayıt korundu.')),occupied)}
    {button('Muayeneyi bitir',()=>void finish(),working||view.ended||!recording&&!view.transcript&&!view.segments.length,true)}
   </View>
    {!audioInputAllowed()&&<Text accessibilityLiveRegion="polite" style={s.error}>{audioLimitMessage}</Text>}
   {view.segments.some(segment=>segment.ready)&&!recording&&button('Bekleyen sesleri yazıya çevir',()=>{setError('');void(async()=>{await persist({...draft.current,segments:draft.current.segments.map(s=>s.transcribed?s:{...s,ready:true})});await drain()})().catch(()=>setError('Ses taslağı güncellenemedi.'))},occupied)}
-  {view.segments.filter(segment=>!segment.ready&&!segment.transcribed&&isPrivateVoiceRecordingUri(segment.uri,FileSystem.cacheDirectory,segment.mime)).map(segment=><Pressable key={segment.id} accessibilityRole="button" disabled={occupied||disabled||!ready} onPress={()=>discardInterruptedSegment(segment.id)} style={[s.cleanupButton,(occupied||disabled||!ready)&&s.disabledButton]}><Text style={s.cleanupText}>Yarım kalan ses bölümünü kaldır</Text></Pressable>)}
+  {view.segments.filter(segment=>!segment.ready&&!segment.transcribed&&isPrivateVoiceRecordingUri(segment.uri,FileSystem.cacheDirectory,segment.mime)).map(segment=><Pressable key={segment.id} accessibilityRole="button" disabled={occupied||disabled||!ready} onPress={()=>discardInterruptedSegment(segment.id)} style={[s.cleanupButton,(occupied||disabled||!ready)&&s.disabledButton]}><Text style={s.cleanupText}>Kesilen bölümü sil</Text></Pressable>)}
   {view.segments.some(segment=>segment.transcribed)&&<Pressable accessibilityRole="button" disabled={occupied||disabled||!ready} onPress={()=>void cleanupTranscribedSegments().then(()=>setError('')).catch(()=>{setStorageBlocked(true);setError('Geçici ses dosyası hâlâ silinemedi. Metin korundu; temizliği yeniden deneyin.')})} style={[s.cleanupButton,(occupied||disabled||!ready)&&s.disabledButton]}><Text style={s.cleanupText}>Geçici ses dosyasını temizlemeyi yeniden dene</Text></Pressable>}
   {indeterminateSegmentId&&<View style={s.retryNotice}><Text style={s.retryText}>Önceki isteğin sonucu kesinleşmedi. Aynı ses iki kez gönderilmez. Yeni deneme ayrı bir yazıya çevirme işlemi başlatır.</Text>{button('Yeni deneme başlat',retryWithNewKey,occupied)}</View>}
   <Pressable accessibilityRole="button" disabled={occupied||disabled||!ready} onPress={()=>Alert.alert('Muayene taslağı silinsin mi?','Bu cihazdaki metin ve bekleyen sesler temizlenir. Hasta dosyasına kaydedilen onaylı bilgiler bu işlemle silinmez.',[{text:'Vazgeç',style:'cancel'},{text:'Sil',style:'destructive',onPress:()=>void clear()}])} style={s.clearButton}><Text style={s.clearText}>Taslağı ve yerel sesleri sil</Text></Pressable>

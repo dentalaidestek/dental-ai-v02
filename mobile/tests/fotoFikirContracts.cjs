@@ -84,7 +84,9 @@ test('main.py registers the router and the login-gated web route, base.html link
 });
 
 test('smoke and e2e scripts exist on disk',()=>{
- for (const script of ['scripts/smoke_foto_fikir.py','scripts/test_foto_fikir_e2e.py','scripts/make_foto_fikir_card.py'])
+ // e2e betiği 484a146'da pytest toplamasından çıkmak için foto_fikir_e2e.py
+ // adını aldı; smoke ve kart üreticisi aynı adreste durur.
+ for (const script of ['scripts/smoke_foto_fikir.py','scripts/foto_fikir_e2e.py','scripts/make_foto_fikir_card.py'])
    assert.ok(fs.statSync(root+'/'+script).size>0, script);
 });
 

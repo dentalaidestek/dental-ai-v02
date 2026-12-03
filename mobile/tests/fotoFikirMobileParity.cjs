@@ -97,13 +97,20 @@ test('generate-image waits on the long 600s deadline before the 408 timeout',asy
  }finally{global.fetch=original;t.mock.timers.reset()}
 });
 
-test('the studio screen keeps the quota header, two steps and mevzuat copy',()=>{
+test('the studio screen keeps the quota header, three logical steps and mevzuat copy',()=>{
  assert.ok(src.screen.includes('Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel'));
  assert.ok(src.screen.includes('Örnek çıktı (mock) modu etkin'),'mock warning when payload.mock');
  assert.ok(!/sunucu/i.test(src.screen)&&!src.screen.includes('anahtar'),'no technical wording on screen');
- for(const step of ['1. Konu','2. Görsel'])assert.ok(src.screen.includes(step),step);
- assert.ok(src.screen.includes('{stepChip(1,"Konu")}{stepChip(2,"Görsel")}'),'exactly two step chips');
- assert.ok(!src.screen.includes('2. Metin onayı')&&!src.screen.includes('3. Görsel'),'metin onayı ayrı bir adım değildir; metinler 1. adımda düzenlenir, 2. adımda özet çıkar');
+ for(const step of ['1. Konu','2. Görünüm','3. Görseller'])assert.ok(src.screen.includes(step),step);
+ assert.ok(src.screen.includes('{stepChip(1,"Konu")}{stepChip(2,"Görünüm")}{stepChip(3,"Görseller")}'),'exactly three step chips: Konu, Görünüm, Görseller');
+ // Akış mantığı: stil seçerken (2. adım) sonuç listesi karışmaz; "Konu
+ // adımına dön" gibi hedefi karışan buton kaldırıldı, adımlar çiplerle gezilir.
+ assert.ok(!src.screen.includes('Konu adımına dön'),'confusing back-to-topic button removed');
+ assert.ok(!src.screen.includes('2. Metin onayı'),'metin onayı ayrı bir adım değildir; metinler 1. adımda düzenlenir');
+ const produceAt=src.screen.indexOf('"Görselleri üret"'),resultsAt=src.screen.indexOf('step===3&&<View style={card}>');
+ assert.ok(produceAt>=0&&resultsAt>produceAt,'produce button lives on the style step, before the results step');
+ const readyRenderAt=src.screen.indexOf('!!genNote&&!genBusy');
+ assert.ok(readyRenderAt>src.screen.indexOf('step===3&&<View style={card}>'),'the ready note only renders on the results step');
  for(const level of ['OK','DİKKAT','KALDIR'])assert.ok(new RegExp('[,{"]'+level).test(src.screen),level);
  assert.ok(src.screen.includes('Yaratıcı alternatif:'));
  assert.ok(src.screen.includes('Mevzuat kontrolü yap'));
@@ -113,6 +120,7 @@ test('the studio screen keeps the quota header, two steps and mevzuat copy',()=>
  assert.ok(src.screen.includes('Fikir öner')&&src.screen.includes('Slayt metinlerini hazırla')&&src.screen.includes('Görselleri üret'));
  assert.ok(src.screen.includes('normalizeFFError('),'screen errors flow through the central normalize');
  assert.ok(src.screen.includes('setIdeaAudit(r.creative_audit||null)'),'idea audit panel is rendered from the ideas response');
+ assert.ok(src.screen.includes('function produce(){if(pickedCount>0)return void generateFromIdeas();return void generate()}'),'one produce entry picks the ideas or carousel path automatically');
 });
 
 test('step two saves every generated image to the device gallery with a top-right save pill',()=>{
@@ -121,9 +129,9 @@ test('step two saves every generated image to the device gallery with a top-righ
  assert.ok(src.screen.includes('MediaLibrary.saveToLibraryAsync'),'image goes straight to the device gallery');
  assert.ok(src.screen.includes('MediaLibrary.requestPermissionsAsync'),'gallery permission asked before saving');
  assert.ok(src.screen.includes('Galeriye kaydedildi'),'success copy after the gallery save');
- assert.ok(src.screen.includes('accessibilityLabel="Görseli İndir"'),'save pill is the per-image download action');
+ assert.ok(src.screen.includes('accessibilityLabel="Görseli indir"'),'save pill is the per-image download action');
  assert.ok(src.screen.includes('İndiriliyor…'),'busy label on the save pill');
- assert.ok(src.screen.includes('?"İndiriliyor…":"Kaydet"'),'save pill sits on the image top-right');
+ assert.ok(src.screen.includes('dlOk[index]?"Kaydedildi":"İndir"'),'save pill sits on the image top-right');
  assert.ok(src.screen.includes('Tümünü kaydet'),'bulk save action next to the gallery title');
  assert.ok(src.screen.includes('FileSystem.downloadAsync'),'cache download with the authorized headers');
  assert.ok(src.screen.includes('FileSystem.writeAsStringAsync'),'base64 fallback writer');
@@ -175,15 +183,17 @@ test('the screen wires seven endpoint callers and the Instagram screen wires the
  assert.ok(src.screen.includes('Görseli aç'),'history preview entry');
 });
 
-test('App.tsx registers the FotoFikir screen and home entry with the dashboard card art',()=>{
+test('App.tsx registers the FotoFikir screen and the social category entry with the dashboard card art',()=>{
  assert.ok(src.app.includes('import NativeFotoFikir from"./src/NativeFotoFikir"'));
  assert.ok(src.app.includes('name="FotoFikir" options={{title:"Foto Fikir — İçerik stüdyosu"}}'));
  const screenAt=src.app.indexOf('name="FotoFikir"');
  assert.ok(screenAt>src.app.indexOf('name="Academic"'),'registered next to the Academic screen');
  assert.ok(src.app.slice(screenAt-80,screenAt).includes('SessionScope scope={`${token}:${user.id}:foto-fikir`}')||src.app.includes('SessionScope scope={`${token}:${user.id}:foto-fikir`}'));
- assert.ok(src.app.includes('title="Foto Fikir — İçerik stüdyosu" description="Onaylı metinlerinizden karusel görselleri, Instagram planı ve Reels çekim planı."'));
- assert.ok(src.app.includes('asset="/static/dashboard/dental_ai_foto_fikir_card.webp"'));
- assert.ok(src.app.indexOf('title="Foto Fikir — İçerik stüdyosu"')>src.app.indexOf('title="Dental AI ile Analiz"'),'home entry after Dental AI ile Analiz');
+ // Dört kategorili ana ekran (V17): Foto Fikir girişi Sosyal Diş Hekimliği
+ // kategorisi içindedir, eski tek-kart VisualFeature girişi kalkmıştır.
+ assert.ok(src.app.includes('{title:"Foto Fikir",description:"Mevcut içerik stüdyosunu açın.",asset:"/static/dashboard/dental_ai_foto_fikir_card.webp",tint:"#EEF4FD",target:"FotoFikir"}'));
+ assert.ok(src.app.includes('target:"InstagramProfile"'),'Instagram Profili sits next to Foto Fikir in the social category');
+ assert.ok(!src.app.includes('title="Foto Fikir — İçerik stüdyosu" description='),'stale single-card home entry removed');
  assert.ok(src.app.includes('asset.startsWith("/")?"https://dentalai.tr"+asset'),'backwards-compatible full-URL asset support');
 });
 
@@ -207,9 +217,9 @@ test('the studio screen shows görev chips, tips, the style suggestion and the r
  assert.ok(src.screen.includes('Görev: {slide.role}'),'görev chip per slide');
  assert.ok(src.screen.includes('Önerilen stil: '),'style recommendation line');
  assert.ok(src.screen.includes('setStyleId(recommendation.style_id)'),'tapping the suggestion selects the style');
- assert.ok(src.screen.includes('Görseller hazır')&&src.screen.includes('r.uretim_ms'),'ready note carries uretim_ms');
- assert.ok(src.screen.includes('(r.uretim_ms/1000).toFixed(1)+" sn)"'),'seconds format in the ready note');
- assert.ok(src.screen.includes('setGenTips(r.tips||[])'),'generation tips rendered');
+ assert.ok(src.screen.includes('Görseller hazır')&&src.screen.includes('result.uretim_ms'),'ready note carries uretim_ms');
+ assert.ok(src.screen.includes('result.uretim_ms/1000'),'seconds format in the ready note');
+ assert.ok(src.screen.includes('setGenTips(result.tips||[])'),'generation tips rendered');
  assert.ok(src.screen.includes('setIdeaTips(r.tips||[])'),'idea tips rendered');
  assert.ok(src.screen.includes('reels.tips||[]'),'reels tips rendered');
 });

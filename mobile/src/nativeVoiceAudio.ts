@@ -111,7 +111,7 @@ export async function transcribeNativeRecording(
  if(typeof size!=='number'||!Number.isFinite(size)||size<100)
   throw Error('Kayıt çok kısa kaldı. Mikrofonu başlatıp biraz konuşun, sonra duraklatıp muayeneyi bitirin.');
  if(size>8*1024*1024)
-  throw Error('Ses bölümü 8 MB sınırını aşıyor. Yarım kalan bölümü kaldırıp konuşmaya devam edin.');
+  throw Error('Bu kayıt beklenenden uzun kaldı. Kesilen bölümü kaldırıp konuşmaya devam edin.');
  const task=FileSystem.createUploadTask(
   BASE+'/patients/'+patientId+'/voice-exam/audio',
   uri,

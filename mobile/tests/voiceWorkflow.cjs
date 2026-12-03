@@ -618,8 +618,8 @@ test('a recorder that stopped before returning an error exposes safe finalizatio
  await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1,patientId:8,consent:true,value:'',onTranscript(){},onFinished(){}})));
  await renderer.act(async()=>button(tree,'Mikrofonu başlat').props.onPress());
  await renderer.act(async()=>button(tree,'Ⅱ  Duraklat').props.onPress());
- assert.ok(button(tree,'Ses bölümünü güvenle tamamla'));
- await renderer.act(async()=>button(tree,'Ses bölümünü güvenle tamamla').props.onPress());
+ assert.ok(button(tree,'Yarım bölümü yazıya çevir'));
+ await renderer.act(async()=>button(tree,'Yarım bölümü yazıya çevir').props.onPress());
  assert.equal(h.calls.filter(value=>value==='stop').length,1);
  assert.equal(asr.length,1);
  assert.equal(JSON.parse(h.store.get('draft')).segments.length,0);
