@@ -170,7 +170,8 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           # Sürüm etiketini app.json'dan türet (V18 gibi bayat sabit etiket tekrar etmesin)
-          VC="$(python3 -c "import json;print(json.load(open('mobile/app.json'))['expo']['android']['versionCode'])")"
+          # Not: job defaults.run.working-directory=mobile olduğundan yol $GITHUB_WORKSPACE üzerinden mutlak verilir
+          VC="$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/mobile/app.json'))['expo']['android']['versionCode'])")"
           echo "VC=$VC" >> "$GITHUB_ENV"
           cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V$VC.apk"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
