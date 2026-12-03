@@ -217,8 +217,12 @@ test('the studio screen shows görev chips, tips, the style suggestion and the r
  assert.ok(src.screen.includes('Görev: {slide.role}'),'görev chip per slide');
  assert.ok(src.screen.includes('Önerilen stil: '),'style recommendation line');
  assert.ok(src.screen.includes('setStyleId(recommendation.style_id)'),'tapping the suggestion selects the style');
- assert.ok(src.screen.includes('Görseller hazır')&&src.screen.includes('result.uretim_ms'),'ready note carries uretim_ms');
+ assert.ok(src.screen.includes('görsel hazır')&&src.screen.includes('result.uretim_ms'),'ready note carries uretim_ms');
  assert.ok(src.screen.includes('result.uretim_ms/1000'),'seconds format in the ready note');
+ // Dürüst üç durum: hazır / eksik / üretilemedi; eksik veya başarısız istek
+ // aynı ekranda Tekrar dene / Eksikleri yeniden üret butonu sunar.
+ assert.ok(src.screen.includes('Görseller üretilemedi')&&src.screen.includes('Eksikleri yeniden üret'),'honest failure and partial-retry copy');
+ assert.ok(src.screen.includes('genNoteKind')&&src.screen.includes('async function retryGenerate('),'result note is tri-state with a retry path');
  assert.ok(src.screen.includes('setGenTips(result.tips||[])'),'generation tips rendered');
  assert.ok(src.screen.includes('setIdeaTips(r.tips||[])'),'idea tips rendered');
  assert.ok(src.screen.includes('reels.tips||[]'),'reels tips rendered');
