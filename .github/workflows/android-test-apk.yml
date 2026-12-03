@@ -120,6 +120,9 @@ jobs:
             'Sosyal Diş Hekimliği': 'ana ekran dört kategori kartı (V17 merge)',
             'Diş Yapay Zekâsı': 'ana ekran dört kategori kartı (V17 merge)',
             'Görsel Oluştur': 'seçilen fikirlerden tek çağrıyla görsel (V18)',
+            'Eksikleri yeniden üret': 'Foto Fikir eksik slayt yeniden üretim butonu (V21)',
+            'Görseller üretilemedi': 'dürüst başarısızlık bildirimi (V21: hazır/eksik/üretilemedi üç durumu)',
+            'görsel hazır': 'kısmi başarı bildirimi (V21: N/M görsel hazır)',
             'Galeriye kaydedildi': 'görsel galeriye kaydetme sonucu (V18)',
           }
           missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]

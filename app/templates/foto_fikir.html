@@ -539,7 +539,12 @@
       paintQuota(data.quota);
       renderAudit(data.creative_audit, data.tips, data.uretim_ms);
       renderStyleSuggest(data.suggestion || data.style_recommendation);
-      alert("Görseller hazır; galeriye eklendiler." + mockNote(data) + (data.skipped ? " " + data.uyari : ""), "info");
+      // Dürüst sonuç bildirimi: "hazır" yalnızca tüm slaytlar üretildiğinde
+      // söylenir; eksik/başarısız durum ayrı ve sakin bir dille bildirilir.
+      var made = (data.images || []).length, total = slides.length || (topic ? 1 : 0);
+      if (!made && total) alert("Hiçbir görsel üretilemedi: görsel sağlayıcısı şu anda yanıt vermedi. Kota harcanmadı; tekrar deneyin." + mockNote(data), "err");
+      else if (data.skipped) alert(made + "/" + total + " görsel hazır; galeriye eklendiler. " + data.skipped + " slayt görseli üretilemedi." + mockNote(data), "err");
+      else alert((made || total) + " görsel hazır; galeriye eklendiler." + mockNote(data), "info");
       loadHistory();
     }).catch(function () {}).finally(function () {
       button.disabled = false;

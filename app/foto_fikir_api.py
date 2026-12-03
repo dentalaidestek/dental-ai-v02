@@ -254,7 +254,8 @@ def foto_fikir_quota_used(session: Session, user_id: int) -> int:
     """Bu ay üretilen görsel sayısını (IMAGE + BRAND) sayar; sınır 30/ay.
 
     Bir karusel işi N görsel ürettiyse N hak yakar; payload'daki image_paths
-    uzunluğu esas alınır, okunamayan payload'lar 1 görsel sayılır.
+    uzunluğu esas alınır. Üretimi tamamen başarısız iş (boş liste) hak yazmaz;
+    okunamayan payload'lar güvenli tarafta 1 görsel sayılır.
     """
     month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
     rows = session.exec(
@@ -268,10 +269,26 @@ def foto_fikir_quota_used(session: Session, user_id: int) -> int:
     for payload in rows:
         try:
             data = json.loads(payload or "{}")
-            total += max(1, len(data.get("image_paths") or []))
+            paths = data.get("image_paths")
+            total += len(paths) if isinstance(paths, list) else 1
         except Exception:
             total += 1
     return total
+
+
+def _ff_generate_uyari(skipped: int, total: int) -> Optional[str]:
+    """Görsel üretim sonucu kullanıcı bildirimi: durum dürüst, aksiyon net.
+
+    Mobil istemci bu metni uyarı kutusunda gösterir ve sunanın butonuyla
+    aynı ekranda yeniden deneme yapılır; "iş kaydedildi" gibi teknik gürültü taşımaz.
+    """
+    if skipped <= 0 or total <= 0:
+        return None
+    if skipped >= total:
+        return ("Hiçbir görsel üretilemedi: görsel sağlayıcısı şu anda yanıt vermedi. "
+                "Kota harcanmadı; 'Tekrar dene' ile yeniden deneyin.")
+    return (f"{skipped} slayt görseli üretilemedi; kalan görseller hazır. "
+            f"'Eksikleri yeniden üret' ile yalnızca eksik slaytları deneyin.")
 
 
 def _ff_check_quota(used: int) -> None:
@@ -1289,6 +1306,7 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
         display_name = _ff_safe_attr(user, "display_name") or ""
         paths: List[str] = []
         skipped = 0
+        failed_indices: List[int] = []
         if mock:
             for slide in slides:
                 png = _ff_mock_image(topic, slide["headline"] or topic, style["name"])
@@ -1306,13 +1324,16 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
                     prompts.append(_ff_default_visual_prompt(topic, style, slide, drafts.get(index)))
             # Slayt görselleri paralel üretilir (ThreadPoolExecutor, stdlib);
             # sonuç sırası slayt sırasını korur, tek slayt hatası işi düşürmez.
+            # Başarısız slaytların indeksleri bildirilir; istemci yalnızca
+            # eksikleri yeniden üretir, hazır olanlar için kota ikinci kez yakılmaz.
             with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(len(prompts), 4))) as pool:
                 futures = [pool.submit(_ff_gemini_image, prompt) for prompt in prompts]
-                for future in futures:
+                for index, future in enumerate(futures):
                     try:
                         png = future.result()
                     except Exception as exc:  # noqa: BLE001 - tek slayt hatası diğer görselleri korur
                         skipped += 1
+                        failed_indices.append(index)
                         logger.warning("Foto Fikir slayt görseli üretilemedi, atlandı: %r", exc)
                         continue
                     if body.include_name and display_name:
@@ -1329,6 +1350,7 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
             "image_paths": paths,
             "uretim_ms": uretim_ms,
             "skipped": skipped,
+            "failed_indices": failed_indices,
             "style_recommendation": recommendation,
             "tips": tips,
             "creative_audit": creative_audit,
@@ -1346,23 +1368,23 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
             "image_url": urls[0] if urls else None,
             "images": urls,
             "style": style["name"],
-            "quota": {"used": used + max(1, len(paths)), "limit": FOTO_FIKIR_QUOTA_LIMIT, "period": "ay"},
+            # Görüntülenen kullanım yalnızca üretilen görselleri sayar; başarısız
+            # slaytlar kotayı şişirmez (kota sayacı da boş işi yazmaz).
+            "quota": {"used": used + len(paths), "limit": FOTO_FIKIR_QUOTA_LIMIT, "period": "ay"},
             "creative_audit": payload["creative_audit"],
             "style_recommendation": recommendation,
             "tips": tips,
             "uretim_ms": uretim_ms,
             "skipped": skipped,
+            "failed_indices": failed_indices,
             **_ff_mock_flag(mock),
         }
         if _ff_clean(body.style_id, 60):
             # Hekimin stili korundu; yönetmen önerisi ayrıca "suggestion" olarak iletilir.
             response_data["suggestion"] = recommendation
-        if skipped:
-            response_data["uyari"] = (
-                "Görsel sağlayıcısı tüm slaytlar için yanıt vermedi; iş kaydedildi, tekrar deneyin."
-                if skipped >= len(slides)
-                else f"{skipped} slayt görseli üretilemedi; diğer slaytlar üretildi."
-            )
+        uyari = _ff_generate_uyari(skipped, len(slides))
+        if uyari:
+            response_data["uyari"] = uyari
         return _ff_json(response_data)
 
 

@@ -38,7 +38,10 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
  const[mevBusy,setMevBusy]=useState(false),[flowErr,setFlowErr]=useState("");
  const[styleId,setStyleId]=useState(""),[includeName,setIncludeName]=useState(true);
  const[genBusy,setGenBusy]=useState(false),[gallery,setGallery]=useState<Array<{path:string;caption:string}>>([]);
- const[genNote,setGenNote]=useState(""),[genTips,setGenTips]=useState<string[]>([]),[recommendation,setRecommendation]=useState<FFStyleRecommendation|null>(null),[audit,setAudit]=useState<FFCreativeAudit|null>(null);
+ const[genNote,setGenNote]=useState(""),[genNoteKind,setGenNoteKind]=useState<"ok"|"partial"|"fail">("ok"),[retryCount,setRetryCount]=useState(0),[genTips,setGenTips]=useState<string[]>([]),[recommendation,setRecommendation]=useState<FFStyleRecommendation|null>(null),[audit,setAudit]=useState<FFCreativeAudit|null>(null);
+ // Son üretim isteği: kısmi/tam başarısızlıkta yalnızca eksik slaytlarla
+ // aynı ekranda yeniden denemek için saklanır.
+ const lastGen=useRef<{topic:string;slides:FFSlide[];captions:string[];includeName:boolean}|null>(null);
  const[dlBusy,setDlBusy]=useState<Record<number,boolean>>({}),[dlErr,setDlErr]=useState<Record<number,string>>({}),[dlOk,setDlOk]=useState<Record<number,string>>({});
  const[reelsOpen,setReelsOpen]=useState(false),[reelsTopic,setReelsTopic]=useState(""),[reelsBusy,setReelsBusy]=useState(false),[reels,setReels]=useState<FFReelsPlan|null>(null),[reelsErr,setReelsErr]=useState("");
  const[histOpen,setHistOpen]=useState(false),[histBusy,setHistBusy]=useState(false),[histErr,setHistErr]=useState(""),[jobs,setJobs]=useState<FFJob[]>([]);
@@ -46,7 +49,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
  const[carouselWidth,setCarouselWidth]=useState(0),[slideIndex,setSlideIndex]=useState(0);
  useEffect(()=>{
   let alive=true;
-  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaPicked({});setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setDlOk({});setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenTips([]);setRecommendation(null);setAudit(null);setSlideIndex(0);
+  setBoot(null);setBootErr("");setIdeas([]);setIdeaTips([]);setIdeaAudit(null);setIdeaPicked({});setSlides([]);setMevzuat({});setMevSummary("");setGallery([]);setDlBusy({});setDlErr({});setDlOk({});setReels(null);setJobs([]);setStep(1);setStyleId("");setTopic("");setGenNote("");setGenNoteKind("ok");setRetryCount(0);setGenTips([]);setRecommendation(null);setAudit(null);setSlideIndex(0);lastGen.current=null;
   void(async()=>{try{
    const data=await getFFBootstrap(token);
    if(!alive||activeToken.current!==token)return;
@@ -87,35 +90,61 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
    setMevSummary(parts.length?"Kontrol tamamlandı: "+parts.join(", ")+".":"Kontrol tamamlandı: sorun bulunmadı.")}
   catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("mevzuat",e).message)}
   finally{if(activeToken.current===token)setMevBusy(false)}}
- function applyGenerateResult(previousLength:number,images:string[],styleLabel:string,pickedTitles:string[],result:any){
-  setGallery(previous=>[...previous,...images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:pickedTitles.length?(index<pickedTitles.length?"Fikir: "+pickedTitles[index]+" — ":"")+(styleLabel||""):"Slayt "+(previousLength+index+1)+" — "+styleLabel}))]);
+ type GenRequest={topic:string;slides:FFSlide[];captions:string[];includeName:boolean};
+ function applyGenerateResult(previousLength:number,images:string[],styleLabel:string,request:GenRequest,result:any){
+  const made=images.filter((p:string)=>typeof p==="string").length;
+  const total=request.slides.length;
+  const sn=typeof result.uretim_ms==="number"?" ("+(result.uretim_ms/1000).toFixed(1)+" sn)":"";
+  // Eksik slaytlar sunucudan indeks listesiyle gelir; bayat sunucuda indeks
+  // yoksa güvenli tarafta tüm istek yeniden denenir.
+  const known=Array.isArray(result.failed_indices);
+  const failed:number[]=(known&&result.failed_indices.length)?result.failed_indices:(result.skipped?request.slides.map((_:FFSlide,index:number)=>index):[]);
+  const successIndices=request.slides.map((_:FFSlide,index:number)=>index).filter((index:number)=>!failed.includes(index));
+  lastGen.current=failed.length?{topic:request.topic,slides:failed.map(index=>request.slides[index]).filter(Boolean),captions:failed.map(index=>request.captions[index]||"").filter(Boolean),includeName:request.includeName}:null;
+  setGallery(previous=>[...previous,...images.filter((p:string)=>typeof p==="string").map((p:string,index:number)=>({path:p,caption:((successIndices[index]!==undefined?request.captions[successIndices[index]]:"")||"Görsel "+(previousLength+index+1))+(styleLabel?" — "+styleLabel:"")}))]);
   setSlideIndex(previousLength);
   setBoot(state=>state?{...state,quota:result.quota}:state);refreshHistory();
   setRecommendation(result.style_recommendation||result.suggestion||null);
   setGenTips(result.tips||[]);setAudit(result.creative_audit||null);
-  setGenNote("Görseller hazır"+(typeof result.uretim_ms==="number"?" ("+(result.uretim_ms/1000).toFixed(1)+" sn)":"")+(result.skipped?" — "+(result.uyari||result.skipped+" slayt atlandı"):""));
+  setRetryCount(result.skipped||0);
+  // Dürüst sonuç bildirimi: hazır/eksik/üretilemedi üç durumu; "hazır" yalnızca
+  // tüm slaytlar üretildiğinde kullanılır, eksikse aynı ekranda buton sunulur.
+  if(!made){setGenNoteKind("fail");setGenNote("Görseller üretilemedi"+sn+": görsel sağlayıcısı şu anda yanıt vermedi. Kota harcanmadı; tekrar deneyin.")}
+  else if(result.skipped){setGenNoteKind("partial");setGenNote(made+"/"+total+" görsel hazır"+sn+" — "+result.skipped+" slayt üretilemedi. Eksikleri aynı ekrandan yeniden üretebilirsin.")}
+  else{setGenNoteKind("ok");setGenNote(made+" görsel hazır"+sn+" ve galeriye eklendi.")}
  }
  async function generateFromIdeas(){
   if(genBusy)return;
   const picked=ideas.filter((_,index)=>ideaPicked[index]);
   if(!picked.length)return;
-  setGenBusy(true);setFlowErr("");setStep(2);
+  setGenBusy(true);setFlowErr("");setStep(2);setGenNote("");
+  const request:GenRequest={topic:topic.trim()||picked[0].title,slides:picked.map(idea=>({headline:idea.title.slice(0,120),body:((idea.angle||"")+" "+(idea.hook||"")).trim().slice(0,220)})),captions:picked.map(idea=>"Fikir: "+idea.title),includeName};
   try{
-   const r=await generateFFImages(token,{
-    topic:topic.trim()||picked[0].title,
-    styleId,
-    slides:picked.map(idea=>({headline:idea.title.slice(0,120),body:((idea.angle||"")+" "+(idea.hook||"")).trim().slice(0,220)})),
-    includeName,
-   });
+   const r=await generateFFImages(token,{topic:request.topic,styleId,slides:request.slides,includeName});
    if(activeToken.current!==token)return;
-   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,picked.map(idea=>idea.title),r);
-  }catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("generate",e).message)}
+   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,request,r);
+  }catch(e){if(activeToken.current===token){setFlowErr(normalizeFFError("generate",e).message);lastGen.current=request;setRetryCount(request.slides.length);setGenNoteKind("fail");setGenNote("İstek tamamlanamadı; 'Tekrar dene' ile yeniden deneyin.")}}
   finally{if(activeToken.current===token)setGenBusy(false)}}
- async function generate(){if(genBusy)return;setGenBusy(true);setFlowErr("");
+ async function generate(){if(genBusy)return;setGenBusy(true);setFlowErr("");setGenNote("");
+  const request:GenRequest={topic,slides,captions:slides.map((_,index:number)=>"Slayt "+(index+1)),includeName};
   try{const r=await generateFFImages(token,{topic,styleId,slides,includeName});
    if(activeToken.current!==token)return;
-   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,[],r);
-  }catch(e){if(activeToken.current===token)setFlowErr(normalizeFFError("generate",e).message)}
+   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,request,r);
+  }catch(e){if(activeToken.current===token){setFlowErr(normalizeFFError("generate",e).message);lastGen.current=request;setRetryCount(request.slides.length);setGenNoteKind("fail");setGenNote("İstek tamamlanamadı; 'Tekrar dene' ile yeniden deneyin.")}}
+  finally{if(activeToken.current===token)setGenBusy(false)}}
+ // Eksik slaytlar için yeniden üretim: yalnızca başarısız slaytlar istenir,
+ // yeni görseller mevcut galerinin sonuna eklenir; hazır olanlar için ikinci
+ // kez kota yakılmaz.
+ async function retryGenerate(){
+  if(genBusy)return;
+  const request=lastGen.current;
+  if(!request||!request.slides.length)return;
+  setGenBusy(true);setFlowErr("");setGenNote("");
+  try{
+   const r=await generateFFImages(token,{topic:request.topic,styleId,slides:request.slides,includeName:request.includeName});
+   if(activeToken.current!==token)return;
+   applyGenerateResult(gallery.length,r.images||[],r.style||styleId,request,r);
+  }catch(e){if(activeToken.current===token){setFlowErr(normalizeFFError("generate",e).message);setGenNoteKind("fail");setGenNote("İstek tamamlanamadı; 'Tekrar dene' ile yeniden deneyin.")}}
   finally{if(activeToken.current===token)setGenBusy(false)}}
  // Görsel başına kaydetme: dosya önbelleğe yetkili başlıkla iner; galeri izni
  // varsa MediaLibrary ile Galeri'ye yazılır, izin yoksa paylaş sayfası açılır
@@ -248,7 +277,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
      <Text style={s.meta}>{slide.body}</Text>
      {!!slide.role&&<Text style={{fontSize:10,fontWeight:"800",color:"#2B5CAD"}}>Görev: {slide.role}</Text>}
     </View>)}
-    <Text style={s.meta}>Düzenlemek için "Konu adımına dön" düğmesini kullanın.</Text>
+    <Text style={s.meta}>Düzenlemek için aşağıdaki "← Konu adımına dön" düğmesini kullanın; konu ve fikir seçimleriniz korunur.</Text>
    </View>}
    <Text style={[s.meta,{fontWeight:"800",color:C.text}]}>Görsel stili</Text>
    <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:10,gap:8}}>{(boot?.styles||[]).map(style=>(
@@ -263,7 +292,11 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     <Text style={[s.meta,{fontWeight:"800",color:includeName?C.navy:C.muted}]}>Görselin sağ alt köşesine adım yazılsın</Text>
    </Pressable>
    {!!slides.length&&<Btn title={genBusy?"Görseller üretiliyor…":"Görselleri üret"} disabled={genBusy||!styleId} primary onPress={()=>void generate()}/>}
-   {!!genNote&&<Text style={{color:C.green,fontSize:13,fontWeight:"700",marginTop:8}}>{genNote}</Text>}
+   {genBusy&&<View style={{flexDirection:"row",alignItems:"center",gap:8,marginTop:8}}><ActivityIndicator color={C.navy}/><Text style={s.meta}>Görseller üretiliyor…</Text></View>}
+   {!!genNote&&<View style={{marginTop:8,borderRadius:12,borderWidth:1,padding:10,borderColor:genNoteKind==="ok"?"#A7F3D0":"#F2C48D",backgroundColor:genNoteKind==="ok"?"#ECFDF5":"#FFF7ED"}}>
+    <Text style={{color:genNoteKind==="ok"?C.green:"#C2410C",fontSize:13,fontWeight:"700"}}>{genNote}</Text>
+    {genNoteKind!=="ok"&&!!retryCount&&!!lastGen.current&&!!lastGen.current.slides.length&&<Btn title={genBusy?"Görseller üretiliyor…":genNoteKind==="fail"?"Tekrar dene":"Eksikleri yeniden üret ("+retryCount+")"} disabled={genBusy} onPress={()=>void retryGenerate()}/>}
+   </View>}
    {!!(audit||genTips.length)&&<View style={{borderWidth:1,borderColor:C.line,borderRadius:13,backgroundColor:C.soft,padding:12,marginTop:10}}>
     {!!audit&&typeof audit.score==="number"&&<Text style={{fontSize:14,fontWeight:"900",color:C.navy}}>Yapı Puanı: {audit.score}/100{audit.level?" — "+audit.level:""}</Text>}
     {!!genTips.length&&<View style={{marginTop:6}}>
@@ -298,7 +331,7 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     </View>
     {gallery.length>1&&<View style={{flexDirection:"row",justifyContent:"center",marginTop:8}}>{gallery.map((_,index)=><View key={index} style={{width:7,height:7,borderRadius:4,marginHorizontal:3,backgroundColor:index===activeIndex?C.navy:C.line}}/>)}</View>}
    </View>}
-   <Btn title="Konu adımına dön" onPress={()=>setStep(1)}/>
+   <Btn title="← Konu adımına dön" onPress={()=>setStep(1)}/>
   </View>}
   <Pressable accessibilityRole="button" onPress={onInstagram} style={[card,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}>
    <View style={{flex:1}}>
