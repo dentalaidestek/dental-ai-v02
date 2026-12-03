@@ -154,7 +154,14 @@ def part_b_full_app():
     assert r_anon.status_code in (303, 302, 307), (r_anon.status_code, r_anon.headers.get("location", ""))
     paths = {getattr(route, "path", "") for route in main_mod.app.routes}
     needed = {"/foto-fikir", "/api/foto-fikir/bootstrap", "/api/foto-fikir/generate-image"}
-    assert needed <= paths, needed - paths
+    if not needed <= paths:
+        import sys as _sys
+        ff_paths = sorted({getattr(route, "path", "") for route in main_mod.app.routes if "foto" in getattr(route, "path", "")})
+        raise AssertionError(
+            f"missing={sorted(needed - paths)} ff_paths={ff_paths} "
+            f"pre_cached={'app.foto_fikir_api' in _sys.modules} mock_env={os.environ.get('FOTO_FIKIR_MOCK')} "
+            f"router_len={len(ff.foto_fikir_router.routes)}"
+        )
     template_src = Path("app/templates/foto_fikir.html").read_text(encoding="utf-8")
     for token in ("Foto Fikir", "Instagram", "Reels", "mevzuat"):
         assert token in template_src, token
