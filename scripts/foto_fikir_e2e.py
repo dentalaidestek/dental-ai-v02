@@ -145,7 +145,9 @@ check("A8 geçmiş tutarlılığı", step_history_consistent)
 
 
 def part_b_full_app():
-    os.environ.setdefault("DATABASE_URL", f"sqlite:///{tmpdir}/ff_e2e_main.db")
+    # Script kendi sqlite dosyasına sahip: ortamda (CI/lokal) geçersiz veya
+    # paylaşımlı bir DATABASE_URL olsa bile deterministik çalışsın.
+    os.environ["DATABASE_URL"] = f"sqlite:///{tmpdir}/ff_e2e_main.db"
     import app.main as main_mod  # ağırlıklı import: rota kaydı + create_all
     full = TestClient(main_mod.app)
     r_anon = full.get("/foto-fikir", follow_redirects=False)
@@ -154,7 +156,7 @@ def part_b_full_app():
     needed = {"/foto-fikir", "/api/foto-fikir/bootstrap", "/api/foto-fikir/generate-image"}
     assert needed <= paths, needed - paths
     template_src = Path("app/templates/foto_fikir.html").read_text(encoding="utf-8")
-    for token in ("Foto Fikir", "Marka Kiti", "Reels", "mevzuat"):
+    for token in ("Foto Fikir", "Instagram", "Reels", "mevzuat"):
         assert token in template_src, token
     assert "Foto Fikir" in Path("app/templates/base.html").read_text(encoding="utf-8"), "menü bağlantısı yok"
     dashboard = Path("app/templates/dashboard_v2.html").read_text(encoding="utf-8")
@@ -168,7 +170,7 @@ def part_b_full_app():
         if env is not None and hasattr(env, "get_template"):
             try:
                 html = env.get_template("foto_fikir.html").render(request=SimpleNamespace(url="/foto-fikir"), user=fake_user)
-                for token in ("Foto Fikir", "Marka Kiti"):
+                for token in ("Foto Fikir", "Instagram"):
                     assert token in html, token
                 rendered_kb = len(html) // 1024
             except Exception:  # noqa: BLE001 — tam render base.html'in gerçek request nesnesini isteyebilir

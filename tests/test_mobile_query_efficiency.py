@@ -30,13 +30,13 @@ def test_fifty_cases_use_three_queries_and_keep_owner_scope(mobile_db):
         session.commit()
     queries.clear()
     result = mobile_api.mobile_consultations(None,owner,None)
-    assert len(queries) <= 5  # bounded page queries; no per-conversation SELECTs
+    assert len(queries) <= 6  # bounded page queries; +1 sabit engelli-kullanıcı seti SELECT'i (UserBlock), konuşma başına SELECT yok
     assert len(result['items']) == 50
     assert all(item['last_message'] == 'latest' for item in result['items'])
     assert all(item['other_user_id'] == peer.id for item in result['items'])
     queries.clear()
     assert len(mobile_api.mobile_consultations(None,outsider,None)['items']) == 1
-    assert len(queries) <= 5  # bounded page queries; no per-conversation SELECTs
+    assert len(queries) <= 6  # bounded page queries; +1 sabit UserBlock seti
 
 
 def test_consultation_inbox_uses_latest_restore_state_and_max_read_cursor(mobile_db):
@@ -111,7 +111,7 @@ def test_consultation_inbox_uses_latest_restore_state_and_max_read_cursor(mobile
     assert by_id[restored_id]['unread_count'] == 1
     assert by_id[restored_id]['status_key'] == 'NEW_REQUEST'
     assert by_id[restored_id]['status_label'] == 'Yeni Talep'
-    assert len(queries) <= 5
+    assert len(queries) <= 6  # +1 sabit UserBlock seti SELECT'i
 
 
 def test_course_counts_are_batched_and_exclude_other_owners(mobile_db):
@@ -187,7 +187,7 @@ def test_all_pages_accessible_without_duplicates_even_with_same_timestamps(mobil
     seen = []; before = None
     for _ in range(10):
         queries.clear(); page = call(before)
-        assert len(queries) <= (5 if kind == 'cases' else 2 if kind == 'courses' else 1)
+        assert len(queries) <= (6 if kind == 'cases' else 2 if kind == 'courses' else 1)
         assert len(page['items']) <= (100 if kind == 'messages' else 50)
         seen.extend(item['id'] for item in page['items'])
         before = page['next_before']

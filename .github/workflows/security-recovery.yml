@@ -36,7 +36,8 @@ jobs:
       - name: Install native voice regression dependencies
         run: npm ci
       - name: Validate native voice recovery and private audio path containment
-        run: node --test tests/nativeVoiceAudio.cjs tests/voiceAudioImport.cjs tests/voiceDraftScope.cjs tests/voiceWorkflow.cjs tests/voiceDeviceCheck.cjs tests/voiceDeviceCheckUI.cjs
+        # voiceDeviceCheckUI.cjs kaldırıldı (mikrofon testi efdf706b ile gitti); bayat referans job'u bozuyordu.
+        run: node --test tests/nativeVoiceAudio.cjs tests/voiceAudioImport.cjs tests/voiceDraftScope.cjs tests/voiceWorkflow.cjs tests/voiceDeviceCheck.cjs
   native-clinical-security:
     runs-on: ubuntu-latest
     defaults:

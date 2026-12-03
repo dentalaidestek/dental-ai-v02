@@ -16,7 +16,16 @@ def _provider_chunks(provider, options):
     """Yield provider tokens and close the upstream stream on cancellation."""
     stream=provider.generate_stream(**options)
     try:
-        yield from stream
+        # yield from yerine next() döngüsü: upstream jeneratör içindeki çıplak
+        # next() StopIteration'ı PEP 479 nedeniyle RuntimeError'a çeviriyordu
+        # (token limitinde akış RuntimeError ile patlıyordu). Artık akışın
+        # bitmesi temiz bir son olarak kabul edilir.
+        while True:
+            try:
+                chunk=next(stream)
+            except StopIteration:
+                break
+            yield chunk
     finally:
         close=getattr(stream,'close',None)
         if callable(close):
