@@ -24,10 +24,16 @@ import app.main as main_mod  # ağırlıklı import: rota kaydı + create_all
 full = TestClient(main_mod.app)
 r_anon = full.get("/foto-fikir", follow_redirects=False)
 assert r_anon.status_code in (303, 302, 307), (r_anon.status_code, r_anon.headers.get("location", ""))
-paths = {getattr(route, "path", "") for route in main_mod.app.routes}
-needed = {"/foto-fikir", "/api/foto-fikir/bootstrap", "/api/foto-fikir/generate-image"}
-missing = sorted(needed - paths)
-assert not missing, f"missing={missing} ff_paths={sorted(p for p in paths if 'foto' in p)}"
+# NOT: starlette 1.6+ app.routes introspection'ı include'lanan router
+# rotalarını artık yansıtmıyor (routing yeni yapıda, istekler çalışıyor).
+# Bu yüzden rota varlığını app.routes'tan değil, FONKSİYONEL probe ile
+# doğruluyoruz: 401/403 (oturum kapısı) = rota var, 404 = rota yok.
+probe_bootstrap = full.get("/api/foto-fikir/bootstrap")
+assert probe_bootstrap.status_code in (401, 403), (
+    f"bootstrap probe {probe_bootstrap.status_code} {probe_bootstrap.text[:80]}")
+probe_generate = full.post("/api/foto-fikir/generate-image")
+assert probe_generate.status_code in (401, 403, 422), (
+    f"generate-image probe {probe_generate.status_code} {probe_generate.text[:80]}")
 
 template_src = Path("app/templates/foto_fikir.html").read_text(encoding="utf-8")
 for token in ("Foto Fikir", "Instagram", "Reels", "mevzuat"):
