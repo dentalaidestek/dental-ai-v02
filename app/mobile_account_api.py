@@ -79,7 +79,7 @@ def mobile_register(payload:Registration,request:Request):
         user=session.exec(select(web.User).where(web.User.username==payload.username.strip().lower())).first()
         if not user or user.email_verified_at:raise HTTPException(status_code=409,detail='Kayıt durumunu giriş ekranından kontrol edin.')
         try:challenge=web._ensure_email_verification_challenge(session,user)
-        except Exception:raise HTTPException(status_code=503,detail='Hesap oluşturuldu; doğrulama kodu gönderilemedi. Giriş ekranından kodu yeniden isteyin.')
+        except Exception as exc:raise HTTPException(status_code=503,detail='Hesap oluşturuldu; doğrulama kodu gönderilemedi ('+web.email_send_error_detail(exc)+'). Giriş ekranından kodu yeniden isteyin.')
         return MobileToken(expires_at=challenge.expires_at,challenge_token=challenge.public_token)
 
 class RecoveryEmail(BaseModel):email:str=Field(max_length=254)

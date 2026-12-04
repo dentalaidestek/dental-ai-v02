@@ -344,13 +344,14 @@ def mobile_login(payload: LoginRequest, request: Request = None):
         if not user.email_verified_at:
             try:
                 challenge = _ensure_email_verification_challenge(session, user, renew=payload.renew_email_code)
-            except Exception:
-                raise HTTPException(status_code=503, detail='Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin.')
+            except Exception as exc:
+                from app.main import email_send_error_detail
+                raise HTTPException(status_code=503, detail='Doğrulama e-postası gönderilemedi (' + email_send_error_detail(exc) + '). Lütfen daha sonra tekrar deneyin.')
             return MobileToken(access_token=None, token_type='Bearer', expires_at=challenge.expires_at, challenge_token=challenge.public_token)
         # Yeni cihaz doğrulaması: istemci kalıcı X-Device-Id gönderiyorsa o anahtar
         # hash'i güvenilir cihazlarda aranır. Bilinmeyen/eksik cihazda e-postaya
         # 6 haneli kod gider (RN'in mevcut challenge_token akışıyla uyumlu).
-        from app.main import ExpertTrustedDevice, _device_key_hash, _create_device_challenge
+        from app.main import ExpertTrustedDevice, _device_key_hash, _create_device_challenge, email_send_error_detail
         device_key = (request.headers.get("x-device-id") or "").strip() if request is not None else ""
         trusted = None
         if len(device_key) >= 16:
@@ -373,8 +374,11 @@ def mobile_login(payload: LoginRequest, request: Request = None):
                     ((request.headers.get("x-device-name") if request is not None else "") or "Mobil cihaz"),
                     "mobile",
                 )
-            except Exception:
-                raise HTTPException(status_code=503, detail="Doğrulama kodu gönderilemedi. Lütfen daha sonra tekrar deneyin.")
+            except Exception as exc:
+                # Dürüst teşhis: Brevo'nun gerçek hatası (geçersiz anahtar, kota,
+                # doğrulanmamış gönderen) ekranda görünür; yönetici kaynağı
+                # Render loglarına bakmadan bulur.
+                raise HTTPException(status_code=503, detail="Doğrulama kodu gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen daha sonra tekrar deneyin.")
             return MobileToken(access_token=None, token_type='Bearer', expires_at=device_challenge.expires_at, challenge_token=device_challenge.public_token)
         token = create_session_token()
         expires_at = datetime.utcnow().replace(microsecond=0)

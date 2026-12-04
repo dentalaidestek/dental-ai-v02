@@ -107,3 +107,19 @@ test('native account deletion API sends only the explicit confirmation fields',a
   await assert.rejects(()=>require('../src/authApi.ts').accountAction('synthetic-token','delete',{confirm_username:'synthetic-user',password:'correct-password'}),/doğrulanamadı/);
  }finally{global.fetch=original}
 });
+
+test('new-device login keeps the email-code flow and surfaces the real email-send failure',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const root=path.join(__dirname,'..','..');
+ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+ const mobileApi=read('app/mobile_api.py'),mainApi=read('app/main.py'),accountApi=read('app/mobile_account_api.py');
+ // Akış: şifre doğruysa tanımadığımız cihaza e-postaya 6 haneli kod gider; cihaz eşleşmezse giriş kapanmaz, kod akışı çalışır.
+ assert.ok(mobileApi.includes('device_challenge = _create_device_challenge'),'new-device login sends the email code');
+ assert.ok(mainApi.includes('def _create_device_challenge'),'device challenge flow exists');
+ assert.ok(mobileApi.includes("x-device-id"),'mobile client device key feeds the trusted-device match');
+ // Dürüst teşhis: jenerik 503 yerine Brevo'nun gerçek hatası (geçersiz anahtar, kota, gönderen) ekranda görünür.
+ assert.ok(mainApi.includes('def email_send_error_detail'),'brevo error detail helper exists');
+ assert.ok((mobileApi.match(/email_send_error_detail\(exc\)/g)||[]).length>=2,'both mobile login 503 paths (email verification + device code) carry the real reason');
+ assert.ok(mainApi.includes('email_send_error_detail(exc) + ")"')||mainApi.includes('email_send_error_detail(exc)+")'),'web login and admin gate carry the real reason');
+ assert.ok(accountApi.includes('web.email_send_error_detail(exc)'),'register-resend path carries the real reason');
+});

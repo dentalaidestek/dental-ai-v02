@@ -10,7 +10,7 @@ const src={
 
 test('mobile login returns the same Turkish copy as the web login for missing/unverified email',()=>{
  assert.ok(src.api.includes("detail='Hesabınızda e-posta adresi bulunmuyor.'"));
- assert.ok(src.api.includes("detail='Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin.'"));
+ assert.ok(src.api.includes("+ email_send_error_detail(exc)"),"the 503 carries the real email-send failure (brevo status/body), not a bare generic line");
  assert.ok(!src.api.includes('EMAIL_REQUIRED'));
  assert.ok(!src.api.includes('EMAIL_VERIFICATION_SEND_FAILED'));
 });

@@ -2632,6 +2632,24 @@ def delete_user_session(request: Request) -> None:
             s.commit()
 
 
+def email_send_error_detail(exc: Exception) -> str:
+    """E-posta gönderim hatasının gerçek nedenini kısa ve güvenli metne çevirir.
+
+    Brevo hata gövdeleri (geçersiz anahtar, günlük kota, doğrulanmamış
+    gönderen, reddedilen alıcı) aynen yüzeye çıkar: yönetici Render
+    loglarına bakmadan 503 ekranından kaynağı görür. Anahtar/gönderen
+    kimlik bilgisi gövdede taşınmaz; Brevo anahtarı hata mesajında yansıtmaz.
+    """
+    if isinstance(exc, urllib.error.HTTPError):
+        try:
+            body = exc.read().decode("utf-8", "ignore").replace("\n", " ")[:220]
+        except Exception:  # noqa: BLE001 - gövde okunamazsa durum kodu yeterli
+            body = ""
+        return f"Brevo HTTP {exc.code}: {body or 'gövde yok'}"
+    text = (str(exc) or exc.__class__.__name__).replace("\n", " ").strip()
+    return text[:220]
+
+
 def send_email_verification_code(recipient_email: str, code: str) -> None:
     api_key = os.getenv("BREVO_API_KEY")
     if not api_key:
@@ -3924,9 +3942,9 @@ def begin_email_change(request: Request, new_email: str = Form(...), password: s
         session.add(challenge)
         try:
             send_email_verification_code(email, code)
-        except Exception:
+        except Exception as exc:
             session.rollback()
-            return _email_change_page(request, error="Kod gönderilemedi. Mevcut e-posta adresiniz değişmedi; tekrar deneyebilirsiniz.", status=503)
+            return _email_change_page(request, error="Kod gönderilemedi (" + email_send_error_detail(exc) + "). Mevcut e-posta adresiniz değişmedi; tekrar deneyebilirsiniz.", status=503)
         session.commit()
     return _email_change_page(request, pending=email)
 
@@ -4182,8 +4200,8 @@ def login_user(
         if not user.email_verified_at:
             try:
                 challenge = _ensure_email_verification_challenge(s, user, renew=renew_email_code == "1")
-            except Exception:
-                return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin.", "next_url": safe_next, "renewal_mode": renew_email_code == "1"}, status_code=503)
+            except Exception as exc:
+                return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama e-postası gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen daha sonra tekrar deneyin.", "next_url": safe_next, "renewal_mode": renew_email_code == "1"}, status_code=503)
             return templates.TemplateResponse(request=request, name="login.html", context={"email": user.email, "challenge_token": challenge.public_token, "verification_mode": True, "next_url": safe_next}, status_code=200)
 
         # Tanıdık cihaz (dai_dev çerezi) → oturum doğrudan açılır. Tanımadığımız
@@ -4213,8 +4231,8 @@ def login_user(
             return response
         try:
             device_challenge = _create_device_challenge(s, user, device_key, request.headers.get("user-agent", ""), "web")
-        except Exception:
-            return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama kodu gönderilemedi. Lütfen daha sonra tekrar deneyin.", "next_url": safe_next}, status_code=503)
+        except Exception as exc:
+            return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama kodu gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen daha sonra tekrar deneyin.", "next_url": safe_next}, status_code=503)
         response = templates.TemplateResponse(request=request, name="login.html", context={"email": user.email, "challenge_token": device_challenge.public_token, "verification_mode": True, "next_url": safe_next}, status_code=200)
         _set_device_cookie(response, device_key)
         return response
@@ -4247,7 +4265,7 @@ def mobile_expert_device_check(request: Request, login: str = Form(...), passwor
         ch=ExpertDeviceChallenge(user_id=user.id,device_key_hash=device_hash,device_name=device_name.strip()[:120],platform=platform.strip()[:40],public_key=public_key.strip()[:8000] or None,code_hash=hash_session_token(code),expires_at=now+timedelta(minutes=10))
         s.add(ch);s.commit();s.refresh(ch)
         try:send_expert_device_code(user.email,code)
-        except Exception:return JSONResponse({"ok":False,"error":"Doğrulama kodu gönderilemedi. Lütfen daha sonra tekrar deneyin."},status_code=503)
+        except Exception as exc:return JSONResponse({"ok":False,"error":"Doğrulama kodu gönderilemedi ("+email_send_error_detail(exc)+"). Lütfen daha sonra tekrar deneyin."},status_code=503)
         _clear_web_login_failures(login_rate_key)
         return JSONResponse({"ok":True,"device_verification_required":True,"challenge_id":ch.id,"code_sent":True})
 
@@ -13998,10 +14016,10 @@ def admin_center_login(request: Request, username: str = Form(...), password: st
         s.commit()
         try:
             send_email_verification_code(ADMIN_FIXED_EMAIL, code)
-        except Exception:
+        except Exception as exc:
             s.delete(challenge)
             s.commit()
-            return templates.TemplateResponse(request=request, name="admin_gate.html", context={"error":"Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin."}, status_code=503)
+            return templates.TemplateResponse(request=request, name="admin_gate.html", context={"error":"Doğrulama kodu gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen tekrar deneyin."}, status_code=503)
         response = RedirectResponse(ADMIN_CENTER_PATH + "/verify", status_code=303)
         response.set_cookie("admin_login_pending", token, httponly=True, secure=True, samesite="strict", max_age=600, path=ADMIN_CENTER_PATH)
         return response
