@@ -85,6 +85,50 @@ def test_render_image_chain_prefers_gemini_then_openai(monkeypatch):
     assert calls == ["gemini", "openai"]
 
 
+def test_render_image_falls_across_providers_when_gemini_fails(monkeypatch):
+    """Anahtarlı ama bozuk Gemini tek başına işi düşürmez; zincir anahtarlı
+    OpenAI'ya düşer ve hata olursa iki sağlayıcının gerçek nedenini taşır."""
+    from app import foto_fikir_api as ff
+
+    def broken_gemini(prompt):
+        raise ff.FFUnavailable("Gemini HTTP 400 (gemini-2.5-flash-image): API key not valid")
+
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("OPENAI_API_KEY", "o")
+    monkeypatch.setattr(ff, "_ff_gemini_image", broken_gemini)
+    monkeypatch.setattr(ff, "_ff_openai_image", lambda prompt: calls.append("openai") or b"openai")
+    assert ff._ff_render_image("p") == b"openai"
+    assert calls == ["openai"]
+
+    def broken_openai(prompt):
+        raise ff.FFUnavailable("OpenAI HTTP 429 (gpt-image-1): quota exceeded")
+
+    monkeypatch.setattr(ff, "_ff_openai_image", broken_openai)
+    try:
+        ff._ff_render_image("p")
+    except ff.FFUnavailable as exc:
+        assert "Gemini HTTP 400" in str(exc)
+        assert "OpenAI HTTP 429" in str(exc)
+    else:
+        raise AssertionError("iki sağlayıcı da başarısızken FFUnavailable beklenirdi")
+
+
+def test_total_failure_uyari_carries_provider_detail():
+    """Tüm slaytlar düştüğünde dürüst not, gerçek sağlayıcı nedenini taşır."""
+    from app.foto_fikir_api import _ff_generate_uyari
+
+    text = _ff_generate_uyari(3, 3, "Gemini HTTP 400 (model): API key not valid")
+    assert text is not None
+    assert "Hiçbir görsel üretilemedi" in text
+    assert "Sağlayıcı ayrıntısı: Gemini HTTP 400" in text
+    assert "Kota harcanmadı" in text
+    # Ayrıntısız çağrı eski dürüst metni korur.
+    plain = _ff_generate_uyari(3, 3)
+    assert "Sağlayıcı ayrıntısı" not in plain
+    assert "Tekrar dene" in plain
+
+
 def test_render_image_without_provider_raises_unavailable(monkeypatch):
     """Hiçbir görsel sağlayıcısı anahtarlı değilken zincir FFUnavailable verir;
     çağrı yeri bunu örnek çıktı (mock) akışına çevirir."""

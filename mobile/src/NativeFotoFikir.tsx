@@ -87,8 +87,8 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
   setRetryCount(result.skipped||0);
   // Dürüst sonuç bildirimi: hazır/eksik/üretilemedi üç durumu; "hazır" yalnızca
   // üretilen görseller için söylenir, eksikse aynı ekranda buton sunulur.
-  if(!made){setGenNoteKind("fail");setGenNote("Görseller üretilemedi"+sn+": görsel sağlayıcısı şu anda yanıt vermedi. Kota harcanmadı; tekrar deneyin.")}
-  else if(result.skipped){setGenNoteKind("partial");setGenNote(made+"/"+total+" görsel hazır"+sn+" — "+result.skipped+" slayt üretilemedi. Eksikleri yeniden üretebilirsin.")}
+  if(!made){setGenNoteKind("fail");setGenNote(result.uyari||("Görseller üretilemedi"+sn+": görsel sağlayıcısı şu anda yanıt vermedi. Kota harcanmadı; tekrar deneyin."))}
+  else if(result.skipped){setGenNoteKind("partial");setGenNote(made+"/"+total+" görsel hazır"+sn+" — "+result.skipped+" slayt üretilemedi."+(result.provider_note?" Sağlayıcı ayrıntısı: "+result.provider_note:"")+" Eksikleri yeniden üretebilirsin.")}
   else{setGenNoteKind("ok");setGenNote(made+" görsel hazır"+sn+" ve galeriye eklendi.")}
   setStep(3);
  }

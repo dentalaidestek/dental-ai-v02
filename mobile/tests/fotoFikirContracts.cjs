@@ -111,7 +111,7 @@ test('speed wave: real-mode slide generation is parallel with uretim_ms, skipped
  assert.ok(src.api.includes('"uretim_ms": uretim_ms'),'uretim_ms in job payload');
  assert.ok(src.api.includes('"uretim_ms": uretim_ms,\n            "skipped": skipped'),'skipped next to uretim_ms in payload');
  assert.ok(src.api.includes('"uretim_ms": uretim_ms,\n            "skipped": skipped,\n            "failed_indices": failed_indices'),'failed slide indices in response');
- assert.ok(src.api.includes('uyari = _ff_generate_uyari(skipped, len(slides))'),'honest Turkish note when slides are skipped');
+ assert.ok(src.api.includes('uyari = _ff_generate_uyari(skipped, len(slides), provider_note)'),'honest Turkish note when slides are skipped, with the real provider reason');
  assert.ok(src.api.includes('slayt görseli üretilemedi'),'per-slide skip note');
  assert.ok(src.api.includes('"uretim_ms": uretim_ms,\n            "quota"'),'brand-kit/generate response carries uretim_ms');
 });

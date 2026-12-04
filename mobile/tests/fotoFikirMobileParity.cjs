@@ -127,12 +127,24 @@ test('the studio screen keeps the quota header and the fikir → görünüm → 
 test('backend image pipeline wires Claude art direction and the gemini→openai chain',()=>{
  assert.ok(src.api.includes('def _ff_openai_image'),'second image provider exists');
  assert.ok(src.api.includes('def _ff_render_image'),'provider chain entry exists');
- assert.ok(src.api.includes('if _ff_has_gemini():\n        return _ff_gemini_image(prompt)\n    return _ff_openai_image(prompt)'),'gemini first, openai second');
+ assert.ok(src.api.includes('if _ff_has_gemini():\n        try:\n            return _ff_gemini_image(prompt)'),'gemini first');
+ assert.ok(src.api.includes('attempts.append("Gemini: " + str(exc))')&&src.api.includes('attempts.append("OpenAI: " + str(exc))'),'a broken provider does not sink the call; the chain falls across providers');
  assert.ok(src.api.includes('"engine": {"text": _ff_has_claude(), "image": _ff_has_image_engine(), "mock": _ff_mock()}'),'bootstrap engine flag covers both providers');
  assert.ok(src.api.includes('mock = _ff_mock() or not _ff_has_image_engine()'),'mock decision covers both providers');
  assert.ok(src.api.includes('art = _ff_claude_art_direction(topic, style, slides)'),'claude art direction is fetched in the generate path');
  assert.ok(src.api.includes('pool.submit(_ff_render_image, prompt)'),'slides render through the provider chain');
  assert.ok(src.api.includes('Sanat yönetimi: '),'art note is appended to the director prompt');
+ assert.ok(src.api.includes('provider_note = _ff_clean(detail, 300)'),'first real provider reason is captured per request');
+ assert.ok(src.api.includes('"provider_note": provider_note'),'the real reason reaches the client payload');
+ assert.ok(src.api.includes('Sağlayıcı ayrıntısı: '),'total-failure note carries the provider detail');
+ assert.ok(src.api.includes('responseModalities": modalities')&&src.api.includes('(["IMAGE"], ["TEXT", "IMAGE"])'),'gemini modalities are retried per model');
+ assert.ok(src.api.includes('body_text = exc.read()'),'http error bodies are logged and surfaced');
+});
+
+test('the studio screen shows the real provider reason when generation fails',()=>{
+ assert.ok(src.screen.includes('result.uyari||'),'the server uyari (with provider detail) is shown instead of a hardcoded line');
+ assert.ok(src.screen.includes('Sağlayıcı ayrıntısı: '+'+result.provider_note')||src.screen.includes('?" Sağlayıcı ayrıntısı: "+result.provider_note'),'partial failures surface the provider note too');
+ assert.ok(src.ffApi.includes('provider_note?: string'),'api type carries the provider note');
 });
 
 test('step two saves every generated image to the device gallery with a top-right save pill',()=>{
