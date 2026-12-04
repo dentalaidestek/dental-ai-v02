@@ -14,7 +14,13 @@ class LongAnswerError(ValueError):
 
 def _provider_chunks(provider, options):
     """Yield provider tokens and close the upstream stream on cancellation."""
-    stream=provider.generate_stream(**options)
+    try:
+        stream=provider.generate_stream(**options)
+    except StopIteration:
+        # Sağlayıcı çağrının açılışında tükendi (kuruyan akış): akışın bitmesi
+        # temiz bir sondur; eksik yanıt "tamam" diye dönmez, akışın altındaki
+        # devam koruması dürüst hatayı verir.
+        return
     try:
         # yield from yerine next() döngüsü: upstream jeneratör içindeki çıplak
         # next() StopIteration'ı PEP 479 nedeniyle RuntimeError'a çeviriyordu

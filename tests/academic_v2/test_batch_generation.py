@@ -59,10 +59,13 @@ def test_question_count_applies_once_after_all_sections_are_read(monkeypatch):
 
 
 @pytest.mark.parametrize('vendor,operation,count,partial,expected', [
+    # Anthropic her üretim çağrısında tam bütçeyi taşır (study_ai_v2: "Give
+    # Anthropic prose and final source synthesis the same full per-call
+    # budget as structured generation"); Gemini bütçesi eski halinde kalır.
     ('anthropic','summarize',None,True,32768),
     ('anthropic','generate_questions',20,False,32768),
-    ('anthropic','generate_questions',5,False,7000),
-    ('anthropic','answer',None,False,7000),
+    ('anthropic','generate_questions',5,False,32768),
+    ('anthropic','answer',None,False,32768),
     ('gemini','summarize',None,True,7000),
 ])
 def test_claude_whole_source_and_long_question_budgets_leave_room_for_thinking(
@@ -120,13 +123,15 @@ def test_question_transcription_is_not_forced_to_solve_or_create_questions(monke
 
 
 def test_token_limited_answer_is_never_reported_as_complete(monkeypatch):
-    # 2ecd07cb: MAX_CONTINUATIONS 3→6; ilk çağrı + 6 devam = 7 çağrı.
+    # Devam tavanı kaldırıldı (MAX_CONTINUATIONS=None); sağlayıcı akışı
+    # kuruyup yeni metin üretemiyorsa dürüst hata verilir, eksik yanıt
+    # asla "tamam" diye dönmez. 7 verimli çağrı + kuruyan 8. çağrı.
     value=provider(monkeypatch,['Yarım bölüm '+str(i) for i in range(7)])
     value.last_finish_reason='MAX_TOKENS'
     result=RetrievalResult(note_context=['Source'],evidence_sufficient=True)
-    with pytest.raises(StudyAIError,match='uzunluk sınırına'):
+    with pytest.raises(StudyAIError,match='devamı oluşturulamadı'):
         ask_rag_v2('Course','Hepsini anlat',[],result)
-    assert value.generate_stream.call_count == 7
+    assert value.generate_stream.call_count == 8
 
 
 def test_token_limited_prose_completes_before_pdf_is_offered(monkeypatch):
