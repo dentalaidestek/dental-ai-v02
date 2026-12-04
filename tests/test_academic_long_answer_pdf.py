@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from app.academic_long_answer import (
-    AUTO_PDF_CHARS, MAX_ANSWER_CHARS, MAX_CONTINUATIONS, LONG_PDF_NOTICE,
+    AUTO_PDF_CHARS, LONG_PDF_NOTICE,
     LongAnswerError, automatic_pdf, stream_complete_answer,
 )
 from app.academic_pdf import pdf_artifact, pdf_requested, render_pdf
@@ -55,7 +55,7 @@ class LongAnswerTests(unittest.TestCase):
         self.assertTrue(automatic_pdf(answer, r))
         self.assertEqual(p.calls[0]['attachments'], p.calls[1]['attachments'])
         self.assertIn(p.calls[0]['prompt'], p.calls[1]['prompt'])
-        self.assertEqual(p.calls[1]['max_output_tokens'], 16000)
+        self.assertEqual(p.calls[1]['max_output_tokens'], 32768)
 
     def test_thinking_only_stop_gets_bounded_larger_budget(self):
         p = Provider(([], 'MAX_TOKENS'), (['Tamamlanan cevap.'], 'STOP'))
@@ -70,10 +70,22 @@ class LongAnswerTests(unittest.TestCase):
         self.assertTrue(answer.endswith('Tamamlandı.'))
 
     def test_repeated_truncation_is_bounded_and_never_succeeds(self):
-        p = Provider(*[([str(i)], 'MAX_TOKENS') for i in range(MAX_CONTINUATIONS + 1)])
+        # Devam tavanı kaldırıldı (MAX_CONTINUATIONS=None): sürekli MAX_TOKENS
+        # bildiren ama akışı kuruyan sağlayıcıda üretim dürüst hata ile biter;
+        # eksik yanıt asla başarı sayılmaz. 8 verimli çağrı + kuruyan 9.
+        p = Provider(*[([str(i)], 'MAX_TOKENS') for i in range(8)])
         with self.assertRaisesRegex(LongAnswerError, 'eksik PDF kaydedilmedi'):
             run(p, retrieval())
-        self.assertEqual(len(p.calls), MAX_CONTINUATIONS + 1)
+        self.assertEqual(len(p.calls), 9)
+
+    def test_oversized_response_is_not_silently_clipped(self):
+        # Toplam yanıt karakter tavanı kaldırıldı (MAX_ANSWER_CHARS=None):
+        # STOP ile biten tam yanıt hiç kırpılmadan döner; uzun yanıt otomatik
+        # PDF yoluna yönlendirilir.
+        p = Provider((['x' * 20000], 'STOP'))
+        answer = run(p, retrieval())
+        self.assertEqual(len(answer), 20000)
+        self.assertTrue(automatic_pdf(answer, retrieval()))
 
     def test_empty_continuation_is_failure(self):
         p = Provider((['Başlangıç'], 'MAX_TOKENS'), ([], 'STOP'))
@@ -85,11 +97,6 @@ class LongAnswerTests(unittest.TestCase):
         with self.assertRaises(LongAnswerError):
             run(p, retrieval(), allow_continuation=False)
         self.assertEqual(len(p.calls), 1)
-
-    def test_oversized_response_is_not_silently_clipped(self):
-        p = Provider((['x' * (MAX_ANSWER_CHARS + 1)], 'STOP'))
-        with self.assertRaisesRegex(LongAnswerError, 'eksik PDF kaydedilmedi'):
-            run(p, retrieval())
 
     def test_long_complete_answer_automatically_uses_pdf(self):
         r = retrieval()

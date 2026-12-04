@@ -31,6 +31,13 @@ def _provider_chunks(provider, options):
                 chunk=next(stream)
             except StopIteration:
                 break
+            except RuntimeError as exc:
+                # PEP 479: sağlayıcı jeneratörü gövdesinde çıplak next() ile
+                # tükenirse next(stream) RuntimeError('generator raised
+                # StopIteration') döndürür; bu da temiz akış sonudur.
+                if 'generator raised StopIteration' not in str(exc):
+                    raise
+                break
             yield chunk
     finally:
         close=getattr(stream,'close',None)
