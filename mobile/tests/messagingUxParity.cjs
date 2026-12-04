@@ -88,12 +88,14 @@ test("expert list keeps the card under the filters with distinct states", () => 
 });
 
 test("foto fikir speaks the backend contract", () => {
-  // backend emits ASCII DIKKAT levels
-  assert.match(foto, /DIKKAT:\{bg:"#FFF7ED"/);
   // reels shot plan is an object from the server, not a string
   assert.match(foto, /typeof row\.shot==="string"\?row\.shot:\[row\.shot\.plan/);
   // ideas are multi-select cards; the selected ones generate one image each in a single call
-  assert.match(foto, /async function makeSlides\(topicOverride\?:string\)/);
   assert.match(foto, /accessibilityRole="checkbox" accessibilityState=\{\{checked:picked\}\}/);
   assert.match(foto, /void generateFromIdeas\(\)/);
+  // V23 flow: slide-prep carousel stays web-only; multi-select explains the
+  // swipeable outcome in one sentence and the create button ends the look step.
+  assert.ok(!foto.includes("Karusel (slaytlı gönderi)"));
+  assert.match(foto, /kaydırmalı galeride listelenir/);
+  assert.match(foto, /"Görseli Oluştur"/);
 });

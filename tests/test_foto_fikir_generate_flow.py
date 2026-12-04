@@ -55,3 +55,46 @@ def test_quota_failed_generation_burns_no_right(tmp_path):
     _ff_job(engine, "j3", 1, "BRAND", {"image_paths": ["/c.png"]})  # 1
     with Session(engine) as session:
         assert foto_fikir_quota_used(session, 1) == 3
+
+
+def test_engine_flag_covers_both_image_providers(monkeypatch):
+    """Motor göstergesi Gemini ya da OpenAI anahtarından herhangi biriyle yanar."""
+    from app import foto_fikir_api as ff
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert ff._ff_has_image_engine() is False
+    monkeypatch.setenv("OPENAI_API_KEY", "o")
+    assert ff._ff_has_image_engine() is True
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    assert ff._ff_has_image_engine() is True
+
+
+def test_render_image_chain_prefers_gemini_then_openai(monkeypatch):
+    """Sağlayıcı zinciri: Gemini anahtarı varsa Gemini; yoksa OpenAI."""
+    from app import foto_fikir_api as ff
+
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("OPENAI_API_KEY", "o")
+    monkeypatch.setattr(ff, "_ff_gemini_image", lambda prompt: calls.append("gemini") or b"gemini")
+    monkeypatch.setattr(ff, "_ff_openai_image", lambda prompt: calls.append("openai") or b"openai")
+    assert ff._ff_render_image("p") == b"gemini"
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert ff._ff_render_image("p") == b"openai"
+    assert calls == ["gemini", "openai"]
+
+
+def test_render_image_without_provider_raises_unavailable(monkeypatch):
+    """Hiçbir görsel sağlayıcısı anahtarlı değilken zincir FFUnavailable verir;
+    çağrı yeri bunu örnek çıktı (mock) akışına çevirir."""
+    from app import foto_fikir_api as ff
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    try:
+        ff._ff_render_image("p")
+    except ff.FFUnavailable:
+        pass
+    else:
+        raise AssertionError("sağlayıcı yokken FFUnavailable beklenirdi")

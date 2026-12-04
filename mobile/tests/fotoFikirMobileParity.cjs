@@ -97,30 +97,42 @@ test('generate-image waits on the long 600s deadline before the 408 timeout',asy
  }finally{global.fetch=original;t.mock.timers.reset()}
 });
 
-test('the studio screen keeps the quota header, three logical steps and mevzuat copy',()=>{
+test('the studio screen keeps the quota header and the fikir → görünüm → görseller flow',()=>{
  assert.ok(src.screen.includes('Bu ay {quota?quota.used:0}/{quota?quota.limit:30} görsel'));
  assert.ok(src.screen.includes('Örnek çıktı (mock) modu etkin'),'mock warning when payload.mock');
  assert.ok(!/sunucu/i.test(src.screen)&&!src.screen.includes('anahtar'),'no technical wording on screen');
- for(const step of ['1. Konu','2. Görünüm','3. Görseller'])assert.ok(src.screen.includes(step),step);
- assert.ok(src.screen.includes('{stepChip(1,"Konu")}{stepChip(2,"Görünüm")}{stepChip(3,"Görseller")}'),'exactly three step chips: Konu, Görünüm, Görseller');
- // Akış mantığı: stil seçerken (2. adım) sonuç listesi karışmaz; "Konu
- // adımına dön" gibi hedefi karışan buton kaldırıldı, adımlar çiplerle gezilir.
+ for(const step of ['1. Fikir','2. Görünüm','3. Görseller'])assert.ok(src.screen.includes(step),step);
+ assert.ok(src.screen.includes('{stepChip(1,"Fikir")}{stepChip(2,"Görünüm")}{stepChip(3,"Görseller")}'),'exactly three step chips: Fikir, Görünüm, Görseller');
+ // Kullanıcı akışı: fikri seç → görünümde stili seç → en sonda "Görseli
+ // Oluştur" → sonuçta "Fikir adımına dön". Karusel metin hazırlığı mobilde
+ // yok; web şablonunda duruyor.
  assert.ok(!src.screen.includes('Konu adımına dön'),'confusing back-to-topic button removed');
- assert.ok(!src.screen.includes('2. Metin onayı'),'metin onayı ayrı bir adım değildir; metinler 1. adımda düzenlenir');
- const produceAt=src.screen.indexOf('"Görselleri üret"'),resultsAt=src.screen.indexOf('step===3&&<View style={card}>');
- assert.ok(produceAt>=0&&resultsAt>produceAt,'produce button lives on the style step, before the results step');
- const readyRenderAt=src.screen.indexOf('!!genNote&&!genBusy');
- assert.ok(readyRenderAt>src.screen.indexOf('step===3&&<View style={card}>'),'the ready note only renders on the results step');
- for(const level of ['OK','DİKKAT','KALDIR'])assert.ok(new RegExp('[,{"]'+level).test(src.screen),level);
- assert.ok(src.screen.includes('Yaratıcı alternatif:'));
- assert.ok(src.screen.includes('Mevzuat kontrolü yap'));
- assert.ok(src.screen.includes('disclaimer'));
+ assert.ok(!src.screen.includes('Karusel (slaytlı gönderi)'),'carousel prep card is not on the mobile screen');
+ assert.ok(!src.screen.includes('Slayt metinlerini hazırla')&&!src.screen.includes('Mevzuat kontrolü yap'),'slide/mevzuat prep UI stays on web only');
+ const produceAt=src.screen.indexOf('"Görseli Oluştur"}'),resultsAt=src.screen.indexOf('step===3&&<View style={card}>');
+ assert.ok(produceAt>=0&&resultsAt>produceAt,'the create button lives at the end of the style step, before the results step');
+ const styleGridAt=src.screen.indexOf('Görsel stili');
+ assert.ok(styleGridAt>=0&&styleGridAt<produceAt,'style selection comes before the create button');
+ assert.ok(src.screen.includes('Fikir adımına dön'),'results step offers the return-to-ideas action');
+ assert.ok(src.screen.includes('kaydırmalı galeride listelenir'),'multi-select explains the swipeable outcome in one sentence');
+ assert.ok(src.screen.includes('Devam: Görsel üretimi'),'idea step continues to the look step');
  assert.ok(src.screen.includes('Görselin sağ alt köşesine adım yazılsın'));
  assert.ok(src.screen.includes('useState(true)'),'adım yazma varsayılan açık');
- assert.ok(src.screen.includes('Fikir öner')&&src.screen.includes('Slayt metinlerini hazırla')&&src.screen.includes('Görselleri üret'));
+ assert.ok(src.screen.includes('Fikir öner')&&src.screen.includes('Görseli Oluştur'));
  assert.ok(src.screen.includes('normalizeFFError('),'screen errors flow through the central normalize');
  assert.ok(src.screen.includes('setIdeaAudit(r.creative_audit||null)'),'idea audit panel is rendered from the ideas response');
- assert.ok(src.screen.includes('function produce(){if(pickedCount>0)return void generateFromIdeas();return void generate()}'),'one produce entry picks the ideas or carousel path automatically');
+ assert.ok(src.screen.includes('function produce(){if(pickedCount>0)return void generateFromIdeas();return void generate()}'),'one produce entry picks the ideas or topic path automatically');
+});
+
+test('backend image pipeline wires Claude art direction and the gemini→openai chain',()=>{
+ assert.ok(src.api.includes('def _ff_openai_image'),'second image provider exists');
+ assert.ok(src.api.includes('def _ff_render_image'),'provider chain entry exists');
+ assert.ok(src.api.includes('if _ff_has_gemini():\n        return _ff_gemini_image(prompt)\n    return _ff_openai_image(prompt)'),'gemini first, openai second');
+ assert.ok(src.api.includes('"engine": {"text": _ff_has_claude(), "image": _ff_has_image_engine(), "mock": _ff_mock()}'),'bootstrap engine flag covers both providers');
+ assert.ok(src.api.includes('mock = _ff_mock() or not _ff_has_image_engine()'),'mock decision covers both providers');
+ assert.ok(src.api.includes('art = _ff_claude_art_direction(topic, style, slides)'),'claude art direction is fetched in the generate path');
+ assert.ok(src.api.includes('pool.submit(_ff_render_image, prompt)'),'slides render through the provider chain');
+ assert.ok(src.api.includes('Sanat yönetimi: '),'art note is appended to the director prompt');
 });
 
 test('step two saves every generated image to the device gallery with a top-right save pill',()=>{
@@ -142,12 +154,10 @@ test('step two saves every generated image to the device gallery with a top-righ
 
 test('ideas are selectable cards that drive one image per idea in a single call',()=>{
  assert.ok(src.screen.includes('accessibilityRole="checkbox"')&&src.screen.includes('accessibilityState={{checked:picked}}'),'idea cards are checkboxes');
- assert.ok(src.screen.includes('Görsel Oluştur'),'selected ideas go straight to image generation');
+ assert.ok(src.screen.includes('Görseli Oluştur'),'selected ideas go straight to image creation');
  assert.ok(src.screen.includes('generateFromIdeas'),'per-idea generation path exists');
  assert.ok(src.screen.includes('slides:picked.map(idea=>({headline:idea.title'),'each selected idea becomes one image in the single generate call');
- assert.ok(src.screen.includes('prepareFFSlides(token,chosen,slideCount,tone)'),'the chosen slide count and tone are actually sent');
- assert.ok(src.screen.includes('[3,4,5,6,7,8].map(count=>'),'slide count chips exist');
- assert.ok(src.screen.includes('Karusel (slaytlı gönderi)'),'carousel path is clearly labeled');
+ assert.ok(src.screen.includes('slideList:FFSlide[]=[{headline:topic.trim().slice(0,120),body:""}]'),'a written topic alone renders as one image');
 });
 
 test('Instagram Profili is its own screen wired from the social category and the studio',()=>{
@@ -174,8 +184,10 @@ test('fotoFikirApi.ts keeps one central friendly error copy with no technical le
 
 test('the screen wires seven endpoint callers and the Instagram screen wires the plan callers',()=>{
  const igScreen=fs.readFileSync(root+'/mobile/src/NativeInstagramProfile.tsx','utf8');
- for(const name of ['getFFBootstrap','suggestFFIdeas','prepareFFSlides','checkFFMevzuat','generateFFImages','getFFReelsPlan','getFFHistory'])
+ for(const name of ['getFFBootstrap','suggestFFIdeas','generateFFImages','getFFReelsPlan','getFFHistory'])
   assert.ok(src.screen.includes(name),name);
+ for(const name of ['prepareFFSlides','checkFFMevzuat'])
+  assert.ok(new RegExp('export (async )?(const |function )'+name).test(src.ffApi),'slide/mevzuat callers stay in the api client for web parity: '+name);
  for(const name of ['getFFIgProfile','suggestFFIdeas','Clipboard.setStringAsync'])
   assert.ok(igScreen.includes(name),'Instagram screen caller: '+name);
  assert.ok(src.screen.includes('ffImageSource(token,')&&src.screen.includes('<Image source={ffImageSource(token,'),'gallery uses the Bearer-header image pattern');
@@ -213,8 +225,7 @@ test('response types gain role, style_recommendation, tips, uretim_ms and skippe
  assert.ok(src.ffApi.includes('if (slides.length > 8) throw new FFUserError(400, "En fazla 8 slayt gönderilebilir.");'),'client mirrors the 9-slide backend edge');
 });
 
-test('the studio screen shows görev chips, tips, the style suggestion and the ready note with uretim_ms',()=>{
- assert.ok(src.screen.includes('Görev: {slide.role}'),'görev chip per slide');
+test('the studio screen shows tips, the style suggestion and the ready note with uretim_ms',()=>{
  assert.ok(src.screen.includes('Önerilen stil: '),'style recommendation line');
  assert.ok(src.screen.includes('setStyleId(recommendation.style_id)'),'tapping the suggestion selects the style');
  assert.ok(src.screen.includes('görsel hazır')&&src.screen.includes('result.uretim_ms'),'ready note carries uretim_ms');

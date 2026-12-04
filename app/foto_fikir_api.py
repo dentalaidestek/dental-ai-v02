@@ -69,6 +69,14 @@ FF_GEMINI_IMAGE_MODELS = [
     ).split(",")
     if item.strip()
 ]
+# İkinci görsel sağlayıcısı: Gemini anahtarı yokken OpenAI images API devreye
+# girer; ikisi de yoksa akış örnek çıktı (mock) modunda çalışır.
+FF_OPENAI_IMAGE_MODELS = [
+    item.strip()
+    for item in os.getenv("FF_OPENAI_IMAGE_MODELS", "gpt-image-1").split(",")
+    if item.strip()
+]
+FF_IMAGE_PROVIDER_TIMEOUT = int(os.getenv("FF_IMAGE_PROVIDER_TIMEOUT", "240"))
 FOTO_FIKIR_UNAVAILABLE = "Foto Fikir şu anda yapılandırılmadı; yönetici anahtarları eklemeli."
 FOTO_FIKIR_QUOTA_LIMIT = 30
 FOTO_FIKIR_MEVZUAT_DISCLAIMER = (
@@ -151,6 +159,14 @@ def _ff_has_claude() -> bool:
 
 def _ff_has_gemini() -> bool:
     return bool((os.getenv("GEMINI_API_KEY") or "").strip())
+
+
+def _ff_has_openai() -> bool:
+    return bool((os.getenv("OPENAI_API_KEY") or "").strip())
+
+
+def _ff_has_image_engine() -> bool:
+    return _ff_has_gemini() or _ff_has_openai()
 
 
 # ---------------------------------------------------------------------------
@@ -740,6 +756,61 @@ def _ff_gemini_image(prompt: str, reference_parts: Optional[list] = None) -> byt
     raise FFUnavailable(f"Görsel sağlayıcısı başarısız oldu ({last_error!r}).")
 
 
+def _ff_openai_image(prompt: str) -> bytes:
+    """OpenAI images API ile görsel üretimi; Gemini anahtarı yokken devreye girer."""
+    api_key = (os.getenv("OPENAI_API_KEY") or "").strip()
+    if not api_key:
+        raise FFUnavailable(
+            "OPENAI_API_KEY tanımlı değil.",
+            user_detail="Görsel motoru anahtarı (OPENAI_API_KEY) sunucuda tanımlı değil; yöneticiye bildirin.",
+        )
+    last_error: Optional[Exception] = None
+    for model in FF_OPENAI_IMAGE_MODELS:
+        request = urllib.request.Request(
+            "https://api.openai.com/v1/images/generations",
+            method="POST",
+            data=json.dumps({"model": model, "prompt": prompt[:4000], "n": 1, "size": "1024x1024"}, ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+        )
+        try:
+            with urlopen(request, timeout=FF_IMAGE_PROVIDER_TIMEOUT) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            item = (result.get("data") or [{}])[0]
+            data_b64 = item.get("b64_json")
+            if data_b64:
+                return base64.b64decode(data_b64)
+            url = item.get("url")
+            if url:
+                with urlopen(url, timeout=FF_PROVIDER_TIMEOUT) as image_response:
+                    return image_response.read()
+            last_error = FFUnavailable("Model görsel verisi döndürmedi.")
+        except urllib.error.HTTPError as exc:
+            logger.warning("Foto Fikir OpenAI görsel HTTP hatası model=%s status=%s", model, exc.code)
+            last_error = FFUnavailable(f"Görsel sağlayıcısı HTTP {exc.code} döndürdü ({model}).")
+        except (urllib.error.URLError, TimeoutError) as exc:
+            logger.warning("Foto Fikir OpenAI görsel erişim hatası model=%s error=%r", model, exc)
+            last_error = FFUnavailable(f"Görsel sağlayıcısına ulaşılamadı ({model}).")
+        except json.JSONDecodeError as exc:
+            logger.warning("Foto Fikir OpenAI görsel yanıt ayrıştırma hatası model=%s", model)
+            last_error = FFUnavailable(f"Görsel sağlayıcısı yanıtı okunamadı ({model}).")
+    if isinstance(last_error, FFUnavailable):
+        raise FFUnavailable(
+            str(last_error),
+            user_detail="Görsel motoru sağlayıcısı hata verdi; sağlayıcı kotasını ve anahtar geçerliliğini kontrol edin. Ayrıntı: " + str(last_error),
+        )
+    raise FFUnavailable(f"Görsel sağlayıcısı başarısız oldu ({last_error!r}).")
+
+
+def _ff_render_image(prompt: str) -> bytes:
+    """Görsel sağlayıcı zinciri: Gemini anahtarı varsa Gemini, yoksa OpenAI.
+
+    Mock akışı bu fonksiyona hiç uğramaz; ikisi de yoksa üretim çağrısı örnek
+    görsellerle yanıt verir."""
+    if _ff_has_gemini():
+        return _ff_gemini_image(prompt)
+    return _ff_openai_image(prompt)
+
+
 def _ff_brand_photo_paths(main_module, user_id: int) -> List[Path]:
     root = Path(main_module.UPLOAD_DIR) / FF_UPLOAD_ROOT / str(user_id)
     if not root.is_dir():
@@ -849,6 +920,42 @@ def _ff_visual_prompt_drafts(topic: str, style: dict, slides: List[dict]) -> dic
         if isinstance(item, dict) and isinstance(item.get("index"), int) and item.get("composition"):
             drafts[item["index"]] = {"composition": str(item["composition"])}
     return drafts
+
+
+def _ff_claude_art_direction(topic: str, style: dict, slides: List[dict]) -> dict:
+    """Claude'dan slayt başına sanat yönetimi notu ister; hata olursa boş döner.
+
+    Claude piksel üretmez; yerel yönetmen prompt'unu slaytın konusuna göre
+    zenginleştiren ışık/atmosfer/odak notlarını yazar ve notlar görsel
+    sağlayıcısına (Gemini/OpenAI) gönderilen prompt'a eklenir. Bu sayede
+    üretim hattında Claude birinci dereceden rol alır."""
+    if not _ff_has_claude():
+        return {}
+    listing = json.dumps(
+        [
+            {"index": index, "headline": _ff_clean(slide.get("headline"), 120), "body": _ff_clean(slide.get("body"), 120)}
+            for index, slide in enumerate(slides)
+        ],
+        ensure_ascii=False,
+    )
+    prompt = (
+        "Bir diş hekimliği muayenesinin sosyal medya görselleri için slayt başına sanat "
+        "yönetimi notu yaz. Konu: "
+        f"{_ff_clean(topic, 120)}. Görsel stil: {style.get('name')}. Slaytlar: {listing}\n"
+        "Her slayt için tek cümle; ışık kurulumu, atmosfer ve tek odak ögeyi anlat. "
+        "Karede yazı olmayacağını ve tıbbi doğruluğun korunması gerektiğini varsay. "
+        'Yalnızca şu JSON biçimini döndür: {"sanat": [{"index": 0, "not": "tek cümle yönetmen notu"}]}'
+    )
+    data = _ff_json_object(_ff_claude_text(prompt, max_tokens=700))
+    if not data:
+        return {}
+    notes: dict = {}
+    for item in (data.get("sanat") or [])[:len(slides)]:
+        if isinstance(item, dict) and isinstance(item.get("index"), int) and isinstance(item.get("not"), str):
+            note = _ff_clean(item.get("not"), 240)
+            if 0 <= item["index"] < len(slides) and note:
+                notes[item["index"]] = note
+    return notes
 
 
 # ---------------------------------------------------------------------------
@@ -1146,7 +1253,7 @@ def foto_fikir_bootstrap(request: Request):
             "brand_kit": {"exists": bool(brand_urls), "photos_count": len(brand_urls), "photos": brand_urls},
             "recent": [_ff_job_view(row) for row in reversed(recent_rows)],
             # Motor durumu: UI, anahtar eksikliğini üretim çağrısına gitmeden gösterebilir.
-            "engine": {"text": _ff_has_claude(), "image": _ff_has_gemini(), "mock": _ff_mock()},
+            "engine": {"text": _ff_has_claude(), "image": _ff_has_image_engine(), "mock": _ff_mock()},
             **_ff_mock_flag(_ff_mock()),
         })
 
@@ -1302,7 +1409,7 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
         _ff_check_quota(used)
         _ff_t0 = time.perf_counter()
         # Gorsel saglayicisi yoksa akis 503 ile kesilmez; ornek gorseller doner.
-        mock = _ff_mock() or not _ff_has_gemini()
+        mock = _ff_mock() or not _ff_has_image_engine()
         display_name = _ff_safe_attr(user, "display_name") or ""
         paths: List[str] = []
         skipped = 0
@@ -1316,18 +1423,23 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
         else:
             with _ff_ai_budget(user.id):
                 drafts = _ff_visual_prompt_drafts(topic, style, slides)
+                # Claude'un üretimdeki rolü: her slayt için sanat yönetimi notu;
+                # not yoksa yerel yönetmen prompt'u tek başına kullanılır.
+                art = _ff_claude_art_direction(topic, style, slides)
             prompts: List[str] = []
             for index, slide in enumerate(slides):
                 try:
-                    prompts.append(creative_prompt_for_slide(topic, style["id"], slide))
+                    base_prompt = creative_prompt_for_slide(topic, style["id"], slide)
                 except Exception:  # noqa: BLE001 - yönetmen prompt'u kurulamazsa varsayılan yönergeler
-                    prompts.append(_ff_default_visual_prompt(topic, style, slide, drafts.get(index)))
+                    base_prompt = _ff_default_visual_prompt(topic, style, slide, drafts.get(index))
+                note = art.get(index)
+                prompts.append(base_prompt + " Sanat yönetimi: " + note if note else base_prompt)
             # Slayt görselleri paralel üretilir (ThreadPoolExecutor, stdlib);
             # sonuç sırası slayt sırasını korur, tek slayt hatası işi düşürmez.
             # Başarısız slaytların indeksleri bildirilir; istemci yalnızca
             # eksikleri yeniden üretir, hazır olanlar için kota ikinci kez yakılmaz.
             with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(len(prompts), 4))) as pool:
-                futures = [pool.submit(_ff_gemini_image, prompt) for prompt in prompts]
+                futures = [pool.submit(_ff_render_image, prompt) for prompt in prompts]
                 for index, future in enumerate(futures):
                     try:
                         png = future.result()
