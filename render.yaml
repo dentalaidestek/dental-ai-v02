@@ -28,6 +28,8 @@ envVarGroups:
         value: MIXED
       - key: STUDY_V2_OCR_BATCH_PAGES
         value: "1"
+      - key: AUTH_IP_RATE_MAX_ATTEMPTS
+        value: "40"
       - key: STUDY_V2_EMBED_BATCH_CHUNKS
         value: "4"
       - key: DENTAL_MAX_HTTP_REQUESTS
@@ -60,7 +62,7 @@ services:
     autoDeployTrigger: "off"
     buildCommand: pip install -r requirements-web.lock
     preDeployCommand: python -m app.migrate
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /readyz
     envVars:
       - fromGroup: dental-runtime-bounds
@@ -77,6 +79,12 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: VOICE_ASR_RECEIPT_KEY
+        sync: false
+      - key: PATIENT_MEDIA_RECEIPT_KEY
         sync: false
       - key: COHERE_API_KEY
         sync: false
@@ -97,6 +105,10 @@ services:
       - key: WEB_PUSH_VAPID_PUBLIC_KEY
         sync: false
       - key: WEB_PUSH_VAPID_SUBJECT
+        sync: false
+      - key: MOBILE_PUSH_ENABLED
+        sync: false
+      - key: EXPO_ACCESS_TOKEN
         sync: false
       - key: BREVO_API_KEY
         sync: false

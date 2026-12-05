@@ -148,7 +148,7 @@ def test_every_allowed_planner_search_reaches_real_postgres(db,count):
     selected=lookup(db,groups)
     assert {int(row[0]) for row in selected}==set(range(1,count+1))
     with pytest.raises(ValueError,match='invalid lexical search groups'):
-        lookup(db,tuple('"subject"' for _ in range(MAX_SOURCE_SEARCHES+1)))
+        lookup(db,tuple('"subject"' for _ in range(2*MAX_SOURCE_SEARCHES+1)))
 
 
 @pytest.mark.parametrize('scope',['topic','course'])

@@ -1,0 +1,198 @@
+name: Android beta APK (artifact — non-public)
+
+# Beta APK YALNIZCA artifact olarak yayınlanir (Actions sayfasindan, repo erişimi
+# olan hesaplarla indirilebilir). Herkese açık GitHub Release OLUŞTURULMAZ.
+# YALNIZCA IC TEST: magaza yayini veya uretim surumu degildir; main'e merge edilmez,
+# canli deploy ve uretim veritabani bu is akisindan etkilenmez.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/mobile-ux-parity-20261125
+      - fix/mobile-ai-flows-20261128
+    paths:
+      - ".github/workflows/android-test-apk.yml"
+      - "mobile/**"
+permissions:
+  contents: read
+concurrency:
+  group: android-test-apk-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # actions/cache (gradle) BILEREK YOK: RN gradle eklentisinin JS-bundle task'i
+      # gradle build-cache'den RESTORE edilerek bayat bundle'la paketleniyordu
+      # (kaynak yeni olsa bile). Cache'siz + clean + --rerun-tasks ile bundle
+      # her zaman kontrol edilen agactan sifirdan uretilir.
+      # android-actions/setup-android bilerek yok: kaldirilmis 'tools' paketi hata
+      # veriyordu; ubuntu-latest runner'inda calisan bir ANDROID_HOME SDK hazir gelir.
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      # Android push (FCM) icin Firebase yapilandirmasi zorunlu. google-services.json
+      # repoya girmez; repo ayarlarindaki GOOGLE_SERVICES_JSON_B64 secret'indan uretilir.
+      # Secret tanimli degilse derleme surer ancak token alimi apkimizde Turkce hata
+      # mesajiyla aciklanir (nativePush.ts) — push anahtari alinamaz.
+      - name: Prepare Google services configuration from secret
+        run: |
+          set -o pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > google-services.json
+            python3 -c "import json; json.load(open('google-services.json')); print('google-services.json gecerli JSON')"
+            echo "GOOGLE_SERVICES_JSON_PATH=google-services.json" >> "$GITHUB_ENV"
+          else
+            echo "GOOGLE_SERVICES_JSON_B64 tanimli degil; APK Firebase olmadan derlenecek (push token alimi kapali)."
+          fi
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      # TypeScript/test dogrulamalari Mobile Android CI (PR tetikli) is akisinda
+      # ayri job'larda kosuyor; temiz CI ortaminda expo-secure-store stub cozumlemesi
+      # prebuild gerektirdigi icin test burada degil, orada dogrulanir.
+      - name: Generate Android native project
+        run: npx expo prebuild --platform android --non-interactive --no-install
+      # Sadece string aramasi YETMEZ: expo-image-picker microphonePermission:false
+      # girdisi RECORD_AUDIO'yu tools:node="remove" ile yazar; grep bulur ama
+      # gradle merger izni siler (v4-v7 APK'larindaki mikrofon hatasinin koku).
+      - name: Verify generated Android microphone permission
+        run: |
+          set -o pipefail
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          test -f "$MANIFEST"
+          python3 - <<'PYEOF'
+          import re, sys
+          manifest = open('android/app/src/main/AndroidManifest.xml', encoding='utf-8').read()
+          entries = re.findall(r'<uses-permission\b[^>]*android:name="android\.permission\.RECORD_AUDIO"[^>]*/?>', manifest)
+          if not entries:
+            print('RECORD_AUDIO uretilen manifestte hic yok'); sys.exit(1)
+          blocked = [e for e in entries if 'tools:node="remove"' in e]
+          if blocked:
+            print('RECORD_AUDIO tools:node="remove" ile engellenmis (microphonePermission:false tuzaigi)'); sys.exit(1)
+          print('RECORD_AUDIO uretilen manifestte duzgun tanimli (remove etiketi yok).')
+          PYEOF
+      - name: Build standalone release APK (arm64-v8a, JS bundle embedded, forced fresh)
+        working-directory: mobile/android
+        run: ./gradlew clean assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 --rerun-tasks
+      # Kapı, Hermes bytecode'daki string tablosunu UTF-16LE olarak da arar:
+      # Türkçe stringler bytecode'da UTF-16 bolgesinde saklanir, yalniz UTF-8
+      # aramasi tum stringleri bulamaz (yanlis 'bayat bundle' teshisine yol acar).
+      - name: Verify bundle freshness (feature strings must exist — fail on stale bundle)
+        run: |
+          set -o pipefail
+          python3 - <<'PYEOF'
+          import zipfile, sys, glob
+          apks = glob.glob('android/app/build/outputs/apk/release/*.apk')
+          assert apks, 'release APK bulunamadi'
+          z = zipfile.ZipFile(apks[0])
+          bn = [n for n in z.namelist() if 'index.android.bundle' in n][0]
+          raw = z.read(bn)
+          # Hermes bytecode ASCII stringleri duz, Turkce (non-ASCII) stringleri
+          # UTF-16LE bolgesinde tutar; ikisini de aramadan 'yok' sonucu cikmaz.
+          def present(s):
+            return s.encode('utf-8') in raw or s.encode('utf-16-le') in raw
+          required = {
+            'Destek Taleplerim': 'destek girişi Ana sayfa/Hesabım (profil kartı kaldırıldı)',
+            'Hakkımızda': 'anasayfa/profil bilgi penceresi (376ebd12)',
+            'Bulguyu işaretlemek için dokunun': 'klinik sonuç bulgu işaretleme (efdf706b)',
+            'Tedaviye Bağlı Dikkat Edilecekler': 'Tedavi sekmesi web-parite başlık (V11)',
+            'Klinik Bulgular': 'Tedavi sekmesi eski akış (efdf706b)',
+            'HIZLI İŞLEMLER': 'hasta profil hızlı işlemler grid geri geldi (435950e1)',
+            'Notlarım': 'Akademik AI web-parite ana ekran (V11, web notes.html ile aynı)',
+            'Kaynaklar çalışmaya hazır': 'Akademik AI kaynak durumu kartı (V9)',
+            'Instagram Profili': 'Foto Fikir kalan araçlar (V10)',
+            'Görseli indir': 'Foto Fikir 2. adım indirilebilir görsel (V19: buton dinamik metinli, etiket küçük i ile yeniden adlandı)',
+            'Kullanılabilir Kaynaklar': 'Akademik AI üç nokta kaynak menüsü (V11)',
+            'Destek Talebi Oluştur': 'hasta profili destek girişi geri alındı (V14)',
+            'Sosyal Diş Hekimliği': 'ana ekran dört kategori kartı (V17 merge)',
+            'Diş Yapay Zekâsı': 'ana ekran dört kategori kartı (V17 merge)',
+            'Görseli Oluştur': 'stil adımının sonunda üretim butonu (V23: ad "Görseli Oluştur")',
+            'kaydırmalı galeride listelenir': 'çoklu fikir seçimi durumu cümlesi (V23)',
+            'Fikir adımına dön': 'sonuç adımından fikir adımına dönüş (V23)',
+            'Eksikleri yeniden üret': 'Foto Fikir eksik slayt yeniden üretim butonu (V21)',
+            'Görseller üretilemedi': 'dürüst başarısızlık bildirimi (V21: hazır/eksik/üretilemedi üç durumu)',
+            'görsel hazır': 'kısmi başarı bildirimi (V21: N/M görsel hazır)',
+            'Galeriye kaydedildi': 'görsel galeriye kaydetme sonucu (V18)',
+          }
+          missing = [f'{k} ({v})' for k, v in required.items() if not present(k)]
+          if missing:
+            print('BAYAT BUNDLE — bu stringler bundle\'da YOK:')
+            for m in missing: print('  -', m)
+            sys.exit(1)
+          removed = {
+            'Ses dosyası seç': 'ses dosyası ekleme akışı kaldırıldı (efdf706b)',
+            'Fotoğraf seç ve yükle': 'Marka Kiti kaldırıldı (efdf706b)',
+            'Bu cihazın mikrofonunu test et': 'mikrofon testi kaldırıldı (efdf706b)',
+            'Marka Kiti': 'Foto Fikir marka kiti bölümü tamamen kaldırıldı (V10)',
+            'de333bef (Sesli muayene': 'ekrana karışan açıklama satırı kaldırıldı (V10)',
+            'Endikasyon, Kontrendikasyon ve Yaşanabilecek Durumlar': 'yapılandırılmamış alanı vaat eden başlık web paritesine çekildi (V11)',
+            'Sunucu yanıtı okunamadı': 'teknik hata metni kullanıcı diline çekildi (V11)',
+            'Çalışma sunucuda sürer': 'akademik işlem metni “İşlem devam ediyor…” oldu (V11)',
+            'motoru sunucuda hazır değil': 'foto fikir motor uyarısı kullanıcı diline çekildi (V13)',
+            'anahtarı eksik': 'foto fikir motor uyarısı teknik terimsiz (V13)',
+            'Sırada · Sırada': 'çift başlık dedupe (V11)',
+          }
+          stale = [f'{k} ({v})' for k, v in removed.items() if present(k)]
+          if stale:
+            print('BAYAT BUNDLE — kaldırılması gereken stringler hâlâ bundle\'da VAR:')
+            for m in stale: print('  -', m)
+            sys.exit(1)
+          print('Bundle taze: V10 özellik stringleri VAR, kaldırılan akış stringleri YOK (utf-8 + utf-16le araması).')
+          PYEOF
+      # Paketlenmis APK manifest'i son kapi: gradle manifest merger'i remove
+      # etiketlerini gercekte uygular; v7'ye kadar bu kapi yoktu ve izin
+      # APK'ya hic girmiyordu (uretilen manifestte vardi ama remove etiketli).
+      - name: Verify packaged APK microphone permission
+        run: |
+          set -o pipefail
+          python3 - <<'PYEOF'
+          import zipfile, sys, glob
+          apks = glob.glob('android/app/build/outputs/apk/release/*.apk')
+          assert apks, 'release APK bulunamadi'
+          raw = zipfile.ZipFile(apks[0]).read('AndroidManifest.xml')
+          utf8 = b'RECORD_AUDIO' in raw
+          utf16 = b'R\x00E\x00C\x00O\x00R\x00D\x00_\x00A\x00U\x00D\x00I\x00O\x00' in raw
+          if not (utf8 or utf16):
+            print('PAKETLENMIS APK manifestinde RECORD_AUDIO yok — izin derlemede silinmis.'); sys.exit(1)
+          print('Paketlenmis APK manifestinde RECORD_AUDIO mevcut (utf8:', utf8, ', utf16le:', utf16, ').')
+          PYEOF
+      - name: Prepare named APK artifact
+        run: |
+          set -o pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          # Sürüm etiketini app.json'dan türet (V18 gibi bayat sabit etiket tekrar etmesin)
+          # Not: job defaults.run.working-directory=mobile olduğundan yol $GITHUB_WORKSPACE üzerinden mutlak verilir
+          VC="$(python3 -c "import json;print(json.load(open('$GITHUB_WORKSPACE/mobile/app.json'))['expo']['android']['versionCode'])")"
+          echo "VC=$VC" >> "$GITHUB_ENV"
+          cp "$APK" "$RUNNER_TEMP/dental-ai-beta-V$VC.apk"
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          {
+            echo "## Beta APK V$VC hazır (artifact — herkese açık release YOK)"
+            echo ""
+            echo "- İndirme: bu sayfanın **Artifacts** bölümünden \`dental-ai-beta-V$VC\` (repo erişimi olan hesapla)"
+            echo "- Kaynak commit: \`${{ github.sha }}\`"
+            echo "- versionCode: **$VC** (paket: tr.dentalai.app) — önceki kurulu sürümlerin üzerine yüklenebilir, veri ve oturum korunur"
+            echo "- Bu sürümde: kaynak commit mesajına bakın (sürüm başına değişiklik listesi commit notlarında tutulur)"
+            echo "- Dosya: dental-ai-beta-V$VC.apk (arm64-v8a, JS bundle gömülü)"
+            echo "- sha256: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dental-ai-beta-V${{ env.VC }}
+          path: ${{ runner.temp }}/dental-ai-beta-V${{ env.VC }}.apk
+          if-no-files-found: error
+          retention-days: 14

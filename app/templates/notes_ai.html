@@ -46,6 +46,65 @@ body.study-chat-active #studyChat .study-chat-content>.study-answer-actions{disp
 body.study-chat-active #studyChat .study-answer-actions button{display:grid!important;background:transparent!important;color:#68717e!important;box-shadow:none!important;border:0!important;min-width:42px;min-height:42px}
 body.study-chat-active #studyChat .study-answer-actions button[aria-pressed=true]{color:#14243b!important;background:#e9edf2!important}
 body.study-chat-active #studyChat .study-answer-actions svg{display:block!important;visibility:visible!important;width:21px!important;height:21px!important;stroke:currentColor!important}
+
+/* Compact academic chat: illustration-matched presentation. */
+.study-chat-clean-topbar{position:relative;gap:8px}
+.study-academic-overflow{position:relative;flex:0 0 auto}
+.study-academic-overflow>summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;cursor:pointer;font-size:27px;font-weight:700;color:#102a43;background:#f8fafc;box-shadow:0 2px 12px rgba(15,23,42,.08)}
+.study-academic-overflow>summary::-webkit-details-marker{display:none}
+.study-academic-overflow>summary:focus-visible{outline:3px solid #7ba4ed;outline-offset:2px}
+.study-academic-overflow-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:150;width:min(360px,calc(100vw - 24px));max-height:min(70dvh,620px);overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #e4eaf1;border-radius:22px;box-shadow:0 14px 40px rgba(15,23,42,.18);padding:14px}
+.study-academic-overflow-panel .study-chat-clean-info{display:block;padding:4px 8px 12px;font-size:12px;color:#64748b}
+.study-academic-overflow-panel .study-chat-clean-info small{display:block;margin-top:4px}
+.study-academic-overflow-panel .study-progress{margin:0 0 10px;border:0;border-bottom:1px solid #e4eaf1;border-radius:0;overflow:visible}
+.study-academic-overflow-panel .study-progress>summary{padding:9px 8px;font-size:13px}
+.study-academic-overflow-panel .study-progress-body{max-height:35dvh;overflow:auto}
+.study-overflow-heading{font-size:15px;font-weight:750;color:#102a43;padding:12px 8px 3px}
+.study-overflow-description{padding:0 8px;color:#64748b;font-size:12px}
+.study-overflow-settings{display:block;padding:13px 8px;color:#102a43;text-decoration:none;font-weight:650;border-top:1px solid #e4eaf1}
+.study-quick-prompts-clean{flex-shrink:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:8px}
+.study-quick-prompts-clean button{flex:0 0 auto;border-radius:14px!important;background:#102a43!important;color:#fff!important;font-weight:700!important;min-height:43px;padding:10px 14px!important}
+body.study-chat-active #studyChat .study-quiz-card{background:#fff;border:1px solid #d8e2ec;border-radius:22px;padding:18px;margin:14px 0}
+body.study-chat-active #studyChat .study-quiz-card h3{font-size:18px;font-weight:750;color:#102a43}
+body.study-chat-active #studyChat .study-quiz-stem{font-size:16px;line-height:1.6}
+body.study-chat-active #studyChat .study-quiz-options button.study-quiz-option{border-radius:15px!important;padding:13px 14px!important;background:#fff!important;border:1px solid #d5dfe9!important;font-size:15px!important;min-height:55px}
+body.study-chat-active #studyChat .study-quiz-option>span:first-child{width:35px;height:35px;flex-basis:35px;border-radius:50%;font-size:14px}
+@media(max-width:600px){.study-academic-overflow>summary{width:38px;height:38px}.study-academic-overflow-panel{right:-4px}.study-quick-prompts-clean button{font-size:13px!important}body.study-chat-active #studyChat .study-quiz-card{padding:14px}body.study-chat-active #studyChat .study-quiz-options button.study-quiz-option{font-size:14px!important}}
+
+/* Flat four-row dropdown matching the approved visual. */
+.study-academic-overflow-panel{padding:12px 16px}
+.study-academic-overflow-panel .study-chat-clean-info{display:none}
+.study-academic-overflow-panel .study-progress{border-bottom:1px solid #e4eaf1;margin:0}
+.study-academic-overflow-panel .study-progress>summary,.study-overflow-extra>summary{display:flex;align-items:center;gap:12px;padding:14px 6px;min-height:65px;cursor:pointer;list-style:none}
+.study-academic-overflow-panel .study-progress>summary:after{display:none}
+.study-overflow-icon{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;font-size:24px;color:#102a43}
+.study-overflow-row-copy{display:grid;gap:4px;min-width:0;flex:1}
+.study-overflow-row-copy strong,.study-overflow-extra strong{font-size:16px;color:#14243b}
+.study-overflow-row-copy small{font-size:12px;color:#53657a}
+.study-academic-overflow-panel .study-progress-indicator{font-size:11px;padding:5px 7px;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.study-overflow-extra{border-bottom:1px solid #e4eaf1}
+.study-overflow-extra>summary::-webkit-details-marker{display:none}
+.study-overflow-description{margin:0 0 12px 42px;padding:0}
+.study-overflow-settings{display:flex;align-items:center;gap:12px;min-height:60px;border:0;padding:12px 6px;font-size:16px}
+.study-academic-overflow-panel .study-progress-body{max-height:38dvh;overflow:auto}
+@media(max-width:400px){.study-academic-overflow-panel{width:min(330px,calc(100vw - 20px));padding:9px}.study-overflow-row-copy strong,.study-overflow-extra strong{font-size:14px}}
+
+/* Academic actions: one row, overflow on the far right, without clipping the menu. */
+.study-quick-prompts.study-quick-prompts-clean{position:relative;display:flex!important;align-items:center;gap:5px!important;flex-wrap:nowrap!important;overflow:visible!important;width:100%;max-width:100%;padding:6px 10px!important;box-sizing:border-box;min-width:0}
+.study-quick-prompts-clean>button{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;padding:9px 10px!important;min-height:39px!important;font-size:13px!important;border-radius:12px!important}
+.study-quick-prompts-clean>.study-academic-overflow{margin-left:auto;flex:0 0 38px;position:static}
+.study-quick-prompts-clean>.study-academic-overflow>summary{width:38px;height:38px;background:#f8fafc;box-shadow:0 1px 7px rgba(15,23,42,.08)}
+.study-quick-prompts-clean .study-academic-overflow-panel{position:absolute!important;top:calc(100% + 4px)!important;right:10px!important;left:auto!important;width:min(360px,calc(100vw - 20px))!important;box-sizing:border-box;z-index:500!important}
+@media(max-width:390px){.study-quick-prompts.study-quick-prompts-clean{gap:4px!important;padding-inline:7px!important}.study-quick-prompts-clean>button{font-size:12px!important;padding-inline:8px!important}.study-quick-prompts-clean>.study-academic-overflow{flex-basis:34px}.study-quick-prompts-clean>.study-academic-overflow>summary{width:34px;height:36px}.study-quick-prompts-clean .study-academic-overflow-panel{right:7px!important}}
+
+/* Portal avoids clipping by the chat shell and keeps menu above messages. */
+body>.study-academic-overflow-panel.study-overflow-portal{position:fixed!important;z-index:2147483000!important;top:var(--study-menu-top,190px)!important;left:var(--study-menu-left,12px)!important;right:auto!important;width:min(360px,calc(100vw - 20px))!important;max-height:min(70dvh,620px)!important;overflow-y:auto!important;display:block!important}
+body>.study-academic-overflow-panel.study-overflow-portal[hidden]{display:none!important}
+
+/* ChatGPT-style inline stop control: same composer button, same footprint. */
+.study-chat-clean-composer #studySendButton.study-send-stop{font-size:0!important;display:grid!important;place-items:center!important;line-height:1!important;}
+.study-chat-clean-composer #studySendButton.study-send-stop::before{content:"";width:12px;height:12px;border-radius:2px;background:currentColor;display:block;}
+.study-chat-clean-composer #studySendButton.study-send-stop:disabled{opacity:.72;}
 </style>
 <div class="study-ai-page study-chat-shell study-chat-clean-shell">
     <header class="study-chat-clean-topbar">
@@ -59,6 +118,14 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
         </form>
     </header>
 
+    <div class="study-quick-prompts study-quick-prompts-clean">
+        <button type="button" data-prompt="Bu ders notlarını sınav odaklı ve yüksek verimli şekilde özetle. Önce ana başlıkları, sonra kritik ayrıntıları ver.">Özetle</button>
+        <button type="button" data-prompt="Bu ders notlarıyla adım adım çalışalım. İlk konudan başla: kısa bir açıklama ve nottan bir örnek ver, sonra anlamamı kontrol eden tek bir soru sor ve yanıtımı bekle. Sonraki anlatımı cevabıma göre ayarla.">Bana Öğret</button>
+        <button type="button" data-prompt="Bu ders notlarından 20 zorlayıcı çoktan seçmeli soru hazırla. Cevap anahtarını şimdilik gösterme; cevaplarımı değerlendirmek için bekle.">Soru Hazırla</button>
+        <details class="study-academic-overflow" id="studyAcademicOverflow">
+            <summary aria-label="Akademik AI seçenekleri" title="Akademik AI seçenekleri">⋮</summary>
+            <div class="study-academic-overflow-panel">
+
     <div class="study-chat-clean-info">
         {% if material_count > 0 %}
         <span>Bu sohbet bu derse eklediğin notları kaynak olarak kullanır.</span>
@@ -70,8 +137,8 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
     </div>
 
     {% if material_count > 0 %}
-    <details id="studyIndexFiles" class="study-progress" {% if not index_state.complete %}open{% endif %}>
-        <summary><strong id="studyIndexSummary">{{ index_state.completed }}/{{ index_state.total }} dosya kullanılabilir</strong></summary>
+    <details id="studyIndexFiles" class="study-progress">
+        <summary><span class="study-overflow-icon" aria-hidden="true">♧</span><span class="study-overflow-row-copy"><strong>Kaynak Dosyalar</strong><small id="studyIndexSummary">{{ index_state.completed }}/{{ index_state.total }} dosya kullanılabilir</small></span></summary>
         <div class="study-progress-body">
             <p id="studyIndexCoverage">{% if not index_state.complete %}Yanıtlar yalnızca hazır dosyalardan oluşturulur. Hazır olmayan dosyalar kullanılmaz.{% else %}Tüm dosyalar hazır.{% endif %}</p>
             <ul id="studyIndexFileList" style="padding-left:20px;overflow-wrap:anywhere">
@@ -84,15 +151,10 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
     {% endif %}
 
     {% if material_count > 0 %}
-    <div class="study-quick-prompts study-quick-prompts-clean">
-        <button type="button" data-prompt="Bu ders notlarını sınav odaklı ve yüksek verimli şekilde özetle. Önce ana başlıkları, sonra kritik ayrıntıları ver.">Özetle</button>
-        <button type="button" data-prompt="Bu ders notlarıyla adım adım çalışalım. İlk konudan başla: kısa bir açıklama ve nottan bir örnek ver, sonra anlamamı kontrol eden tek bir soru sor ve yanıtımı bekle. Sonraki anlatımı cevabıma göre ayarla.">Bana Öğret</button>
-        <button type="button" data-prompt="Bu ders notlarından 20 zorlayıcı çoktan seçmeli soru hazırla. Cevap anahtarını şimdilik gösterme; cevaplarımı değerlendirmek için bekle.">Soru Hazırla</button>
-    </div>
-    {% endif %}
+
 
     <details class="study-progress" id="studyProgress">
-        <summary><span><strong>Çalışma durumum</strong><small id="studyProgressHint">Kayıtların yükleniyor</small></span><span class="study-progress-indicator" id="studyProgressState">Hazırlanıyor</span></summary>
+        <summary><span class="study-overflow-icon" aria-hidden="true">◷</span><span class="study-overflow-row-copy"><strong>Çalışma Durumu</strong><small id="studyProgressHint">Kayıtların yükleniyor</small></span><span class="study-progress-indicator" id="studyProgressState">Hazırlanıyor</span></summary>
         <div class="study-progress-body">
             <p id="studyLearningSummary" role="status" aria-live="polite">Çalışma kayıtların yükleniyor...</p>
             <table class="study-progress-overview"><caption>Genel sonuçların</caption><thead><tr><th scope="col">Gösterge</th><th scope="col">Toplam</th></tr></thead><tbody id="studyLearningStats"></tbody></table>
@@ -106,6 +168,14 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
             <small class="study-progress-note">Bu alan soru değerlendirmelerine dayanır. Henüz sorulmamış konular için öğrenildi veya eksik kararı verilmez.</small>
         </div>
     </details>
+
+                <details class="study-overflow-extra"><summary><span class="study-overflow-icon" aria-hidden="true">◴</span><strong>Sohbet Bilgisi</strong></summary><p class="study-overflow-description">Bu sohbet bu derse eklediğin notları kaynak olarak kullanır.</p></details>
+                <a class="study-overflow-settings" href="/notes/courses/{{ course.id }}"><span class="study-overflow-icon" aria-hidden="true">⚙</span>Ayarlar</a>
+            </div>
+        </details>
+    </div>
+    {% endif %}
+
     <section class="study-chat study-chat-scroll study-chat-clean-scroll" id="studyChat" aria-live="polite">
         {% if messages %}
             {% for msg in messages %}
@@ -201,7 +271,37 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
         const blocked = materialCount > 0 && !v2Ready;
         input.disabled = !materialCount || blocked || uploading;
         send.disabled = !materialCount || blocked || uploading || !!activeRun;
-        document.querySelectorAll('.study-quick-prompts button').forEach(button => { button.disabled=blocked; });
+    
+    // Render the menu at document level: the chat shell clips absolute descendants.
+    const academicMenu=document.getElementById('studyAcademicOverflow');
+    if(academicMenu){
+        const menuPanel=academicMenu.querySelector('.study-academic-overflow-panel');
+        const menuTrigger=academicMenu.querySelector(':scope > summary');
+        if(menuPanel && menuTrigger){
+            menuPanel.classList.add('study-overflow-portal');
+            menuPanel.hidden=true;
+            document.body.appendChild(menuPanel);
+            const placeMenu=()=>{
+                const rect=menuTrigger.getBoundingClientRect();
+                const width=Math.min(360,window.innerWidth-20);
+                const left=Math.max(10,Math.min(window.innerWidth-width-10,rect.right-width));
+                menuPanel.style.setProperty('--study-menu-top',Math.round(rect.bottom+6)+'px');
+                menuPanel.style.setProperty('--study-menu-left',Math.round(left)+'px');
+            };
+            const closeMenu=()=>{academicMenu.open=false;menuPanel.hidden=true;menuTrigger.setAttribute('aria-expanded','false');};
+            academicMenu.addEventListener('toggle',()=>{
+                if(academicMenu.open){placeMenu();menuPanel.hidden=false;menuTrigger.setAttribute('aria-expanded','true');}
+                else{menuPanel.hidden=true;menuTrigger.setAttribute('aria-expanded','false');}
+            });
+            document.addEventListener('pointerdown',event=>{
+                if(academicMenu.open && !academicMenu.contains(event.target) && !menuPanel.contains(event.target))closeMenu();
+            });
+            document.addEventListener('keydown',event=>{if(event.key==='Escape' && academicMenu.open){closeMenu();menuTrigger.focus();}});
+            window.addEventListener('resize',()=>{if(academicMenu.open)placeMenu();});
+            window.addEventListener('scroll',()=>{if(academicMenu.open)placeMenu();},true);
+        }
+    }
+    document.querySelectorAll('.study-quick-prompts button').forEach(button => { button.disabled=blocked; });
         if (blocked) status.textContent=indexState.state==='failed' ?
             'Henüz kullanılabilir dosya yok. Dosyaların durumunu yukarıdan inceleyebilirsin.' :
             'Ders notları hazırlanıyor. Hazır olan ilk dosyayla çalışmaya başlayabilirsin.';
@@ -502,7 +602,12 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
 
     let activeRun=null, runTimer=null;
     function setWorking(value) {
-        send.disabled=value;
+        const canStop=!!activeRun;
+        send.disabled=value ? !canStop : materialCount===0;
+        send.textContent=canStop?'■':'↑';
+        send.setAttribute('aria-label',canStop?'Durdur':'Gönder');
+        send.title=canStop?'Devam eden yanıtı durdur':'Gönder';
+        send.classList.toggle('study-send-stop',canStop);
         if (attach) attach.disabled=value || uploading;
         if(learningInfo)renderLearning(learningInfo);
     }
@@ -555,10 +660,42 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
         } catch (_) {learningText('studyProgressState','Bağlantı bekleniyor');learningText('studyLearningUpdated','Kayıtlar güncellenemedi. Güncelle düğmesiyle tekrar deneyebilirsin.');}
         finally{learningBusy=false;if(learningQueued){learningQueued=false;refreshLearning();}}
     }
+    let activePending=null,activeUserMessage=null,cancelInFlight=false;
+    async function stopActiveRun() {
+        const id=activeRun;
+        if(!id || cancelInFlight)return;
+        cancelInFlight=true;send.disabled=true;send.textContent='…';
+        try {
+            const response=await fetch('/notes/courses/'+courseId+'/ai/runs/'+id+'/cancel',{
+                method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}
+            });
+            const data=await response.json();
+            if(!response.ok || !data.ok)throw new Error(data.error || 'Çalışma durdurulamadı.');
+            if(data.run && data.run.status==='DONE') {
+                clearTimeout(runTimer);
+                cancelInFlight=false;
+                await followRun(id,activePending,activeUserMessage);
+                return;
+            }
+            if(!data.run || data.run.status!=='CANCELLED')throw new Error('Sunucu iptali doğrulayamadı; çalışma devam ediyor.');
+            clearTimeout(runTimer);
+            const pending=activePending;
+            const thinking=pending && pending.querySelector('.study-thinking');
+            if(thinking)thinking.textContent='İşlem iptal edildi.';
+            if(pending)pending.classList.remove('pending');
+            activeRun=null;activePending=null;activeUserMessage=null;
+            status.textContent='Çalışma sunucu tarafında iptal edildi. Yeni yanıt kaydedilmeyecek.';
+            setWorking(false);
+        } catch(error) {
+            status.textContent=error.message || 'İşlem durdurulamadı.';
+            setWorking(!!activeRun);
+        } finally {cancelInFlight=false;}
+    }
     async function followRun(id,pending,userMessage) {
         try {
             const response=await fetch('/notes/courses/'+courseId+'/ai/runs/'+id,{credentials:'same-origin'});
             const data=await response.json();
+            if(activeRun!==id)return;
             if (!response.ok || !data.ok) throw new Error('Çalışmanın durumuna erişilemedi.');
             const run=data.run;
             status.textContent='';
@@ -578,18 +715,26 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
                 else pending.querySelector('.study-chat-markdown').innerHTML=safeMarkdown(run.answer || '');
                 addPdfArtifact(pending,run.artifact || null);
                 addAnswerActions(pending);
-                status.textContent='';activeRun=null;setWorking(false);refreshLearning();refreshQuizzes();if(learningChannel)learningChannel.postMessage('updated');
+                status.textContent='';activeRun=null;activePending=null;activeUserMessage=null;setWorking(false);refreshLearning();refreshQuizzes();if(learningChannel)learningChannel.postMessage('updated');
                 scrollChatBottom();return;
+            }
+            if (run.status==='CANCELLED') {
+                const thinking=pending.querySelector('.study-thinking');
+                if(thinking)thinking.textContent='İşlem iptal edildi.';
+                pending.classList.remove('pending');
+                status.textContent='Çalışma sunucu tarafında iptal edildi.';
+                activeRun=null;activePending=null;activeUserMessage=null;setWorking(false);return;
             }
             if (!['QUEUED','RUNNING'].includes(run.status)) {
                 pending.remove();userMessage.remove();
                 if (!input.value.trim()) input.value=run.question || '';
                 status.textContent=run.error || 'Çalışma tamamlanamadı.';
-                activeRun=null;setWorking(false);return;
+                activeRun=null;activePending=null;activeUserMessage=null;setWorking(false);return;
             }
             runTimer=setTimeout(()=>followRun(id,pending,userMessage),document.hidden?8000:1500);
         } catch (error) {
-            // A lost browser connection does not stop or restart the server job.
+            // A stopped run must never recreate a polling loop after cancellation.
+            if(activeRun!==id)return;
             status.textContent='';
             const thinking=pending.querySelector('.study-thinking');
             if(thinking) thinking.textContent='Bağlantı bekleniyor. Çalışman sunucuda devam ediyor.';
@@ -611,7 +756,7 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
             const response=await fetch('/notes/courses/'+courseId+'/ai/runs',{method:'POST',body:data,credentials:'same-origin'});
             const result=await response.json();
             if (!response.ok || !result.ok) throw new Error(result.error || 'Çalışma başlatılamadı.');
-            activeRun=result.run.id;setWorking(true);followRun(activeRun,pending,userMessage);
+            activeRun=result.run.id;activePending=pending;activeUserMessage=userMessage;setWorking(true);followRun(activeRun,pending,userMessage);
         } catch (error) {
             pending.remove();userMessage.remove();
             if(!input.value.trim())input.value=text;
@@ -630,7 +775,7 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
             if (run.status==='INTERRUPTED') {status.textContent=run.error;return;}
             const userMessage=addMessage('user',run.question,false,true);
             const pending=addMessage('assistant','',true,true);
-            activeRun=run.id;setWorking(true);followRun(activeRun,pending,userMessage);
+            activeRun=run.id;activePending=pending;activeUserMessage=userMessage;setWorking(true);followRun(activeRun,pending,userMessage);
         } catch (_) {}
     }
     document.addEventListener('visibilitychange',()=>{
@@ -675,7 +820,11 @@ body.study-chat-active #studyChat .study-answer-actions svg{display:block!import
         filesInput.addEventListener('change',uploadChatFiles);
     }
 
-    form.addEventListener('submit', event => { event.preventDefault(); sendMessage(input.value); });
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if(activeRun){stopActiveRun();return;}
+        sendMessage(input.value);
+    });
     input.addEventListener('input', () => {
         input.style.height='auto';
         input.style.height=Math.min(input.scrollHeight,140)+'px';

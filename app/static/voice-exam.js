@@ -1,14 +1,13 @@
 (()=>{
   const root=document.getElementById('voice-exam');if(!root||root.dataset.bound)return;root.dataset.bound='true';
-  const $=s=>root.querySelector(s),status=$('.voice-exam-status'),start=$('[data-voice-start]'),stop=$('[data-voice-stop]'),retry=$('[data-voice-retry]'),textButton=$('[data-voice-text]'),transcript=$('[data-voice-transcript]'),consent=$('[data-voice-consent]'),review=$('.voice-review'),save=$('[data-voice-save]');
-  const audioFile=$('[data-voice-audio-file]');
+  const $=s=>root.querySelector(s),status=$('.voice-exam-status'),textButton=$('[data-voice-text]'),transcript=$('[data-voice-transcript]'),consent=$('[data-voice-consent]'),review=$('.voice-review'),save=$('[data-voice-save]');
   const finalizeButton=$('[data-voice-finalize]');
   let failedLiveText='';let completedReview=false;
   const finishDraft=new window.VoiceFinishDraft.FinishDraft();let extractionVersion=-1,pendingAudioResult=null;
   let finalReady=false,finalRetryable=false,finalBusy=false,finalRequested=false,finalSnapshot='',lastSourceFingerprint='',insights=[],historyFields={},historyRevision='',uncertainties=[],followups=[],sourceRequests=[],literatureTopics=[],unprocessed=false;
   const labels={first_name:'Ad',last_name:'Soyad',age:'Yaş',chief_complaint:'Başvuru şikâyeti',medical_history:'Sağlık geçmişi',family_history:'Aile sağlık öyküsü',materials:'Konuşulan materyaller',dental_history:'Önceki diş tedavileri',oral_habits:'Ağız bakımı ve alışkanlıklar',medications:'İlaç bilgileri',allergies:'Alerji bilgileri',clinical_findings:'Muayene bulguları',plan:'Konuşulan tedavi planı'};
   const states={CARIES:'Çürük',FILLING:'Dolgu',CROWN:'Kron',ROOT_CANAL:'Kanal tedavisi',EXTRACTED:'Çekilmiş',IMPLANT:'İmplant',OTHER:'Diğer'};
-  let available=false,busy=false,recording=false,liveActive=false,liveQueue=[],disposed=false,recorder=null,stream=null,audio=null,timer=null,deadline=null,started=0,revision='',requestKey='',unsaved=false,fieldState={},teethState=[],appointmentQuote='',appointmentContext=null;
+  let available=false,busy=false,recording=false,recordingConsentRevoked=false,liveActive=false,liveQueue=[],disposed=false,recorder=null,stream=null,audio=null,timer=null,deadline=null,started=0,revision='',requestKey='',unsaved=false,fieldState={},teethState=[],appointmentQuote='',appointmentContext=null;
   const draftKey=/^\d+$/.test(root.dataset.draftScope||'')?'dai:voice-draft:v1:'+root.dataset.draftScope+':'+root.dataset.patientId:'';
   let lastFinalData=null,restoredDraft=false,recoverySavedAt=0,lastRecoverySignature='',pendingDomRecovery=null,domRestorePending=!!draftKey;
   let epoch=0,clinicalTimer=null,lastClinicalInput='',lastClinicalKey='',clinicalRequest=0;const pending=new Set();
@@ -88,14 +87,12 @@
     $('[data-voice-use-history]').hidden=true;$('[data-voice-history-confirm]').checked=false;
     root.dispatchEvent(new CustomEvent('voice-private-clear'));liveQueue=[];liveActive=false;epoch++;clearTimeout(clinicalTimer);lastClinicalInput='';lastClinicalKey='';clinicalRequest++;$('[data-voice-clinical]').disabled=false;pending.forEach(c=>c.abort());pending.clear();
     fieldState={};teethState=[];appointmentQuote='';appointmentContext=null;revision='';requestKey='';audio=null;
-    if(audioFile)audioFile.value='';
-    transcript.value='';unsaved=false;review.hidden=true;retry.hidden=true;
+    transcript.value='';unsaved=false;review.hidden=true;
     for(const selector of ['[data-voice-fields]','[data-voice-teeth]','[data-voice-communication]','[data-voice-source-results]','[data-voice-clinical-results]'])$(selector).replaceChildren();
     $('[data-voice-uncertain]').textContent='';$('[data-voice-appointment-quote]').textContent='';
     for(const selector of ['[data-voice-source-query]','[data-voice-appointment-start]','[data-voice-appointment-end]'])$(selector).value='';
     $('[data-voice-appointment-title]').value='Kontrol randevusu';
     $('[data-voice-save-appointment]').checked=false;$('[data-voice-confirm]').checked=false;
-    consent.checked=false;$('[data-voice-timer]').textContent='00:00';
     if(recorder){recorder.ondataavailable=null;recorder.onstop=null;recorder.onerror=null;if(recorder.state==='recording')recorder.stop();recorder=null}
     micOff();busy=false;controls();
   }
@@ -107,7 +104,7 @@
     feedback.dataset.kind=finalBusy?'pending':root.dataset.messageKind||'info';
   }
   function message(text,error=false){status.textContent=text;status.classList.toggle('voice-error',error);root.dataset.messageKind=error?'error':'info';syncSaveFeedback()}
-  function controls(){root.dataset.reviewMode=String(completedReview);root.dataset.consentReady=String(consent.checked);finalizeButton.hidden=finalReady&&!finalRetryable;const recovering=domRestorePending;finalizeButton.textContent=finalRetryable?'Eksik kaynakları yeniden dene':'Muayenenin tamamını değerlendir';const transcriptFull=transcript.value.length>=60000||new TextEncoder().encode(transcript.value).length>=180000;transcript.disabled=recovering||busy||finalBusy||liveActive;if(audioFile)audioFile.disabled=!available||busy||recording||liveActive||finalBusy||!!audio||transcript.value.length>=54000;const stage=$('[data-voice-stage]');stage.textContent=recovering?'Taslak geri yükleniyor':finalBusy?'Son değerlendirme':recording||liveActive?'Görüşme sürüyor':busy||liveQueue.length?'Bilgiler işleniyor':finalReady?'Hekim onayı ve kayıt':review.hidden?'Başlamaya hazır':'Muayene taslağı';root.dispatchEvent(new CustomEvent('voice-review-state',{detail:{blocked:recovering||busy||recording||!!audio||finalBusy||transcriptFull,processing:busy||liveQueue.length>0,finalBusy,finalReady}}));start.disabled=recovering||!available||busy||recording||liveActive||finalBusy||transcript.value.length>=54000;stop.disabled=!recording;textButton.disabled=recovering||!available||busy||recording||liveActive||finalBusy||!!audio;save.disabled=recovering||!consent.checked||!finalReady||busy||recording||liveActive||liveQueue.length>0||finalBusy||!!audio||unprocessed;finalizeButton.disabled=recovering||!available||busy||recording||liveActive||finalBusy||!!audio;const historyBlocked=recovering||busy||recording||liveActive||finalBusy;$('[data-voice-history]').disabled=historyBlocked;$('[data-voice-use-history]').disabled=historyBlocked;if(finalRequested&&!busy&&!recording&&!liveActive&&!liveQueue.length&&!finalBusy&&!audio&&!unprocessed){finalRequested=false;Promise.resolve().then(finalizeReview)};retry.disabled=busy||recording||liveActive||finalBusy;consent.disabled=recovering||busy||recording||liveActive||finalBusy;rememberDraft()}
+  function controls(){root.dataset.reviewMode=String(completedReview);root.dataset.consentReady=String(consent.checked);finalizeButton.hidden=finalReady&&!finalRetryable;const recovering=domRestorePending;finalizeButton.textContent=finalRetryable?'Eksik kaynakları yeniden dene':'Muayenenin tamamını değerlendir';const transcriptFull=transcript.value.length>=60000||new TextEncoder().encode(transcript.value).length>=180000;transcript.disabled=recovering||busy||finalBusy||liveActive;const stage=$('[data-voice-stage]');stage.textContent=recovering?'Taslak geri yükleniyor':finalBusy?'Son değerlendirme':recording||liveActive?'Görüşme sürüyor':busy||liveQueue.length?'Bilgiler işleniyor':finalReady?'Hekim onayı ve kayıt':review.hidden?'Başlamaya hazır':'Muayene taslağı';root.dispatchEvent(new CustomEvent('voice-review-state',{detail:{blocked:recovering||busy||recording||!!audio||finalBusy||transcriptFull,processing:busy||liveQueue.length>0,finalBusy,finalReady}}));textButton.disabled=recovering||!available||!consent.checked||busy||recording||liveActive||finalBusy||!!audio;save.disabled=recovering||!consent.checked||!finalReady||busy||recording||liveActive||liveQueue.length>0||finalBusy||!!audio||unprocessed;finalizeButton.disabled=recovering||!available||!consent.checked||busy||recording||liveActive||finalBusy||!!audio;const historyBlocked=recovering||busy||recording||liveActive||finalBusy;$('[data-voice-history]').disabled=historyBlocked;$('[data-voice-use-history]').disabled=historyBlocked;if(finalRequested&&!busy&&!recording&&!liveActive&&!liveQueue.length&&!finalBusy&&!audio&&!unprocessed){finalRequested=false;Promise.resolve().then(finalizeReview)};consent.disabled=recovering||busy||finalBusy;rememberDraft()}
   function micOff(){clearInterval(timer);clearTimeout(deadline);stream?.getTracks().forEach(track=>track.stop());stream=null;recording=false;controls()}
   function invalidateFinal(){lastFinalData=null;finalReady=false;finalRetryable=false;finalSnapshot='';lastSourceFingerprint='';$('[data-voice-confirm]').checked=false;$('[data-voice-final-results]').textContent=completedReview?'Muayene bilgileri değişti. Güncel bilgilerle yeniden değerlendirin.':'';}
   function clinicalDisplay(value){
@@ -122,7 +119,7 @@
       const row=document.createElement('div');row.dataset.fieldRow=name;
       const label=document.createElement('label');label.className='voice-check';const choice=document.createElement('input');choice.type='checkbox';choice.checked=item.selected;label.append(choice,document.createTextNode(labels[name]));
       const value=document.createElement('textarea');value.rows=1;value.maxLength=3000;value.value=clinicalDisplay(item.value);value.dataset.renderedValue=value.value;value.setAttribute('aria-label',labels[name]);const wrap=document.createElement('label');wrap.className='voice-field';wrap.append(value);
-      const quote=document.createElement('small');quote.className='voice-field-quote';quote.textContent=item.quote;const evidence=document.createElement('details'),evidenceTitle=document.createElement('summary');evidence.className='voice-field-evidence';evidenceTitle.textContent=item.origin==='history'?'Önceki kayıttaki dayanak':'Konuşmadaki dayanak';evidence.append(evidenceTitle,quote);row.append(label,wrap);if(item.quote&&displayKey(item.quote)!==displayKey(clinicalDisplay(item.value)))row.append(evidence);host.append(row);const grow=()=>{value.style.height='auto';value.style.height=Math.max(44,Math.min(180,value.scrollHeight))+'px'};grow();value.addEventListener('input',grow);
+      const quote=document.createElement('small');quote.className='voice-field-quote';quote.textContent=item.quote;const evidence=document.createElement('details'),evidenceTitle=document.createElement('summary');evidence.className='voice-field-evidence';evidenceTitle.textContent='Konuşmadaki dayanak';evidence.append(evidenceTitle,quote);row.append(label,wrap);if(item.origin==='history'){const note=document.createElement('small');note.className='voice-field-quote';note.textContent='Önceki hekim onaylı alan değeri. Özgün konuşma alıntısı hasta dosyasında saklanmıyor; güncelliğini hastayla doğrulayın.';row.append(note)}else if(item.quote&&displayKey(item.quote)!==displayKey(clinicalDisplay(item.value)))row.append(evidence);else if(!item.quote){const note=document.createElement('small');note.className='voice-field-quote';note.textContent='Bu muayene alanı için konuşma dayanağı sunulmadı; kaydetmeden önce ayrıca doğrulayın.';row.append(note)}host.append(row);const grow=()=>{value.style.height='auto';value.style.height=Math.max(44,Math.min(180,value.scrollHeight))+'px'};grow();value.addEventListener('input',grow);
     });
     const teeth=$('[data-voice-teeth]');teeth.replaceChildren();
     teethState.forEach(item=>{const label=document.createElement('label');label.className='voice-check';const choice=document.createElement('input');choice.type='checkbox';choice.dataset.toothKey=item.tooth+':'+item.status;label.append(choice,document.createTextNode('Diş '+item.tooth+' — '+states[item.status]+'; bu hastanın diş şemasına bulgu olarak kaydet. Dayanak: '+item.quote));teeth.append(label)});
@@ -203,51 +200,10 @@
       const combined=transcript.value+(transcript.value?'\n':'')+pendingAudioResult.transcript;
       finishDraft.set(combined);transcript.value=combined;
       if(!revision)revision=pendingAudioResult.revision;
-      unprocessed=true;unsaved=true;invalidateFinal();audio=null;pendingAudioResult=null;retry.hidden=true;
+      unprocessed=true;unsaved=true;invalidateFinal();audio=null;pendingAudioResult=null;
       message('Ses metne çevrildi ve görüşmeye eklendi. Klinik değerlendirme için muayeneyi bitirin.');
-    }catch(error){if(!disposed){finalRequested=false;message(error.message,true);retry.hidden=false}}finally{busy=false;controls()}
+    }catch(error){if(!disposed){finalRequested=false;message(error.message,true)}}finally{busy=false;controls()}
   }
-  function audioDuration(file){
-    return new Promise((resolve,reject)=>{
-      const objectURL=URL.createObjectURL(file),player=new Audio();let timeout;
-      function finish(error){clearTimeout(timeout);player.onloadedmetadata=null;player.onerror=null;player.removeAttribute('src');player.load();URL.revokeObjectURL(objectURL);error?reject(error):resolve()}
-      player.preload='metadata';
-      player.onloadedmetadata=()=>finish(!Number.isFinite(player.duration)||player.duration<=0||player.duration>90.5?Error('Ses dosyası en fazla 90 saniye olmalı. Daha kısa bir bölüm seç.'):null);
-      player.onerror=()=>finish(Error('Ses dosyası okunamadı. MP3, WAV veya WebM biçimini dene.'));
-      timeout=setTimeout(()=>finish(Error('Ses süresi okunamadı. Daha kısa bir MP3 veya WAV dosyası seç.')),8000);player.src=objectURL;
-    });
-  }
-  if(audioFile)audioFile.addEventListener('change',async()=>{
-    const file=audioFile.files?.[0];audioFile.value='';if(!file)return;
-    if(!consent.checked){message('Ses dosyasını işlemeden önce aktarım onayını işaretle.',true);return}
-    if(busy||recording||liveActive||finalBusy||audio||!available)return;
-    if(transcript.value.length>=54000){message('Yeni ses bölümü için metin sınırına yaklaşıldı. Mevcut görüşmeyi bitirin.',true);return}
-    if(file.size<100||file.size>8*1024*1024){message('En fazla 8 MB ses dosyası seç.',true);return}
-    const supported=['audio/mpeg','audio/wav','audio/x-wav','audio/webm','audio/ogg','audio/mp4'];
-    if(!supported.includes(file.type)){message('MP3, WAV, WebM, Ogg veya M4A ses dosyası seç.',true);return}
-    busy=true;controls();message('Ses dosyasının süresi kontrol ediliyor…');const at=epoch;
-    try{await audioDuration(file);if(disposed||at!==epoch)return;audio=new Blob([file],{type:file.type==='audio/x-wav'?'audio/wav':file.type});unsaved=true;invalidateFinal()}
-    catch(error){message(error.message,true)}finally{busy=false;controls()}
-    if(!disposed&&at===epoch&&audio)await processAudio();
-  });
-  start.addEventListener('click',async()=>{
-    if(!consent.checked){message('Ses aktarımı onayını işaretle.',true);return}
-    if(transcript.value.length>=54000){message('Metin sınırına yaklaşıldı. Mevcut görüşmeyi bitirin.',true);return}
-    if(audio){message('Önce bekleyen ses bölümünü işle veya taslağı temizle.',true);return}
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){message('Bu tarayıcıda ses kaydı yok. Konuşma metnini elle ekleyebilirsin.',true);return}
-    busy=true;controls();const startEpoch=epoch;
-    try{const acquired=await navigator.mediaDevices.getUserMedia({audio:true});if(disposed||startEpoch!==epoch){acquired.getTracks().forEach(track=>track.stop());return}stream=acquired;
-      const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
-      if(!mime)throw Error('Desteklenen ses biçimi yok. Metin girişini kullanabilirsin.');
-      recorder=new MediaRecorder(stream,{mimeType:mime});const chunks=[];let size=0,overflow=false;
-      recorder.ondataavailable=event=>{size+=event.data.size;if(size>8*1024*1024){overflow=true;if(recorder.state==='recording')recorder.stop()}else if(event.data.size)chunks.push(event.data)};
-      recorder.onerror=()=>{message('Mikrofon kaydı kesildi. Kaydı tekrar başlat veya metin gir.',true);micOff()};
-      recorder.onstop=()=>{micOff();if(disposed){chunks.length=0;return}if(overflow){chunks.length=0;message('Ses bölümü 8 MB sınırını aştı. Daha kısa bölüm kaydet.',true);return}audio=new Blob(chunks,{type:mime});chunks.length=0;recorder.ondataavailable=null;recorder.onstop=null;recorder.onerror=null;recorder=null;processAudio()};
-      invalidateFinal();recorder.start(1000);recording=true;started=Date.now();timer=setInterval(()=>{const seconds=Math.floor((Date.now()-started)/1000);$('[data-voice-timer]').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')},500);
-      deadline=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop()},90000);message('Dinleniyor. Hazır olduğunda “Duraklat ve işle”ye bas.');
-    }catch(error){micOff();message(error.name==='NotAllowedError'?'Mikrofon izni verilmedi. Metin girişi kullanılabilir.':error.message,true)}finally{busy=false;controls()}
-  });
-  stop.addEventListener('click',()=>{if(recorder?.state==='recording')recorder.stop()});retry.addEventListener('click',processAudio);
   $('[data-voice-sources]').addEventListener('click',async()=>{
     const button=$('[data-voice-sources]'),results=$('[data-voice-source-results]');button.disabled=true;results.textContent='Resmî kaynak dizini kontrol ediliyor…';
     try{const data=await jsonResponse(await voiceFetch('/patients/'+root.dataset.patientId+'/voice-exam/sources',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:$('[data-voice-source-query]').value})}));
@@ -364,7 +320,7 @@
     currentFields();for(const [name,item] of Object.entries(historyFields)){if(!fieldState[name])fieldState[name]={value:item.value,quote:item.quote,selected:false,origin:'history'};else if(fieldState[name].value!==item.value){const detail=labels[name]+' için önceki kayıt: '+item.value+'; bu görüşme: '+fieldState[name].value;if(!uncertainties.includes(detail))uncertainties.push(detail)}}
     uncertainties=uncertainties.slice(-8);if(!revision)revision=historyRevision;if(!requestKey)requestKey=key();invalidateFinal();render();$('[data-voice-uncertain]').textContent=uncertainties.join(' · ');controls();message('Doğruladığın önceki bilgiler bağlama eklendi. Çelişkili ifadeler ayrıca gösteriliyor.');
   });
-  consent.addEventListener('change',()=>{pendingDomRecovery=null;domRestorePending=false;controls()});
+  consent.addEventListener('change',()=>{pendingDomRecovery=null;domRestorePending=false;if(!consent.checked&&recorder?.state==='recording'){recordingConsentRevoked=true;recorder.stop()}controls()});
   save.addEventListener('click',async()=>{
     if(!consent.checked){message('İşleme onayını kontrol edin.',true);return}
     if(busy||recording||liveActive||finalBusy||liveQueue.length||audio||unprocessed||!finalReady||finalSnapshot!==snapshot()){message('Önce dinlemeyi bitirip güncel bilgilerle son değerlendirmeyi tamamla.',true);return}
