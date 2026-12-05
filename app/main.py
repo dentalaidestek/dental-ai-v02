@@ -2141,16 +2141,20 @@ def init_db():
             if "email_verified_at" not in cols:
                 conn.exec_driver_sql('ALTER TABLE "user" ADD COLUMN email_verified_at DATETIME')
 
-    # expertdevicechallenge.public_token: yeni cihaz doğrulama akışı challenge'ı
-    # herkese açık token ile adresler. Additive, nullable ve idempotent.
+    # expertdevicechallenge: yeni cihaz doğrulama akışı challenge'ı herkese
+    # açık token ile adresler ve cihaz üst verisi taşır. Additive, nullable ve
+    # idempotent; Render'da ek olarak migrate.require_schema aynı sütunları
+    # garantiler (init_db Render'da hiç koşmaz).
     with engine.begin() as conn:
         if engine.dialect.name == "postgresql":
-            conn.exec_driver_sql('ALTER TABLE "expertdevicechallenge" ADD COLUMN IF NOT EXISTS public_token VARCHAR')
+            for column in ("public_token", "device_name", "platform", "public_key"):
+                conn.exec_driver_sql(f'ALTER TABLE "expertdevicechallenge" ADD COLUMN IF NOT EXISTS {column} VARCHAR')
             conn.exec_driver_sql('CREATE UNIQUE INDEX IF NOT EXISTS ix_expertdevicechallenge_public_token ON "expertdevicechallenge" (public_token)')
         elif engine.dialect.name == "sqlite":
             cols = {row[1] for row in conn.exec_driver_sql('PRAGMA table_info("expertdevicechallenge")').fetchall()}
-            if cols and "public_token" not in cols:
-                conn.exec_driver_sql('ALTER TABLE "expertdevicechallenge" ADD COLUMN public_token VARCHAR')
+            for column in ("public_token", "device_name", "platform", "public_key"):
+                if cols and column not in cols:
+                    conn.exec_driver_sql(f'ALTER TABLE "expertdevicechallenge" ADD COLUMN {column} VARCHAR')
             if cols:
                 conn.exec_driver_sql('CREATE UNIQUE INDEX IF NOT EXISTS ix_expertdevicechallenge_public_token ON "expertdevicechallenge" (public_token)')
 
@@ -2648,6 +2652,32 @@ def email_send_error_detail(exc: Exception) -> str:
         return f"Brevo HTTP {exc.code}: {body or 'gövde yok'}"
     text = (str(exc) or exc.__class__.__name__).replace("\n", " ").strip()
     return text[:220]
+
+
+def turkish_email_send_error(exc: Exception) -> str:
+    """Ekranda gösterilecek kısa Türkçe neden; teknik ayrıntı yalnızca logda kalır.
+
+    Kullanıcı ham backend metni (psycopg2, İngilizce sağlayıcı gövdeleri)
+    görmez; kategoriye göre dürüst Türkçe cümle + kısa kod döner. Kod, Render
+    loglarındaki ayrıntıyla eşleştirmek içindir."""
+    detail = email_send_error_detail(exc)
+    lowered = detail.lower()
+    if "undefinedcolumn" in lowered or "does not exist" in lowered or "undefinedtable" in lowered:
+        message, code = "Sunucu veritabanı güncelleniyor; birkaç dakika içinde tekrar deneyin.", "DB-SCHEMA"
+    elif "tanımlı değil" in lowered:
+        message, code = "E-posta servisi yapılandırılmamış; yönetici kontrolü gerekiyor.", "MAIL-CONFIG"
+    elif "brevo http 401" in lowered or "brevo http 403" in lowered:
+        message, code = "E-posta servisi anahtarı geçersiz; yönetici kontrolü gerekiyor.", "MAIL-AUTH"
+    elif "brevo http 429" in lowered:
+        message, code = "E-posta servisi günlük sınırına ulaştı; yarın tekrar deneyin.", "MAIL-QUOTA"
+    elif lowered.startswith("brevo http"):
+        message, code = "E-posta servisi isteği reddetti; kısa süre sonra tekrar deneyin.", "MAIL-SEND"
+    elif "erişim hatası" in lowered or "name resolution" in lowered or "temporary failure" in lowered or "timed out" in lowered:
+        message, code = "E-posta servisine ulaşılamadı; tekrar deneyin.", "MAIL-NET"
+    else:
+        message, code = "E-posta servisi şu anda yanıt vermiyor; kısa süre sonra tekrar deneyin.", "MAIL-ERR"
+    logger.warning("E-posta gönderim hatası kod=%s ayrıntı=%s", code, detail)
+    return f"{message} (Kod: {code})"
 
 
 def send_email_verification_code(recipient_email: str, code: str) -> None:
@@ -3944,7 +3974,7 @@ def begin_email_change(request: Request, new_email: str = Form(...), password: s
             send_email_verification_code(email, code)
         except Exception as exc:
             session.rollback()
-            return _email_change_page(request, error="Kod gönderilemedi (" + email_send_error_detail(exc) + "). Mevcut e-posta adresiniz değişmedi; tekrar deneyebilirsiniz.", status=503)
+            return _email_change_page(request, error="Kod gönderilemedi. " + turkish_email_send_error(exc) + " Mevcut e-posta adresiniz değişmedi; tekrar deneyebilirsiniz.", status=503)
         session.commit()
     return _email_change_page(request, pending=email)
 
@@ -4201,7 +4231,7 @@ def login_user(
             try:
                 challenge = _ensure_email_verification_challenge(s, user, renew=renew_email_code == "1")
             except Exception as exc:
-                return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama e-postası gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen daha sonra tekrar deneyin.", "next_url": safe_next, "renewal_mode": renew_email_code == "1"}, status_code=503)
+                return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama e-postası gönderilemedi. " + turkish_email_send_error(exc), "next_url": safe_next, "renewal_mode": renew_email_code == "1"}, status_code=503)
             return templates.TemplateResponse(request=request, name="login.html", context={"email": user.email, "challenge_token": challenge.public_token, "verification_mode": True, "next_url": safe_next}, status_code=200)
 
         # Tanıdık cihaz (dai_dev çerezi) → oturum doğrudan açılır. Tanımadığımız
@@ -4232,7 +4262,7 @@ def login_user(
         try:
             device_challenge = _create_device_challenge(s, user, device_key, request.headers.get("user-agent", ""), "web")
         except Exception as exc:
-            return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama kodu gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen daha sonra tekrar deneyin.", "next_url": safe_next}, status_code=503)
+            return templates.TemplateResponse(request=request, name="login.html", context={"error": "Doğrulama kodu gönderilemedi. " + turkish_email_send_error(exc), "next_url": safe_next}, status_code=503)
         response = templates.TemplateResponse(request=request, name="login.html", context={"email": user.email, "challenge_token": device_challenge.public_token, "verification_mode": True, "next_url": safe_next}, status_code=200)
         _set_device_cookie(response, device_key)
         return response
@@ -4265,7 +4295,7 @@ def mobile_expert_device_check(request: Request, login: str = Form(...), passwor
         ch=ExpertDeviceChallenge(user_id=user.id,device_key_hash=device_hash,device_name=device_name.strip()[:120],platform=platform.strip()[:40],public_key=public_key.strip()[:8000] or None,code_hash=hash_session_token(code),expires_at=now+timedelta(minutes=10))
         s.add(ch);s.commit();s.refresh(ch)
         try:send_expert_device_code(user.email,code)
-        except Exception as exc:return JSONResponse({"ok":False,"error":"Doğrulama kodu gönderilemedi ("+email_send_error_detail(exc)+"). Lütfen daha sonra tekrar deneyin."},status_code=503)
+        except Exception as exc:return JSONResponse({"ok":False,"error":"Doğrulama kodu gönderilemedi. "+turkish_email_send_error(exc)},status_code=503)
         _clear_web_login_failures(login_rate_key)
         return JSONResponse({"ok":True,"device_verification_required":True,"challenge_id":ch.id,"code_sent":True})
 
@@ -14019,7 +14049,7 @@ def admin_center_login(request: Request, username: str = Form(...), password: st
         except Exception as exc:
             s.delete(challenge)
             s.commit()
-            return templates.TemplateResponse(request=request, name="admin_gate.html", context={"error":"Doğrulama kodu gönderilemedi (" + email_send_error_detail(exc) + "). Lütfen tekrar deneyin."}, status_code=503)
+            return templates.TemplateResponse(request=request, name="admin_gate.html", context={"error":"Doğrulama kodu gönderilemedi. " + turkish_email_send_error(exc)}, status_code=503)
         response = RedirectResponse(ADMIN_CENTER_PATH + "/verify", status_code=303)
         response.set_cookie("admin_login_pending", token, httponly=True, secure=True, samesite="strict", max_age=600, path=ADMIN_CENTER_PATH)
         return response

@@ -60,6 +60,54 @@ def _ensure_mobile_push_delivery_table(engine):
             index.create(connection, checkfirst=True)
 
 
+def _ensure_expert_device_challenge_columns(engine):
+    """Ensure the expert device-challenge columns without changing schema revision.
+
+    ExpertDeviceChallenge gained public_token/device_name/platform/public_key/
+    created_at after the baseline table already existed on Render, and init_db()
+    never runs there (the RENDER startup path only checks the schema revision).
+    Every new-device login INSERT therefore failed with UndefinedColumn until
+    these columns existed. Same small serialized compatibility path as the
+    push and Foto Fikir job tables.
+    """
+    from app import main
+
+    table = main.ExpertDeviceChallenge.__table__
+    # (sütun, tip): modelde sonradan eklenen alanlar; attempts nullable eklenir
+    # ki eski satırı olan tabloda DEFAULT gerektirmesin.
+    ensure_columns = (
+        ("public_token", "VARCHAR"),
+        ("device_name", "VARCHAR"),
+        ("platform", "VARCHAR"),
+        ("public_key", "VARCHAR"),
+        ("created_at", "TIMESTAMP"),
+        ("attempts", "INTEGER"),
+    )
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048243)'))
+        try:
+            columns = {column["name"] for column in inspect(connection).get_columns(table.name)}
+        except Exception:  # noqa: BLE001 - tablo hiç yok: create_all/baseline kurar
+            return
+        if not columns:
+            return
+        for name, sql_type in ensure_columns:
+            if name not in columns:
+                connection.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN {name} {sql_type}'))
+        existing_indexes = {item["name"] for item in inspect(connection).get_indexes(table.name)}
+        for index in table.indexes:
+            if index.name in existing_indexes:
+                continue
+            # Yalnızca tüm sütunları artık mevcut indeksler kurulur; tek bir
+            # indeks kurulumu ensure'i düşürmesin.
+            try:
+                index.create(connection, checkfirst=True)
+            except Exception as exc:  # noqa: BLE001 - indeks eksikliği akışı bloklamaz
+                logging.getLogger(__name__).warning("expertdevicechallenge index skipped name=%s error=%s", index.name, exc)
+
+
 def _ensure_foto_fikir_job_table(engine):
     """Create the additive Foto Fikir job table without changing schema revision.
 
@@ -145,6 +193,7 @@ def require_schema(engine,*,require_study=False):
     _ensure_mobile_push_device_table(engine)
     _ensure_mobile_push_delivery_table(engine)
     _ensure_foto_fikir_job_table(engine)
+    _ensure_expert_device_challenge_columns(engine)
     if require_study:
         inspector=inspect(engine)
         if any(not inspector.has_table(table) for table in ('studylearningstate','studyreview','studyattempt','studyrun','studycoursecreatereceipt')):

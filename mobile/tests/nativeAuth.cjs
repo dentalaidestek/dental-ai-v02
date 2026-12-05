@@ -117,9 +117,11 @@ test('new-device login keeps the email-code flow and surfaces the real email-sen
  assert.ok(mobileApi.includes('device_challenge = _create_device_challenge'),'new-device login sends the email code');
  assert.ok(mainApi.includes('def _create_device_challenge'),'device challenge flow exists');
  assert.ok(mobileApi.includes("x-device-id"),'mobile client device key feeds the trusted-device match');
- // Dürüst teşhis: jenerik 503 yerine Brevo'nun gerçek hatası (geçersiz anahtar, kota, gönderen) ekranda görünür.
- assert.ok(mainApi.includes('def email_send_error_detail'),'brevo error detail helper exists');
- assert.ok((mobileApi.match(/email_send_error_detail\(exc\)/g)||[]).length>=2,'both mobile login 503 paths (email verification + device code) carry the real reason');
- assert.ok(mainApi.includes('email_send_error_detail(exc) + ")"')||mainApi.includes('email_send_error_detail(exc)+")'),'web login and admin gate carry the real reason');
- assert.ok(accountApi.includes('web.email_send_error_detail(exc)'),'register-resend path carries the real reason');
+ // Dürüst teşhis, Türkçe yüzey: ham teknik metin ekrana gitmez; kısa Türkçe
+ // neden + eşleştirme kodu görünür, ayrıntı yalnızca Render loglarında.
+ assert.ok(mainApi.includes('def turkish_email_send_error'),'Turkish mapping helper exists for the login screen');
+ assert.ok((mobileApi.match(/turkish_email_send_error\(exc\)/g)||[]).length>=2,'both mobile login 503 paths (email verification + device code) use the Turkish mapping');
+ assert.ok(mobileApi.includes('email_send_error_detail(exc)')===false,'raw backend text never reaches the mobile login screen');
+ assert.ok(mainApi.split('turkish_email_send_error(exc)').length-1>=5,'web login (2), device/check, admin gate and email-change paths use the Turkish mapping');
+ assert.ok(accountApi.includes('web.turkish_email_send_error(exc)'),'register-resend path uses the Turkish mapping');
 });
