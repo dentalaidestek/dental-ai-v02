@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - feature/mobile-ux-parity-20261125
+      - main
       - fix/mobile-ai-flows-20261128
     paths:
       - ".github/workflows/android-test-apk.yml"
