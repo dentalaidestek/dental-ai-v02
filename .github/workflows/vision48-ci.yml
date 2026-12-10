@@ -139,4 +139,4 @@ jobs:
         run: PYTHONPATH=. python tests/probe_hyunchan_hf_models.py
       - name: Inspect current bone-loss and periapical ONNX checkpoints
         run: PYTHONPATH=. python tests/check_hyunchan_ready_models.py
-
+      - uses: android-actions/setup-android@v3
