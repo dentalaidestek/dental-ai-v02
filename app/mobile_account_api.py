@@ -47,6 +47,17 @@ async def _invoke(handler,request,*args):
     _response(response)
     return response
 
+class ClinicRegistrationInput(BaseModel):
+    """Optional conditional clinic block; only stored when is_clinic_owner is true."""
+    name: str = Field(default='', max_length=160)
+    city: str = Field(default='', max_length=60)
+    district: str = Field(default='', max_length=60)
+    address: str = Field(default='', max_length=300)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    website: Optional[str] = Field(default=None, max_length=200)
+    clinic_type: Optional[str] = Field(default=None, max_length=60)
+
+
 class Registration(BaseModel):
     display_name:str=Field(max_length=120)
     email:str=Field(max_length=254)
@@ -59,6 +70,26 @@ class Registration(BaseModel):
     accept_terms:bool=False
     kvkk_informed:bool=False
     accept_clinical:bool=False
+    # Backward compatible additions: absent fields keep the legacy contract.
+    is_clinic_owner:Optional[bool]=None
+    clinic:Optional[ClinicRegistrationInput]=None
+
+def _persist_registration_clinic(session,user,clinic:ClinicRegistrationInput|None):
+    """Store the registration clinic block; required fields are enforced here so
+    the KVKK/e-mail verification flow of the canonical register stays untouched."""
+    from app.clinic_network_models import ClinicMembership,ClinicOwnerSetting,ClinicProfile
+    import datetime as _dt
+    if not clinic:raise HTTPException(status_code=422,detail='Klinik sahibi kaydı için klinik bilgileri zorunludur.')
+    missing=[label for label,value in (('Klinik adı',clinic.name),('Klinik ili',clinic.city),('Klinik ilçesi',clinic.district),('Klinik adresi',clinic.address)) if not (value or '').strip()]
+    if missing:raise HTTPException(status_code=422,detail='Zorunlu klinik alanları eksik: '+', '.join(missing)+'.')
+    stamp=_dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+    row=ClinicProfile(owner_user_id=user.id,name=' '.join(clinic.name.split())[:160],city=' '.join(clinic.city.split())[:60],district=' '.join(clinic.district.split())[:60],address=' '.join(clinic.address.split())[:300],phone=(clinic.phone or '').strip()[:32] or None,website=(clinic.website or '').strip()[:200] or None,clinic_type=(clinic.clinic_type or '').strip()[:60] or None,created_at=stamp,updated_at=stamp)
+    session.add(row);session.flush()
+    session.add(ClinicMembership(clinic_id=row.id,user_id=user.id,role='OWNER',can_publish_listings=True))
+    setting=session.exec(select(ClinicOwnerSetting).where(ClinicOwnerSetting.user_id==user.id)).first()
+    if not setting:setting=ClinicOwnerSetting(user_id=user.id);session.add(setting)
+    setting.is_owner=True;setting.updated_at=stamp
+    session.commit()
 
 @router.post('/auth/register',response_model=MobileToken)
 def mobile_register(payload:Registration,request:Request):
@@ -78,6 +109,8 @@ def mobile_register(payload:Registration,request:Request):
             if row:session.delete(row);session.commit()
         user=session.exec(select(web.User).where(web.User.username==payload.username.strip().lower())).first()
         if not user or user.email_verified_at:raise HTTPException(status_code=409,detail='Kayıt durumunu giriş ekranından kontrol edin.')
+        if payload.is_clinic_owner is True:
+            _persist_registration_clinic(session,user,payload.clinic)
         try:challenge=web._ensure_email_verification_challenge(session,user)
         except Exception as exc:raise HTTPException(status_code=503,detail='Hesap oluşturuldu; doğrulama kodu gönderilemedi ('+web.turkish_email_send_error(exc)+'). Giriş ekranından kodu yeniden isteyin.')
         return MobileToken(expires_at=challenge.expires_at,challenge_token=challenge.public_token)
