@@ -903,6 +903,7 @@ def _partnership_public(session: Session, profile: ClinicPartnershipProfile) -> 
         "district": profile.district,
         "experience_years": profile.experience_years,
         "is_clinic_owner": bool(setting and setting.is_owner),
+        "is_public": bool(profile.is_public),
         "seeking_kind": profile.seeking_kind,
         "seeking_label": SEEKING_LABELS.get(profile.seeking_kind, profile.seeking_kind),
         "intro": profile.intro,
