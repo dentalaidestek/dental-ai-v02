@@ -61,22 +61,13 @@ foto_fikir_router = APIRouter(tags=["foto-fikir"])
 
 FOTO_FIKIR_MOCK_ENV = "FOTO_FIKIR_MOCK"
 FOTO_FIKIR_CLAUDE_MODEL = os.getenv("FOTO_FIKIR_CLAUDE_MODEL", "claude-haiku-5-5")
-FF_GEMINI_IMAGE_MODELS = [
-    item.strip()
-    for item in os.getenv(
-        "FF_GEMINI_IMAGE_MODELS",
-        "gemini-3.5-flash-image,gemini-2.5-flash-image,gemini-2.0-flash-preview-image-generation",
-    ).split(",")
-    if item.strip()
-]
-# İkinci görsel sağlayıcısı: Gemini anahtarı yokken OpenAI images API devreye
-# girer; ikisi de yoksa akış örnek çıktı (mock) modunda çalışır.
-FF_OPENAI_IMAGE_MODELS = [
-    item.strip()
-    for item in os.getenv("FF_OPENAI_IMAGE_MODELS", "gpt-image-1,dall-e-3").split(",")
-    if item.strip()
-]
-FF_IMAGE_PROVIDER_TIMEOUT = int(os.getenv("FF_IMAGE_PROVIDER_TIMEOUT", "240"))
+# Tek görüntü modeli (fallback yok): Google'ın "en hızlı ve en ucuz Gemini
+# image modeli" olan Nano Banana 2 Lite. Başka model ya da sağlayıcı
+# denenmez; yönetici gerekirse FF_GEMINI_IMAGE_MODEL ile değiştirir.
+FF_GEMINI_IMAGE_MODEL = (
+    (os.getenv("FF_GEMINI_IMAGE_MODEL") or "").strip()
+    or "gemini-3.1-flash-lite-image"
+)
 FOTO_FIKIR_UNAVAILABLE = "Foto Fikir şu anda yapılandırılmadı; yönetici anahtarları eklemeli."
 FOTO_FIKIR_QUOTA_LIMIT = 30
 FOTO_FIKIR_MEVZUAT_DISCLAIMER = (
@@ -161,12 +152,9 @@ def _ff_has_gemini() -> bool:
     return bool((os.getenv("GEMINI_API_KEY") or "").strip())
 
 
-def _ff_has_openai() -> bool:
-    return bool((os.getenv("OPENAI_API_KEY") or "").strip())
-
-
 def _ff_has_image_engine() -> bool:
-    return _ff_has_gemini() or _ff_has_openai()
+    # Tek görüntü sağlayıcısı Gemini'dir; OpenAI yedegi kaldırıldı.
+    return _ff_has_gemini()
 
 
 # ---------------------------------------------------------------------------
@@ -711,7 +699,7 @@ def _ff_claude_text(prompt: str, *, max_tokens: int = 1600, system: Optional[str
 
 
 def _ff_gemini_image(prompt: str, reference_parts: Optional[list] = None) -> bytes:
-    """Görsel üretimi Gemini image modelleri üzerinden sırayla denenir."""
+    """Görsel üretimi: tek Gemini image modeli, tek istek; fallback yok."""
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
         raise FFUnavailable(
@@ -720,142 +708,54 @@ def _ff_gemini_image(prompt: str, reference_parts: Optional[list] = None) -> byt
         )
     parts = list(reference_parts or [])
     parts.append({"text": prompt})
-    last_error: Optional[Exception] = None
-    for model in FF_GEMINI_IMAGE_MODELS:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        # IMAGE-only modalities bazı image modellerinde (ör. 2.0 preview
-        # image-generation) INVALID_ARGUMENT döndürür; hata gövdesi görüldüğünde
-        # aynı model TEXT+IMAGE ile bir kez daha denenir.
-        for modalities in (["IMAGE"], ["TEXT", "IMAGE"]):
-            payload = {
-                "contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"responseModalities": modalities},
-            }
-            request = urllib.request.Request(
-                url,
-                method="POST",
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-            )
-            try:
-                with urlopen(request, timeout=FF_PROVIDER_TIMEOUT) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-                candidate = (result.get("candidates") or [{}])[0]
-                for part in candidate.get("content", {}).get("parts", []):
-                    inline = part.get("inlineData") if isinstance(part, dict) else None
-                    data_b64 = (inline or {}).get("data")
-                    if data_b64:
-                        return base64.b64decode(data_b64)
-                last_error = FFUnavailable(f"Gemini ({model}) görsel parçası döndürmedi (modalities={','.join(modalities)}).")
-            except urllib.error.HTTPError as exc:
-                body_text = ""
-                try:
-                    body_text = exc.read().decode("utf-8", "ignore").replace("\n", " ")[:220]
-                except Exception:  # noqa: BLE001 - gövde okunamazsa ayrıntı olmadan devam
-                    pass
-                logger.warning("Foto Fikir Gemini görsel HTTP hatası model=%s status=%s body=%s", model, exc.code, body_text)
-                last_error = FFUnavailable(f"Gemini HTTP {exc.code} ({model}): {body_text or 'gövde yok'}")
-                if exc.code != 400 or modalities == ["TEXT", "IMAGE"]:
-                    break  # 400 değilse ya da ikinci varyant da 400 döndüyse sıradaki model
-            except (urllib.error.URLError, TimeoutError) as exc:
-                logger.warning("Foto Fikir Gemini görsel erişim hatası model=%s error=%r", model, exc)
-                last_error = FFUnavailable(f"Gemini erişim hatası ({model}): {exc!r}")
-                break
-            except json.JSONDecodeError as exc:
-                logger.warning("Foto Fikir Gemini görsel yanıt ayrıştırma hatası model=%s", model)
-                last_error = FFUnavailable(f"Gemini yanıtı okunamadı ({model}).")
-                break
-    if isinstance(last_error, FFUnavailable):
-        raise FFUnavailable(
-            str(last_error),
-            user_detail="Görsel motoru sağlayıcısı hata verdi; sağlayıcı kotasını ve anahtar geçerliliğini kontrol edin. Ayrıntı: " + str(last_error),
-        )
-    raise FFUnavailable(f"Görsel sağlayıcısı başarısız oldu ({last_error!r}).")
-
-
-def _ff_openai_image(prompt: str) -> bytes:
-    """OpenAI images API ile görsel üretimi; Gemini anahtarı yokken devreye girer."""
-    api_key = (os.getenv("OPENAI_API_KEY") or "").strip()
-    if not api_key:
-        raise FFUnavailable(
-            "OPENAI_API_KEY tanımlı değil.",
-            user_detail="Görsel motoru anahtarı (OPENAI_API_KEY) sunucuda tanımlı değil; yöneticiye bildirin.",
-        )
-    last_error: Optional[Exception] = None
-    for model in FF_OPENAI_IMAGE_MODELS:
-        body_payload: dict = {"model": model, "prompt": prompt[:4000], "n": 1, "size": "1024x1024"}
-        if model.startswith("dall-e"):
-            # dall-e modelleri url döndürür; b64 istemek için ayrıca bildirilir.
-            body_payload["response_format"] = "b64_json"
-        request = urllib.request.Request(
-            "https://api.openai.com/v1/images/generations",
-            method="POST",
-            data=json.dumps(body_payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
-        )
-        try:
-            with urlopen(request, timeout=FF_IMAGE_PROVIDER_TIMEOUT) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            item = (result.get("data") or [{}])[0]
-            data_b64 = item.get("b64_json")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{FF_GEMINI_IMAGE_MODEL}:generateContent"
+    payload = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+    }
+    request = urllib.request.Request(
+        url,
+        method="POST",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+    )
+    try:
+        with urlopen(request, timeout=FF_PROVIDER_TIMEOUT) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        candidate = (result.get("candidates") or [{}])[0]
+        for part in candidate.get("content", {}).get("parts", []):
+            inline = part.get("inlineData") if isinstance(part, dict) else None
+            data_b64 = (inline or {}).get("data")
             if data_b64:
                 return base64.b64decode(data_b64)
-            url = item.get("url")
-            if url:
-                with urlopen(url, timeout=FF_PROVIDER_TIMEOUT) as image_response:
-                    return image_response.read()
-            last_error = FFUnavailable(f"OpenAI ({model}) görsel verisi döndürmedi.")
-        except urllib.error.HTTPError as exc:
-            body_text = ""
-            try:
-                body_text = exc.read().decode("utf-8", "ignore").replace("\n", " ")[:220]
-            except Exception:  # noqa: BLE001 - gövde okunamazsa ayrıntı olmadan devam
-                pass
-            logger.warning("Foto Fikir OpenAI görsel HTTP hatası model=%s status=%s body=%s", model, exc.code, body_text)
-            last_error = FFUnavailable(f"OpenAI HTTP {exc.code} ({model}): {body_text or 'gövde yok'}")
-        except (urllib.error.URLError, TimeoutError) as exc:
-            logger.warning("Foto Fikir OpenAI görsel erişim hatası model=%s error=%r", model, exc)
-            last_error = FFUnavailable(f"OpenAI erişim hatası ({model}): {exc!r}")
-        except json.JSONDecodeError as exc:
-            logger.warning("Foto Fikir OpenAI görsel yanıt ayrıştırma hatası model=%s", model)
-            last_error = FFUnavailable(f"OpenAI yanıtı okunamadı ({model}).")
-    if isinstance(last_error, FFUnavailable):
+        logger.warning("Foto Fikir Gemini görsel parçası yok model=%s", FF_GEMINI_IMAGE_MODEL)
         raise FFUnavailable(
-            str(last_error),
-            user_detail="Görsel motoru sağlayıcısı hata verdi; sağlayıcı kotasını ve anahtar geçerliliğini kontrol edin. Ayrıntı: " + str(last_error),
+            f"Gemini ({FF_GEMINI_IMAGE_MODEL}) görsel parçası döndürmedi.",
+            user_detail="Görsel motoru yanıtta görsel verisi döndürmedi; kısa süre sonra tekrar deneyin.",
         )
-    raise FFUnavailable(f"Görsel sağlayıcısı başarısız oldu ({last_error!r}).")
-
-
-def _ff_render_image(prompt: str) -> bytes:
-    """Görsel sağlayıcı zinciri: Gemini önce denenir, başarısızsa OpenAI.
-
-    Bir sağlayıcı anahtarlı ama bozukken (geçersiz anahtar, kota, model
-    reddi) diğer anahtarlı sağlayıcıya düşer; ikisi de başarısızsa her
-    iki gerçek nedeni taşıyan FFUnavailable yükselir. Mock akışı bu
-    fonksiyona hiç uğramaz."""
-    attempts: List[str] = []
-    if _ff_has_gemini():
+    except urllib.error.HTTPError as exc:
+        body_text = ""
         try:
-            return _ff_gemini_image(prompt)
-        except FFUnavailable as exc:
-            attempts.append("Gemini: " + str(exc))
-            logger.warning("Foto Fikir Gemini başarısız, OpenAI sağlayıcısına düşülüyor: %s", exc)
-    if _ff_has_openai():
-        try:
-            return _ff_openai_image(prompt)
-        except FFUnavailable as exc:
-            attempts.append("OpenAI: " + str(exc))
-    if attempts:
-        combined = " | ".join(attempts)
+            body_text = exc.read().decode("utf-8", "ignore").replace("\n", " ")[:220]
+        except Exception:  # noqa: BLE001 - gövde okunamazsa ayrıntı olmadan devam
+            pass
+        logger.warning("Foto Fikir Gemini görsel HTTP hatası model=%s status=%s body=%s", FF_GEMINI_IMAGE_MODEL, exc.code, body_text)
         raise FFUnavailable(
-            combined,
-            user_detail="Görsel sağlayıcıları yanıt vermedi. " + combined,
-        )
-    raise FFUnavailable(
-        "Görsel sağlayıcı anahtarı tanımlı değil.",
-        user_detail="GEMINI_API_KEY veya OPENAI_API_KEY sunucuda tanımlı olmalı; yöneticiye bildirin.",
-    )
+            f"Gemini HTTP {exc.code} ({FF_GEMINI_IMAGE_MODEL}): {body_text or 'gövde yok'}",
+            user_detail="Görsel motoru sağlayıcıdan hata aldı (HTTP " + str(exc.code) + "); anahtar geçerliliği, model erişimi ve kota kontrol edilmeli. Ayrıntı: " + (body_text or "gövde yok"),
+        ) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        logger.warning("Foto Fikir Gemini görsel erişim hatası model=%s error=%r", FF_GEMINI_IMAGE_MODEL, exc)
+        raise FFUnavailable(
+            f"Gemini erişim hatası ({FF_GEMINI_IMAGE_MODEL}): {exc!r}",
+            user_detail="Görsel motoruna şu anda ulaşılamadı; kısa süre sonra tekrar deneyin.",
+        ) from exc
+    except json.JSONDecodeError as exc:
+        logger.warning("Foto Fikir Gemini görsel yanıt ayrıştırma hatası model=%s", FF_GEMINI_IMAGE_MODEL)
+        raise FFUnavailable(
+            f"Gemini yanıtı okunamadı ({FF_GEMINI_IMAGE_MODEL}).",
+            user_detail="Görsel motorundan beklenmeyen bir yanıt geldi; tekrar deneyin.",
+        ) from exc
 
 
 def _ff_brand_photo_paths(main_module, user_id: int) -> List[Path]:
@@ -974,7 +874,7 @@ def _ff_claude_art_direction(topic: str, style: dict, slides: List[dict]) -> dic
 
     Claude piksel üretmez; yerel yönetmen prompt'unu slaytın konusuna göre
     zenginleştiren ışık/atmosfer/odak notlarını yazar ve notlar görsel
-    sağlayıcısına (Gemini/OpenAI) gönderilen prompt'a eklenir. Bu sayede
+    motoruna (tek Gemini image modeli) gönderilen prompt'a eklenir. Bu sayede
     üretim hattında Claude birinci dereceden rol alır."""
     if not _ff_has_claude():
         return {}
@@ -1487,7 +1387,7 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
             # Başarısız slaytların indeksleri bildirilir; istemci yalnızca
             # eksikleri yeniden üretir, hazır olanlar için kota ikinci kez yakılmaz.
             with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(len(prompts), 4))) as pool:
-                futures = [pool.submit(_ff_render_image, prompt) for prompt in prompts]
+                futures = [pool.submit(_ff_gemini_image, prompt) for prompt in prompts]
                 for index, future in enumerate(futures):
                     try:
                         png = future.result()
@@ -1525,8 +1425,8 @@ def foto_fikir_generate_image(request: Request, body: FFGenerateImageRequest):
             main_module, user.id, "IMAGE", topic, payload,
             image_path=paths[0] if paths else None,
             style_id=style["id"],
-            provider="mock" if mock else "claude+local+render-chain",
-            model="mock" if mock else f"{FOTO_FIKIR_CLAUDE_MODEL}+{'gemini' if _ff_has_gemini() else ''}{'+' if _ff_has_gemini() and _ff_has_openai() else ''}{'openai' if _ff_has_openai() else ''}",
+            provider="mock" if mock else "claude+local+gemini",
+            model="mock" if mock else f"{FOTO_FIKIR_CLAUDE_MODEL}+{FF_GEMINI_IMAGE_MODEL}",
         )
         urls = [_ff_image_url(path) for path in paths]
         response_data = {
@@ -1636,7 +1536,7 @@ def foto_fikir_brand_generate(request: Request, body: FFBrandGenerateRequest):
             main_module, user.id, "BRAND", scene, {"scene": scene, "reason": reason, "uretim_ms": uretim_ms},
             image_path=image_path,
             provider="mock" if mock else "gemini",
-            model="mock" if mock else (FF_GEMINI_IMAGE_MODELS[0] if FF_GEMINI_IMAGE_MODELS else "gemini"),
+            model="mock" if mock else FF_GEMINI_IMAGE_MODEL,
         )
         return _ff_json({
             "job_id": job_id,
@@ -1753,4 +1653,3 @@ def foto_fikir_upload(request: Request, owner_id: int, name: str):
     else:
         return _ff_json({"detail": "Dosya bulunamadı."}, 404)
     return FileResponse(Path(local), media_type=media, headers={"Cache-Control": "private, no-store"})
-
