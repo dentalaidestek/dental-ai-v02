@@ -377,36 +377,41 @@ function PatientStack({token,userId,initialRouteName}:{token:string;userId:numbe
 function MessagesTabScreen({token,userId,navigation,onClear,onFocusRef}:{token:string;userId:number;navigation:any;onClear:()=>void;onFocusRef:{current:boolean}}){
  const focused=useIsFocused();
  useEffect(()=>{onFocusRef.current=focused;if(focused)onClear()},[focused,onClear,onFocusRef]);
- return <ClinicMessagesSwitch token={token} userId={userId} navigation={navigation} onClear={onClear} onFocusRef={onFocusRef}/>;
+ // Consultations düğümü burada kurulur: kimlik (token+userId) değişmeden
+ // danışmanlık girişine aktarılır; sekme içi KlinikArkadaşım filtresi
+ // ClinicMessagesSwitch'te aynı kimlikle çalışır.
+ return <ClinicMessagesSwitch token={token} navigation={navigation} consultations={<Consultations token={token} userId={userId} navigation={navigation}/>}/>;
 }
 function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;signOut:()=>void;onUserChanged:(user:User)=>void}){
  // Web paintMessageBadge parity: a red count on the Mesajlar tab that grows with
  // incoming consultation messages and clears when the tab is opened.
  const[msgUnread,setMsgUnread]=useState(0);
- const[clinicUnread,setClinicUnread]=useState(0);
  const messagesFocused=useRef(false);
  const{lastEvent}=useRealtime();
- useEffect(()=>{let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(r.count)}).catch(()=>{});return()=>{live=false}},[token]);
- useEffect(()=>{let live=true;getProfessionalUnreadCount(token).then(r=>{if(live)setClinicUnread(Number(r.count)||0)}).catch(()=>{});return()=>{live=false}},[token]);
+ // Danışmanlık ve KlinikArkadaşım okunmamışları tek rozette birleşir; her iki
+ // sayaç da yetkili endpointlerden toplanır (web paintMessageBadge paritesi).
+ useEffect(()=>{let live=true;Promise.all([getMessagesUnreadCount(token).catch(()=>({count:0})),getProfessionalUnreadCount(token).catch(()=>({count:0}))]).then(([a,b])=>{if(live)setMsgUnread((Number(a.count)||0)+(Number(b.count)||0))});return()=>{live=false}},[token]);
  useEffect(()=>{
   if(!lastEvent)return;
   const type=String(lastEvent.event_type||lastEvent.type||"");
   // Web parity (base.html): only incoming, non-replay MESSAGE_CREATED bumps the badge.
   if(type==="MESSAGE_CREATED"&&Number(lastEvent.payload?.case_id||0)>0&&lastEvent.payload?.is_outgoing===false&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
-  // KlinikArkadaşım mesajları aynı rozeta eklenir (ayrı sekme sayfası: KlinikArkadaşım filtresi).
-  if(type==="CLINIC_MESSAGE_CREATED"&&!lastEvent.replay&&!messagesFocused.current)setClinicUnread(value=>Math.min(99,value+1));
+  // KlinikArkadaşım mesajları aynı rozeti büyütür (ayrı sekme sayfası: KlinikArkadaşım filtresi).
+  if(type==="CLINIC_MESSAGE_CREATED"&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
  },[lastEvent]);
  useEffect(()=>{
   if(!lastEvent||String(lastEvent.event_type||lastEvent.type||"")!=="CASE_READ")return;
-  // CASE_READ: re-seed from the authoritative unread-count endpoint.
-  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).catch(()=>{});
+  // CASE_READ: re-seed from the authoritative unread-count endpoints. The
+  // consultation seed replaces the badge, the professional seed is added on
+  // top, so the combined total always equals authoritative counts.
+  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).then(()=>getProfessionalUnreadCount(token)).then(r=>{if(live)setMsgUnread(value=>Math.min(99,value+(Number(r.count)||0)))}).catch(()=>{});
   return()=>{live=false};
  },[lastEvent,token]);
  return <Tabs.Navigator screenOptions={{headerShown:false,tabBarActiveTintColor:C.navy,tabBarInactiveTintColor:C.muted,tabBarHideOnKeyboard:true,tabBarStyle:{paddingTop:7,borderTopColor:C.line},tabBarLabelStyle:{fontSize:11,fontWeight:"700"}}}>
  <Tabs.Screen name="Home" options={{tabBarLabel:"Ana Sayfa",tabBarIcon:({focused})=><Icon n="home" a={focused}/>}}>{()=> <Home token={token} user={user}/>}</Tabs.Screen>
  <Tabs.Screen name="Patients" options={{tabBarLabel:"Hastalar",tabBarIcon:({focused})=><Icon n="patients" a={focused}/>}}>{()=> <PatientStack token={token} userId={user.id}/>}</Tabs.Screen>
  <Tabs.Screen name="AI" options={{tabBarLabel:"AI Analiz",tabBarIcon:({focused})=><Icon n="ai" a={focused}/>}}>{({route}:any)=> <AI token={token} userId={user.id} patientId={route.params?.patientId}/>}</Tabs.Screen>
- <Tabs.Screen name="Messages" options={{tabBarLabel:"Mesajlar",tabBarAccessibilityLabel:"Mesajlar",tabBarBadge:(msgUnread+clinicUnread)>0?((msgUnread+clinicUnread)>99?"99+":(msgUnread+clinicUnread)):undefined,tabBarBadgeStyle:{backgroundColor:"#D92D20",color:"white",fontSize:10},tabBarIcon:({focused})=><Icon n="messages" a={focused}/>}}>{({navigation})=><MessagesTabScreen token={token} userId={user.id} navigation={navigation} onClear={()=>{setMsgUnread(0);setClinicUnread(0)}} onFocusRef={messagesFocused}/>}</Tabs.Screen>
+ <Tabs.Screen name="Messages" options={{tabBarLabel:"Mesajlar",tabBarAccessibilityLabel:"Mesajlar",tabBarBadge:msgUnread>0?(msgUnread>99?"99+":msgUnread):undefined,tabBarBadgeStyle:{backgroundColor:"#D92D20",color:"white",fontSize:10},tabBarIcon:({focused})=><Icon n="messages" a={focused}/>}}>{({navigation})=><MessagesTabScreen token={token} userId={user.id} navigation={navigation} onClear={()=>setMsgUnread(0)} onFocusRef={messagesFocused}/>}</Tabs.Screen>
  <Tabs.Screen name="Profile" options={{tabBarLabel:"Profil",tabBarIcon:({focused})=><Icon n="profile" a={focused}/>}}>{()=> <Profile user={user} token={token} signOut={signOut} onUserChanged={onUserChanged}/>}</Tabs.Screen>
  </Tabs.Navigator>}
 function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut:()=>void;onUserChanged:(user:User)=>void}){return <RealtimeProvider token={token} userId={user.id}><NavigationContainer ref={notificationNavigationRef} onReady={flushPendingNativeNotificationRoute}><Stack.Navigator screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="AppTabs" options={{headerShown:false}}>{()=> <TabShell token={token} user={user} signOut={signOut} onUserChanged={onUserChanged}/>}</Stack.Screen>

@@ -1626,11 +1626,13 @@ export function ClinicChat({ token, user, route, navigation }: {
 }
 
 // === Mesajlar sekmesi: Danışmanlık / KlinikArkadaşım geçişi ===
-export function ClinicMessagesSwitch({ token, userId, navigation, onClear, onFocusRef }: {
-  token: string; userId: number; navigation: any; onClear: () => void; onFocusRef: { current: boolean };
+export function ClinicMessagesSwitch({ token, navigation, consultations }: {
+  token: string; navigation: any;
+  // Consultations düğümü App.tsx'te kurulup değişmez kimlikle aktarılır; böylece
+  // danışmanlık girişinin sahiplik/kimlik zinciri (parite kontratı) korunur.
+  consultations: React.ReactNode;
 }) {
   const [tab, setTab] = useState<"consultations" | "clinic">("consultations");
-  const Consultations = require("./ModernScreens").Consultations;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.tabRow}>
@@ -1642,7 +1644,7 @@ export function ClinicMessagesSwitch({ token, userId, navigation, onClear, onFoc
         </Pressable>
       </View>
       {tab === "consultations" ? (
-        <Consultations token={token} userId={userId} navigation={navigation} />
+        consultations
       ) : (
         <ClinicChatList token={token} navigation={navigation} />
       )}
