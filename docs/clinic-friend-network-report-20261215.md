@@ -93,3 +93,11 @@ Not: monolitik pytest koşusu sandbox bellek sınırında 137 ile kesildi (OOOM)
 | `tsc --noEmit` (temiz npm ci sonrası) | 0 hata |
 | Klinik şeması sqlite apply+require | OK |
 | Regresyon örneklemesi (route registry, boot, expert_social api/comments/relationships/safety, sanitizer) | CI sürüm ortamında yeşil; 4 ortam-artifact başarısızlığı teşhis edildi |
+| **Mobile Android CI (koşu 49482823341, CI ortamı)** | **success** — typecheck + mobil test paketi |
+| **Android beta APK (koşu 49482800672)** | **success** — 15/15 adım yeşil, artifact `dental-ai-beta-V25` (18 MB, 29.12'ye kadar indirilebilir; bundle tazeliği + mikrofon izni kapıları geçti) |
+
+## E. main dalındaki kalıcı vision48 kızılı — teşhis (kod dokunulmadı, merge yok)
+Koşu 48412340322 (attempt 3, rerun ile) günlüğü:
+1. **Runner 45%'te "shutdown signal" ile öldürülüyor** (`The runner has received a shutdown signal`) — 3200 testlik monolitik pytest koşusu runner bellek sınırını aşıyor. Bu, kalıcı kızılın birincil nedeni; önceki denemelerde de aynı desen (a3d398f9 commit notu: "runner kapanma sinyaliyle iptal").
+2. Ölmeden önce %34-45 bandında ~14 test başarısız — main worktree'inde CI fastapi sürümüyle (0.141.1) aynı bandın API dosyaları (comment_threads_api, consultation_entry, dental_flow, moderation_lifecycle: **93 passed, 8 skipped**) ve academic_pdf_revision (yerelde koşu bütçesinde tamamlanamayacak kadar yavaş) tekrarlanamadı; CI'daki F'ler chromium'lu browser testleri + bellek baskısı kombinasyonuna işaret ediyor.
+3. **Önerilen kalıcı çözüm** (workflow scope + main merge onayı ister): application-regressions adımının 2-3 parçaya bölünmesi (dosya listesi bazlı shard) — hem bellek baskısını hem browser testlerinin flakiness'ini çözer. Bu dalda uygulanmadı; kapsam dışı + merge yetkisi kullanıcıda.
