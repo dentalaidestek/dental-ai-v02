@@ -10098,13 +10098,36 @@ async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
 
 
 async def _publish_realtime_event(event: RealtimeEvent) -> None:
-    """Publish committed realtime state, then best-effort optional Web Push."""
+    """Publish committed realtime state on the socket first, then detach push.
+
+    Socket delivery stays awaited: the recipient's live path is immediate.
+    Web/mobile push moves to a detached task so send endpoints, per-case
+    socket loops and worker schedulers return right after durable socket
+    delivery instead of waiting on Expo/VAPID HTTP (up to the 8 s push
+    timeout per call). Push remains best-effort and exactly-once per
+    (event, subscription) through the existing delivery-claim tables; only
+    its scheduling changes. Tasks are pinned in a set so shutdown-time GC
+    cannot cancel mid-flight deliveries silently.
+    """
     await user_realtime_socket_hub.send(event.user_id, _realtime_event_payload(event))
-    if event.event_type == "NOTICE_CREATED":
-        await _deliver_web_push_for_notice(event)
-    elif event.event_type == "MESSAGE_CREATED":
-        await _deliver_web_push_for_message(event)
-    await _deliver_mobile_push_for_event(event)
+    task = asyncio.create_task(_push_delivery_task(event))
+    _push_delivery_tasks.add(task)
+    task.add_done_callback(_push_delivery_tasks.discard)
+
+
+_push_delivery_tasks: set = set()
+
+
+async def _push_delivery_task(event: RealtimeEvent) -> None:
+    """Detached best-effort push delivery; never affects the caller's latency."""
+    try:
+        if event.event_type == "NOTICE_CREATED":
+            await _deliver_web_push_for_notice(event)
+        elif event.event_type == "MESSAGE_CREATED":
+            await _deliver_web_push_for_message(event)
+        await _deliver_mobile_push_for_event(event)
+    except Exception:
+        logger.exception("Detached push delivery failed for event %s", event.id)
 
 
 def _notify_user(
