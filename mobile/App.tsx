@@ -445,7 +445,7 @@ function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut
 <Stack.Screen name="ClinicOfferCompose" options={{title:"Teklif Gönder"}}>{(p:any)=><ClinicOfferCompose token={token} route={p.route} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicOffers" options={{title:"Tekliflerim"}}>{(p:any)=><ClinicOffers token={token} route={p.route}/>}</Stack.Screen>
 <Stack.Screen name="ClinicMyClinics" options={{title:"Klinik Bilgilerim"}}>{(p:any)=><ClinicMyClinics token={token} user={user} navigation={p.navigation}/>}</Stack.Screen>
-<Stack.Screen name="ClinicPartnershipEditor" options={{title:"Ortaklık Profilim"}}>{(p:any)=><ClinicPartnershipEditor token={token} user={user} navigation={p.navigation}/>}</Stack.Screen>
+<Stack.Screen name="ClinicPartnershipEditor" options={{title:"İş Ortağı İlanı Ver"}}>{(p:any)=><ClinicPartnershipEditor token={token} user={user} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicChatList" options={{title:"KlinikArkadaşım Mesajları"}}>{(p:any)=><ClinicChatList token={token} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicChat" options={{title:"Konuşma"}}>{(p:any)=><ClinicChat token={token} user={user} route={p.route} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicChatCompose" options={{title:"Yeni Mesaj"}}>{(p:any)=><ClinicChatCompose token={token} route={p.route} navigation={p.navigation}/>}</Stack.Screen></Stack.Navigator><NotificationPermissionIntro token={token} userId={user.id}/></NavigationContainer></RealtimeProvider>}

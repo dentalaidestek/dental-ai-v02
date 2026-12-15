@@ -28,6 +28,8 @@ const C = {
   green: "#16803C",
   red: "#B42318",
   amber: "#B45309",
+  teal: "#0E7C6B",
+  tealSoft: "#EAF6F2",
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "İşlem tamalanamadı. Tekrar deneyin.");
@@ -138,14 +140,14 @@ function Avatar({ name, photoUrl, token, size = 44 }: { name: string; photoUrl?:
   );
 }
 
-function ListScreen({ token, load, renderItem, keyExtractor, refreshEvent, emptyTitle, emptyBody, header, ListHeaderComponent }: {
+function ListScreen({ token, load, renderItem, keyExtractor, refreshEvent, emptyTitle, emptyBody, header, headerRight, ListHeaderComponent }: {
   token: string;
   load: (before?: number | null) => Promise<{ items: any[]; next_before: number | null }>;
   renderItem: (item: any) => React.ReactElement | null;
   keyExtractor: (item: any) => string;
   refreshEvent?: string;
   emptyTitle: string; emptyBody: string;
-  header?: string; ListHeaderComponent?: React.ReactNode;
+  header?: string; headerRight?: React.ReactNode; ListHeaderComponent?: React.ReactNode;
 }) {
   const { lastEvent } = require("./realtime").useRealtime();
   const [items, setItems] = useState<any[]>([]);
@@ -199,7 +201,12 @@ function ListScreen({ token, load, renderItem, keyExtractor, refreshEvent, empty
         renderItem={({ item }) => renderItem(item)}
         contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
         ListHeaderComponent={<>
-          {header ? <Text style={s.screenTitle}>{header}</Text> : null}
+          {header ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+              <Text style={[s.screenTitle, { marginBottom: 0 }]}>{header}</Text>
+              {headerRight}
+            </View>
+          ) : null}
           {ListHeaderComponent}
         </>}
         ListEmptyComponent={busy ? null : (error
@@ -280,9 +287,6 @@ export function ClinicFriendHome({ token, user, navigation }: {
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicMyClinics")} style={s.shortcut}>
               <Text style={s.shortcutText}>Klinik Bilgilerim</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicPartnershipEditor")} style={s.shortcut}>
-              <Text style={s.shortcutText}>Ortaklık Profilim</Text>
             </Pressable>
           </View>
         </View>
@@ -686,6 +690,17 @@ export function ClinicMyListings({ token, user, route, navigation }: {
   token: string; user: User; route: any; navigation: any;
 }) {
   const [tab, setTab] = useState<"listings" | "applications">("listings");
+  const openCreateChoice = () => {
+    Alert.alert(
+      "İlan türü seçin",
+      "Nasıl bir ilan vermek istersiniz?",
+      [
+        { text: "İş İlanı", onPress: () => navigation.navigate("ClinicListingCreate") },
+        { text: "İş Ortağı İlanı", onPress: () => navigation.navigate("ClinicPartnershipEditor") },
+        { text: "Vazgeç", style: "cancel" },
+      ],
+    );
+  };
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.tabRow}>
@@ -695,7 +710,7 @@ export function ClinicMyListings({ token, user, route, navigation }: {
         <Pressable accessibilityRole="button" onPress={() => setTab("applications")} style={[s.tabButton, tab === "applications" && s.tabActive]}>
           <Text style={[s.tabText, tab === "applications" && s.tabTextActive]}>Başvurularım</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicListingCreate")} style={s.fabSmall}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Yeni ilan oluştur" onPress={openCreateChoice} style={s.fabSmall}>
           <Text style={s.fabSmallText}>+ İlan</Text>
         </Pressable>
       </View>
@@ -706,6 +721,7 @@ export function ClinicMyListings({ token, user, route, navigation }: {
 
 function MyListingsList({ token, navigation, route }: { token: string; navigation: any; route: any }) {
   const [items, setItems] = useState<clinic.JobListing[]>([]);
+  const [partner, setPartner] = useState<clinic.PartnershipProfile | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [openApplications, setOpenApplications] = useState<number | null>(null);
@@ -725,6 +741,13 @@ function MyListingsList({ token, navigation, route }: { token: string; navigatio
     finally { setBusy(false); }
   }, [token]);
   useEffect(() => { void load(); }, [load]);
+  // Ortaklık ilanı (profil) ayrı yüklenir: hata ilan listesini etkilemesin.
+  useEffect(() => {
+    void (async () => {
+      try { setPartner((await clinic.getPartnershipProfile(token)).profile); }
+      catch { setPartner(null); }
+    })();
+  }, [token]);
   const changeStatus = async (listing: clinic.JobListing, status: string) => {
     try {
       await clinic.setListingStatus(token, listing.id, status);
@@ -743,15 +766,38 @@ function MyListingsList({ token, navigation, route }: { token: string; navigatio
       {!error && !busy && !items.length && (
         <EmptyState title="Henüz ilanınız yok" body="Yeni İlan düğmesiyle ilk ilanınızı yayınlayın." />
       )}
+      {partner ? (
+        <View style={[s.card, { backgroundColor: C.tealSoft, borderWidth: 1, borderColor: "#BFE3D9" }]}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicPartnershipEditor")}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+              <View style={[s.typeBadge, { backgroundColor: C.teal }]}>
+                <Text style={s.typeBadgeText}>İş Ortağı İlanı</Text>
+              </View>
+              <View style={[s.statusBadge, { marginLeft: "auto" }, partner.is_public !== false && { backgroundColor: "#E7F6EC" }]}>
+                <Text style={[s.statusBadgeText, partner.is_public !== false && { color: C.green }]}>{partner.is_public !== false ? "Yayında" : "Gizli"}</Text>
+              </View>
+            </View>
+            <Text style={s.cardTitle} numberOfLines={1}>{partner.professional_title || (partner.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}</Text>
+            <Text style={s.cardSub} numberOfLines={1}>🤝 {partner.seeking_label}{partner.city ? " · 📍 " + partner.city : ""}</Text>
+            {partner.updated_at ? <Text style={s.cardSub}>Güncelleme: {new Date(partner.updated_at).toLocaleDateString("tr-TR")}</Text> : null}
+          </Pressable>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <Button title="Düzenle" tone="outline" compact onPress={() => navigation.navigate("ClinicPartnershipEditor")} />
+          </View>
+        </View>
+      ) : null}
       {items.map((listing) => (
         <View key={listing.id} style={s.card}>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicListingDetail", { id: listing.id })}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>{listing.title}</Text>
-              <View style={[s.statusBadge, listing.status === "PUBLISHED" && { backgroundColor: "#E7F6EC" }, listing.status === "DRAFT" && { backgroundColor: "#EEF2F7" }, ["EXPIRED", "CLOSED"].includes(listing.status) && { backgroundColor: "#FDECEC" }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
+              <View style={[s.typeBadge, { backgroundColor: C.blue }]}>
+                <Text style={s.typeBadgeText}>İş İlanı</Text>
+              </View>
+              <View style={[s.statusBadge, { marginLeft: "auto" }, listing.status === "PUBLISHED" && { backgroundColor: "#E7F6EC" }, listing.status === "DRAFT" && { backgroundColor: "#EEF2F7" }, ["EXPIRED", "CLOSED"].includes(listing.status) && { backgroundColor: "#FDECEC" }]}>
                 <Text style={[s.statusBadgeText, listing.status === "PUBLISHED" && { color: C.green }, ["EXPIRED", "CLOSED"].includes(listing.status) && { color: C.red }]}>{statusLabel(LISTING_STATUS_LABELS, listing.status)}</Text>
               </View>
             </View>
+            <Text style={[s.cardTitle]} numberOfLines={1}>{listing.title}</Text>
             <Text style={s.cardSub}>{listing.clinic_name} · {listing.city} / {listing.district}</Text>
             <Text style={s.cardSub}>{listing.application_count} başvuru</Text>
           </Pressable>
@@ -862,6 +908,9 @@ export function ClinicPartnerships({ token, navigation }: { token: string; navig
       token={token}
       load={load}
       header="İş Ortağını Bul"
+      headerRight={
+        <Button title="İlan Ver" compact onPress={() => navigation.navigate("ClinicPartnershipEditor")} />
+      }
       emptyTitle="Profil bulunamadı"
       emptyBody="Filtreleri değiştirin veya ortaklık profilinizi oluşturun."
       ListHeaderComponent={
@@ -1390,7 +1439,7 @@ export function ClinicPartnershipEditor({ token, user, navigation }: {
         ...form,
         experience_years: form.experience_years ? Number(form.experience_years) : null,
       });
-      Alert.alert("Profil kaydedildi", "Ortaklık profiliniz filtrelere girdi. İstediğinizde gizleyebilirsiniz.");
+      Alert.alert("İş ortağı ilanı kaydedildi", "İlanınız ortaklık filtrelerine girdi. İstediğinizde gizleyebilirsiniz.");
       navigation.goBack();
     } catch (e) { setError(message(e)); }
     finally { setSaving(false); }
@@ -1399,7 +1448,7 @@ export function ClinicPartnershipEditor({ token, user, navigation }: {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        <Text style={s.screenTitle}>Ortaklık Profilim</Text>
+        <Text style={s.screenTitle}>İş Ortağı İlanı</Text>
         <View style={[s.card, { flexDirection: "row", alignItems: "center" }]}>
           <View style={{ flex: 1 }}>
             <Text style={s.cardTitle}>Profil herkese açık</Text>
@@ -1718,6 +1767,8 @@ const s = StyleSheet.create({
   fabSmallText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   statusBadge: { borderRadius: 10, backgroundColor: "#E7F6EC", paddingHorizontal: 8, paddingVertical: 4 },
   statusBadgeText: { fontSize: 11, fontWeight: "800", color: C.green },
+  typeBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  typeBadgeText: { fontSize: 11, fontWeight: "800", color: C.white },
   applicationRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(7,27,53,.55)", justifyContent: "flex-end" },
   modalSheet: { backgroundColor: C.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, paddingBottom: 26 },
