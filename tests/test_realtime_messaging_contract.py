@@ -137,7 +137,9 @@ def test_http_message_reaches_room_and_both_global_sessions(monkeypatch):
         ))
         session.commit()
 
-    with TestClient(main.app, headers={"Origin": "https://dentalai.tr"}) as client:
+    # base_url Origin ile aynı host: gerçek bir dentalai.tr tarayıcısını simüle
+    # eder; cookie_csrf_guard'ın same-origin doğrulaması da böylece kontrata girer.
+    with TestClient(main.app, base_url="https://dentalai.tr", headers={"Origin": "https://dentalai.tr"}) as client:
         with client.websocket_connect(
             f"/ws/expert-support/cases/{case.id}", cookies={main.SESSION_COOKIE: recipient_token}
         ) as recipient_room, client.websocket_connect(
@@ -213,7 +215,9 @@ def test_inbox_server_order_keeps_new_requests_first_then_latest_message(monkeyp
         ))
         session.commit()
 
-    with TestClient(main.app, headers={"Origin": "https://dentalai.tr"}) as client:
+    # base_url Origin ile aynı host: gerçek bir dentalai.tr tarayıcısını simüle
+    # eder; cookie_csrf_guard'ın same-origin doğrulaması da böylece kontrata girer.
+    with TestClient(main.app, base_url="https://dentalai.tr", headers={"Origin": "https://dentalai.tr"}) as client:
         response = client.get("/messages", cookies={main.SESSION_COOKIE: token})
     assert response.status_code == 200
     html = response.text
@@ -273,7 +277,9 @@ def test_notification_read_all_route_persists_seen_state_and_keeps_notice_active
         notice_id = notice.id
         user_id = user.id
     monkeypatch.setattr(main, "engine", engine)
-    with TestClient(main.app, headers={"Origin": "https://dentalai.tr"}) as client:
+    # base_url Origin ile aynı host: gerçek bir dentalai.tr tarayıcısını simüle
+    # eder; cookie_csrf_guard'ın same-origin doğrulaması da böylece kontrata girer.
+    with TestClient(main.app, base_url="https://dentalai.tr", headers={"Origin": "https://dentalai.tr"}) as client:
         response = client.post("/account/notifications/read-all", cookies={main.SESSION_COOKIE: token})
         refreshed = client.get("/account/notifications", cookies={main.SESSION_COOKIE: token})
     assert response.status_code == 200
