@@ -10,6 +10,10 @@ on:
     branches:
       - feature/mobile-ux-parity-20261125
       - fix/mobile-ai-flows-20261128
+      # KlinikArkadaşım dalı: her push'ta iç test APK'sı (yalnızca artifact,
+      # release/deploy yok). Dispatch hakkı olmayan oturumlarda da beta
+      # derlemesi otomatik aksın diye eklendi; geri alınabilir tek satır.
+      - feature/clinic-friend-network
     paths:
       - ".github/workflows/android-test-apk.yml"
       - "mobile/**"

@@ -4752,6 +4752,7 @@ def _startup_database():
     if os.getenv("RENDER"):
         from app.migrate import require_schema
         from app.expert_social_schema import require_schema as require_social_schema
+        from app.clinic_network_schema import require_schema as require_clinic_network_schema
         if os.getenv("DENTAL_MIGRATE_ON_STARTUP", "0") == "1":
             # One-shot compatibility path for deployments that cannot run a
             # pre-deploy command yet. app.migrate serializes the release DDL
@@ -4759,19 +4760,24 @@ def _startup_database():
             try:
                 require_schema(engine, require_study=True)
                 require_social_schema(engine)
+                require_clinic_network_schema(engine)
                 logger.warning("startup.schema ready migration_skipped=true")
             except RuntimeError:
                 from app.migrate import apply
                 apply()
                 require_schema(engine, require_study=True)
                 require_social_schema(engine)
+                require_clinic_network_schema(engine)
         else:
             logger.warning("startup.step begin=require_schema")
             require_schema(engine,require_study=True)
             require_social_schema(engine)
+            require_clinic_network_schema(engine)
             logger.warning("startup.step end=require_schema")
     else:
         init_db()
+        from app.clinic_network_schema import apply as _apply_clinic_network_schema
+        _apply_clinic_network_schema(engine)
     # Academic V2 queue repair/backfill must not block ASGI startup. New uploads
     # enqueue transactionally in their request path; the durable index worker
     # owns queued work. Legacy/OCR repair is maintenance work, not a web-server
@@ -10092,13 +10098,36 @@ async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
 
 
 async def _publish_realtime_event(event: RealtimeEvent) -> None:
-    """Publish committed realtime state, then best-effort optional Web Push."""
+    """Publish committed realtime state on the socket first, then detach push.
+
+    Socket delivery stays awaited: the recipient's live path is immediate.
+    Web/mobile push moves to a detached task so send endpoints, per-case
+    socket loops and worker schedulers return right after durable socket
+    delivery instead of waiting on Expo/VAPID HTTP (up to the 8 s push
+    timeout per call). Push remains best-effort and exactly-once per
+    (event, subscription) through the existing delivery-claim tables; only
+    its scheduling changes. Tasks are pinned in a set so shutdown-time GC
+    cannot cancel mid-flight deliveries silently.
+    """
     await user_realtime_socket_hub.send(event.user_id, _realtime_event_payload(event))
-    if event.event_type == "NOTICE_CREATED":
-        await _deliver_web_push_for_notice(event)
-    elif event.event_type == "MESSAGE_CREATED":
-        await _deliver_web_push_for_message(event)
-    await _deliver_mobile_push_for_event(event)
+    task = asyncio.create_task(_push_delivery_task(event))
+    _push_delivery_tasks.add(task)
+    task.add_done_callback(_push_delivery_tasks.discard)
+
+
+_push_delivery_tasks: set = set()
+
+
+async def _push_delivery_task(event: RealtimeEvent) -> None:
+    """Detached best-effort push delivery; never affects the caller's latency."""
+    try:
+        if event.event_type == "NOTICE_CREATED":
+            await _deliver_web_push_for_notice(event)
+        elif event.event_type == "MESSAGE_CREATED":
+            await _deliver_web_push_for_message(event)
+        await _deliver_mobile_push_for_event(event)
+    except Exception:
+        logger.exception("Detached push delivery failed for event %s", event.id)
 
 
 def _notify_user(
@@ -15942,6 +15971,10 @@ app.include_router(mobile_router)
 app.include_router(mobile_analysis_router)
 _remove_shadowed_mobile_routes((mobile_router, mobile_analysis_router), mobile_modern_router)
 app.include_router(mobile_modern_router)
+
+# KlinikArkadaşım: clinics, job listings, partnership offers, professional chat.
+from app.clinic_network_api import router as clinic_network_router
+app.include_router(clinic_network_router)
 
 
 # Owned interactive quiz choices; deterministic grading without provider calls.

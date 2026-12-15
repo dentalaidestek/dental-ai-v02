@@ -1085,6 +1085,8 @@ def apply():
         raise RuntimeError("Could not apply approved anamnesis revision 21")
     from app.expert_social_schema import apply as apply_social_schema
     apply_social_schema(main.engine)
+    from app.clinic_network_schema import apply as apply_clinic_network_schema
+    apply_clinic_network_schema(main.engine)
 
 
 if __name__ == '__main__':

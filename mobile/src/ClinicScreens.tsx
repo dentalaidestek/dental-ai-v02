@@ -1,0 +1,1798 @@
+// KlinikArkadaşım ekranları — Dental Akış tasarım diliyle aynı paleti kullanır.
+// Tüm ekranlar gerçek Android kullanımına göre: klavye güvenli formlar, yükleme/
+// boş/hata durumları, dokunma alanları ve geri tuşu desteği.
+import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform,
+  Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as SecureStore from "expo-secure-store";
+import * as Crypto from "expo-crypto";
+import { User } from "./api";
+import * as clinic from "./clinicApi";
+import {
+  APPLICATION_STATUS_LABELS, HEKIM_TYPES, LISTING_STATUS_LABELS, OFFER_STATUS_LABELS,
+  OFFER_TYPES, TR_CITIES, WORK_TYPES,
+} from "./clinicApi";
+
+const C = {
+  navy: "#071B35",
+  bg: "#F5F7FA",
+  white: "#FFF",
+  text: "#102033",
+  muted: "#52647B",
+  line: "#E5EAF0",
+  blue: "#0878F9",
+  soft: "#EAF3FD",
+  green: "#16803C",
+  red: "#B42318",
+  amber: "#B45309",
+  teal: "#0E7C6B",
+  tealSoft: "#EAF6F2",
+};
+
+const message = (e: unknown) => (e instanceof Error ? e.message : "İşlem tamalanamadı. Tekrar deneyin.");
+const statusLabel = (map: Record<string, string>, key?: string | null) =>
+  (key && map[key]) || key || "";
+
+function Button({ title, onPress, disabled, tone = "primary", compact }: {
+  title: string; onPress: () => void; disabled?: boolean; tone?: "primary" | "outline" | "soft"; compact?: boolean;
+}) {
+  const style = [
+    s.button, compact && s.buttonCompact,
+    tone === "primary" && s.buttonPrimary,
+    tone === "outline" && s.buttonOutline,
+    tone === "soft" && s.buttonSoft,
+    disabled && { opacity: 0.45 },
+  ];
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={style}>
+      <Text style={[s.buttonText, tone === "primary" && s.buttonTextPrimary, tone === "soft" && s.buttonTextSoft]}>
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ checked: active }} onPress={onPress} style={[s.chip, active && s.chipActive]}>
+      <Text style={[s.chipText, active && s.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Field({ label, required, children, hint }: { label: string; required?: boolean; children: React.ReactNode; hint?: string }) {
+  return (
+    <View style={s.field}>
+      <Text style={s.label}>
+        {label}
+        {required ? <Text style={{ color: C.red }}> *</Text> : null}
+      </Text>
+      {children}
+      {!!hint && <Text style={s.hint}>{hint}</Text>}
+    </View>
+  );
+}
+
+function Picker({ value, options, onChange, placeholder }: {
+  value: string; options: Array<{ value: string; label: string }>; onChange: (v: string) => void; placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  return (
+    <View>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={s.input}>
+        <Text style={{ color: current ? C.text : C.muted, flex: 1 }} numberOfLines={1}>
+          {current?.label || placeholder || "Seçin"}
+        </Text>
+        <Text style={{ color: C.muted }}>▾</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable style={s.modalBackdrop} onPress={() => setOpen(false)}>
+          <View style={s.modalSheet}>
+            <Text style={s.modalTitle}>{placeholder || "Seçin"}</Text>
+            <ScrollView style={{ maxHeight: 420 }}>
+              {options.map((o) => (
+                <Pressable key={o.value} accessibilityRole="button" onPress={() => { onChange(o.value); setOpen(false); }} style={s.modalRow}>
+                  <Text style={[s.modalRowText, o.value === value && { color: C.blue, fontWeight: "800" }]}>{o.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Button title="Kapat" tone="outline" onPress={() => setOpen(false)} />
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+function EmptyState({ title, body, retry }: { title: string; body: string; retry?: () => void }) {
+  return (
+    <View style={s.emptyCard}>
+      <Text style={s.emptyTitle}>{title}</Text>
+      <Text style={s.emptyBody}>{body}</Text>
+      {retry ? <Button title="Tekrar dene" tone="soft" onPress={retry} /> : null}
+    </View>
+  );
+}
+
+function Avatar({ name, photoUrl, token, size = 44 }: { name: string; photoUrl?: string | null; token?: string; size?: number }) {
+  const initials = name.split(" ").map((p) => p[0] || "").join("").slice(0, 2).toUpperCase() || "?";
+  const [failed, setFailed] = useState(false);
+  const source = clinic.clinicImageSource(photoUrl, token);
+  if (source && !failed && token) {
+    const Image = require("react-native").Image;
+    return (
+      <Image
+        source={{ uri: source.uri, headers: source.headers }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.soft }}
+        onError={() => setFailed(true)}
+        accessibilityIgnoresInvertColors
+      />
+    );
+  }
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontWeight: "800", color: C.navy, fontSize: size * 0.36 }}>{initials}</Text>
+    </View>
+  );
+}
+
+function ListScreen({ token, load, renderItem, keyExtractor, refreshEvent, emptyTitle, emptyBody, header, headerRight, ListHeaderComponent }: {
+  token: string;
+  load: (before?: number | null) => Promise<{ items: any[]; next_before: number | null }>;
+  renderItem: (item: any) => React.ReactElement | null;
+  keyExtractor: (item: any) => string;
+  refreshEvent?: string;
+  emptyTitle: string; emptyBody: string;
+  header?: string; headerRight?: React.ReactNode; ListHeaderComponent?: React.ReactNode;
+}) {
+  const { lastEvent } = require("./realtime").useRealtime();
+  const [items, setItems] = useState<any[]>([]);
+  const [next, setNext] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const gen = useRef(0);
+  const loadRef = useRef(load); loadRef.current = load;
+  const refresh = useCallback(async (replace = true) => {
+    const seq = ++gen.current;
+    setBusy(true); setError("");
+    try {
+      const page = await loadRef.current(null);
+      if (seq !== gen.current) return;
+      if (!Array.isArray(page?.items)) throw new Error("Liste okunamadı. Tekrar deneyin.");
+      setItems(page.items); setNext(page.next_before);
+    } catch (e) {
+      if (seq === gen.current) setError(message(e));
+    } finally {
+      if (seq === gen.current) setBusy(false);
+    }
+  }, []);
+  useEffect(() => { void refresh(); }, [token]);
+  useEffect(() => {
+    const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
+    if (refreshEvent && type === refreshEvent) void refresh();
+  }, [lastEvent, refreshEvent, refresh]);
+  const loadMore = async () => {
+    if (next === null || busy) return;
+    const seq = ++gen.current;
+    setBusy(true);
+    try {
+      const page = await loadRef.current(next);
+      if (seq !== gen.current) return;
+      const known = new Set(items.map((i) => i.id ?? i.sort_id ?? i.user_id));
+      const fresh = (page.items || []).filter((i: any) => !known.has(i.id ?? i.sort_id ?? i.user_id));
+      setItems((old) => [...old, ...fresh]);
+      setNext(page.next_before);
+    } catch (e) {
+      if (seq === gen.current) setError(message(e));
+    } finally {
+      if (seq === gen.current) setBusy(false);
+    }
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <FlatList
+        data={items}
+        keyExtractor={keyExtractor}
+        renderItem={({ item }) => renderItem(item)}
+        contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
+        ListHeaderComponent={<>
+          {header ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+              <Text style={[s.screenTitle, { marginBottom: 0 }]}>{header}</Text>
+              {headerRight}
+            </View>
+          ) : null}
+          {ListHeaderComponent}
+        </>}
+        ListEmptyComponent={busy ? null : (error
+          ? <EmptyState title="Liste yüklenemedi" body={error} retry={() => void refresh()} />
+          : <EmptyState title={emptyTitle} body={emptyBody} />)}
+        ListFooterComponent={busy ? <ActivityIndicator style={{ marginVertical: 12 }} /> : null}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}
+      />
+    </View>
+  );
+}
+
+// === KlinikArkadaşım ana sayfa ===
+export function ClinicFriendHome({ token, user, navigation }: {
+  token: string; user: User; navigation: any;
+}) {
+  const [me, setMe] = useState<clinic.NetworkMe | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const { lastEvent } = require("./realtime").useRealtime();
+  const load = useCallback(async () => {
+    try { setMe(await clinic.getNetworkMe(token)); setLoadError(""); }
+    catch (e) { setLoadError(message(e)); }
+  }, [token]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
+    if (["CLINIC_OFFER_CREATED", "CLINIC_OFFER_DECIDED", "CLINIC_LISTING_APPLICATION", "CLINIC_MEMBERSHIP_ADDED"].includes(type)) void load();
+  }, [lastEvent, load]);
+  const opportunities = useMemo(() => (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+        <Text style={s.section}>Yeni Fırsatlar</Text>
+      </View>
+      <OpportunitiesFeed token={token} navigation={navigation} />
+    </View>
+  ), [token, navigation]);
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={["top"]}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={!me && !loadError} onRefresh={() => void load()} />}>
+        {!!loadError && (
+          <Pressable accessibilityRole="button" onPress={() => void load()} style={s.card}>
+            <Text style={s.errorText}>{loadError} · Tekrar dene</Text>
+          </Pressable>
+        )}
+        <View style={s.heroBanner}>
+          <Text style={s.heroTitle}>Meslektaşlarını bul, kariyerine yön ver!</Text>
+          <Text style={s.heroBody}>İş ilanları, ortaklık fırsatları ve profesyonel bağlantılar burada.</Text>
+        </View>
+        <View style={s.twoCards}>
+          <Pressable accessibilityRole="button" accessibilityLabel="İş ilanlarını keşfet" style={[s.bigCard, { marginRight: 8 }]}
+            onPress={() => navigation.navigate("ClinicJobListings")}>
+            <View style={s.bigCardIcon}><Text style={{ fontSize: 22 }}>💼</Text></View>
+            <Text style={s.bigCardTitle}>İş İlanları</Text>
+            <Text style={s.bigCardBody}>Kliniklerin hekim aradığı ilanlar.</Text>
+            <Text style={s.bigCardLink}>Keşfet ›</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="İş ortağı bul" style={s.bigCard}
+            onPress={() => navigation.navigate("ClinicPartnerships")}>
+            <View style={s.bigCardIcon}><Text style={{ fontSize: 22 }}>🤝</Text></View>
+            <Text style={s.bigCardTitle}>İş Ortağını Bul</Text>
+            <Text style={s.bigCardBody}>Birlikte klinik açacak hekimler.</Text>
+            <Text style={s.bigCardLink}>Keşfet ›</Text>
+          </Pressable>
+        </View>
+        <View style={{ marginTop: 16 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={s.section}>Kısayollar</Text>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicOffers")} style={s.shortcut}>
+              <Text style={s.shortcutText}>Tekliflerim</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicMyListings")} style={s.shortcut}>
+              <Text style={s.shortcutText}>İlanlarım</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicMyClinics")} style={s.shortcut}>
+              <Text style={s.shortcutText}>Klinik Bilgilerim</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={{ marginTop: 16, flex: 1 }}>
+          {opportunities}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function OpportunitiesFeed({ token, navigation }: { token: string; navigation: any }) {
+  const [items, setItems] = useState<clinic.FeedEntry[]>([]);
+  const [next, setNext] = useState<number | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async (before?: number | null) => {
+    setBusy(true); setError("");
+    try {
+      const page = await clinic.getOpportunitiesFeed(token, before);
+      setItems((old) => before ? [...old, ...page.items] : page.items);
+      setNext(page.next_before);
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token]);
+  useEffect(() => { void load(); }, [load]);
+  return (
+    <View>
+      {!!error && <EmptyState title="Akış yüklenemedi" body={error} retry={() => void load()} />}
+      {!error && !busy && !items.length && (
+        <EmptyState title="Henüz fırsat yok" body="Yeni ilanlar ve ortaklık profilleri burada listelenecek." />
+      )}
+      {items.map((entry) => entry.kind === "LISTING" && entry.listing ? (
+        <Pressable key={"l" + entry.id} accessibilityRole="button" style={s.feedCard}
+          onPress={() => navigation.navigate("ClinicListingDetail", { id: entry.listing!.id })}>
+          <View style={s.feedTag}><Text style={s.feedTagText}>İş İlanı</Text></View>
+          <Text style={s.feedTitle} numberOfLines={1}>{entry.listing.title}</Text>
+          <Text style={s.cardSub} numberOfLines={1}>{entry.listing.clinic_name}</Text>
+          <Text style={s.cardSub}>📍 {entry.listing.city} · {entry.listing.district}</Text>
+        </Pressable>
+      ) : entry.partnership ? (
+        <Pressable key={"p" + entry.id} accessibilityRole="button" style={s.feedCard}
+          onPress={() => navigation.navigate("ClinicPartnershipProfile", { userId: entry.partnership!.user_id })}>
+          <View style={[s.feedTag, { backgroundColor: "#F3EEFB" }]}><Text style={[s.feedTagText, { color: "#6B3FA0" }]}>Ortaklık</Text></View>
+          <Text style={s.feedTitle} numberOfLines={1}>{entry.partnership.display_name}</Text>
+          <Text style={s.cardSub} numberOfLines={1}>
+            {entry.partnership.professional_title || ""} {entry.partnership.specialty ? "· " + entry.partnership.specialty : ""}
+          </Text>
+          <Text style={s.cardSub} numberOfLines={1}>{entry.partnership.seeking_label}</Text>
+        </Pressable>
+      ) : null)}
+      {next !== null && !busy ? <Button title="Daha fazla" tone="soft" onPress={() => void load(next)} /> : null}
+      {busy ? <ActivityIndicator style={{ marginVertical: 10 }} /> : null}
+    </View>
+  );
+}
+
+// === İş ilanları keşfet ===
+export function ClinicJobListings({ token, navigation }: { token: string; navigation: any }) {
+  const [filters, setFilters] = useState<clinic.ListingFilters>({});
+  const [specialties, setSpecialties] = useState<string[]>([]);
+  useEffect(() => {
+    void clinic.getPartnershipProfile(token).then((r) => setSpecialties(r.options.specialties)).catch(() => {});
+  }, [token]);
+  const load = useCallback((before?: number | null) => clinic.getJobListings(token, filters, before), [token, filters]);
+  const setFilter = (patch: Partial<clinic.ListingFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  const hasFilters = !!(filters.city || filters.district || filters.hekim_type || filters.work_type || filters.specialty || filters.q);
+  return (
+    <ListScreen
+      token={token}
+      load={load}
+      refreshEvent="CLINIC_LISTING_APPLICATION"
+      header="İş İlanları"
+      emptyTitle="İlan bulunamadı"
+      emptyBody="Filtreleri değiştirip tekrar deneyin veya ilk ilanı siz yayınlayın."
+      ListHeaderComponent={
+        <View>
+          <TextInput
+            accessibilityLabel="İlanlarda ara"
+            style={[s.input, { marginBottom: 10 }]}
+            placeholder="İlanlarda ara..."
+            placeholderTextColor={C.muted}
+            value={filters.q || ""}
+            onChangeText={(v) => setFilter({ q: v })}
+            maxLength={100}
+            autoCorrect={false}
+          />
+          <View style={s.filterRow}>
+            <View style={{ flex: 1, marginRight: 6 }}>
+              <Picker value={filters.city || ""} placeholder="Şehir"
+                options={[{ value: "", label: "Tüm iller" }, ...TR_CITIES.map((c) => ({ value: c, label: c }))]}
+                onChange={(v) => setFilter({ city: v || undefined })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Picker value={filters.hekim_type || ""} placeholder="Uzmanlık"
+                options={[{ value: "", label: "Tüm hekim türleri" }, ...HEKIM_TYPES]}
+                onChange={(v) => setFilter({ hekim_type: v || undefined })} />
+            </View>
+          </View>
+          <View style={s.filterRow}>
+            <View style={{ flex: 1, marginRight: 6 }}>
+              <Picker value={filters.work_type || ""} placeholder="Çalışma şekli"
+                options={[{ value: "", label: "Tüm çalışma şekilleri" }, ...WORK_TYPES]}
+                onChange={(v) => setFilter({ work_type: v || undefined })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Picker value={filters.specialty || ""} placeholder="Branş"
+                options={[{ value: "", label: "Tüm branşlar" }, ...specialties.map((sp) => ({ value: sp, label: sp }))]}
+                onChange={(v) => setFilter({ specialty: v || undefined })} />
+            </View>
+          </View>
+          {hasFilters ? (
+            <Pressable accessibilityRole="button" onPress={() => setFilters({})} style={{ alignSelf: "flex-end", padding: 8 }}>
+              <Text style={{ color: C.blue, fontWeight: "800" }}>Filtreleri temizle ✕</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      }
+      renderItem={(listing: clinic.JobListing) => (
+        <Pressable accessibilityRole="button" style={s.card} onPress={() => navigation.navigate("ClinicListingDetail", { id: listing.id })}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{listing.title}</Text>
+              <Text style={s.cardSub} numberOfLines={1}>{listing.clinic_name}{listing.clinic_verified ? " ✓" : ""}</Text>
+            </View>
+            {listing.status === "PUBLISHED" && <View style={s.statusBadge}><Text style={s.statusBadgeText}>Yayında</Text></View>}
+          </View>
+          <Text style={s.cardSub}>📍 {listing.city} · {listing.district}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 6 }}>
+            <Chip label={statusLabel(Object.fromEntries(WORK_TYPES.map((w) => [w.value, w.label])), listing.work_type)} active={false} onPress={() => {}} />
+            <Chip label={listing.specialty || (listing.hekim_type === "SPECIALIST" ? "Uzman" : "Genel Diş Hekimi")} active={false} onPress={() => {}} />
+          </View>
+        </Pressable>
+      )}
+      keyExtractor={(l: clinic.JobListing) => "l" + l.id}
+    />
+  );
+}
+
+// === İş ilanı detay ===
+export function ClinicListingDetail({ token, user, route, navigation }: {
+  token: string; user: User; route: any; navigation: any;
+}) {
+  const id = Number(route?.params?.id || 0);
+  const [listing, setListing] = useState<clinic.JobListing | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [applyBusy, setApplyBusy] = useState(false);
+  const [applied, setApplied] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    clinic.getJobListing(token, id)
+      .then((l) => { if (active) { setListing(l); setError(""); } })
+      .catch((e) => { if (active) setError(message(e)); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [token, id]);
+  const apply = async () => {
+    if (applyBusy) return;
+    setApplyBusy(true);
+    try {
+      const key = await SecureStore.getItemAsync("dai.clinic.apply." + id);
+      const requestKey = key || Crypto.randomUUID();
+      if (!key) await SecureStore.setItemAsync("dai.clinic.apply." + id, requestKey);
+      const result = await clinic.applyToListing(token, id, requestKey);
+      setApplied(true);
+      Alert.alert("Başvurunuz alındı", "İlan sahibi başvurunuzu inceleyip size dönecek." + (result.replayed ? " (Bu ilana zaten başvurmuştunuz.)" : ""));
+    } catch (e) {
+      Alert.alert("Başvuru tamamlanamadı", message(e));
+    } finally { setApplyBusy(false); }
+  };
+  const openMessage = async () => {
+    try {
+      const conv = await clinic.openConversation(token, listing?.publisher_name ? (listing as any).publisher_user_id || 0 : 0);
+      navigation.navigate("ClinicChat", { conversationId: conv.conversation_id });
+    } catch (e) {
+      Alert.alert("Konuşma açılamadı", message(e));
+    }
+  };
+  if (busy) return <View style={s.center}><ActivityIndicator /></View>;
+  if (error || !listing) return <View style={{ flex: 1, padding: 16, backgroundColor: C.bg }}><EmptyState title="İlan açılamadı" body={error || "İlan bulunamadı."} retry={() => navigation.goBack()} /></View>;
+  const mine = listing.publisher_name === user.display_name; // detay ekranında düzenleme ilanlarım ekranından
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingBottom: 48 }}>
+      <View style={s.card}>
+        <Text style={[s.screenTitle, { marginBottom: 4 }]}>{listing.title}</Text>
+        <Text style={s.cardSub}>{listing.clinic_name}{listing.clinic_verified ? " ✓" : ""}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+          <Chip label={"📍 " + listing.city + " · " + listing.district} active={false} onPress={() => {}} />
+          <Chip label={statusLabel(Object.fromEntries(WORK_TYPES.map((w) => [w.value, w.label])), listing.work_type)} active={false} onPress={() => {}} />
+          <Chip label={listing.hekim_type === "SPECIALIST" ? (listing.specialty || "Uzman") : "Genel Diş Hekimi"} active={false} onPress={() => {}} />
+        </View>
+        {!!listing.expires_at && (
+          <Text style={s.cardSub}>Son başvuru: {new Date(listing.expires_at).toLocaleDateString("tr-TR")}</Text>
+        )}
+      </View>
+      <View style={s.card}>
+        <Text style={s.sectionTitle}>İş Detayları</Text>
+        <Text style={s.body}>{listing.description}</Text>
+        <Text style={s.cardSub}>Çalışma günleri: {listing.work_days}</Text>
+        <Text style={s.cardSub}>Çalışma saatleri: {listing.work_hours}</Text>
+        {!!listing.experience_required && <Text style={s.cardSub}>Deneyim: {listing.experience_required}</Text>}
+        {!!listing.salary_range && <Text style={s.cardSub}>Ücret: {listing.salary_range}</Text>}
+      </View>
+      {!!listing.benefits && (
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Sunulan İmkanlar</Text>
+          {listing.benefits.split("\n").filter((line) => line.trim()).map((line, index) => (
+            <Text key={index} style={s.body}>✔ {line.replace(/^[-•]\s*/, "")}</Text>
+          ))}
+        </View>
+      )}
+      <View style={s.card}>
+        <Text style={s.sectionTitle}>Başvuru</Text>
+        <Text style={s.cardSub}>İletişim: {listing.contact_method}</Text>
+        <Text style={s.cardSub}>{listing.application_count} başvuru</Text>
+      </View>
+      <View style={{ marginTop: 12 }}>
+        {applied ? (
+          <View style={s.successBox}><Text style={s.successText}>Başvurunuz alındı. Bildirimlerle takip edebilirsiniz.</Text></View>
+        ) : (
+          <Button title="İlgileniyorum" onPress={() => void apply()} disabled={applyBusy} />
+        )}
+        <Button title="Kliniğe Teklif Et" tone="outline" onPress={() => navigation.navigate("ClinicOfferCompose", {
+          receiverUserId: null, listingId: listing.id, listingTitle: listing.title,
+        })} />
+        <Button title="Mesaj Gönder" tone="outline" onPress={() => navigation.navigate("ClinicChatCompose", { listingId: listing.id, title: listing.title })} />
+      </View>
+    </ScrollView>
+  );
+}
+
+// === İş ilanı oluştur / düzenle ===
+const LISTING_DRAFT_KEY = (userId: number) => "dai.clinic.listingDraft." + userId;
+export function ClinicListingCreate({ token, user, route, navigation }: {
+  token: string; user: User; route: any; navigation: any;
+}) {
+  const editId = route?.params?.editId ? Number(route.params.editId) : null;
+  const [clinics, setClinics] = useState<clinic.Clinic[]>([]);
+  const [specialties, setSpecialties] = useState<string[]>([]);
+  const [form, setForm] = useState({
+    clinic_id: 0, title: "", city: "", district: "", address: "",
+    hekim_type: "GENERAL", specialty: "", work_type: "FULL_TIME",
+    experience_required: "", work_days: "", work_hours: "", salary_range: "",
+    description: "", benefits: "", contact_method: "Uygulama içi mesaj",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const me = await clinic.getNetworkMe(token);
+        setClinics(me.clinics.filter((c) => c.can_publish_listings));
+      } catch (e) { setError(message(e)); }
+      try {
+        const options = await clinic.getPartnershipProfile(token);
+        setSpecialties(options.options.specialties);
+      } catch {}
+      if (editId) {
+        try {
+          const listing = await clinic.getJobListing(token, editId);
+          setForm((f) => ({
+            ...f,
+            clinic_id: listing.clinic_id, title: listing.title, city: listing.city,
+            district: listing.district, address: listing.address || "",
+            hekim_type: listing.hekim_type, specialty: listing.specialty || "",
+            work_type: listing.work_type, experience_required: listing.experience_required || "",
+            work_days: listing.work_days || "", work_hours: listing.work_hours || "",
+            salary_range: listing.salary_range || "", description: listing.description || "",
+            benefits: listing.benefits || "", contact_method: listing.contact_method || "",
+          }));
+        } catch (e) { setError(message(e)); }
+      } else {
+        // Taslak: son formla devam (yalnızca yeni ilan akışında).
+        try {
+          const raw = await SecureStore.getItemAsync(LISTING_DRAFT_KEY(user.id));
+          if (raw) setForm((f) => ({ ...f, ...JSON.parse(raw), clinic_id: f.clinic_id || JSON.parse(raw).clinic_id || 0 }));
+        } catch {}
+      }
+      setLoaded(true);
+    })();
+  }, [token, editId, user.id]);
+  // Taslağı koru (yalnızca yeni ilan).
+  useEffect(() => {
+    if (!loaded || editId) return;
+    void SecureStore.setItemAsync(LISTING_DRAFT_KEY(user.id), JSON.stringify(form)).catch(() => {});
+  }, [form, loaded, editId, user.id]);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const required = [
+    ["title", form.title], ["city", form.city], ["district", form.district], ["address", form.address],
+    ["work_days", form.work_days], ["work_hours", form.work_hours],
+    ["description", form.description], ["contact_method", form.contact_method],
+  ] as const;
+  const missing: string[] = required.filter(([, v]) => !String(v).trim()).map(([label]) => label);
+  if (form.hekim_type === "SPECIALIST" && !form.specialty.trim()) missing.push("Uzmanlık branşı");
+  const submit = async (publish: boolean) => {
+    if (busy) return;
+    if (!form.clinic_id) { setError("Önce bir klinik seçin veya Klinik Bilgilerim'den klinik ekleyin."); return; }
+    if (missing.length) { setError("Zorunlu alanları doldurun: " + missing.join(", ")); return; }
+    setBusy(true); setError("");
+    try {
+      if (editId) {
+        await clinic.updateJobListing(token, editId, { ...form, publish: true, idempotency_key: "edit-" + Crypto.randomUUID().replace(/-/g, "") });
+        Alert.alert("İlan güncellendi", "Değişiklikler kaydedildi.");
+      } else {
+        const key = Crypto.randomUUID().replace(/-/g, "");
+        await clinic.createJobListing(token, { ...form, publish, expires_in_days: 30, idempotency_key: key });
+        await SecureStore.deleteItemAsync(LISTING_DRAFT_KEY(user.id)).catch(() => {});
+        Alert.alert(publish ? "İlan yayınlandı" : "Taslak kaydedildi", publish
+          ? "İlanınız adaylara göründü. Başvurular İlanlarım ekranında."
+          : "Taslağı İlanlarım ekranından yayına alabilirsiniz.");
+      }
+      navigation.goBack();
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  };
+  if (!loaded) return <View style={s.center}><ActivityIndicator /></View>;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <Text style={s.screenTitle}>{editId ? "İlanı Düzenle" : "İş İlanı Oluştur"}</Text>
+        <Field label="Klinik" required>
+          {clinics.length === 0 ? (
+            <View style={s.emptyCard}>
+              <Text style={s.emptyBody}>İlan yayınlamak için kliniğiniz olmalı. Klinik Bilgilerim'den kliniğinizi ekleyin.</Text>
+              <Button title="Klinik Bilgilerim'e git" tone="soft" onPress={() => navigation.navigate("ClinicMyClinics")} />
+            </View>
+          ) : (
+            <Picker value={form.clinic_id ? String(form.clinic_id) : ""} placeholder="Klinik seçin"
+              options={clinics.map((c) => ({ value: String(c.id), label: c.name + " — " + c.city }))}
+              onChange={(v) => {
+                const clinicRow = clinics.find((c) => String(c.id) === v);
+                set({ clinic_id: Number(v), city: clinicRow?.city || form.city, district: clinicRow?.district || form.district, address: clinicRow?.address || form.address });
+              }} />
+          )}
+        </Field>
+        <Field label="İlan başlığı" required>
+          <TextInput style={s.input} value={form.title} onChangeText={(v) => set({ title: v })} maxLength={140} placeholder="Örn: Diş Hekimi Aranıyor" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="İl" required>
+          <Picker value={form.city} placeholder="İl seçin" options={TR_CITIES.map((c) => ({ value: c, label: c }))} onChange={(v) => set({ city: v })} />
+        </Field>
+        <Field label="İlçe" required>
+          <TextInput style={s.input} value={form.district} onChangeText={(v) => set({ district: v })} maxLength={60} placeholder="Örn: Kadıköy" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Açık adres" required>
+          <TextInput style={s.input} value={form.address} onChangeText={(v) => set({ address: v })} maxLength={300} multiline placeholder="Kliniğin açık adresi" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Aranan hekim türü" required>
+          <Picker value={form.hekim_type} options={HEKIM_TYPES} onChange={(v) => set({ hekim_type: v })} placeholder="Hekim türü" />
+        </Field>
+        {form.hekim_type === "SPECIALIST" && (
+          <Field label="Uzmanlık branşı" required hint="Branşlar doğrulanmış listeden seçilir.">
+            <Picker value={form.specialty} placeholder="Branş seçin"
+              options={specialties.map((sp) => ({ value: sp, label: sp }))}
+              onChange={(v) => set({ specialty: v })} />
+          </Field>
+        )}
+        <Field label="Çalışma şekli" required>
+          <Picker value={form.work_type} options={WORK_TYPES} onChange={(v) => set({ work_type: v })} placeholder="Çalışma şekli" />
+        </Field>
+        <Field label="Deneyim şartı">
+          <TextInput style={s.input} value={form.experience_required} onChangeText={(v) => set({ experience_required: v })} maxLength={120} placeholder="Örn: En az 3 yıl" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Çalışma günleri" required>
+          <TextInput style={s.input} value={form.work_days} onChangeText={(v) => set({ work_days: v })} maxLength={160} placeholder="Örn: Pazartesi - Cuma" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Çalışma saatleri" required>
+          <TextInput style={s.input} value={form.work_hours} onChangeText={(v) => set({ work_hours: v })} maxLength={160} placeholder="Örn: 09:00 - 18:00" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Maaş / ücret aralığı" hint="İsteğe bağlı.">
+          <TextInput style={s.input} value={form.salary_range} onChangeText={(v) => set({ salary_range: v })} maxLength={120} placeholder="Örn: Görüşülecek" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="İş tanımı" required>
+          <TextInput style={[s.input, { minHeight: 110 }]} value={form.description} onChangeText={(v) => set({ description: v })} maxLength={4000} multiline textAlignVertical="top" placeholder="Kliniğiniz, beklentileriniz ve ekibiniz hakkında bilgi verin." placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Sunulan imkanlar" hint="Her satıra bir imkan yazın.">
+          <TextInput style={[s.input, { minHeight: 80 }]} value={form.benefits} onChangeText={(v) => set({ benefits: v })} maxLength={1000} multiline textAlignVertical="top" placeholder="Örn: Özel sağlık sigortası" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Başvuru iletişim yöntemi" required>
+          <TextInput style={s.input} value={form.contact_method} onChangeText={(v) => set({ contact_method: v })} maxLength={200} placeholder="Örn: Uygulama içi mesaj" placeholderTextColor={C.muted} />
+        </Field>
+        {!!error && <Text accessibilityRole="alert" style={s.errorText}>{error}</Text>}
+        {editId ? (
+          <Button title="Değişiklikleri Kaydet" onPress={() => void submit(true)} disabled={busy || !!missing.length} />
+        ) : (
+          <>
+            <Button title="İlanı Yayınla" onPress={() => void submit(true)} disabled={busy || !!missing.length} />
+            <Button title="Taslak Olarak Kaydet" tone="outline" onPress={() => void submit(false)} disabled={busy || !form.title.trim()} />
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+// === İlanlarım: yönetim + başvurular ===
+export function ClinicMyListings({ token, user, route, navigation }: {
+  token: string; user: User; route: any; navigation: any;
+}) {
+  const [tab, setTab] = useState<"listings" | "applications">("listings");
+  const openCreateChoice = () => {
+    Alert.alert(
+      "İlan türü seçin",
+      "Nasıl bir ilan vermek istersiniz?",
+      [
+        { text: "İş İlanı", onPress: () => navigation.navigate("ClinicListingCreate") },
+        { text: "İş Ortağı İlanı", onPress: () => navigation.navigate("ClinicPartnershipEditor") },
+        { text: "Vazgeç", style: "cancel" },
+      ],
+    );
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={s.tabRow}>
+        <Pressable accessibilityRole="button" onPress={() => setTab("listings")} style={[s.tabButton, tab === "listings" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "listings" && s.tabTextActive]}>İlanlarım</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setTab("applications")} style={[s.tabButton, tab === "applications" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "applications" && s.tabTextActive]}>Başvurularım</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Yeni ilan oluştur" onPress={openCreateChoice} style={s.fabSmall}>
+          <Text style={s.fabSmallText}>+ İlan</Text>
+        </Pressable>
+      </View>
+      {tab === "listings" ? <MyListingsList token={token} navigation={navigation} route={route} /> : <MyApplicationsList token={token} />}
+    </View>
+  );
+}
+
+function MyListingsList({ token, navigation, route }: { token: string; navigation: any; route: any }) {
+  const [items, setItems] = useState<clinic.JobListing[]>([]);
+  const [partner, setPartner] = useState<clinic.PartnershipProfile | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [openApplications, setOpenApplications] = useState<number | null>(null);
+  const load = useCallback(async () => {
+    setBusy(true); setError("");
+    try {
+      let all: clinic.JobListing[] = [];
+      let before: number | null = null;
+      for (let page = 0; page < 5; page++) {
+        const result = await clinic.getMyJobListings(token, before);
+        all = [...all, ...result.items];
+        if (result.next_before === null) break;
+        before = result.next_before;
+      }
+      setItems(all); setError("");
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token]);
+  useEffect(() => { void load(); }, [load]);
+  // Ortaklık ilanı (profil) ayrı yüklenir: hata ilan listesini etkilemesin.
+  useEffect(() => {
+    void (async () => {
+      try { setPartner((await clinic.getPartnershipProfile(token)).profile); }
+      catch { setPartner(null); }
+    })();
+  }, [token]);
+  const changeStatus = async (listing: clinic.JobListing, status: string) => {
+    try {
+      await clinic.setListingStatus(token, listing.id, status);
+      void load();
+    } catch (e) { Alert.alert("Durum değiştirilemedi", message(e)); }
+  };
+  const statusActions = (listing: clinic.JobListing) => {
+    const actions: Array<[string, string]> = [];
+    if (listing.status === "DRAFT" || listing.status === "PAUSED") actions.push(["Yayına al", "PUBLISHED"]);
+    if (listing.status === "PUBLISHED") actions.push(["Durdur", "PAUSED"], ["Dolduruldu", "FILLED"], ["Kapat", "CLOSED"]);
+    return actions;
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      {!!error && <EmptyState title="İlanlar yüklenemedi" body={error} retry={() => void load()} />}
+      {!error && !busy && !items.length && (
+        <EmptyState title="Henüz ilanınız yok" body="Yeni İlan düğmesiyle ilk ilanınızı yayınlayın." />
+      )}
+      {partner ? (
+        <View style={[s.card, { backgroundColor: C.tealSoft, borderWidth: 1, borderColor: "#BFE3D9" }]}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicPartnershipEditor")}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+              <View style={[s.typeBadge, { backgroundColor: C.teal }]}>
+                <Text style={s.typeBadgeText}>İş Ortağı İlanı</Text>
+              </View>
+              <View style={[s.statusBadge, { marginLeft: "auto" }, partner.is_public !== false && { backgroundColor: "#E7F6EC" }]}>
+                <Text style={[s.statusBadgeText, partner.is_public !== false && { color: C.green }]}>{partner.is_public !== false ? "Yayında" : "Gizli"}</Text>
+              </View>
+            </View>
+            <Text style={s.cardTitle} numberOfLines={1}>{partner.professional_title || (partner.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}</Text>
+            <Text style={s.cardSub} numberOfLines={1}>🤝 {partner.seeking_label}{partner.city ? " · 📍 " + partner.city : ""}</Text>
+            {partner.updated_at ? <Text style={s.cardSub}>Güncelleme: {new Date(partner.updated_at).toLocaleDateString("tr-TR")}</Text> : null}
+          </Pressable>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <Button title="Düzenle" tone="outline" compact onPress={() => navigation.navigate("ClinicPartnershipEditor")} />
+          </View>
+        </View>
+      ) : null}
+      {items.map((listing) => (
+        <View key={listing.id} style={s.card}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicListingDetail", { id: listing.id })}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
+              <View style={[s.typeBadge, { backgroundColor: C.blue }]}>
+                <Text style={s.typeBadgeText}>İş İlanı</Text>
+              </View>
+              <View style={[s.statusBadge, { marginLeft: "auto" }, listing.status === "PUBLISHED" && { backgroundColor: "#E7F6EC" }, listing.status === "DRAFT" && { backgroundColor: "#EEF2F7" }, ["EXPIRED", "CLOSED"].includes(listing.status) && { backgroundColor: "#FDECEC" }]}>
+                <Text style={[s.statusBadgeText, listing.status === "PUBLISHED" && { color: C.green }, ["EXPIRED", "CLOSED"].includes(listing.status) && { color: C.red }]}>{statusLabel(LISTING_STATUS_LABELS, listing.status)}</Text>
+              </View>
+            </View>
+            <Text style={[s.cardTitle]} numberOfLines={1}>{listing.title}</Text>
+            <Text style={s.cardSub}>{listing.clinic_name} · {listing.city} / {listing.district}</Text>
+            <Text style={s.cardSub}>{listing.application_count} başvuru</Text>
+          </Pressable>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <Button title="Düzenle" tone="outline" compact onPress={() => navigation.navigate("ClinicListingCreate", { editId: listing.id })} />
+            <Button title="Başvurular" tone="soft" compact onPress={() => setOpenApplications(openApplications === listing.id ? null : listing.id)} />
+            {statusActions(listing).map(([label, status]) => (
+              <Button key={status} title={label} tone="soft" compact onPress={() => void changeStatus(listing, status)} />
+            ))}
+          </View>
+          {openApplications === listing.id ? (
+            <ListingApplications token={token} listingId={listing.id} />
+          ) : null}
+        </View>
+      ))}
+      {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
+    </View>
+  );
+}
+
+function ListingApplications({ token, listingId }: { token: string; listingId: number }) {
+  const [items, setItems] = useState<clinic.JobApplication[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setBusy(true); setError("");
+    try { setItems((await clinic.getListingApplications(token, listingId)).items); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token, listingId]);
+  useEffect(() => { void load(); }, [load]);
+  const review = async (applicationId: number, status: string) => {
+    try { await clinic.reviewApplication(token, applicationId, status); void load(); }
+    catch (e) { Alert.alert("Değerlendirilemedi", message(e)); }
+  };
+  if (busy) return <ActivityIndicator style={{ margin: 8 }} />;
+  if (error) return <Text style={s.errorText}>{error}</Text>;
+  if (!items.length) return <Text style={s.cardSub}>Bu ilana henüz başvuru yok.</Text>;
+  return (
+    <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+      {items.map((application) => (
+        <View key={application.id} style={s.applicationRow}>
+          <Avatar name={application.applicant.display_name} photoUrl={application.applicant.photo_url} token={token} size={36} />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={s.cardTitle} numberOfLines={1}>{application.applicant.display_name}</Text>
+            <Text style={s.cardSub}>{statusLabel(APPLICATION_STATUS_LABELS, application.status)} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
+          </View>
+          {["SENT", "REVIEWED"].includes(application.status) ? (
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <Button title="Kabul" tone="soft" compact onPress={() => void review(application.id, "ACCEPTED")} />
+              <Button title="Reddet" tone="soft" compact onPress={() => void review(application.id, "REJECTED")} />
+              {application.status === "SENT" ? (
+                <Button title="İncelendi" tone="soft" compact onPress={() => void review(application.id, "REVIEWED")} />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function MyApplicationsList({ token }: { token: string }) {
+  const [items, setItems] = useState<clinic.MyApplication[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void (async () => {
+      setBusy(true); setError("");
+      try { setItems((await clinic.getMyApplications(token)).items); }
+      catch (e) { setError(message(e)); }
+      finally { setBusy(false); }
+    })();
+  }, [token]);
+  return (
+    <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+      {!!error && <EmptyState title="Başvurular yüklenemedi" body={error} />}
+      {!error && !busy && !items.length && (
+        <EmptyState title="Henüz başvurunuz yok" body="İş İlanları ekranındaki ilanlara İlgileniyorum ile başvurabilirsiniz." />
+      )}
+      {items.map((application) => (
+        <View key={application.id} style={s.card}>
+          <Text style={s.cardTitle} numberOfLines={1}>{application.listing.title}</Text>
+          <Text style={s.cardSub}>{application.listing.clinic_name} · {application.listing.city}</Text>
+          <Text style={s.cardSub}>{statusLabel(APPLICATION_STATUS_LABELS, application.status)} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
+        </View>
+      ))}
+      {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
+    </ScrollView>
+  );
+}
+
+// === İş Ortağını Bul ===
+export function ClinicPartnerships({ token, navigation }: { token: string; navigation: any }) {
+  const [filters, setFilters] = useState<clinic.PartnershipFilters>({});
+  const [specialties, setSpecialties] = useState<string[]>([]);
+  const [options, setOptions] = useState<clinic.PartnershipOptions | null>(null);
+  useEffect(() => {
+    void clinic.getPartnershipProfile(token)
+      .then((r) => { setOptions(r.options); setSpecialties(r.options.specialties); })
+      .catch(() => {});
+  }, [token]);
+  const load = useCallback((before?: number | null) => clinic.discoverPartnerships(token, filters, before), [token, filters]);
+  const setFilter = (patch: Partial<clinic.PartnershipFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  const hasFilters = !!(filters.city || filters.district || filters.hekim_type || filters.specialty || filters.seeking_kind || filters.intent || filters.partnership_model || filters.clinic_owner !== undefined || filters.q);
+  return (
+    <ListScreen
+      token={token}
+      load={load}
+      header="İş Ortağını Bul"
+      headerRight={
+        <Button title="İlan Ver" compact onPress={() => navigation.navigate("ClinicPartnershipEditor")} />
+      }
+      emptyTitle="Profil bulunamadı"
+      emptyBody="Filtreleri değiştirin veya ortaklık profilinizi oluşturun."
+      ListHeaderComponent={
+        <View>
+          <TextInput
+            accessibilityLabel="Profil ara"
+            style={[s.input, { marginBottom: 10 }]}
+            placeholder="Profil ara..."
+            placeholderTextColor={C.muted}
+            value={filters.q || ""}
+            onChangeText={(v) => setFilter({ q: v })}
+            maxLength={100}
+          />
+          <View style={s.filterRow}>
+            <View style={{ flex: 1, marginRight: 6 }}>
+              <Picker value={filters.city || ""} placeholder="Şehir"
+                options={[{ value: "", label: "Tüm iller" }, ...TR_CITIES.map((c) => ({ value: c, label: c }))]}
+                onChange={(v) => setFilter({ city: v || undefined })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Picker value={filters.hekim_type || ""} placeholder="Hekim türü"
+                options={[{ value: "", label: "Tüm hekim türleri" }, ...HEKIM_TYPES]}
+                onChange={(v) => setFilter({ hekim_type: v || undefined })} />
+            </View>
+          </View>
+          <View style={s.filterRow}>
+            <View style={{ flex: 1, marginRight: 6 }}>
+              <Picker value={filters.specialty || ""} placeholder="Branş"
+                options={[{ value: "", label: "Tüm branşlar" }, ...specialties.map((sp) => ({ value: sp, label: sp }))]}
+                onChange={(v) => setFilter({ specialty: v || undefined })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Picker value={filters.intent || ""} placeholder="Amaç"
+                options={[
+                  { value: "", label: "Tüm amaçlar" },
+                  { value: "NEW_CLINIC", label: "Yeni klinik açmak" },
+                  { value: "EXISTING_CLINIC", label: "Mevcut kliniğe ortak olmak" },
+                ]}
+                onChange={(v) => setFilter({ intent: v || undefined })} />
+            </View>
+          </View>
+          <View style={s.filterRow}>
+            <View style={{ flex: 1, marginRight: 6 }}>
+              <Picker value={filters.partnership_model || ""} placeholder="Ortaklık modeli"
+                options={[{ value: "", label: "Tüm modeller" }, ...(options?.partnership_models || [])]}
+                onChange={(v) => setFilter({ partnership_model: v || undefined })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Picker value={filters.clinic_owner === undefined ? "" : String(filters.clinic_owner)} placeholder="Klinik sahipliği"
+                options={[
+                  { value: "", label: "Tümü" },
+                  { value: "true", label: "Klinik sahibi" },
+                  { value: "false", label: "Klinik sahibi değil" },
+                ]}
+                onChange={(v) => setFilter({ clinic_owner: v === "" ? undefined : v === "true" })} />
+            </View>
+          </View>
+          {hasFilters ? (
+            <Pressable accessibilityRole="button" onPress={() => setFilters({})} style={{ alignSelf: "flex-end", padding: 8 }}>
+              <Text style={{ color: C.blue, fontWeight: "800" }}>Filtreleri temizle ✕</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      }
+      renderItem={(profile: clinic.PartnershipProfile) => (
+        <View style={s.card}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ClinicPartnershipProfile", { userId: profile.user_id })}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Avatar name={profile.display_name} photoUrl={profile.photo_url} token={token} />
+              <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
+                <Text style={s.cardTitle} numberOfLines={1}>{profile.display_name}</Text>
+                <Text style={s.cardSub} numberOfLines={1}>
+                  {profile.professional_title || (profile.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}
+                  {profile.specialty ? " · " + profile.specialty : ""}
+                </Text>
+                <Text style={s.cardSub} numberOfLines={1}>
+                  📍 {profile.city || "—"}{profile.experience_years != null ? " · " + profile.experience_years + " yıl deneyim" : ""}
+                </Text>
+              </View>
+            </View>
+            <View style={{ marginTop: 8 }}>
+              <Chip label={profile.seeking_label} active onPress={() => {}} />
+            </View>
+            {!!profile.intro && <Text style={[s.cardSub, { marginTop: 6 }]} numberOfLines={2}>{profile.intro}</Text>}
+          </Pressable>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Profili Gör" tone="outline" onPress={() => navigation.navigate("ClinicPartnershipProfile", { userId: profile.user_id })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Teklif Et" onPress={() => navigation.navigate("ClinicOfferCompose", { receiverUserId: profile.user_id })} />
+            </View>
+          </View>
+        </View>
+      )}
+      keyExtractor={(p: clinic.PartnershipProfile) => "p" + p.user_id}
+    />
+  );
+}
+
+// === Ortaklık profili (herkese açık görünüm) ===
+export function ClinicPartnershipProfileScreen({ token, route, navigation }: {
+  token: string; route: any; navigation: any;
+}) {
+  const userId = Number(route?.params?.userId || 0);
+  const [profile, setProfile] = useState<clinic.PartnershipProfile | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    clinic.getPartnershipPublic(token, userId)
+      .then((p) => { if (active) { setProfile(p); setError(""); } })
+      .catch((e) => { if (active) setError(message(e)); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [token, userId]);
+  if (busy) return <View style={s.center}><ActivityIndicator /></View>;
+  if (error || !profile) {
+    return (
+      <View style={{ flex: 1, padding: 16, backgroundColor: C.bg }}>
+        <EmptyState title="Profil açılamadı" body={error || "Profil bulunamadı."} retry={() => navigation.goBack()} />
+      </View>
+    );
+  }
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingBottom: 48 }}>
+      <View style={s.card}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Avatar name={profile.display_name} photoUrl={profile.photo_url} token={token} size={64} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={s.screenTitle}>{profile.display_name}</Text>
+            <Text style={s.cardSub}>
+              {profile.professional_title || (profile.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}
+              {profile.specialty ? " · " + profile.specialty : ""}
+            </Text>
+            <Text style={s.cardSub}>📍 {profile.city || "—"}{profile.experience_years != null ? " · " + profile.experience_years + " yıl deneyim" : ""}</Text>
+          </View>
+        </View>
+        <View style={{ marginTop: 10 }}>
+          <Chip label={profile.seeking_label} active onPress={() => {}} />
+          {profile.is_clinic_owner ? <Text style={[s.cardSub, { marginTop: 6 }]}>Klinik sahibi</Text> : null}
+        </View>
+      </View>
+      {!!profile.intro && (
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Hakkında</Text>
+          <Text style={s.body}>{profile.intro}</Text>
+        </View>
+      )}
+      {!!profile.partnership_expectation && (
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Ortaklık Beklentisi</Text>
+          <Text style={s.body}>{profile.partnership_expectation}</Text>
+        </View>
+      )}
+      <View style={s.card}>
+        <Text style={s.sectionTitle}>Ortaklık Bilgileri</Text>
+        {!!profile.planned_opening && <Text style={s.cardSub}>Planlanan açılış: {profile.planned_opening}</Text>}
+        {!!profile.partnership_model_label && <Text style={s.cardSub}>Ortaklık modeli: {profile.partnership_model_label}</Text>}
+        {!!profile.interested_cities && <Text style={s.cardSub}>İlgilendiği şehirler: {profile.interested_cities}</Text>}
+        {!profile.planned_opening && !profile.partnership_model_label && !profile.interested_cities && (
+          <Text style={s.cardSub}>Ortaklık ayrıntısı paylaşılmamış.</Text>
+        )}
+      </View>
+      <View style={{ marginTop: 12 }}>
+        <Button title="Teklif Et" onPress={() => navigation.navigate("ClinicOfferCompose", { receiverUserId: profile.user_id })} />
+        <Button title="Mesaj Gönder" tone="outline" onPress={() => navigation.navigate("ClinicChatCompose", { otherUserId: profile.user_id, title: profile.display_name })} />
+        <Button title="Profili Şikayet Et" tone="soft" onPress={() => {
+          Alert.alert("Profili şikayet et", "Bu profili neden şikayet ediyorsunuz?", [
+            { text: "İptal", style: "cancel" },
+            { text: "Yanıltıcı bilgi", onPress: () => void clinic.reportContent(token, "PROFILE", profile.user_id, "WRONG_INFO").catch(() => {}) },
+            { text: "Kötüye kullanım", style: "destructive", onPress: () => void clinic.reportContent(token, "PROFILE", profile.user_id, "ABUSE").catch(() => {}) },
+          ]);
+        }} />
+      </View>
+    </ScrollView>
+  );
+}
+
+// === Teklif gönder ===
+export function ClinicOfferCompose({ token, route, navigation }: {
+  token: string; route: any; navigation: any;
+}) {
+  const receiverUserId = route?.params?.receiverUserId ? Number(route.params.receiverUserId) : 0;
+  const listingId = route?.params?.listingId ? Number(route.params.listingId) : null;
+  const listingTitle = route?.params?.listingTitle ? String(route.params.listingTitle) : null;
+  const [profile, setProfile] = useState<clinic.PartnershipProfile | null>(null);
+  const [form, setForm] = useState({
+    offer_type: listingId ? "WORK_AT_YOUR_CLINIC" : "OPEN_CLINIC_TOGETHER",
+    title: listingTitle ? "Ortaklık Teklifi: " + listingTitle : "",
+    description: "", city: "", meeting_at: "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (receiverUserId) {
+      void clinic.getPartnershipPublic(token, receiverUserId)
+        .then(setProfile).catch(() => {});
+    }
+  }, [token, receiverUserId]);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const submit = async () => {
+    if (busy) return;
+    if (!receiverUserId) { setError("Bu ekran bir profilden veya ilandan açılmalı."); return; }
+    if (!form.title.trim() || !form.description.trim()) { setError("Teklif başlığı ve açıklama zorunludur."); return; }
+    setBusy(true); setError("");
+    try {
+      const key = Crypto.randomUUID().replace(/-/g, "");
+      const result = await clinic.createOffer(token, {
+        receiver_user_id: receiverUserId,
+        offer_type: form.offer_type,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        city: form.city.trim() || undefined,
+        meeting_at: form.meeting_at.trim() || undefined,
+        listing_id: listingId || undefined,
+        idempotency_key: key,
+      });
+      if (result.replayed) Alert.alert("Teklif zaten gönderilmiş", "Bu alıcıya aynı teklifi daha önce gönderdiniz.");
+      else Alert.alert("Teklif gönderildi", "Alıcı bildirim alacak; yanıtı Tekliflerim ekranından görebilirsiniz.");
+      navigation.goBack();
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <Text style={s.screenTitle}>Teklif Gönder</Text>
+        {profile ? (
+          <View style={s.card}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Avatar name={profile.display_name} photoUrl={profile.photo_url} token={token} />
+              <View style={{ marginLeft: 10 }}>
+                <Text style={s.cardTitle}>{profile.display_name}</Text>
+                <Text style={s.cardSub}>{profile.seeking_label}</Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+        {listingTitle ? (
+          <View style={s.card}><Text style={s.cardSub}>İlgili ilan: {listingTitle}</Text></View>
+        ) : null}
+        <Field label="Teklif türü" required>
+          <Picker value={form.offer_type} options={OFFER_TYPES} onChange={(v) => set({ offer_type: v })} placeholder="Teklif türü" />
+        </Field>
+        <Field label="Teklif başlığı" required>
+          <TextInput style={s.input} value={form.title} onChangeText={(v) => set({ title: v })} maxLength={140} placeholder="Örn: Ortak Klinik Teklifi" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Açıklama" required>
+          <TextInput style={[s.input, { minHeight: 120 }]} value={form.description} onChangeText={(v) => set({ description: v })} maxLength={3000} multiline textAlignVertical="top" placeholder="Merhaba, birlikte modern bir klinik açmayı çok isterim. Görüşmek dileğiyle." placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Şehir">
+          <Picker value={form.city} placeholder="Şehir seçin (isteğe bağlı)" options={[{ value: "", label: "Şehir seçilmedi" }, ...TR_CITIES.map((c) => ({ value: c, label: c }))]} onChange={(v) => set({ city: v })} />
+        </Field>
+        <Field label="Görüşme zamanı (isteğe bağlı)" hint="Örn: 2026-12-20 14:30">
+          <TextInput style={s.input} value={form.meeting_at} onChangeText={(v) => set({ meeting_at: v })} maxLength={40} autoCapitalize="none" placeholder="YYYY-AA-GG SS:DD" placeholderTextColor={C.muted} />
+        </Field>
+        {!!error && <Text accessibilityRole="alert" style={s.errorText}>{error}</Text>}
+        <Button title="Teklifi Gönder" onPress={() => void submit()} disabled={busy} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+// === Tekliflerim ===
+export function ClinicOffers({ token, route }: { token: string; route: any }) {
+  const initial = route?.params?.tab === "sent" ? "sent" : "received";
+  const [tab, setTab] = useState<"received" | "sent">(initial);
+  const [items, setItems] = useState<clinic.Offer[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setBusy(true); setError("");
+    try {
+      setItems(tab === "sent" ? (await clinic.getOffersSent(token)).items : (await clinic.getOffersReceived(token)).items);
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token, tab]);
+  useEffect(() => { void load(); }, [load]);
+  const decide = async (offer: clinic.Offer, decision: "ACCEPT" | "REJECT") => {
+    try {
+      const result = await clinic.decideOffer(token, offer.id, decision);
+      Alert.alert(decision === "ACCEPT" ? "Teklif kabul edildi" : "Teklif reddedildi",
+        decision === "ACCEPT" ? "Genel konuşma açıldı; Mesajlar sekmesinden yazışabilirsiniz."
+          : "Karşı taraf bu kararı bildirim olarak alır.");
+      void load();
+    } catch (e) { Alert.alert("İşlem tamamlanamadı", message(e)); }
+  };
+  const withdraw = async (offer: clinic.Offer) => {
+    try { await clinic.withdrawOffer(token, offer.id); void load(); }
+    catch (e) { Alert.alert("Geri çekilemedi", message(e)); }
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={s.tabRow}>
+        <Pressable accessibilityRole="button" onPress={() => setTab("received")} style={[s.tabButton, tab === "received" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "received" && s.tabTextActive]}>Gelen Teklifler</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setTab("sent")} style={[s.tabButton, tab === "sent" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "sent" && s.tabTextActive]}>Gönderdiklerim</Text>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+        {!!error && <EmptyState title="Teklifler yüklenemedi" body={error} retry={() => void load()} />}
+        {!error && !busy && !items.length && (
+          <EmptyState title="Teklif yok" body={tab === "received" ? "Size gelen teklif burada listelenecek." : "Profellerden veya ilanlardan teklif gönderebilirsiniz."} />
+        )}
+        {items.map((offer) => (
+          <View key={offer.id} style={s.card}>
+            <Text style={s.cardTitle}>{offer.offer_type_label}</Text>
+            <Text style={s.cardSub} numberOfLines={1}>{offer.title}</Text>
+            <Text style={s.body} numberOfLines={3}>{offer.description}</Text>
+            <Text style={s.cardSub}>
+              {offer.direction === "SENT"
+                ? "Alıcı: " + (offer.receiver?.display_name || "—")
+                : "Gönderen: " + (offer.sender?.display_name || "—")}
+              {offer.city ? " · " + offer.city : ""}
+            </Text>
+            <Text style={s.cardSub}>
+              {statusLabel(OFFER_STATUS_LABELS, offer.status)} · {new Date(offer.created_at).toLocaleDateString("tr-TR")}
+            </Text>
+            {offer.direction === "RECEIVED" && offer.status === "PENDING" ? (
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void decide(offer, "ACCEPT")} /></View>
+                <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void decide(offer, "REJECT")} /></View>
+                <View style={{ flex: 1 }}><Button title="Daha sonra" tone="soft" onPress={() => {}} /></View>
+              </View>
+            ) : null}
+            {offer.direction === "SENT" && offer.status === "PENDING" ? (
+              <View style={{ marginTop: 10 }}>
+                <Button title="Geri çek" tone="soft" compact onPress={() => void withdraw(offer)} />
+              </View>
+            ) : null}
+            {offer.direction === "SENT" && offer.status === "ACCEPTED" && offer.conversation_id ? (
+              <View style={s.successBox}><Text style={s.successText}>Teklifiniz kabul edildi — konuşma açıldı.</Text></View>
+            ) : null}
+          </View>
+        ))}
+        {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+// === Klinik Bilgilerim ===
+export function ClinicMyClinics({ token, user, navigation }: {
+  token: string; user: User; navigation: any;
+}) {
+  const [me, setMe] = useState<clinic.NetworkMe | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState<clinic.Clinic | "new" | null>(null);
+  const load = useCallback(async () => {
+    setBusy(true); setError("");
+    try { setMe(await clinic.getNetworkMe(token)); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token]);
+  useEffect(() => { void load(); }, [load]);
+  const remove = (clinicRow: clinic.Clinic) => {
+    Alert.alert("Kliniği kaldır", `"${clinicRow.name}" profilinizden kaldırılacak. Yayındaki ilanları kapanır.`, [
+      { text: "Vazgeç", style: "cancel" },
+      { text: "Kaldır", style: "destructive", onPress: async () => {
+        try { await clinic.removeClinic(token, clinicRow.id); void load(); }
+        catch (e) { Alert.alert("Kaldırılamadı", message(e)); }
+      } },
+    ]);
+  };
+  if (busy && !me) return <View style={s.center}><ActivityIndicator /></View>;
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingBottom: 48 }}>
+      <Text style={s.screenTitle}>Klinik Bilgilerim</Text>
+      {!!error && <EmptyState title="Bilgiler yüklenemedi" body={error} retry={() => void load()} />}
+      <View style={[s.card, { flexDirection: "row", alignItems: "center" }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.cardTitle}>Klinik sahibiyim</Text>
+          <Text style={s.cardSub}>İlan yayınlayabilmek ve ortaklık ilanları için.</Text>
+        </View>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: !!me?.clinic_owner }}
+          onPress={async () => {
+            if (!me) return;
+            try { await clinic.setOwnerSetting(token, !me.clinic_owner); void load(); }
+            catch (e) { Alert.alert("Değiştirilemedi", message(e)); }
+          }} style={[s.switchTrack, me?.clinic_owner && { backgroundColor: C.blue }]}>
+          <View style={[s.switchKnob, me?.clinic_owner && { alignSelf: "flex-end" }]} />
+        </Pressable>
+      </View>
+      {(me?.clinics || []).map((clinicRow) => (
+        <View key={clinicRow.id} style={s.card}>
+          <Text style={s.cardTitle}>{clinicRow.name}</Text>
+          <Text style={s.cardSub}>📍 {clinicRow.city} · {clinicRow.district}</Text>
+          {!!clinicRow.address && <Text style={s.cardSub}>{clinicRow.address}</Text>}
+          {!!clinicRow.phone && <Text style={s.cardSub}>☎ {clinicRow.phone}</Text>}
+          {!!clinicRow.website && <Text style={s.cardSub}>{clinicRow.website}</Text>}
+          <Text style={s.cardSub}>
+            {clinicRow.verification_status === "VERIFIED" ? "✓ Doğrulanmış klinik" : "Doğrulama bekliyor"}
+            {clinicRow.membership_role === "OWNER" ? " · Sahibi" : " · Üye"}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+            <View style={{ flex: 1 }}><Button title="Düzenle" tone="outline" compact onPress={() => setEditing(clinicRow)} /></View>
+            {clinicRow.membership_role === "OWNER" ? (
+              <View style={{ flex: 1 }}><Button title="Kaldır" tone="soft" compact onPress={() => remove(clinicRow)} /></View>
+            ) : null}
+          </View>
+        </View>
+      ))}
+      {!busy && me && !me.clinics.length ? (
+        <EmptyState title="Kayıtlı kliniğiniz yok" body="Klinik ekleyerek iş ilanı yayınlayabilir, ortaklık ilanı verebilirsiniz." />
+      ) : null}
+      {!editing ? <Button title="+ Klinik Ekle" onPress={() => setEditing("new")} /> : null}
+      {editing ? (
+        <ClinicForm token={token} clinic={editing === "new" ? null : editing}
+          onDone={() => { setEditing(null); void load(); }}
+          onCancel={() => setEditing(null)} />
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function ClinicForm({ token, clinic: existing, onDone, onCancel }: {
+  token: string; clinic: clinic.Clinic | null; onDone: () => void; onCancel: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: existing?.name || "", city: existing?.city || "", district: existing?.district || "",
+    address: existing?.address || "", phone: existing?.phone || "", website: existing?.website || "",
+    clinic_type: existing?.clinic_type || "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const submit = async () => {
+    if (busy) return;
+    const missing = (["name", "city", "district", "address"] as const).filter((k) => !String((form as any)[k] || "").trim());
+    if (missing.length) { setError("Zorunlu alanları doldurun: Klinik adı, il, ilçe, adres."); return; }
+    setBusy(true); setError("");
+    try {
+      if (existing) await clinic.updateClinic(token, existing.id, form);
+      else await clinic.createClinic(token, form);
+      Alert.alert(existing ? "Klinik güncellendi" : "Klinik eklendi", "Klinik bilgileriniz kaydedildi.");
+      onDone();
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <View style={[s.card, { marginTop: 12 }]}>
+      <Text style={s.sectionTitle}>{existing ? "Kliniği Düzenle" : "Yeni Klinik"}</Text>
+      <Field label="Klinik adı" required>
+        <TextInput style={s.input} value={form.name} onChangeText={(v) => set({ name: v })} maxLength={160} placeholder="Örn: Smile Dental Clinic" placeholderTextColor={C.muted} />
+      </Field>
+      <Field label="Klinik ili" required>
+        <Picker value={form.city} placeholder="İl seçin" options={TR_CITIES.map((c) => ({ value: c, label: c }))} onChange={(v) => set({ city: v })} />
+      </Field>
+      <Field label="Klinik ilçesi" required>
+        <TextInput style={s.input} value={form.district} onChangeText={(v) => set({ district: v })} maxLength={60} placeholder="Örn: Kadıköy" placeholderTextColor={C.muted} />
+      </Field>
+      <Field label="Klinik adresi" required>
+        <TextInput style={s.input} value={form.address} onChangeText={(v) => set({ address: v })} maxLength={300} multiline placeholder="Açık adres" placeholderTextColor={C.muted} />
+      </Field>
+      <Field label="Klinik telefonu">
+        <TextInput style={s.input} value={form.phone} onChangeText={(v) => set({ phone: v })} maxLength={32} keyboardType="phone-pad" placeholder="İsteğe bağlı" placeholderTextColor={C.muted} />
+      </Field>
+      <Field label="Klinik web sitesi">
+        <TextInput style={s.input} value={form.website} onChangeText={(v) => set({ website: v })} maxLength={200} keyboardType="url" autoCapitalize="none" placeholder="İsteğe bağlı" placeholderTextColor={C.muted} />
+      </Field>
+      <Field label="Klinik türü">
+        <Picker value={form.clinic_type} placeholder="İsteğe bağlı"
+          options={[{ value: "", label: "Seçilmedi" }, { value: "Özel Klinik", label: "Özel Klinik" }, { value: "Poliklinik", label: "Poliklinik" }, { value: "Hastane", label: "Hastane" }, { value: "Ağız ve Diş Sağlığı Merkezi", label: "Ağız ve Diş Sağlığı Merkezi" }]}
+          onChange={(v) => set({ clinic_type: v })} />
+      </Field>
+      {!!error && <Text accessibilityRole="alert" style={s.errorText}>{error}</Text>}
+      <Button title={existing ? "Kaydet" : "Klinik Ekle"} onPress={() => void submit()} disabled={busy} />
+      <Button title="Vazgeç" tone="soft" onPress={onCancel} />
+    </View>
+  );
+}
+
+// === Ortaklık Profilim ===
+export function ClinicPartnershipEditor({ token, user, navigation }: {
+  token: string; user: User; navigation: any;
+}) {
+  const [options, setOptions] = useState<clinic.PartnershipOptions | null>(null);
+  const [form, setForm] = useState({
+    is_public: true, seeking_kind: "OPEN_NEW_CLINIC", city: "", district: "",
+    professional_title: "", hekim_type: "GENERAL", specialty: "",
+    experience_years: "" as string, intro: "", partnership_expectation: "",
+    planned_opening: "", partnership_model: "", interested_cities: "",
+  });
+  const [busy, setBusy] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void (async () => {
+      try {
+        const result = await clinic.getPartnershipProfile(token);
+        setOptions(result.options);
+        if (result.profile) {
+          setForm((f) => ({
+            ...f,
+            is_public: result.profile!.is_public !== false,
+            seeking_kind: result.profile!.seeking_kind || f.seeking_kind,
+            city: result.profile!.city || "", district: result.profile!.district || "",
+            professional_title: result.profile!.professional_title || "",
+            hekim_type: result.profile!.hekim_type || "GENERAL",
+            specialty: result.profile!.specialty || "",
+            experience_years: result.profile!.experience_years != null ? String(result.profile!.experience_years) : "",
+            intro: result.profile!.intro || "",
+            partnership_expectation: (result.profile as any).partnership_expectation || "",
+            planned_opening: (result.profile as any).planned_opening || "",
+            partnership_model: result.profile!.partnership_model || "",
+            interested_cities: (result.profile as any).interested_cities || "",
+          }));
+        } else {
+          setForm((f) => ({ ...f, professional_title: user.professional_title || "", specialty: user.specialty || "" }));
+        }
+      } catch (e) { setError(message(e)); }
+      finally { setBusy(false); }
+    })();
+  }, [token, user.professional_title, user.specialty]);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const submit = async () => {
+    if (saving) return;
+    setSaving(true); setError("");
+    try {
+      await clinic.savePartnershipProfile(token, {
+        ...form,
+        experience_years: form.experience_years ? Number(form.experience_years) : null,
+      });
+      Alert.alert("İş ortağı ilanı kaydedildi", "İlanınız ortaklık filtrelerine girdi. İstediğinizde gizleyebilirsiniz.");
+      navigation.goBack();
+    } catch (e) { setError(message(e)); }
+    finally { setSaving(false); }
+  };
+  if (busy) return <View style={s.center}><ActivityIndicator /></View>;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <Text style={s.screenTitle}>İş Ortağı İlanı</Text>
+        <View style={[s.card, { flexDirection: "row", alignItems: "center" }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.cardTitle}>Profil herkese açık</Text>
+            <Text style={s.cardSub}>Kapatırsanız profiliniz keşifte görünmez.</Text>
+          </View>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: form.is_public }}
+            onPress={() => set({ is_public: !form.is_public })}
+            style={[s.switchTrack, form.is_public && { backgroundColor: C.blue }]}>
+            <View style={[s.switchKnob, form.is_public && { alignSelf: "flex-end" }]} />
+          </Pressable>
+        </View>
+        <Field label="Ortaklık arama durumu" required>
+          <Picker value={form.seeking_kind} placeholder="Durum seçin"
+            options={options?.seeking_kinds || []} onChange={(v) => set({ seeking_kind: v })} />
+        </Field>
+        <Field label="Şehir">
+          <Picker value={form.city} placeholder="Şehir seçin (isteğe bağlı)"
+            options={[{ value: "", label: "Seçilmedi" }, ...TR_CITIES.map((c) => ({ value: c, label: c }))]}
+            onChange={(v) => set({ city: v })} />
+        </Field>
+        <Field label="İlçe">
+          <TextInput style={s.input} value={form.district} onChangeText={(v) => set({ district: v })} maxLength={60} placeholder="İsteğe bağlı" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Mesleki unvan">
+          <TextInput style={s.input} value={form.professional_title} onChangeText={(v) => set({ professional_title: v })} maxLength={80} placeholder="Örn: Uzman Diş Hekimi" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Hekim türü" required>
+          <Picker value={form.hekim_type} options={HEKIM_TYPES} onChange={(v) => set({ hekim_type: v })} placeholder="Hekim türü" />
+        </Field>
+        {form.hekim_type === "SPECIALIST" ? (
+          <Field label="Uzmanlık alanı" hint="Doğrulanmış branş listesinden seçilir.">
+            <Picker value={form.specialty} placeholder="Branş seçin"
+              options={[{ value: "", label: "Seçilmedi" }, ...(options?.specialties || []).map((sp) => ({ value: sp, label: sp }))]}
+              onChange={(v) => set({ specialty: v })} />
+          </Field>
+        ) : null}
+        <Field label="Mesleki deneyim (yıl)">
+          <TextInput style={s.input} value={form.experience_years} onChangeText={(v) => set({ experience_years: v.replace(/\D/g, "") })} maxLength={2} keyboardType="number-pad" placeholder="Örn: 8" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Kısa tanıtım">
+          <TextInput style={[s.input, { minHeight: 90 }]} value={form.intro} onChangeText={(v) => set({ intro: v })} maxLength={1000} multiline textAlignVertical="top" placeholder="Kendinizi kısaca tanıtın." placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Ortaklık beklentisi">
+          <TextInput style={[s.input, { minHeight: 90 }]} value={form.partnership_expectation} onChangeText={(v) => set({ partnership_expectation: v })} maxLength={1000} multiline textAlignVertical="top" placeholder="Neler düşünüyorsunuz?" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Planlanan klinik açılış zamanı">
+          <TextInput style={s.input} value={form.planned_opening} onChangeText={(v) => set({ planned_opening: v })} maxLength={80} placeholder="Örn: 2027 ilk çeyrek" placeholderTextColor={C.muted} />
+        </Field>
+        <Field label="Ortaklık modeli">
+          <Picker value={form.partnership_model} placeholder="İsteğe bağlı"
+            options={[{ value: "", label: "Seçilmedi" }, ...(options?.partnership_models || [])]}
+            onChange={(v) => set({ partnership_model: v || "" })} />
+        </Field>
+        <Field label="İlgilendiği şehirler">
+          <TextInput style={s.input} value={form.interested_cities} onChangeText={(v) => set({ interested_cities: v })} maxLength={300} placeholder="Örn: Erzurum, Ankara, İstanbul" placeholderTextColor={C.muted} />
+        </Field>
+        {!!error && <Text accessibilityRole="alert" style={s.errorText}>{error}</Text>}
+        <Button title="Profilimi Kaydet" onPress={() => void submit()} disabled={saving} />
+        <Text style={s.hint}>İstemediğiniz özel bilgileri boş bırakabilirsiniz; yalnızca doldurduklarınız görünür.</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+// === Profesyonel sohbet ===
+export function ClinicChatList({ token, navigation }: { token: string; navigation: any }) {
+  const [items, setItems] = useState<clinic.ConversationSummary[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const { lastEvent } = require("./realtime").useRealtime();
+  const load = useCallback(async () => {
+    setBusy(true); setError("");
+    try { setItems((await clinic.getConversations(token)).items); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
+    if (type === "CLINIC_MESSAGE_CREATED") void load();
+  }, [lastEvent, load]);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {!!error && <View style={{ padding: 14 }}><EmptyState title="Konuşmalar yüklenemedi" body={error} retry={() => void load()} /></View>}
+      {!error && !busy && !items.length && (
+        <View style={{ padding: 14 }}>
+          <EmptyState title="Henüz konuşma yok" body="Teklif kabul edildiğinde veya bir profilden Mesaj Gönder ile açtığınızda burada görünür." />
+        </View>
+      )}
+      {items.map((conversation) => (
+        <Pressable key={conversation.id} accessibilityRole="button" style={s.conversationRow}
+          onPress={() => navigation.navigate("ClinicChat", { conversationId: conversation.id })}>
+          <Avatar name={conversation.other?.display_name || "?"} photoUrl={conversation.other?.photo_url} token={token} />
+          <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
+            <Text style={s.cardTitle} numberOfLines={1}>{conversation.other?.display_name || "Kullanıcı"}</Text>
+            <Text style={s.cardSub} numberOfLines={1}>{conversation.last_message || "Konuşma başlatın"}</Text>
+          </View>
+          {conversation.unread > 0 ? (
+            <View style={s.unreadBadge}><Text style={s.unreadBadgeText}>{conversation.unread > 99 ? "99+" : conversation.unread}</Text></View>
+          ) : null}
+        </Pressable>
+      ))}
+      {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
+    </View>
+  );
+}
+
+export function ClinicChatCompose({ token, route, navigation }: {
+  token: string; route: any; navigation: any;
+}) {
+  const otherUserId = route?.params?.otherUserId ? Number(route.params.otherUserId) : 0;
+  const listingId = route?.params?.listingId ? Number(route.params.listingId) : null;
+  const title = route?.params?.title ? String(route.params.title) : "";
+  const [content, setContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    if (busy) return;
+    if (!content.trim()) { setError("Mesaj yazın."); return; }
+    setBusy(true); setError("");
+    try {
+      let conversationId: number;
+      if (otherUserId) {
+        const result = await clinic.openConversation(token, otherUserId);
+        conversationId = result.conversation_id;
+      } else if (listingId) {
+        // İlan üzerinden mesaj: ilan sahibi profili ile açılır; ilan sahibi bilgisi
+        // ilan detayından alınır. Bu ekran profillerden ve tekliflerden kullanılır.
+        throw new Error("İlan sahibine mesaj için önce teklif gönderin veya profili açın.");
+      } else {
+        throw new Error("Bu ekran bir profil veya ilan bağlamında açılmalı.");
+      }
+      await clinic.sendMessage(token, conversationId, content.trim(), Crypto.randomUUID().replace(/-/g, ""), listingId ? { listing_id: listingId } : undefined);
+      navigation.replace("ClinicChat", { conversationId });
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Text style={s.screenTitle}>{title ? "Mesaj: " + title : "Yeni Mesaj"}</Text>
+        <Field label="Mesajınız" required>
+          <TextInput style={[s.input, { minHeight: 120 }]} value={content} onChangeText={setContent} maxLength={4000} multiline textAlignVertical="top" autoFocus placeholder="Merhaba, uygun musunuz?" placeholderTextColor={C.muted} />
+        </Field>
+        {!!error && <Text accessibilityRole="alert" style={s.errorText}>{error}</Text>}
+        <Button title="Gönder" onPress={() => void submit()} disabled={busy} />
+        <Text style={s.hint}>Teklif kabul edilene kadar konuşma başına günde 5 mesaj sınırı uygulanır.</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+export function ClinicChat({ token, user, route, navigation }: {
+  token: string; user: User; route: any; navigation: any;
+}) {
+  const conversationId = Number(route?.params?.conversationId || 0);
+  const [items, setItems] = useState<clinic.ProfessionalMessageItem[]>([]);
+  const [other, setOther] = useState<string>("");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [content, setContent] = useState("");
+  const [sending, setSending] = useState(false);
+  const { lastEvent } = require("./realtime").useRealtime();
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      // Mesajlar tek gidiş-dönüşte; liste başlığı ve okundu işareti paralel.
+      // Ardışık üç istek yerine tek RTT: sohbet açılışı ve uzlaştırma hızlanır.
+      const [page, conversations] = await Promise.all([
+        clinic.getMessages(token, conversationId),
+        clinic.getConversations(token),
+      ]);
+      setItems([...page.items].reverse());
+      const row = conversations.items.find((c) => c.id === conversationId);
+      setOther(row?.other?.display_name || "");
+      await clinic.markConversationRead(token, conversationId).catch(() => {});
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }, [token, conversationId]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
+    const payloadConversation = Number((lastEvent as any)?.payload?.conversation_id || 0);
+    if (type === "CLINIC_MESSAGE_CREATED" && (!payloadConversation || payloadConversation === conversationId)) void load();
+  }, [lastEvent, conversationId, load]);
+  const send = async () => {
+    if (sending || !content.trim()) return;
+    const text = content.trim();
+    setSending(true);
+    try {
+      const result = await clinic.sendMessage(token, conversationId, text, Crypto.randomUUID().replace(/-/g, ""));
+      // İyimser eko: gönderim sonucu döner dönmez gerçek mesaj kimliğiyle
+      // balon gösterilir; tam uzlaştırma arka planda. replay (idempotent
+      // yeniden deneme) zaten listede varsa ekleme yapılmaz.
+      setItems((prev) => prev.some((m) => m.id === result.message_id) ? prev : [...prev, {
+        id: result.message_id, sender_user_id: user.id, is_mine: true,
+        message_type: "TEXT", content: text, related_listing_id: null,
+        related_offer_id: null, created_at: new Date().toISOString(), read_at: null,
+      }].sort((a, b) => a.id - b.id));
+      setContent("");
+      void load();
+    } catch (e) { Alert.alert("Gönderilemedi", message(e)); }
+    finally { setSending(false); }
+  };
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+      <View style={s.chatHeader}><Text style={s.chatHeaderTitle}>{other || "Konuşma"}</Text></View>
+      <FlatList
+        style={{ flex: 1 }}
+        data={items}
+        keyExtractor={(m) => "m" + m.id}
+        inverted
+        renderItem={({ item }) => (
+          <View style={[s.chatBubbleRow, item.is_mine ? { justifyContent: "flex-end" } : null]}>
+            <View style={[s.chatBubble, item.is_mine ? s.chatBubbleMine : s.chatBubbleOther]}>
+              {!!item.related_listing_id && <Text style={s.chatRelated}>İlan #{item.related_listing_id}</Text>}
+              {!!item.related_offer_id && <Text style={s.chatRelated}>Teklif #{item.related_offer_id}</Text>}
+              <Text style={[s.chatText, item.is_mine && { color: "#FFFFFF" }]}>{item.content}</Text>
+              <Text style={[s.chatTime, item.is_mine && { color: "#D7E4F5" }]}>
+                {new Date(item.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
+                {item.is_mine && item.read_at ? " · okundu" : ""}
+              </Text>
+            </View>
+          </View>
+        )}
+        ListEmptyComponent={busy ? null : <Text style={[s.cardSub, { textAlign: "center", margin: 20 }]}>Henüz mesaj yok.</Text>}
+      />
+      {!!error && <Text style={[s.errorText, { paddingHorizontal: 14 }]}>{error}</Text>}
+      <View style={s.composer}>
+        <TextInput style={s.composerInput} value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Mesaj yazın..." placeholderTextColor={C.muted} />
+        <Pressable accessibilityRole="button" onPress={() => void send()} disabled={sending || !content.trim()} style={[s.sendButton, (!content.trim() || sending) && { opacity: 0.4 }]}>
+          <Text style={{ color: "#FFF", fontWeight: "800" }}>↑</Text>
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+// === Mesajlar sekmesi: Danışmanlık / KlinikArkadaşım geçişi ===
+export function ClinicMessagesSwitch({ token, navigation, consultations }: {
+  token: string; navigation: any;
+  // Consultations düğümü App.tsx'te kurulup değişmez kimlikle aktarılır; böylece
+  // danışmanlık girişinin sahiplik/kimlik zinciri (parite kontratı) korunur.
+  consultations: React.ReactNode;
+}) {
+  const [tab, setTab] = useState<"consultations" | "clinic">("consultations");
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={s.tabRow}>
+        <Pressable accessibilityRole="button" onPress={() => setTab("consultations")} style={[s.tabButton, tab === "consultations" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "consultations" && s.tabTextActive]}>Danışmanlıklar</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setTab("clinic")} style={[s.tabButton, tab === "clinic" && s.tabActive]}>
+          <Text style={[s.tabText, tab === "clinic" && s.tabTextActive]}>KlinikArkadaşım</Text>
+        </Pressable>
+      </View>
+      {tab === "consultations" ? (
+        consultations
+      ) : (
+        <ClinicChatList token={token} navigation={navigation} />
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg },
+  screenTitle: { fontSize: 22, fontWeight: "900", color: C.navy, marginBottom: 10 },
+  section: { fontSize: 16, fontWeight: "800", color: C.navy },
+  sectionTitle: { fontSize: 15, fontWeight: "800", color: C.navy, marginBottom: 6 },
+  card: { backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14, marginBottom: 10 },
+  cardTitle: { fontSize: 15, fontWeight: "800", color: C.text },
+  cardSub: { fontSize: 12, color: C.muted, marginTop: 3, lineHeight: 17 },
+  body: { fontSize: 13, color: C.text, lineHeight: 20, marginBottom: 6 },
+  errorText: { color: C.red, lineHeight: 20, marginVertical: 8 },
+  successBox: { backgroundColor: "#E7F6EC", borderRadius: 12, padding: 12, marginTop: 10 },
+  successText: { color: C.green, fontWeight: "700", fontSize: 13, lineHeight: 19 },
+  hint: { fontSize: 11, color: C.muted, lineHeight: 16, marginTop: 8 },
+  heroBanner: { backgroundColor: "#155FA8", borderRadius: 18, padding: 18, marginBottom: 14 },
+  heroTitle: { fontSize: 19, fontWeight: "900", color: "#FFFFFF", lineHeight: 26 },
+  heroBody: { fontSize: 12, color: "#D7E4F5", marginTop: 6, lineHeight: 18 },
+  twoCards: { flexDirection: "row" },
+  bigCard: { flex: 1, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 },
+  bigCardIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  bigCardTitle: { fontSize: 15, fontWeight: "900", color: C.navy },
+  bigCardBody: { fontSize: 11, color: C.muted, lineHeight: 16, marginTop: 4 },
+  bigCardLink: { fontSize: 13, fontWeight: "800", color: C.blue, marginTop: 8 },
+  shortcut: { backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingVertical: 10 },
+  shortcutText: { fontSize: 12, fontWeight: "800", color: C.text },
+  feedCard: { backgroundColor: C.white, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, marginBottom: 8 },
+  feedTag: { alignSelf: "flex-start", backgroundColor: "#E7F6EC", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 6 },
+  feedTagText: { fontSize: 10, fontWeight: "800", color: C.green },
+  feedTitle: { fontSize: 14, fontWeight: "800", color: C.text },
+  chip: { borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6, marginBottom: 6, alignSelf: "flex-start" },
+  chipActive: { backgroundColor: "#E5EEFF", borderColor: "#B9D4F7" },
+  chipText: { fontSize: 12, color: C.muted, fontWeight: "700" },
+  chipTextActive: { color: C.blue },
+  filterRow: { flexDirection: "row", marginBottom: 8 },
+  input: { minHeight: 48, borderWidth: 1, borderColor: "#DCE3EB", borderRadius: 10, padding: 12, color: C.text, backgroundColor: C.white, fontSize: 14 },
+  field: { marginBottom: 12 },
+  label: { fontWeight: "700", color: C.text, marginBottom: 6, fontSize: 13 },
+  button: { minHeight: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, marginTop: 8 },
+  buttonCompact: { minHeight: 38, marginTop: 0, paddingHorizontal: 12 },
+  buttonPrimary: { backgroundColor: C.navy },
+  buttonOutline: { backgroundColor: C.white, borderWidth: 1.5, borderColor: C.navy },
+  buttonSoft: { backgroundColor: C.soft },
+  buttonText: { color: C.navy, fontWeight: "800", fontSize: 14, textAlign: "center" },
+  buttonTextPrimary: { color: "#FFFFFF" },
+  buttonTextSoft: { color: "#155FA8" },
+  tabRow: { flexDirection: "row", alignItems: "center", padding: 10, gap: 8 },
+  tabButton: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 16, backgroundColor: C.white, borderWidth: 1, borderColor: C.line },
+  tabActive: { backgroundColor: C.navy, borderColor: C.navy },
+  tabText: { fontSize: 13, fontWeight: "800", color: C.muted },
+  tabTextActive: { color: "#FFFFFF" },
+  fabSmall: { marginLeft: "auto", backgroundColor: C.blue, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9 },
+  fabSmallText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  statusBadge: { borderRadius: 10, backgroundColor: "#E7F6EC", paddingHorizontal: 8, paddingVertical: 4 },
+  statusBadgeText: { fontSize: 11, fontWeight: "800", color: C.green },
+  typeBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  typeBadgeText: { fontSize: 11, fontWeight: "800", color: C.white },
+  applicationRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(7,27,53,.55)", justifyContent: "flex-end" },
+  modalSheet: { backgroundColor: C.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, paddingBottom: 26 },
+  modalTitle: { fontSize: 16, fontWeight: "800", color: C.navy, marginBottom: 8 },
+  modalRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2F7" },
+  modalRowText: { fontSize: 14, color: C.text },
+  emptyCard: { backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 18, alignItems: "center" },
+  emptyTitle: { fontSize: 15, fontWeight: "800", color: C.text, marginBottom: 6 },
+  emptyBody: { fontSize: 13, color: C.muted, lineHeight: 19, textAlign: "center", marginBottom: 8 },
+  switchTrack: { width: 52, height: 32, borderRadius: 16, backgroundColor: "#CBD5E1", padding: 3 },
+  switchKnob: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#FFFFFF" },
+  conversationRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line, padding: 14 },
+  unreadBadge: { backgroundColor: "#D92D20", minWidth: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  unreadBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  chatHeader: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
+  chatHeaderTitle: { fontSize: 15, fontWeight: "800", color: C.navy },
+  chatBubbleRow: { flexDirection: "row", paddingHorizontal: 12, marginVertical: 4 },
+  chatBubble: { maxWidth: "82%", borderRadius: 16, padding: 10 },
+  chatBubbleMine: { backgroundColor: C.navy, borderBottomRightRadius: 4 },
+  chatBubbleOther: { backgroundColor: "#EEF2F7", borderBottomLeftRadius: 4 },
+  chatRelated: { fontSize: 10, fontWeight: "800", color: "#B9D4F7", marginBottom: 2 },
+  chatText: { fontSize: 14, color: C.text, lineHeight: 19 },
+  chatTime: { fontSize: 10, color: C.muted, marginTop: 4, textAlign: "right" },
+  composer: { flexDirection: "row", alignItems: "flex-end", padding: 10, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line },
+  composerInput: { flex: 1, minHeight: 42, maxHeight: 110, borderWidth: 1, borderColor: "#DCE3EB", borderRadius: 21, paddingHorizontal: 14, paddingVertical: 10, color: C.text, backgroundColor: C.bg, fontSize: 14 },
+  sendButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.blue, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+});
