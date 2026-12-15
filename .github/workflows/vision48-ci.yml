@@ -12,7 +12,16 @@ on:
 
 jobs:
   application-regressions:
+    # Kök neden: tek runner'da tüm süite ~56 dk'da hosted runner'ın bellek/CPU
+    # baskısına yenik düşüyor ("lost communication" — 3 Aralık'tan beri 12/12
+    # koşum bu yüzden kırmızıydı). Süite 4 deterministik shard'a bölündü
+    # (scripts/ci_shard_list.py); her shard kendi runner'ında koşar.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,18 +40,16 @@ jobs:
           python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print("TEST_CHROMIUM="+p.chromium.executable_path); p.stop()' >> "$GITHUB_ENV"
       - name: Foto Fikir end-to-end (mock motor)
         # test_* öneki taşımadığı için pytest toplamıyor; standalone koşar.
+        # Shard'lara bölünmeden önce de tek koşumdu; yalnızca shard 1'de tutuldu.
+        if: matrix.shard == 1
         run: python scripts/foto_fikir_e2e.py
-      - name: Run application regressions
+      - name: Run application regressions (shard ${{ matrix.shard }}/4)
         # Retired language-engine benchmarks are preserved in the manual
-        # Academic job. All other application and security tests still run.
-        run: >-
-          python -m pytest -q
-          --ignore=tests/academic_v2/test_intent_benchmark_15k.py
-          --ignore=tests/academic_v2/test_intent_holdout_20k.py
-          --ignore=tests/academic_v2/test_intent_combined_35k.py
-          --ignore=tests/academic_v2/test_utility_holdout_50k.py
-          --ignore=tests/academic_v2/test_past_question_note_holdout_89k.py
-          --ignore=tests/academic_v2/test_retrieval_training_corpus.py
+        # Academic job; ci_shard_list.py aynı seti listeden çıkarır.
+        run: |
+          FILES=$(python scripts/ci_shard_list.py ${{ matrix.shard }} 4)
+          echo "shard ${{ matrix.shard }} file count: $(echo $FILES | wc -w)"
+          python -m pytest -q $FILES
 
   contract-tests:
     runs-on: ubuntu-latest
