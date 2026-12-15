@@ -1566,9 +1566,13 @@ export function ClinicChat({ token, user, route, navigation }: {
   const load = useCallback(async () => {
     setError("");
     try {
-      const page = await clinic.getMessages(token, conversationId);
+      // Mesajlar tek gidiş-dönüşte; liste başlığı ve okundu işareti paralel.
+      // Ardışık üç istek yerine tek RTT: sohbet açılışı ve uzlaştırma hızlanır.
+      const [page, conversations] = await Promise.all([
+        clinic.getMessages(token, conversationId),
+        clinic.getConversations(token),
+      ]);
       setItems([...page.items].reverse());
-      const conversations = await clinic.getConversations(token);
       const row = conversations.items.find((c) => c.id === conversationId);
       setOther(row?.other?.display_name || "");
       await clinic.markConversationRead(token, conversationId).catch(() => {});
@@ -1583,11 +1587,20 @@ export function ClinicChat({ token, user, route, navigation }: {
   }, [lastEvent, conversationId, load]);
   const send = async () => {
     if (sending || !content.trim()) return;
+    const text = content.trim();
     setSending(true);
     try {
-      await clinic.sendMessage(token, conversationId, content.trim(), Crypto.randomUUID().replace(/-/g, ""));
+      const result = await clinic.sendMessage(token, conversationId, text, Crypto.randomUUID().replace(/-/g, ""));
+      // İyimser eko: gönderim sonucu döner dönmez gerçek mesaj kimliğiyle
+      // balon gösterilir; tam uzlaştırma arka planda. replay (idempotent
+      // yeniden deneme) zaten listede varsa ekleme yapılmaz.
+      setItems((prev) => prev.some((m) => m.id === result.message_id) ? prev : [...prev, {
+        id: result.message_id, sender_user_id: user.id, is_mine: true,
+        message_type: "TEXT", content: text, related_listing_id: null,
+        related_offer_id: null, created_at: new Date().toISOString(), read_at: null,
+      }].sort((a, b) => a.id - b.id));
       setContent("");
-      await load();
+      void load();
     } catch (e) { Alert.alert("Gönderilemedi", message(e)); }
     finally { setSending(false); }
   };
