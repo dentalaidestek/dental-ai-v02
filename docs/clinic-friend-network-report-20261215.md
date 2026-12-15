@@ -60,3 +60,36 @@ Bu turda gerçek cihaz/emülatör koşusu yapılmadı (sandbox). APK, `android-t
 3. CI devreye alma: workflow scope'lu push ile trigger listesine `feature/clinic-friend-network` (veya PR hedefi kuralı) eklenmesi.
 4. Kademeli açılış: önce kayıttaki klinik sorusu, sonra SocialCategory girişi.
 5. Mobil sürüm: versionCode artışı + APK yayını.
+
+---
+
+# Denetim Turu 2 (2026-12-15, aynı gün, dal 94047fb4)
+
+Kullanıcı talebi: "sistemi kullanıcı yaşayabileceği sorunlar açısından farklı açılardan kontrol et; eski hataları da düzelt; Actions'ta yeni APK derle."
+
+## A. Yakalanan ve onarılan regresyonlar (kendi turumuzdan)
+İlk turda App.tsx'e eklenen Mesajlar sekmesi değişikliği **iki parite kontratını sessizce kırmış** (dalda CI çalışmadığı için yakalanamamıştı):
+1. `mobile/tests/consultationRealtime.cjs` — "MessagesTabScreen forwards the same identity to the inbox": `Consultations` artık App.tsx'te kurulup değişmez kimlikle (token+userId) `ClinicMessagesSwitch`'e prop olarak geçiyor; sekme içi Danışmanlıklar/KlinikArkadaşım filtresi aynı kimlik zincirini koruyor.
+2. `mobile/tests/messagesBadgeParity.cjs` + `flowAuditParity.cjs` — rozet sözleşme satırları (`tabBarBadge:msgUnread>0?(msgUnread>99?"99+":msgUnread):undefined`, `onClear={()=>setMsgUnread(0)}`, CASE_READ reseed regex'i) aynen onarıldı; KlinikArkadaşım okunmamışları aynı rozette birleşiyor (99+ tavan korunur).
+Sonuç: **mobil test paketinin tamamı (120 dosya) yeşil**, `tsc --noEmit` temiz (temiz `npm ci` sonrası; iki TS2307 hatası yerel node_modules eskiliğiydi).
+
+## B. "Eski hatalar" teşhisi — 4 şüpheli başarısızlık, 0 gerçek kod hatası
+Dev tabanında da patlayan testler izole koşuldu; hepsi **yerel ortam kayması** çıktı:
+- `test_mobile_route_registry::test_include_missing_routes_reconciles_...` ve `test_clinical_media_sanitizer` (2 test): yerelde fastapi 0.128.0, CI lockfile `fastapi==0.141.1`. 0.141.1 kurulunca **hepsi geçer** (0.141 lazy-include sözleşmesi).
+- `expert_social/test_relationships::test_following_page_...`: yerelde Playwright chromium yok (`/tmp/chromium`); CI'da kurulu. Kod hatası değil.
+- backend `test_clinic_network_api` 21/21, boot, route-mount-order, schema (sqlite) yeşil.
+Not: monolitik pytest koşusu sandbox bellek sınırında 137 ile kesildi (OOOM) — süit dosya dosya parçalanarak koşuldu. `main` dalındaki kalıcı vision48 kızılı (application-regressions, 3-9 Aralık) rerun ile teşhis ediliyor; main tabanlı bir sorun olduğu için bu dala dokunmadı.
+
+## C. APK hattı — kök neden ve geçici çözüm
+- **Kök neden (eski hata):** `android-test-apk.yml` push tetiği yalnızca `feature/mobile-ux-parity-20261125` ve `fix/mobile-ai-flows-20261128` dallarını dinliyordu → `feature/clinic-friend-network` dalında hiç APK derlemesi koşmamıştı. Ayrıca 9 Aralık main APK koşusu Maven Central 429 (gson:2.9.1.pom, settings plugin) ile patlamıştı.
+- **Kalıcı çözüm hazırdır ama push edilemedi:** dal tetiği + 30 sn × 3 gradle retry + bundle tazeliği kapısına KlinikArkadaşım stringleri (`KlinikArkadaşım`, `İş İlanları`, `İş Ortağını Bul`, `Klinik Bilgilerim`, `İlgileniyorum`) + `mobile-android.yml` PR baz dalı tetikleri — yerelde `git stash`te bekliyor (`apk-workflow-fixes-needs-workflow-scope`). PAT `workflow` scope içermediği için GitHub workflow dosyası güncellemesini reddediyor. Workflow scope'lu token geldiğinde `git stash pop` + push tek işlem.
+- **Geçici çözüm (bu turda):** APK `workflow_dispatch` API ile dal üstünden tetiklendi (HTTP 204) — koşu 49482800672; Mobile Android CI da dispatch edildi — koşu 49482823341. versionCode 24→25 push edildi (94047fb4), parite onarımı a7e24902 ile birlikte.
+
+## D. Güncel test özeti
+| Paket | Sonuç |
+| --- | --- |
+| `tests/test_clinic_network_api.py` | 21/21 |
+| Mobil `.cjs` paketi (tümü) | 120/120 yeşil |
+| `tsc --noEmit` (temiz npm ci sonrası) | 0 hata |
+| Klinik şeması sqlite apply+require | OK |
+| Regresyon örneklemesi (route registry, boot, expert_social api/comments/relationships/safety, sanitizer) | CI sürüm ortamında yeşil; 4 ortam-artifact başarısızlığı teşhis edildi |
