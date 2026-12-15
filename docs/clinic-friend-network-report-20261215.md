@@ -101,3 +101,23 @@ Koşu 48412340322 (attempt 3, rerun ile) günlüğü:
 1. **Runner 45%'te "shutdown signal" ile öldürülüyor** (`The runner has received a shutdown signal`) — 3200 testlik monolitik pytest koşusu runner bellek sınırını aşıyor. Bu, kalıcı kızılın birincil nedeni; önceki denemelerde de aynı desen (a3d398f9 commit notu: "runner kapanma sinyaliyle iptal").
 2. Ölmeden önce %34-45 bandında ~14 test başarısız — main worktree'inde CI fastapi sürümüyle (0.141.1) aynı bandın API dosyaları (comment_threads_api, consultation_entry, dental_flow, moderation_lifecycle: **93 passed, 8 skipped**) ve academic_pdf_revision (yerelde koşu bütçesinde tamamlanamayacak kadar yavaş) tekrarlanamadı; CI'daki F'ler chromium'lu browser testleri + bellek baskısı kombinasyonuna işaret ediyor.
 3. **Önerilen kalıcı çözüm** (workflow scope + main merge onayı ister): application-regressions adımının 2-3 parçaya bölünmesi (dosya listesi bazlı shard) — hem bellek baskısını hem browser testlerinin flakiness'ini çözer. Bu dalda uygulanmadı; kapsam dışı + merge yetkisi kullanıcıda.
+
+---
+
+# Denetim Turu 3 (2026-12-15, APK V25 ilk saha denemesi — kullanıcı ekran görüntüleri)
+
+Kullanıcı APK V25'i kurdu; üç ekran görüntüsü: (1) KlinikArkadaşım ana sayfa — üstte hata bandı + "Akış yüklenemedi", (2) Klinik Bilgilerim — "Bilgiler yüklenemedi", (3) Programım — normal (ilgisiz).
+
+## A. Hatanın sebebi (navigasyon bozuk DEĞİL)
+Ekranlardaki metin, `apiCompatibility`'nin bare 404 "Not Found" eşlemesi (`Bu özellik şu anda kullanılamıyor. Kayıtlarınız cihazda güvende...`) — PR #257 sınıfı canlı-probe kontratının tasarlanmış davranışı. Navigasyon denetimi: App.tsx'te 15 Clinic ekranı kayıtlı, ClinicScreens'teki 12 gezi hedefinin tamamı eşleşiyor; kopuk rota yok. **Buton açılıyor; içerik yüklenemiyor.**
+
+Kök neden: **prod sunucuda KlinikArkadaşım endpointleri yok.** APK V25 yalnızca mobil tarafı taşır; backend PR #269'da ve deploy yalnızca main'den yapılır (bilinçli kural: merge onaysız deploy yok). APK dentalai.tr'ye bağlanınca `/api/mobile/v1/clinic-network/*` 404 döner → ekranlar dürüst "kullanılamıyor" durumu gösterir, çökmez, eski veriler güvende. Sandbox'tan dış ağa çıkış olmadığı için canlı probe yapılamadı (WebFetch proxy 503); teşhis hata metni + yeni/eski özellik davranış farkından kesin.
+
+Çözüm: PR #269 merge (onay kullanıcıda) → Render deploy → ekranlar canlanır. Merge edilmeyene kadar bu ekranlar prod'da bu şekilde görünmesi beklenen davranıştır.
+
+## B. Ortaklık akışı koddan doğrulandı
+- İlan (17 alan): klinik, başlık, il/ilçe/adres, hekim tipi+branş, çalışma şekli, deneyim, gün/saat, maaş aralığı (ops.), açıklama, yan haklar, iletişim, publish (taslak/yayın), 1-180 gün geçerlilik, idempotency.
+- Ortaklık keşfi (8 kriter): il, ilçe, hekim tipi, branş, arama durumu (5 tür SEEKING_KINDS), intent, ortaklık modeli (6 tür PARTNERSHIP_MODELS), klinik sahibi olma + serbest arama; cursor sayfalama.
+- Konum: profil city/district + interested_cities + planned_opening; teklif city + meeting_at.
+- Sermaye: yapılandırılmış sayısal alan YOK (bilinçli); ortaklık modeli niyeti (EQUAL_SHARE/MAJORITY/MINORITY/SILENT/WORK_SHARE) + profil "ortaklık beklentisi" (1000 kar.) + teklif açıklaması (3000 kar.) + kabul sonrası özel sohbette serbestçe.
+- Akış: ortaklık profili oluştur → keşif → teklif (6 tür) → kabul/red/geri çekme (30 gün cooldown, PENDING çoğulluk engeli) → kabul = otomatik profesyonel konuşma → Mesajlar sekmesi KlinikArkadaşım filtresi; kabul öncesi 5 mesaj/gün sınırı.
