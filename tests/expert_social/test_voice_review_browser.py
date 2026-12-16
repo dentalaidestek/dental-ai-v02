@@ -227,10 +227,8 @@ def test_voice_preparation_is_single_step_and_typing_does_not_block_storage(
         expect(page.locator("[data-live-start]")).to_be_enabled()
         expect(page.locator(".voice-stage")).to_be_hidden()
         # efdf706b: canlı akış paneli eklenince başlık DOM'da 2 kez var
-        # (header h2 + gizli live-panel h1); görünür başlık tek olmalı.
-        expect(
-            page.get_by_role("heading", name="Sesli Muayene", exact=True)
-        ).to_have_count(2)
+        # (header h2 + gizli live-panel h1). Görünür başlık tek olmalı;
+        # gizli live-panel başlığı role sorgusuna girmez.
         visible_headings = page.evaluate(
             "Array.from(document.querySelectorAll('h1,h2'))"
             ".filter(h => h.offsetParent !== null && h.textContent.trim() === 'Sesli Muayene').length"
