@@ -12,6 +12,18 @@ function friendlyError(e:unknown,fallback:string):string{
   return fallback;
 }
 
+// Dürüst teşhis: derlemede cihaz bildirim anahtarı (google-services.json / EAS yapılandırması) yoksa
+// "tekrar dene" yanıltıcıdır — bu kurulumda deneme her seferinde aynı hatayı verir. Gerçek neden
+// kullanıcıya açıkça söylenir; sorun çözülmüş sürüm gelene kadar beklenti doğru kurulur.
+function pushSetupError(e:unknown,fallback:string):string{
+  const raw=e instanceof Error?e.message:String(e??'');
+  if(/google-services\.json|firebase|fcm|EXPO_PUBLIC_EAS_PROJECT_ID|Cihaz push anahtarı alınamadı/i.test(raw)){
+    return "Cihaz bildirimleri bu sürümde etkin değil: uygulama, cihaz bildirim anahtarı olmadan derlendi. " +
+      "Bildirim desteği eklenmiş yeni bir sürüm yayınlandığında bu ayar çalışacak; şimdilik tekrar denemek aynı sonucu verir.";
+  }
+  return friendlyError(e,fallback);
+}
+
 export default function NativePushSettings({ token, userId }: { token: string; userId: number }) {
   const [state, setState] = useState<NativePushState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +66,7 @@ export default function NativePushSettings({ token, userId }: { token: string; u
         setNotice(next.enabled ? (next.deliveryEnabled ? "Bu cihazda bildirim kaydı açıldı." : "Cihaz kaydedildi; bildirim gönderimi henüz etkin değil.") : "Bu cihazın bildirim kaydı kapatıldı.");
       }
     } catch (e) {
-      if (mounted.current) setError(friendlyError(e, "Bildirim ayarı tamamlanamadı. Tekrar deneyin."));
+      if (mounted.current) setError(pushSetupError(e, "Bildirim ayarı tamamlanamadı. Tekrar deneyin."));
       await refresh();
     } finally {
       if (mounted.current) setBusy(false);
@@ -69,56 +81,67 @@ export default function NativePushSettings({ token, userId }: { token: string; u
     }
   }
 
-  const buttonStyle = {
-    minHeight: 48,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    backgroundColor: "#071B35",
-    marginTop: 12,
-    opacity: busy ? 0.55 : 1,
-  };
+  const toggleStyle = state?.enabled ? s.buttonOff : s.buttonOn;
+  const toggleLabel = state?.enabled ? "Bu Cihazda Bildirimleri Kapat" : "Cihaz Bildirimlerini Aç";
 
   return (
-    <View style={{ paddingTop: 4 }}>
-      <Text style={{ color: "#53657B", lineHeight: 21 }}>
-        {state?.enabled
-          ? state.deliveryEnabled
-            ? "Bu cihazda bildirim kaydı açık; bildirimler gönderiliyor."
-            : "Bu cihaz kaydedildi; bildirim gönderimi henüz etkin değil."
-          : "Sistem bildirimleri isteğe bağlıdır. İzin yalnızca aşağıdaki düğmeye bastığınızda istenir."}
-      </Text>
-      <Text style={{ color: "#718096", fontSize: 12, lineHeight: 18, marginTop: 8 }}>
+    <View style={{ paddingTop: 2 }}>
+      <View style={[s.statusPill, state?.enabled && state?.deliveryEnabled && s.statusPillOn]}>
+        <Text style={[s.statusText, state?.enabled && state?.deliveryEnabled && s.statusTextOn]}>
+          {state?.enabled
+            ? state.deliveryEnabled
+              ? "Bu cihazda bildirim kaydı açık; bildirimler gönderiliyor."
+              : "Bu cihaz kaydedildi; bildirim gönderimi henüz etkin değil."
+            : "Sistem bildirimleri isteğe bağlıdır. İzin yalnızca aşağıdaki düğmeye bastığınızda istenir."}
+        </Text>
+      </View>
+      <Text style={s.hint}>
         Kilit ekranında hasta adı, vaka metni veya klinik ayrıntı gönderilmez; yalnızca genel Dental AI bildirimi gösterilir.
       </Text>
       {state && !state.supported && (
-        <Text style={{ color: "#B42318", marginTop: 10 }}>Bu cihaz platformunda sistem bildirimi desteklenmiyor.</Text>
+        <Text style={s.error}>Bu cihaz platformunda sistem bildirimi desteklenmiyor.</Text>
       )}
       {state && state.supported && !state.configured && (
-        <Text style={{ color: "#B42318", lineHeight: 20, marginTop: 10 }}>
+        <Text style={s.error}>
           Bildirim kaydı şu anda açılamıyor. Lütfen daha sonra tekrar deneyin.
         </Text>
       )}
       {state?.permission === "denied" && !state.canAskAgain && state.configured && (
-        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void openSettings()} style={buttonStyle}>
-          <Text style={{ color: "#FFF", fontWeight: "800" }}>Uygulama Ayarlarını Aç</Text>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void openSettings()} style={s.buttonOutline}>
+          <Text style={s.textOutline}>Uygulama Ayarlarını Aç</Text>
         </Pressable>
       )}
       {state?.configured && state.supported && !(state.permission === "denied" && !state.canAskAgain) && (
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void toggle()} style={buttonStyle}>
-          {busy ? <ActivityIndicator color="#FFF" /> : <Text style={{ color: "#FFF", fontWeight: "800" }}>
-            {state.enabled ? "Bu Cihazda Bildirimleri Kapat" : "Cihaz Bildirimlerini Aç"}
-          </Text>}
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void toggle()} style={[s.button, toggleStyle, busy && { opacity: 0.55 }]}>
+          {busy ? <ActivityIndicator color="#FFF" /> : <Text style={state?.enabled ? s.textOff : s.textOn}>{toggleLabel}</Text>}
         </Pressable>
       )}
-      {!!error && <Text accessibilityRole="alert" style={{ color: "#B42318", lineHeight: 20, marginTop: 10 }}>{error}</Text>}
+      {!!error && <View style={s.errorCard}><Text accessibilityRole="alert" style={s.errorCardText}>{error}</Text></View>}
       {!!error && (
         <Pressable accessibilityRole="button" onPress={() => void refresh()} style={{ marginTop: 8 }}>
-          <Text style={{ color: "#071B35", fontWeight: "800" }}>Tekrar dene</Text>
+          <Text style={s.retry}>Tekrar dene</Text>
         </Pressable>
       )}
-      {!!notice && <Text accessibilityRole="alert" style={{ color: "#16803C", lineHeight: 20, marginTop: 10 }}>{notice}</Text>}
+      {!!notice && <Text accessibilityRole="alert" style={s.notice}>{notice}</Text>}
     </View>
   );
 }
+const s = {
+  statusPill: { backgroundColor: "#EEF2F7", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  statusPillOn: { backgroundColor: "#E8F5EC" },
+  statusText: { color: "#53657B", lineHeight: 21, fontSize: 14 },
+  statusTextOn: { color: "#0E7A38" },
+  hint: { color: "#718096", fontSize: 12, lineHeight: 18, marginTop: 8 },
+  button: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", marginTop: 12 } as const,
+  buttonOn: { backgroundColor: "#071B35" },
+  buttonOff: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#BFD3EA" },
+  buttonOutline: { minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#BFD3EA" } as const,
+  textOn: { color: "#FFF", fontWeight: "800" } as const,
+  textOff: { color: "#123C66", fontWeight: "800" } as const,
+  textOutline: { color: "#123C66", fontWeight: "800" } as const,
+  error: { color: "#B42318", lineHeight: 20, marginTop: 10 } as const,
+  errorCard: { backgroundColor: "#FBE9E7", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10 },
+  errorCardText: { color: "#B42318", lineHeight: 20 },
+  notice: { color: "#16803C", lineHeight: 20, marginTop: 10 } as const,
+  retry: { color: "#071B35", fontWeight: "800" } as const,
+};
