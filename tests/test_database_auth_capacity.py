@@ -130,7 +130,7 @@ def test_role_capacity_stays_bounded_and_does_not_grow_router_pool(monkeypatch, 
     monkeypatch.setattr(database, 'create_engine', create)
     result = database.create_app_engine('postgresql://localhost/test', role=role)
     assert seen['pool_size'] == size
-    assert seen['max_overflow'] == 0
-    assert seen['pool_timeout'] == 5
+    assert seen['max_overflow'] == 8  # 32eb259c: prod tükenmesine dayanıklılık — taşma payı 8
+    assert seen['pool_timeout'] == 20
     assert result.pool.diagnostic_role == role
 

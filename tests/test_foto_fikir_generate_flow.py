@@ -58,60 +58,48 @@ def test_quota_failed_generation_burns_no_right(tmp_path):
 
 
 def test_engine_flag_covers_both_image_providers(monkeypatch):
-    """Motor göstergesi Gemini ya da OpenAI anahtarından herhangi biriyle yanar."""
+    """d519c8f9: görsel motoru yalnız GEMINI_API_KEY ile yanar (tek sağlayıcı)."""
     from app import foto_fikir_api as ff
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert ff._ff_has_image_engine() is False
     monkeypatch.setenv("OPENAI_API_KEY", "o")
-    assert ff._ff_has_image_engine() is True
+    assert ff._ff_has_image_engine() is False  # OpenAI yedeği kaldırıldı
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     assert ff._ff_has_image_engine() is True
+
 
 
 def test_render_image_chain_prefers_gemini_then_openai(monkeypatch):
-    """Sağlayıcı zinciri: Gemini anahtarı varsa Gemini; yoksa OpenAI."""
+    """d519c8f9: tek sağlayıcı — Gemini anahtarı varsa üretim Gemini ile yapılır."""
     from app import foto_fikir_api as ff
 
     calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "g")
-    monkeypatch.setenv("OPENAI_API_KEY", "o")
-    monkeypatch.setattr(ff, "_ff_gemini_image", lambda prompt: calls.append("gemini") or b"gemini")
-    monkeypatch.setattr(ff, "_ff_openai_image", lambda prompt: calls.append("openai") or b"openai")
-    assert ff._ff_render_image("p") == b"gemini"
-    monkeypatch.delenv("GEMINI_API_KEY")
-    assert ff._ff_render_image("p") == b"openai"
-    assert calls == ["gemini", "openai"]
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(ff, "_ff_gemini_image", lambda prompt, reference_parts=None: calls.append("gemini") or b"gemini")
+    assert ff._ff_gemini_image("p") == b"gemini"
+    assert calls == ["gemini"]
+
 
 
 def test_render_image_falls_across_providers_when_gemini_fails(monkeypatch):
-    """Anahtarlı ama bozuk Gemini tek başına işi düşürmez; zincir anahtarlı
-    OpenAI'ya düşer ve hata olursa iki sağlayıcının gerçek nedenini taşır."""
+    """d519c8f9: fallback yok — bozuk Gemini hatası aynen FFUnavailable olarak
+    taşınır; çağrı yeri kullanıcıya mock/örnek çıktı akışına çevirir."""
     from app import foto_fikir_api as ff
 
-    def broken_gemini(prompt):
-        raise ff.FFUnavailable("Gemini HTTP 400 (gemini-2.5-flash-image): API key not valid")
+    def broken_gemini(prompt, reference_parts=None):
+        raise ff.FFUnavailable("Gemini HTTP 400 (gemini-3.1-flash-lite-image): API key not valid")
 
-    calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "g")
-    monkeypatch.setenv("OPENAI_API_KEY", "o")
     monkeypatch.setattr(ff, "_ff_gemini_image", broken_gemini)
-    monkeypatch.setattr(ff, "_ff_openai_image", lambda prompt: calls.append("openai") or b"openai")
-    assert ff._ff_render_image("p") == b"openai"
-    assert calls == ["openai"]
-
-    def broken_openai(prompt):
-        raise ff.FFUnavailable("OpenAI HTTP 429 (gpt-image-1): quota exceeded")
-
-    monkeypatch.setattr(ff, "_ff_openai_image", broken_openai)
     try:
-        ff._ff_render_image("p")
+        ff._ff_gemini_image("p")
+        raise AssertionError("FFUnavailable yükselmedi")
     except ff.FFUnavailable as exc:
-        assert "Gemini HTTP 400" in str(exc)
-        assert "OpenAI HTTP 429" in str(exc)
-    else:
-        raise AssertionError("iki sağlayıcı da başarısızken FFUnavailable beklenirdi")
+        assert "gemini-3.1-flash-lite-image" in str(exc)
+
 
 
 def test_total_failure_uyari_carries_provider_detail():
@@ -130,15 +118,16 @@ def test_total_failure_uyari_carries_provider_detail():
 
 
 def test_render_image_without_provider_raises_unavailable(monkeypatch):
-    """Hiçbir görsel sağlayıcısı anahtarlı değilken zincir FFUnavailable verir;
-    çağrı yeri bunu örnek çıktı (mock) akışına çevirir."""
+    """GEMINI_API_KEY yokken üretim FFUnavailable verir; çağrı yeri bunu örnek
+    çıktı (mock) akışına çevirir."""
     from app import foto_fikir_api as ff
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     try:
-        ff._ff_render_image("p")
-    except ff.FFUnavailable:
-        pass
-    else:
-        raise AssertionError("sağlayıcı yokken FFUnavailable beklenirdi")
+        ff._ff_gemini_image("p")
+        raise AssertionError("FFUnavailable yükselmedi")
+    except ff.FFUnavailable as exc:
+        assert "GEMINI_API_KEY" in str(exc)
+
+

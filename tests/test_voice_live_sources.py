@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -55,13 +56,14 @@ def test_source_requests_require_actual_quote_and_spoken_drug_term():
                                       for term in ('naproksen', 'naproxen')]
 
 
-def test_device_check_requires_clinician_and_never_calls_provider(app_client, monkeypatch):
-    from app import main
-    from fastapi.responses import JSONResponse
+def test_device_check_requires_clinician_and_never_calls_provider(app_client):
+    # efdf706b: mikrofon/cihaz kontrol sayfası bilinçli kaldırıldı; sesli muayene
+    # yalnız canlı akış (başlat/duraklat/bitir). Sayfa artık var olmamalı ve
+    # sağlayıcı hiçbir koşulda cihaz kontrolü için çağrılmamalı.
     client, _ = app_client
-    monkeypatch.setattr(main, 'templates', SimpleNamespace(TemplateResponse=lambda **kw: JSONResponse({'page': kw['name']})), raising=False)
-    assert client.get('/voice-exams/device-check').json()['page'] == 'voice_exam_device_check.html'
-    assert client.get('/voice-exams/device-check', headers={'x-role': 'PATIENT'}, follow_redirects=False).status_code == 303
+    assert not Path('app/templates/voice_exam_device_check.html').exists()
+    response = client.get('/voice-exams/device-check', follow_redirects=False)
+    assert response.status_code in (303, 404, 405)
 
 
 def test_audio_packet_preserves_long_context_without_headers_or_disk(app_client, monkeypatch):

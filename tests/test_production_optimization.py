@@ -306,6 +306,15 @@ def test_patient_media_upload_releases_db_during_storage(tmp_path, monkeypatch):
         engine.dispose()
 
 
+def _jpeg_bytes() -> bytes:
+    """8067a7cf sonrasi gecerli, sterilize edilebilir minimal JPEG."""
+    import io as _io
+    from PIL import Image
+    buffer = _io.BytesIO()
+    Image.new('RGB', (8, 8), (200, 210, 220)).save(buffer, format='JPEG')
+    return buffer.getvalue()
+
+
 def test_consultation_media_upload_releases_db_during_storage(tmp_path, monkeypatch):
     from sqlmodel import Session, SQLModel, create_engine, select
     from starlette.datastructures import UploadFile
@@ -345,12 +354,13 @@ def test_consultation_media_upload_releases_db_during_storage(tmp_path, monkeypa
             type('Request', (), {'headers': {'x-requested-with': 'fetch'}})(),
             case_id,
             UploadFile(
-                file=io.BytesIO(b'\xff\xd8\xffsynthetic'),
+                file=io.BytesIO(_jpeg_bytes()),
                 filename='scan.jpg',
                 headers={'content-type': 'image/jpeg'},
             ),
             reply_to_message_id=None,
             client_message_id='',
+            content=None,
         ))
         assert response.status_code == 200
         with Session(engine) as session:

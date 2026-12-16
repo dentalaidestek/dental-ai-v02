@@ -27,10 +27,15 @@ def test_fdi_all_and_only_52_valid_numbers():
 
 def test_mobile_clinical_routes_use_shared_fdi_validator():
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    routes = ("mobile_update_tooth", "mobile_create_treatment", "mobile_update_treatment")
+    # Tedavi oluşturma/güncelleme doğrulaması _normalize_treatment_payload içinde
+    # ortak _valid_fdi_tooth_number ile yapılır; diş güncelleme route'ta doğrular.
+    functions = ("mobile_update_tooth", "_normalize_treatment_payload")
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name in routes:
+        if isinstance(node, ast.FunctionDef) and node.name in functions:
             assert any(isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "_valid_fdi_tooth_number" for call in ast.walk(node)), node.name
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in ("mobile_create_treatment", "mobile_update_treatment"):
+            assert any(isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "_normalize_treatment_payload" for call in ast.walk(node)), node.name + " must normalize payload through the shared FDI-validating helper"
 
 
 def test_tooth_updates_do_not_create_completed_treatments():
@@ -64,10 +69,12 @@ def test_web_tooth_chart_validates_fdi_and_note_length():
     tree = ast.parse(source)
     update = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "update_tooth_status")
     route = ast.get_source_segment(source, update)
-    assert 'tooth_number[0] in "1234"' in route
-    assert 'tooth_number[0] in "5678"' in route
+    # 14e21a7d'den beri FDI doğrulaması paylaşılan valid_fdi_tooth_number üzerindedir
+    # (42e21a7d: anatomik olarak uygun olmayan yüzey yazılarını da reddeder).
+    assert "valid_fdi_tooth_number(tooth_number)" in route
+    assert "is_applicable_tooth_surface(tooth_number, surface)" in route
     assert "len(note) > 2000" in route
-    assert "Geçersiz diş yüzeyi" in route
+    assert "Geçersiz diş yüzeyi" in route or "uygun olmayan yüzey" in route
 
 
 def test_independent_surface_endpoint_never_mutates_whole_tooth():

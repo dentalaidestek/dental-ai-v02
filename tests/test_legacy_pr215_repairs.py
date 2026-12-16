@@ -67,5 +67,7 @@ def test_mobile_message_adapter_awaits_offloaded_result_and_preserves_errors(sta
         assert error.value.status_code == 403
         assert error.value.detail == 'Synthetic denial'
     else:
+        # Adaptör web yanıtını aynen geçirir; stub client_id olarak verdiğimiz
+        # client_message_id'yi döndürür.
         assert asyncio.run(invoke()) == {'ok': True, 'content': 'Sentetik mesaj',
-            'reply_id': 3, 'client_id': 'test-id', 'error': 'Synthetic denial'}
+            'reply_id': 3, 'client_id': 'native-test-id-0001', 'error': 'Synthetic denial'}

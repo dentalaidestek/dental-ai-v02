@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import event
 from starlette.requests import Request
 from sqlmodel import Session
-from app import main, migrate, expert_social_schema
+from app import main, migrate, expert_social_schema, clinic_network_schema
 from test_api import env
 
 
@@ -23,6 +23,8 @@ def test_ready_startup_skips_migration_but_missing_schema_is_upgraded(monkeypatc
 
     monkeypatch.setattr(migrate, "require_schema", require)
     monkeypatch.setattr(expert_social_schema, "require_schema", lambda candidate: None)
+    # fd0a0dd2: startup ayrıca clinic-network şemasını da doğrular.
+    monkeypatch.setattr(clinic_network_schema, "require_schema", lambda candidate: None)
     monkeypatch.setattr(migrate, "apply", lambda: calls.append("migrate"))
     main._startup_database()
     assert calls == ([] if ready else ["migrate"])
