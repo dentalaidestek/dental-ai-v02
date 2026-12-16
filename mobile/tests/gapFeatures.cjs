@@ -76,9 +76,7 @@ test('expert performance screen explains the evaluation rules like the web page'
  const Component=exports.default;
  let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
- const openButton=byText(tree,'Performansım ve Vaka Kabul Durumum');
- assert(openButton,'aç/kapat butonu bulunamadı');
- await renderer.act(async()=>openButton.props.onPress());
+ // V29: akordeon butonu NativeProfessional'da; panel doğrudan istatistik ve açıklamayı çizer.
  const infoButton=byText(tree,'Performansınız Nasıl Değerlendirilir?');
  assert(infoButton,'değerlendirme açıklaması butonu bulunamadı');
  await renderer.act(async()=>infoButton.props.onPress());
