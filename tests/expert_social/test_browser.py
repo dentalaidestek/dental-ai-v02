@@ -17,6 +17,10 @@ from app import main, expert_social_safety
 
 @pytest.fixture
 def browser_app(tmp_path, monkeypatch):
+    # c80fa44f CSP başlığı Playwright'in evaluate(string)/wait_for_function
+    # yardımcılarını 'unsafe-eval' nedeniyle engeller. Üretim başlığı değişmez;
+    # browser sözleşme testleri bu bayrakla yalnızca test sunucusunda yumuşar.
+    monkeypatch.setenv("DENTAL_TEST_RELAX_CSP", "1")
     engine = create_engine(
         "sqlite:///" + str(tmp_path / "browser.db"),
         connect_args={"check_same_thread": False},

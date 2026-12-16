@@ -13747,6 +13747,19 @@ def create_analysis(
     return RedirectResponse(url=target, status_code=303)
 
 
+# c80fa44f güvenlik başlığı. DENTAL_TEST_RELAX_CSP yalnızca Playwright browser
+# sözleşme testlerinde set edilir (fixture); üretim ortamında asla set edilmez.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; "
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+)
+if os.getenv("DENTAL_TEST_RELAX_CSP") == "1":
+    CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace(
+        "script-src 'self' 'unsafe-inline'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    )
+
 ADMIN_CENTER_PATH = "/dayedunyaxayine4721"
 ADMIN_FIXED_EMAIL = "dentalaidestek@gmail.com"
 
@@ -13815,12 +13828,7 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=()")
-    response.headers.setdefault(
-        "Content-Security-Policy",
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; "
-        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
-    )
+    response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
     # TLS edge proxy'de sonlandırılır; HSTS koşulsuz basılır (http yanıtta zararsızdır).
     response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response

@@ -37,7 +37,9 @@ def handlers(path, names, namespace):
 def test_private_clinical_response_cache_policy(path, auth, media, initial, want):
     ns = handlers('app/main.py', {'security_headers'}, {
         'app': SimpleNamespace(middleware=lambda *a, **k: lambda f: f),
-        'SESSION_COOKIE': 'test_session', 'Request': Request})
+        'SESSION_COOKIE': 'test_session', 'Request': Request,
+        # c80fa44f: CSP başlığı modül sabitinden gelir; izole exec'te sabit yoktur.
+        'CONTENT_SECURITY_POLICY': 'default-src self'})
     headers = [(b'cookie', b'test_session=synthetic')] if auth == 'cookie' else [(b'authorization', b'Bearer synthetic')] if auth else []
     request = Request({'type': 'http', 'method': 'GET', 'scheme': 'https', 'path': path,
                        'headers': headers, 'query_string': b''})

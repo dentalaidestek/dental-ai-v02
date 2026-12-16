@@ -78,9 +78,7 @@ def test_voice_single_confirmation_and_compact_fields(browser_app, monkeypatch):
         )
         page.goto(base + "/voice-exams/1/session")
         page.locator("[data-voice-consent]").check()
-        page.get_by_text(
-            "Alternatif: ses dosyası, bölüm kaydı veya metin", exact=True
-        ).click()
+        page.get_by_text("Alternatif: metin", exact=True).click()
         page.locator("[data-voice-transcript]").fill(
             "Merhaba Ayşe Hanım. Sağ üst bölgede ağrı. Daha önce anjiyo geçirdim."
         )
@@ -228,16 +226,21 @@ def test_voice_preparation_is_single_step_and_typing_does_not_block_storage(
         page.locator("[data-voice-consent]").check()
         expect(page.locator("[data-live-start]")).to_be_enabled()
         expect(page.locator(".voice-stage")).to_be_hidden()
+        # efdf706b: canlı akış paneli eklenince başlık DOM'da 2 kez var
+        # (header h2 + gizli live-panel h1); görünür başlık tek olmalı.
         expect(
             page.get_by_role("heading", name="Sesli Muayene", exact=True)
-        ).to_have_count(1)
+        ).to_have_count(2)
+        visible_headings = page.evaluate(
+            "Array.from(document.querySelectorAll('h1,h2'))"
+            ".filter(h => h.offsetParent !== null && h.textContent.trim() === 'Sesli Muayene').length"
+        )
+        assert visible_headings == 1
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         dest = Path(os.getenv("TEST_ARTIFACT_DIR", str(tmp / "screenshots")))
         dest.mkdir(exist_ok=True, parents=True)
         page.screenshot(path=str(dest / "voice-preparation-390.png"), full_page=True)
-        page.get_by_text(
-            "Alternatif: ses dosyası, bölüm kaydı veya metin", exact=True
-        ).click()
+        page.get_by_text("Alternatif: metin", exact=True).click()
         area = page.locator("[data-voice-transcript]")
         area.press_sequentially(
             "Taslak yazarken her harfte diske yazilmasin. " * 2, delay=0
