@@ -841,10 +841,10 @@ test('home groups the existing feature destinations into exactly four category c
   assert.ok(start>=0&&end>start,'Home component boundaries must remain discoverable');
   const home=app.slice(start,end);
   for(const title of ['Klinik','Sosyal Diş Hekimliği','Diş Yapay Zekâsı','Uzmandan Destek Al']){
-    assert.equal((home.match(new RegExp('VisualFeature title="'+title+'"','g'))||[]).length,1,title+' must appear exactly once on Home');
+    assert.equal((home.match(new RegExp('HomeFeature title="'+title+'"','g'))||[]).length,1,title+' must appear exactly once on Home');
   }
   for(const title of ['Program','Hastalar','Diş Şemaları','Sesli Muayene']){
-    assert.doesNotMatch(home,new RegExp('VisualFeature title="'+title+'"'),'Clinic feature '+title+' must be nested, not a fifth Home card');
+    assert.doesNotMatch(home,new RegExp('HomeFeature title="'+title+'"'),'Clinic feature '+title+' must be nested, not a fifth Home card');
   }
   const groups=[
     ['ClinicCategory',['target:"Program"','target:"Patients"','target:"ToothChart"','target:"VoiceExam"']],

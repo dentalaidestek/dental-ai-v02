@@ -7,7 +7,8 @@ export type NativeNotificationRoute =
   | { screen: "ExpertManagement" }
   | { screen: "SupportRequests"; params: { ticketId?: number } }
   | { screen: "Notifications"; params: { noticeId: number } }
-  | { screen: "SocialAdmin" };
+  | { screen: "SocialAdmin" }
+  | { screen: "ClinicOffers", params: { tab: "received" } };
 
 export type NativeNotificationTarget =
   | { kind: "none" }
@@ -122,6 +123,9 @@ export function resolveNativeNotificationTarget(value: unknown): NativeNotificat
   }
   if (path === "/program") {
     return { kind: "navigate", route: { screen: "Program" } };
+  }
+  if (path === "/clinic-network/offers") {
+    return { kind: "navigate", route: { screen: "ClinicOffers", params: { tab: "received" } } };
   }
   return { kind: "unsupported", path };
 }

@@ -1516,26 +1516,61 @@ export function ClinicPartnershipEditor({ token, user, navigation }: {
 // === Profesyonel sohbet ===
 export function ClinicChatList({ token, navigation }: { token: string; navigation: any }) {
   const [items, setItems] = useState<clinic.ConversationSummary[]>([]);
+  const [pendingOffers, setPendingOffers] = useState<clinic.Offer[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const { lastEvent } = require("./realtime").useRealtime();
   const load = useCallback(async () => {
     setBusy(true); setError("");
-    try { setItems((await clinic.getConversations(token)).items); }
+    try {
+      const [conversations, offers] = await Promise.all([
+        clinic.getConversations(token),
+        clinic.getOffersReceived(token).catch(() => ({ items: [] as clinic.Offer[] })),
+      ]);
+      setItems(conversations.items);
+      setPendingOffers(offers.items.filter((offer) => offer.status === "PENDING"));
+    }
     catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   }, [token]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
-    if (type === "CLINIC_MESSAGE_CREATED") void load();
+    if (type === "CLINIC_MESSAGE_CREATED" || type === "CLINIC_OFFER_CREATED" || type === "CLINIC_OFFER_DECIDED") void load();
   }, [lastEvent, load]);
+  const decide = async (offer: clinic.Offer, decision: "ACCEPT" | "REJECT") => {
+    try {
+      const result = await clinic.decideOffer(token, offer.id, decision);
+      Alert.alert(decision === "ACCEPT" ? "Teklif kabul edildi" : "Teklif reddedildi",
+        decision === "ACCEPT"
+          ? (result.conversation_id ? "Genel konuşma açıldı; bu listeden yazışabilirsiniz." : "Konuşma açıldı.")
+          : "Karşı taraf bu kararı bildirim olarak alır.");
+      void load();
+    } catch (e) { Alert.alert("İşlem tamamlanamadı", message(e)); }
+  };
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {!!error && <View style={{ padding: 14 }}><EmptyState title="Konuşmalar yüklenemedi" body={error} retry={() => void load()} /></View>}
-      {!error && !busy && !items.length && (
+      {!!pendingOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Gelen Teklifler ({pendingOffers.length})</Text>
+          {pendingOffers.map((offer) => (
+            <View key={offer.id} style={s.card}>
+              <Text style={s.cardTitle}>{offer.offer_type_label}</Text>
+              <Text style={s.cardSub} numberOfLines={1}>{offer.title}</Text>
+              <Text style={s.body} numberOfLines={3}>{offer.description}</Text>
+              <Text style={s.cardSub}>Gönderen: {offer.sender?.display_name || "—"}{offer.city ? " · " + offer.city : ""}</Text>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void decide(offer, "ACCEPT")} /></View>
+                <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void decide(offer, "REJECT")} /></View>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+      {!error && !busy && !items.length && !pendingOffers.length && (
         <View style={{ padding: 14 }}>
-          <EmptyState title="Henüz konuşma yok" body="Teklif kabul edildiğinde veya bir profilden Mesaj Gönder ile açtığınızda burada görünür." />
+          <EmptyState title="Henüz konuşma yok" body="Gelen teklifler ve kabul edilen konuşmalar burada görünür." />
         </View>
       )}
       {items.map((conversation) => (

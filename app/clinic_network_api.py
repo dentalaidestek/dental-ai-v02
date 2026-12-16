@@ -159,7 +159,8 @@ def _expire_offers(session: Session) -> None:
 
 def _notice_and_events(session: Session, user_id: int, *, message: str,
                        notice_type: str, related_type: Optional[str], related_id: Optional[int],
-                       event_type: Optional[str], event_payload: Optional[dict] = None) -> list:
+                       event_type: Optional[str], event_payload: Optional[dict] = None,
+                       target_url: Optional[str] = None) -> list:
     """Create the durable notice plus realtime events; push rides NOTICE_CREATED."""
     notice = AdminNotice(
         user_id=user_id,
@@ -168,6 +169,7 @@ def _notice_and_events(session: Session, user_id: int, *, message: str,
         notice_type=notice_type,
         related_type=related_type,
         related_id=str(related_id) if related_id is not None else None,
+        target_url=target_url,
     )
     session.add(notice)
     session.flush()
@@ -1195,6 +1197,7 @@ def create_offer(payload: OfferPayload, user: User = Depends(_mobile_user)):
             notice_type="CLINIC_NETWORK", related_type="offer", related_id=offer.id,
             event_type="CLINIC_OFFER_CREATED",
             event_payload={"offer_id": offer.id},
+            target_url="/clinic-network/offers",
         )
         session.commit()
         _publish(events)
@@ -1267,6 +1270,7 @@ def decide_offer(offer_id: int, payload: OfferDecisionPayload, user: User = Depe
             message=f"{sender_name}, teklifinizi {status_text}.",
             notice_type="CLINIC_NETWORK", related_type="offer", related_id=offer.id,
             event_type="CLINIC_OFFER_DECIDED",
+            target_url="/clinic-network/offers",
             event_payload={"offer_id": offer.id, "status": offer.status,
                            "conversation_id": conversation.id if conversation else None},
         )

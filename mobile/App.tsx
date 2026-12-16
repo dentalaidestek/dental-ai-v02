@@ -84,8 +84,21 @@ function Quick({title,sub,icon,onPress}:{title:string;sub:string;icon:string;onP
 const PatientRow=React.memo(function PatientRow({p,on}:{p:Patient;on:()=>void}){const ini=((p.first_name?.[0]||"")+(p.last_name?.[0]||"")).toUpperCase()||"H",details=patientDirectoryDetails(p);return <Pressable style={s.patient} onPress={on}><View style={s.avatar}><Text style={s.avatarT}>{ini}</Text></View><View style={{flex:1,minWidth:0}}><Text style={s.pName}>{p.first_name||"İsimsiz"} {p.last_name||"Hasta"}</Text>{details.map((value,index)=><Text key={index} style={s.cardSub}>{value}</Text>)}</View><Icon n="chevron"/></Pressable>});
 
 const DASHBOARD_ASSET="https://dentalai.tr/static/dashboard/mobile/";
-function VisualFeature({title,description,asset,tint,onPress,photo=false}:{title:string;description:string;asset:string;tint:string;onPress:()=>void;photo?:boolean}){
- // Referans tasarım (V30.1): beyaz kart + solda pastel ikon kutusu + sağda turkuaz chevron.
+function HomeFeature({title,description,asset,tint,onPress,photo=false}:{title:string;description:string;asset:string;tint:string;onPress:()=>void;photo?:boolean}){
+ // Ana sayfa kartı: V28/V29 görünümü (sağda fotoğraf, tint zemin) — değişmedi.
+ const imageSource={uri:/^[a-z][a-z0-9+.-]*:\/\//i.test(asset)?asset:(asset.startsWith("/")?"https://dentalai.tr"+asset:DASHBOARD_ASSET+asset)};
+ return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{height:78,borderRadius:15,backgroundColor:tint,overflow:"hidden",marginBottom:0,borderWidth:1,borderColor:"#E5EAF0"}}>
+  <Image source={imageSource} resizeMode="cover" style={{position:"absolute",right:0,top:0,width:"45%",height:"100%"}} accessibilityIgnoresInvertColors/>
+  <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,width:"67%",backgroundColor:tint,opacity:0.97}}/>
+  <View style={{position:"absolute",left:16,right:"39%",top:0,bottom:0,justifyContent:"center"}}>
+   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:"#10263E"}}>{title}</Text>
+   <Text numberOfLines={2} style={{fontSize:9,lineHeight:12,color:"#38576D",marginTop:4}}>{description}</Text>
+  </View>
+  <Text style={{position:"absolute",right:12,top:20,fontSize:24,fontWeight:"800",color:"#143C59"}}>›</Text>
+ </Pressable>;
+}
+function CategoryFeature({title,description,asset,tint,onPress,photo=false}:{title:string;description:string;asset:string;tint:string;onPress:()=>void;photo?:boolean}){
+ // Kategori sayfası: referans tasarım (beyaz kart + solda pastel ikon kutusu + sağda turkuaz chevron).
  // Fotoğraf yerleşimi kaldırıldı; asset artık ikon kutusunun zemin tonunu süslemez.
  const iconBg=tint||"#C8F2E8";
  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{minHeight:92,borderRadius:18,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E5EAF0",paddingHorizontal:14,paddingVertical:14,flexDirection:"row",alignItems:"center",gap:12}}>
@@ -111,7 +124,7 @@ function CategoryLanding({title,items,showVoiceExam=true}:{title:string;items:Ca
  return <ScrollView style={s.page} contentContainerStyle={[s.content,{paddingTop:14,paddingHorizontal:14,paddingBottom:36}]}>
   <Text style={{fontSize:13,color:C.muted,lineHeight:19,marginBottom:14}}>{title} bölümündeki özelliklerden birini seç.</Text>
   <View style={{gap:9}}>
-   {visibleItems.map(item=><VisualFeature key={item.target} title={item.title} description={item.description} asset={item.asset} tint={item.tint} photo={item.photo} onPress={()=>open(item.target)}/>)}
+   {visibleItems.map(item=><CategoryFeature key={item.target} title={item.title} description={item.description} asset={item.asset} tint={item.tint} photo={item.photo} onPress={()=>open(item.target)}/>)}
   </View>
  </ScrollView>;
 }
@@ -197,10 +210,10 @@ function Home({token,user}:{token:string;user:User}){
    <Pressable accessibilityRole="button" accessibilityLabel="Hastaları ara" onPress={()=>nav.navigate("Patients",{screen:"PatientsList",params:{search:normalizePatientDirectorySearch(homeSearch)}})}><Text style={{color:"#0878F9",fontWeight:"800"}}>Ara</Text></Pressable>
   </View>
   <View style={{gap:7,marginTop:10}}>
-   <VisualFeature title="Klinik" description="Program, hastalar, diş şemaları ve sesli muayene." asset="🦷" tint="#C8F2E8" onPress={()=>nav.navigate("ClinicCategory",{showVoiceExam:["DOCTOR","ADMIN"].includes(String(user.role||"").toUpperCase())&&d?.voice_exam_enabled!==false})}/>
-   <VisualFeature title="Sosyal Diş Hekimliği" description="Foto Fikir ve mesleki paylaşımlar için Dental Akış." asset="🩺" tint="#C7D9F7" onPress={()=>nav.navigate("SocialCategory")}/>
-   <VisualFeature title="Diş Yapay Zekâsı" description="Akademik AI ve Dental AI araçlarına eriş." asset="ai_xray.webp" tint="#EEF4FD" onPress={()=>nav.navigate("DentalAICategory")}/>
-   <VisualFeature title="Uzmandan Destek Al" description="Vakanız için doğrulanmış bir uzmandan ikinci görüş alın." asset="expert_consult.webp" tint="#F3F6FC" onPress={()=>nav.navigate("ExpertDirectory")} photo/>
+   <HomeFeature title="Klinik" description="Program, hastalar, diş şemaları ve sesli muayene." asset="patients_clinic.webp" tint="#EDF8F5" onPress={()=>nav.navigate("ClinicCategory",{showVoiceExam:["DOCTOR","ADMIN"].includes(String(user.role||"").toUpperCase())&&d?.voice_exam_enabled!==false})}/>
+   <HomeFeature title="Sosyal Diş Hekimliği" description="Foto Fikir ve mesleki paylaşımlar için Dental Akış." asset="dental_flow.webp?v=20261109-1" tint="#F7F2F9" onPress={()=>nav.navigate("SocialCategory")}/>
+   <HomeFeature title="Diş Yapay Zekâsı" description="Akademik AI ve Dental AI araçlarına eriş." asset="ai_xray.webp" tint="#EEF4FD" onPress={()=>nav.navigate("DentalAICategory")}/>
+   <HomeFeature title="Uzmandan Destek Al" description="Vakanız için doğrulanmış bir uzmandan ikinci görüş alın." asset="expert_consult.webp" tint="#F3F6FC" onPress={()=>nav.navigate("ExpertDirectory")} photo/>
   </View>
   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:12}}>
    <Text style={s.section}>{programTitle}</Text>

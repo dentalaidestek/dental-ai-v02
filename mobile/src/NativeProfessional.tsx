@@ -67,7 +67,7 @@ export default function NativeProfessional({token,onChanged,onPublicProfile,onBu
  const availabilityOn=expertData?.availability==='AVAILABLE';
  // ============ mode='expert' — Uzman Profilimi Yönet (fotodaki hedef görünüm) ============
  if(mode==='expert')return <ScrollView style={s.page} contentContainerStyle={s.expertContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void pullRefresh()} tintColor="#1769AA"/>}>
- <View style={s.expertCard}>
+ <View>
   {data.eligible?<>
    {badge(data.expert?applicationLabels[data.expert.application_status]:'Uzman başvurunuzu oluşturun.',data.expert?badgeTone(data.expert.application_status):'blue')}
    {expertData?<>
@@ -219,13 +219,13 @@ export default function NativeProfessional({token,onChanged,onPublicProfile,onBu
 }
 const s=StyleSheet.create({
  page:{flex:1,backgroundColor:'#F5F7FA'},
- expertContent:{padding:16,paddingBottom:44},
- expertEmpty:{paddingVertical:24,gap:12,alignItems:'stretch'},
- expertCard:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5EAF0',borderRadius:16,padding:18,gap:4},
- availabilityRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:12},
+ expertContent:{paddingHorizontal:0,paddingTop:0,paddingBottom:44},
+ expertEmpty:{paddingVertical:24,paddingHorizontal:16,gap:12,alignItems:'stretch'},
+ expertCard:{backgroundColor:'#FFFFFF',borderRadius:12,borderWidth:1,borderColor:'#E5EAF0',padding:16,gap:12,marginBottom:12,marginHorizontal:0},
+ availabilityRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:13,paddingHorizontal:14,borderRadius:12,borderWidth:1,borderColor:'#E5EAF0',backgroundColor:'#FFFFFF',marginBottom:10},
  availabilityOn:{fontSize:13,fontWeight:'800',color:'#0E7A38'},
  availabilityOff:{fontSize:13,fontWeight:'800',color:'#B42318'},
- row:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:14},
+ row:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:13,paddingHorizontal:14,borderRadius:12,borderWidth:1,borderColor:'#E5EAF0',backgroundColor:'#FFFFFF',marginBottom:10},
  rowIcon:{fontSize:18},
  rowLabel:{flex:1,fontSize:15.5,fontWeight:'700',color:'#102033'},
  chev:{fontSize:20,fontWeight:'800',color:'#98A6B8'},
