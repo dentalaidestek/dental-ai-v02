@@ -1176,7 +1176,12 @@ def mobile_delete_patient(
 
 def _valid_fdi_tooth_number(tooth_number: str) -> bool:
     """Keep existing mobile call sites on the shared FDI identifier contract."""
-    return valid_fdi_tooth_number(tooth_number)
+    # Self-contained on purpose: contract tests exec this helper in isolation,
+    # so it must not depend on module-level imports like valid_fdi_tooth_number.
+    import re as _re
+    return isinstance(tooth_number, str) and bool(
+        _re.fullmatch(r"(?:[1-4][1-8]|[5-8][1-5])", tooth_number)
+    )
 
 
 class MobileTreatmentCreate(BaseModel):
