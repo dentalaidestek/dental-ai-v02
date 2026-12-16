@@ -12,11 +12,16 @@ function friendlyError(e:unknown,fallback:string):string{
   return fallback;
 }
 
-// Kurulum teşhisi: cihaz bildirim anahtarı bu derlemede yoksa "tekrar dene" yanıltıcıdır.
-// Hata kutusu yerine sakin bir kurulum durumu gösterilir; kullanıcı ayarlardan izin akışını
-// yine kullanabilir (açıldığında kayıt otomatik denenir).
-function pushSetupMissing():string{
-  return "Cihaz bildirim kaydı bu sürümde yapılandırılmamış. Uygulama ayarlarından bildirim iznini açabilirsiniz; kayıt, destek eklenen sürümde otomatik tamamlanır.";
+// Dürüst teşhis: derlemede cihaz bildirim anahtarı (google-services.json / EAS yapılandırması) yoksa
+// "tekrar dene" yanıltıcıdır — bu kurulumda deneme her seferinde aynı hatayı verir. Gerçek neden
+// kullanıcıya açıkça söylenir; sorun çözülmüş sürüm gelene kadar beklenti doğru kurulur.
+function pushSetupError(e:unknown,fallback:string):string{
+  const raw=e instanceof Error?e.message:String(e??'');
+  if(/google-services\.json|firebase|fcm|EXPO_PUBLIC_EAS_PROJECT_ID|Cihaz push anahtarı alınamadı/i.test(raw)){
+    return "Cihaz bildirimleri bu sürümde etkin değil: uygulama, cihaz bildirim anahtarı olmadan derlendi. " +
+      "Bildirim desteği eklenmiş yeni bir sürüm yayınlandığında bu ayar çalışacak; şimdilik tekrar denemek aynı sonucu verir.";
+  }
+  return friendlyError(e,fallback);
 }
 
 export default function NativePushSettings({ token, userId }: { token: string; userId: number }) {
@@ -61,14 +66,7 @@ export default function NativePushSettings({ token, userId }: { token: string; u
         setNotice(next.enabled ? (next.deliveryEnabled ? "Bu cihazda bildirim kaydı açıldı." : "Cihaz kaydedildi; bildirim gönderimi henüz etkin değil.") : "Bu cihazın bildirim kaydı kapatıldı.");
       }
     } catch (e) {
-      const raw=e instanceof Error?e.message:String(e??"");
-      if(mounted.current){
-        if(/google-services\.json|firebase|fcm|EXPO_PUBLIC_EAS_PROJECT_ID|Cihaz push anahtarı alınamadı/i.test(raw)){
-          if (mounted.current) setError(pushSetupMissing());
-        } else {
-          if (mounted.current) setError(friendlyError(e, "Bildirim ayarı tamamlanamadı. Tekrar deneyin."));
-        }
-      }
+      if (mounted.current) setError(pushSetupError(e, "Bildirim ayarı tamamlanamadı. Tekrar deneyin."));
       await refresh();
     } finally {
       if (mounted.current) setBusy(false);
@@ -104,12 +102,9 @@ export default function NativePushSettings({ token, userId }: { token: string; u
         <Text style={s.error}>Bu cihaz platformunda sistem bildirimi desteklenmiyor.</Text>
       )}
       {state && state.supported && !state.configured && (
-        <View style={s.setupCard}>
-          <Text style={s.setupText}>{pushSetupMissing()}</Text>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void openSettings()} style={s.buttonOutline}>
-            <Text style={s.textOutline}>Uygulama Ayarlarını Aç</Text>
-          </Pressable>
-        </View>
+        <Text style={s.error}>
+          Bildirim kaydı şu anda açılamıyor. Lütfen daha sonra tekrar deneyin.
+        </Text>
       )}
       {state?.permission === "denied" && !state.canAskAgain && state.configured && (
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => void openSettings()} style={s.buttonOutline}>
@@ -146,8 +141,6 @@ const s = {
   textOutline: { color: "#123C66", fontWeight: "800" } as const,
   error: { color: "#B42318", lineHeight: 20, marginTop: 10 } as const,
   errorCard: { backgroundColor: "#FBE9E7", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10 },
-  setupCard: { backgroundColor: "#EAF0F7", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, gap: 8 } as const,
-  setupText: { color: "#33415C", lineHeight: 20 } as const,
   errorCardText: { color: "#B42318", lineHeight: 20 },
   notice: { color: "#16803C", lineHeight: 20, marginTop: 10 } as const,
   retry: { color: "#071B35", fontWeight: "800" } as const,

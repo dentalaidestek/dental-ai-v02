@@ -42,7 +42,7 @@ function Performance({token}:{token:string}){
  </View>
 }
 const s=StyleSheet.create({
- panel:{paddingVertical:14,gap:10},
+ panel:{paddingVertical:6,gap:10},
  rowButton:{padding:12,minHeight:44,borderRadius:9,backgroundColor:'#E8F0FF',flexDirection:'row',alignItems:'center'},
  action:{fontWeight:'700',color:'#1769AA',flex:1},
  title:{fontSize:15.5,fontWeight:'800',color:'#102033'},

@@ -37,7 +37,7 @@ test('expert editor sends the web fields and prevents duplicate writes while pen
  let release;const writes=[],busy=[];const value=fixture();value.expert={specialty:'Endodonti',phone:'05551234567',institution:'Before',bio:'Before bio',orcid_url:'0000-0002-1825-0097',publications_text:'Old publication',consultation_price:700,availability:'AVAILABLE',application_status:'APPROVED',verification_status:'VERIFIED',specialty_verified:true,credential_document_name:'proof.pdf'};
  const api={getProfessional:async()=>value,saveExpertProfile:(token,draft)=>{writes.push({token,draft});return new Promise(resolve=>release=()=>resolve(value))}};const Component=mountModule(api,[]);let tree;
  await renderer.act(async()=>tree=renderer.create(React.createElement(Component,{token:'A',onChanged(){},onBusyChanged:v=>busy.push(v)})));
- await renderer.act(async()=>button(tree,'Uzman Profilini Düzenle').props.onPress());
+ await renderer.act(async()=>button(tree,'Uzman Profilimi Düzenle').props.onPress());
  await renderer.act(async()=>{tree.root.findByProps({accessibilityLabel:'Kurum'}).props.onChangeText('Updated institution');tree.root.findByProps({accessibilityLabel:'Hakkında'}).props.onChangeText('Updated bio');tree.root.findByProps({accessibilityLabel:'Yayınlar / tezler'}).props.onChangeText('New publication');});
  await renderer.act(async()=>{button(tree,'Uzman Profilini Kaydet').props.onPress();button(tree,'Uzman Profilini Kaydet').props.onPress()});assert.equal(writes.length,1);assert.equal(writes[0].draft.institution,'Updated institution');assert.equal(writes[0].draft.publications_text,'New publication');assert.equal(busy.at(-1),true);
  await renderer.act(async()=>release());assert.equal(busy.at(-1),false);await renderer.act(async()=>tree.unmount());
