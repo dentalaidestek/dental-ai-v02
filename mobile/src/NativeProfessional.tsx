@@ -80,18 +80,18 @@ export default function NativeProfessional({token,onChanged,onPublicProfile,onBu
      </View>
      <Switch accessibilityLabel={availabilityOn?'Müsaitliği Kapat':'Müsaitliği Aç'} disabled={busy||uncertain||expertData.verification_status!=='VERIFIED'||!expertData.specialty_verified} onValueChange={()=>void perform(()=>changeExpertAvailability(token,availabilityOn?'BUSY':'AVAILABLE'))} trackColor={{false:'#D6DEE8',true:'#34C759'}} thumbColor="#FFFFFF" value={availabilityOn}/>
     </View>
-    <View style={s.separator}/>
+    
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showPerformance}} disabled={busy||uncertain} onPress={()=>setShowPerformance(v=>!v)} style={s.row}>
      <Text style={s.rowIcon}>📈</Text><Text style={s.rowLabel}>Performansım ve Vaka Kabul Durumum</Text><Text style={s.chev}>{showPerformance?'⌃':'›'}</Text>
     </Pressable>
     {showPerformance&&<NativeExpertPerformance key={sessionRenderKey} token={token}/>}
-    <View style={s.separator}/>
+    
     {menuRow('📄','Vaka Kabul Kurallarını Oku',()=>{void (async()=>{try{const value=await getExpertRules(token);if(mounted.current&&scope.current===sessionRenderKey){setRules(value);setRulesConsent(false)}}catch(e){if(mounted.current&&scope.current===sessionRenderKey)setError(e instanceof Error?e.message:'Kurallar alınamadı.')}})()})}
-    <View style={s.separator}/>
+    
     {menuRow('✏️',data.expert?'Uzman Profilini Düzenle':'Uzman Olarak Başvur',()=>{setEditor(value=>!value);setPurpose(null);setFile(undefined);setError('')})}
-    <View style={s.separator}/>
-    {data.expert&&data.expert.application_status!=='SUBMITTED'&&<>{menuRow('📄','Uzmanlık Belgesini Güncelle',()=>openDocument('expert'))}<View style={s.separator}/></>}
-    {!!expertData?.credential_document_name&&<>{menuRow('📄','Uzmanlık Belgesini Görüntüle',()=>void viewDocument('expert'))}<View style={s.separator}/></>}
+    
+    {data.expert&&data.expert.application_status!=='SUBMITTED'&&<>{menuRow('📄','Uzmanlık Belgesini Güncelle',()=>openDocument('expert'))}</>}
+    {!!expertData?.credential_document_name&&<>{menuRow('📄','Uzmanlık Belgesini Görüntüle',()=>void viewDocument('expert'))}</>}
     {data.expert?.verification_status==='VERIFIED'&&onPublicProfile&&menuRow('👁','Yayınlanan Profilimi Gör',onPublicProfile)}
    </>:<View style={s.centerRow}>{button('Uzman Olarak Başvur',()=>{setEditor(value=>!value);setPurpose(null);setFile(undefined);setError('')},false,'primary')}</View>}
   </>:<Text style={s.meta}>Uzman Diş Hekimi, Dr. Öğr. Üyesi, Doç. Dr. veya Prof. Dr. unvanı ve ayrıca uzmanlık belgesi onayı gerekir.</Text>}
@@ -229,7 +229,7 @@ const s=StyleSheet.create({
  rowIcon:{fontSize:18},
  rowLabel:{flex:1,fontSize:15.5,fontWeight:'700',color:'#102033'},
  chev:{fontSize:20,fontWeight:'800',color:'#98A6B8'},
- separator:{height:StyleSheet.hairlineWidth,backgroundColor:'#E9EEF5'},
+
  centerRow:{paddingVertical:8},
  empty:{paddingVertical:24,gap:12,alignItems:'stretch'},
  card:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5EAF0',borderRadius:16,padding:16,gap:12},

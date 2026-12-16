@@ -85,17 +85,16 @@ const PatientRow=React.memo(function PatientRow({p,on}:{p:Patient;on:()=>void}){
 
 const DASHBOARD_ASSET="https://dentalai.tr/static/dashboard/mobile/";
 function VisualFeature({title,description,asset,tint,onPress,photo=false}:{title:string;description:string;asset:string;tint:string;onPress:()=>void;photo?:boolean}){
- // Bare filenames stay under /static/dashboard/mobile/; root-relative or full
- // URLs (Foto Fikir kartı gibi) are used as-is so dashboard art can be shared.
- const imageSource={uri:/^[a-z][a-z0-9+.-]*:\/\//i.test(asset)?asset:(asset.startsWith("/")?"https://dentalai.tr"+asset:DASHBOARD_ASSET+asset)};
- return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{height:78,borderRadius:15,backgroundColor:tint,overflow:"hidden",marginBottom:0,borderWidth:1,borderColor:"#E5EAF0"}}>
-  <Image source={imageSource} resizeMode="cover" style={{position:"absolute",right:0,top:0,width:"45%",height:"100%"}} accessibilityIgnoresInvertColors/>
-  <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,width:"67%",backgroundColor:tint,opacity:0.97}}/>
-  <View style={{position:"absolute",left:16,right:"39%",top:0,bottom:0,justifyContent:"center"}}>
-   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:"#10263E"}}>{title}</Text>
-   <Text numberOfLines={2} style={{fontSize:9,lineHeight:12,color:"#38576D",marginTop:4}}>{description}</Text>
+ // Referans tasarım (V30.1): beyaz kart + solda pastel ikon kutusu + sağda turkuaz chevron.
+ // Fotoğraf yerleşimi kaldırıldı; asset artık ikon kutusunun zemin tonunu süslemez.
+ const iconBg=tint||"#C8F2E8";
+ return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{minHeight:92,borderRadius:18,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E5EAF0",paddingHorizontal:14,paddingVertical:14,flexDirection:"row",alignItems:"center",gap:12}}>
+  <View style={{width:50,height:50,borderRadius:16,backgroundColor:iconBg,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:24}}>{asset}</Text></View>
+  <View style={{flex:1,justifyContent:"center"}}>
+   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:"#1B2A5E"}}>{title}</Text>
+   <Text numberOfLines={2} style={{fontSize:11.5,lineHeight:16,color:"#5A6B85",marginTop:3}}>{description}</Text>
   </View>
-  <Text style={{position:"absolute",right:12,top:20,fontSize:24,fontWeight:"800",color:"#143C59"}}>›</Text>
+  <Text style={{fontSize:24,fontWeight:"800",color:"#14B8A6"}}>›</Text>
  </Pressable>;
 }
 type CategoryFeatureTarget="Program"|"Patients"|"ToothChart"|"VoiceExam"|"FotoFikir"|"DentalFlow"|"Academic"|"AI"|"InstagramProfile"|"ClinicFriendHome";
@@ -198,8 +197,8 @@ function Home({token,user}:{token:string;user:User}){
    <Pressable accessibilityRole="button" accessibilityLabel="Hastaları ara" onPress={()=>nav.navigate("Patients",{screen:"PatientsList",params:{search:normalizePatientDirectorySearch(homeSearch)}})}><Text style={{color:"#0878F9",fontWeight:"800"}}>Ara</Text></Pressable>
   </View>
   <View style={{gap:7,marginTop:10}}>
-   <VisualFeature title="Klinik" description="Program, hastalar, diş şemaları ve sesli muayene." asset="patients_clinic.webp" tint="#EDF8F5" onPress={()=>nav.navigate("ClinicCategory",{showVoiceExam:["DOCTOR","ADMIN"].includes(String(user.role||"").toUpperCase())&&d?.voice_exam_enabled!==false})}/>
-   <VisualFeature title="Sosyal Diş Hekimliği" description="Foto Fikir ve mesleki paylaşımlar için Dental Akış." asset="dental_flow.webp?v=20261109-1" tint="#F7F2F9" onPress={()=>nav.navigate("SocialCategory")}/>
+   <VisualFeature title="Klinik" description="Program, hastalar, diş şemaları ve sesli muayene." asset="🦷" tint="#C8F2E8" onPress={()=>nav.navigate("ClinicCategory",{showVoiceExam:["DOCTOR","ADMIN"].includes(String(user.role||"").toUpperCase())&&d?.voice_exam_enabled!==false})}/>
+   <VisualFeature title="Sosyal Diş Hekimliği" description="Foto Fikir ve mesleki paylaşımlar için Dental Akış." asset="🩺" tint="#C7D9F7" onPress={()=>nav.navigate("SocialCategory")}/>
    <VisualFeature title="Diş Yapay Zekâsı" description="Akademik AI ve Dental AI araçlarına eriş." asset="ai_xray.webp" tint="#EEF4FD" onPress={()=>nav.navigate("DentalAICategory")}/>
    <VisualFeature title="Uzmandan Destek Al" description="Vakanız için doğrulanmış bir uzmandan ikinci görüş alın." asset="expert_consult.webp" tint="#F3F6FC" onPress={()=>nav.navigate("ExpertDirectory")} photo/>
   </View>
@@ -416,20 +415,20 @@ function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;sig
  </Tabs.Navigator>}
 function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut:()=>void;onUserChanged:(user:User)=>void}){return <RealtimeProvider token={token} userId={user.id}><NavigationContainer ref={notificationNavigationRef} onReady={flushPendingNativeNotificationRoute}><Stack.Navigator screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="AppTabs" options={{headerShown:false}}>{()=> <TabShell token={token} user={user} signOut={signOut} onUserChanged={onUserChanged}/>}</Stack.Screen>
 <Stack.Screen name="ClinicCategory" options={{title:"Klinik"}}>{({route}:any)=><CategoryLanding title="Klinik" showVoiceExam={route.params?.showVoiceExam!==false} items={[
- {title:"Program",description:"Günlük planınızı ve yaklaşan etkinliklerinizi yönetin.",asset:"patients_clinic.webp",tint:"#EDF8F5",target:"Program"},
- {title:"Hastalar",description:"Hasta kayıtlarına ve hasta profillerine ulaşın.",asset:"patients_clinic.webp",tint:"#EDF8F5",target:"Patients"},
- {title:"Diş Şemaları",description:"Hasta seçerek mevcut diş şeması ve tedavi kayıtlarını açın.",asset:"tooth_chart.webp",tint:"#F2F4FF",target:"ToothChart"},
- {title:"Sesli Muayene",description:"Mevcut sesli muayene akışını başlatın.",asset:"voice_exam.webp",tint:"#F1F5FD",target:"VoiceExam"}
+ {title:"Program",description:"Günlük planınızı ve yaklaşan etkinliklerinizi yönetin.",asset:"📅",tint:"#C8F2E8",target:"Program"},
+ {title:"Hastalar",description:"Hasta kayıtlarına ve hasta profillerine ulaşın.",asset:"👥",tint:"#C7D9F7",target:"Patients"},
+ {title:"Diş Şemaları",description:"Hasta seçerek mevcut diş şeması ve tedavi kayıtlarını açın.",asset:"🦷",tint:"#C8F2E8",target:"ToothChart"},
+ {title:"Sesli Muayene",description:"Mevcut sesli muayene akışını başlatın.",asset:"🎙️",tint:"#C7D9F7",target:"VoiceExam"}
  ]}/>}</Stack.Screen>
 <Stack.Screen name="SocialCategory" options={{title:"Sosyal Diş Hekimliği"}}>{()=><CategoryLanding title="Sosyal Diş Hekimliği" items={[
- {title:"KlinikArkadaşım",description:"İş ilanları, ortaklık fırsatları ve mesleki ağ.",asset:"dental_flow.webp?v=20261109-1",tint:"#EEF4FD",target:"ClinicFriendHome",photo:true},
- {title:"Foto Fikir",description:"Mevcut içerik stüdyosunu açın.",asset:"/static/dashboard/dental_ai_foto_fikir_card.webp",tint:"#EEF4FD",target:"FotoFikir"},
- {title:"Instagram Profili",description:"Bio, öne çıkanlar ve 9 gönderilik hesap planı üretin.",asset:"dental_flow.webp?v=20261109-1",tint:"#F7F2F9",target:"InstagramProfile"},
- {title:"Dental Akış",description:"Mesleki paylaşımları ve uzman topluluğunu keşfedin.",asset:"dental_flow.webp?v=20261109-1",tint:"#F7F2F9",target:"DentalFlow",photo:true}
+ {title:"KlinikArkadaşım",description:"İş ilanları, ortaklık fırsatları ve mesleki ağ.",asset:"🤝",tint:"#C8F2E8",target:"ClinicFriendHome"},
+ {title:"Foto Fikir",description:"Mevcut içerik stüdyosunu açın.",asset:"📷",tint:"#C7D9F7",target:"FotoFikir"},
+ {title:"Instagram Profili",description:"Bio, öne çıkanlar ve 9 gönderilik hesap planı üretin.",asset:"📸",tint:"#C8F2E8",target:"InstagramProfile"},
+ {title:"Dental Akış",description:"Mesleki paylaşımları ve uzman topluluğunu keşfedin.",asset:"🦷",tint:"#C7D9F7",target:"DentalFlow"}
  ]}/>}</Stack.Screen>
 <Stack.Screen name="DentalAICategory" options={{title:"Diş Yapay Zekâsı"}}>{()=><CategoryLanding title="Diş Yapay Zekâsı" items={[
- {title:"Akademik AI",description:"Akademik çalışma alanınızı açın.",asset:"ai_xray.webp",tint:"#EEF4FD",target:"Academic"},
- {title:"Dental AI",description:"Mevcut klinik görüntü analiz ekranını açın.",asset:"ai_xray.webp",tint:"#EEF4FD",target:"AI"}
+ {title:"Akademik AI",description:"Akademik çalışma alanınızı açın.",asset:"🎓",tint:"#C8F2E8",target:"Academic"},
+ {title:"Dental AI",description:"Mevcut klinik görüntü analiz ekranını açın.",asset:"🤖",tint:"#C7D9F7",target:"AI"}
  ]}/>}</Stack.Screen>
 <Stack.Screen name="PatientsEntry" options={{headerShown:false}}>{({route}:any)=><PatientStack key={route.params?.screen||"patients"} token={token} userId={user.id} initialRouteName={route.params?.screen}/>}</Stack.Screen>
 <Stack.Screen name="DentalAIEntry" options={{title:"Dental AI"}}>{({route}:any)=><AI token={token} userId={user.id} patientId={route.params?.patientId}/>}</Stack.Screen>
