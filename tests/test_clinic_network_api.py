@@ -411,6 +411,36 @@ def test_foreign_offer_and_application_are_invisible(clinic):
     assert review.status_code == 200
 
 
+# === 17b: sahibin gelen başvurular listesi (mesaj listesi profil kartı sözleşmesi) ===
+def test_incoming_applications_feed_owner_profile_cards(clinic):
+    c, _ = clinic
+    owner_token = _register_with_clinic(clinic, "owner-user", owner=True)
+    c.headers["Authorization"] = "Bearer " + owner_token
+    listing = c.post("/api/mobile/v1/clinic-network/job-listings", json={
+        "clinic_id": 1, "title": "Ortodontist Aranıyor", "city": "Ankara", "district": "Çankaya", "address": "A",
+        "hekim_type": "SPECIALIST", "work_type": "FULL_TIME", "work_days": "d", "work_hours": "h",
+        "description": "x", "contact_method": "y", "publish": True, "idempotency_key": _key()})
+    listing_id = listing.json()["listing_id"]
+    applicant_token = _register_with_clinic(clinic, "applicant-user", owner=False)
+    c.headers["Authorization"] = "Bearer " + applicant_token
+    assert c.post(f"/api/mobile/v1/clinic-network/job-listings/{listing_id}/applications",
+                  json={"idempotency_key": _key()}).status_code == 200
+    # Yabancı kullanıcı gelen başvuru listesini boş görür.
+    c.headers["Authorization"] = "Bearer " + _SESSION_TOKENS[2]
+    foreign = c.get("/api/mobile/v1/clinic-network/applications/incoming")
+    assert foreign.status_code == 200 and foreign.json()["items"] == []
+    # Sahip: başvuran profil kartı + ilan özeti.
+    c.headers["Authorization"] = "Bearer " + owner_token
+    incoming = c.get("/api/mobile/v1/clinic-network/applications/incoming")
+    assert incoming.status_code == 200
+    items = incoming.json()["items"]
+    assert len(items) == 1
+    card = items[0]
+    assert card["status"] == "SENT"
+    assert card["applicant"]["user_id"] > 0 and card["applicant"]["display_name"]
+    assert card["listing"]["id"] == listing_id and card["listing"]["title"] == "Ortodontist Aranıyor"
+
+
 # === 18: eski kullanıcılar etkilenmez ===
 def test_existing_users_are_untouched_by_clinic_tables(clinic):
     c, engine = clinic

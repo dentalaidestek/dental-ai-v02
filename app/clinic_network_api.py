@@ -805,6 +805,39 @@ def listing_applications(
         return {"items": items, "next_before": next_before}
 
 
+@router.get("/applications/incoming")
+def incoming_applications(
+    user: User = Depends(_mobile_user),
+    before: Optional[int] = Query(default=None, ge=1),
+    limit: int = Query(default=PAGE_LIMIT_DEFAULT, ge=1, le=PAGE_LIMIT_MAX),
+):
+    """İlan yayıncısının tüm ilanlarına gelen başvurular — KlinikArkadaşım mesaj listesinde
+    profil kartı olarak gösterilir; sahibi profili açar, isterse kabul/reddeder ve konuşur."""
+    with Session(engine, expire_on_commit=False) as session:
+        _expire_listings(session)
+        stmt = select(ClinicJobApplication, ClinicJobListing, User).join(
+            ClinicJobListing, ClinicJobListing.id == ClinicJobApplication.listing_id
+        ).join(
+            User, User.id == ClinicJobApplication.applicant_user_id
+        ).where(ClinicJobApplication.clinic_owner_user_id == user.id)
+        if before:
+            stmt = stmt.where(ClinicJobApplication.id < before)
+        stmt = stmt.order_by(ClinicJobApplication.id.desc()).limit(limit + 1)
+        rows = session.exec(stmt).all()
+        items = [
+            {
+                "id": application.id,
+                "status": application.status,
+                "created_at": application.created_at.isoformat(),
+                "applicant": _user_card(applicant),
+                "listing": {"id": listing.id, "title": listing.title, "city": listing.city},
+            }
+            for application, listing, applicant in rows[:limit]
+        ]
+        next_before = rows[limit - 1].id if len(rows) > limit and items else None
+        return {"items": items, "next_before": next_before}
+
+
 @router.get("/applications/mine")
 def my_applications(
     user: User = Depends(_mobile_user),

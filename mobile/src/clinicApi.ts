@@ -46,6 +46,7 @@ export type JobListing={
 export type ListingPage={items:JobListing[];next_before:number|null};
 export type JobApplication={id:number;status:string;created_at:string;applicant:UserCard};
 export type MyApplication={id:number;status:string;created_at:string;listing:JobListing};
+export type IncomingApplication={id:number;status:string;created_at:string;applicant:UserCard;listing:{id:number;title:string;city:string|null}};
 export type PartnershipProfile={
  user_id:number;display_name:string;photo_url?:string|null;professional_title?:string|null;
  hekim_type:"GENERAL"|"SPECIALIST";specialty?:string|null;city?:string|null;district?:string|null;
@@ -159,6 +160,7 @@ export const updateJobListing=(t:string,id:number,input:ListingInput)=>req<{ok:b
 export const setListingStatus=(t:string,id:number,status:string)=>req<{ok:boolean;status:string}>(`/clinic-network/job-listings/${id}/status`,t,{method:"POST",body:JSON.stringify({status})});
 export const applyToListing=(t:string,id:number,key:string)=>req<{ok:boolean;application_id:number;replayed:boolean}>(`/clinic-network/job-listings/${id}/applications`,t,{method:"POST",body:JSON.stringify({idempotency_key:key})});
 export const getListingApplications=(t:string,id:number,before?:number|null)=>req<{items:JobApplication[];next_before:number|null}>(`/clinic-network/job-listings/${id}/applications${before?"?before="+before:""}`,t);
+export const getIncomingApplications=(t:string,before?:number|null)=>req<{items:IncomingApplication[];next_before:number|null}>("/clinic-network/applications/incoming"+(before?"?before="+before:""),t);
 export const getMyApplications=(t:string,before?:number|null)=>req<{items:MyApplication[];next_before:number|null}>("/clinic-network/applications/mine"+(before?"?before="+before:""),t);
 export const reviewApplication=(t:string,applicationId:number,status:string)=>req<{ok:boolean;status:string}>(`/clinic-network/applications/${applicationId}/review`,t,{method:"POST",body:JSON.stringify({status})});
 
