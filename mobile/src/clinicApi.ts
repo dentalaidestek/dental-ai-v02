@@ -158,6 +158,7 @@ export const createJobListing=(t:string,input:ListingInput)=>req<{ok:boolean;lis
 export const getJobListing=(t:string,id:number)=>req<JobListing>(`/clinic-network/job-listings/${id}`,t);
 export const updateJobListing=(t:string,id:number,input:ListingInput)=>req<{ok:boolean}>(`/clinic-network/job-listings/${id}`,t,{method:"PUT",body:JSON.stringify(input)});
 export const setListingStatus=(t:string,id:number,status:string)=>req<{ok:boolean;status:string}>(`/clinic-network/job-listings/${id}/status`,t,{method:"POST",body:JSON.stringify({status})});
+export const deleteJobListing=(t:string,id:number)=>req<{ok:boolean}>(`/clinic-network/job-listings/${id}`,t,{method:"DELETE"});
 export const applyToListing=(t:string,id:number,key:string)=>req<{ok:boolean;application_id:number;replayed:boolean}>(`/clinic-network/job-listings/${id}/applications`,t,{method:"POST",body:JSON.stringify({idempotency_key:key})});
 export const getListingApplications=(t:string,id:number,before?:number|null)=>req<{items:JobApplication[];next_before:number|null}>(`/clinic-network/job-listings/${id}/applications${before?"?before="+before:""}`,t);
 export const getIncomingApplications=(t:string,before?:number|null)=>req<{items:IncomingApplication[];next_before:number|null}>("/clinic-network/applications/incoming"+(before?"?before="+before:""),t);

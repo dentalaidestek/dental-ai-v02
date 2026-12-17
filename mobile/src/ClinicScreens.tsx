@@ -807,6 +807,9 @@ function MyListingsList({ token, navigation, route }: { token: string; navigatio
               <View style={[s.statusBadge, { marginLeft: "auto" }, partner.is_public !== false && { backgroundColor: "#E7F6EC" }]}>
                 <Text style={[s.statusBadgeText, partner.is_public !== false && { color: C.green }]}>{partner.is_public !== false ? "Yayında" : "Gizli"}</Text>
               </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="İş ortağı ilanı düzenle" onPress={() => navigation.navigate("ClinicPartnershipEditor")} style={s.listingMenu}>
+                <Text style={s.listingMenuText}>⋯</Text>
+              </Pressable>
             </View>
             <Text style={s.cardTitle} numberOfLines={1}>{partner.professional_title || (partner.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}</Text>
             <Text style={s.cardSub} numberOfLines={1}>🤝 {partner.seeking_label}{partner.city ? " · 📍 " + partner.city : ""}</Text>
@@ -1903,17 +1906,13 @@ export function ClinicChat({ token, user, route, navigation }: {
               </View>
             </View>
           ) : null}
-          {application ? (
+          {application && (application.status === "PENDING" || application.status === "REVIEWED") ? (
             <View style={[s.card, { margin: 12, backgroundColor: "#F5F8FC" }]}>
               <Text style={s.sectionTitle}>İlan Başvurusu</Text>
               <Text style={s.cardSub} numberOfLines={2}>{application.listing.title}{application.listing.city ? " · " + application.listing.city : ""}</Text>
               <Text style={s.cardSub}>Başvuran: {application.applicant.display_name} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
-              <Text style={[s.cardSub, application.status === "ACCEPTED" && { color: "#1B7A3D", fontWeight: "800" }, application.status === "REJECTED" && { color: C.red, fontWeight: "800" }]}>
-                {application.status === "ACCEPTED"
-                  ? "✓ Başvuru kabul edildi — mesaj sınırı kalktı"
-                  : application.status === "REJECTED"
-                    ? "Başvuru reddedildi — karşı taraf bilgilendirildi"
-                    : "Yanıt bekleniyor"}
+              <Text style={[s.cardSub, application.status === "REVIEWED" && { fontWeight: "800" }]}>
+                {application.status === "REVIEWED" ? "İncelemeye alındı — yanıt bekleniyor" : "Yanıt bekleniyor"}
               </Text>
               {(application.status === "PENDING" || application.status === "REVIEWED") && (
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
@@ -1921,9 +1920,6 @@ export function ClinicChat({ token, user, route, navigation }: {
                   <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void reviewApplication("REJECTED")} /></View>
                 </View>
               )}
-              <View style={{ marginTop: 8 }}>
-                <Button title="Profili İncele" tone="soft" onPress={() => void openBestProfile(token, otherUserId, navigation)} />
-              </View>
             </View>
           ) : null}
         </>}
@@ -2061,6 +2057,8 @@ const s = StyleSheet.create({
   fabSmallText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   statusBadge: { borderRadius: 10, backgroundColor: "#E7F6EC", paddingHorizontal: 8, paddingVertical: 4 },
   statusBadgeText: { fontSize: 11, fontWeight: "800", color: C.green },
+  listingMenu: { marginLeft: 6, minWidth: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#EEF2F7" },
+  listingMenuText: { fontSize: 18, fontWeight: "800", color: "#333F55", marginTop: -4 },
   typeBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
   typeBadgeText: { fontSize: 11, fontWeight: "800", color: C.white },
   applicationRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },

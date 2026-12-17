@@ -258,6 +258,8 @@ def mobile_experts(user=Depends(_mobile_user),specialty:str="",q:str="",availabl
         if specialty: stmt=stmt.where(ExpertProfile.specialty==specialty)
         if available_only: stmt=stmt.where(ExpertProfile.availability=="AVAILABLE")
         profiles=s.exec(stmt.order_by(ExpertProfile.updated_at.desc()).limit(100)).all()
+        from app.main import _expert_performance_map, _profile_photo_url
+        perf_map=_expert_performance_map(s,[p.user_id for p in profiles])
         out=[]
         needle=q.strip().casefold()
         for p in profiles:
@@ -266,7 +268,7 @@ def mobile_experts(user=Depends(_mobile_user),specialty:str="",q:str="",availabl
             hay=" ".join(filter(None,[u.display_name,p.specialty,p.institution,p.academic_title])).casefold()
             if needle and needle not in hay: continue
             reviews=s.exec(select(ExpertReview).where(ExpertReview.expert_user_id==p.user_id)).all()
-            out.append({"user_id":u.id,"display_name":u.display_name,"specialty":p.specialty,"academic_title":p.academic_title,"institution":p.institution,"bio":p.bio,"availability":p.availability,"consultation_price":p.consultation_price,"rating_avg":round(sum(r.rating for r in reviews)/len(reviews),1) if reviews else None,"review_count":len(reviews)})
+            out.append({"user_id":u.id,"display_name":u.display_name,"specialty":p.specialty,"academic_title":p.academic_title,"institution":p.institution,"bio":p.bio,"availability":p.availability,"consultation_price":p.consultation_price,"rating_avg":round(sum(r.rating for r in reviews)/len(reviews),1) if reviews else None,"review_count":len(reviews),"photo_url":_profile_photo_url(u),"avg_response_minutes":(perf_map.get(u.id) or {}).get("avg_response_minutes")})
         return {"items":out}
 
 

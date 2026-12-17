@@ -734,6 +734,20 @@ class ApplicationPayload(BaseModel):
     idempotency_key: str = RequestField(default="", max_length=96)
 
 
+@router.delete("/job-listings/{listing_id}")
+def delete_job_listing(listing_id: int, user: User = Depends(_mobile_user)):
+    """İlan sahibi ilanını tamamen siler: ilişkili başvurular da silinir."""
+    with Session(engine, expire_on_commit=False) as session:
+        listing = session.get(ClinicJobListing, listing_id)
+        if not listing or listing.created_by_user_id != user.id:
+            raise HTTPException(status_code=404, detail="İlan bulunamadı.")
+        for app in session.exec(select(ClinicJobApplication).where(ClinicJobApplication.listing_id == listing_id)).all():
+            session.delete(app)
+        session.delete(listing)
+        session.commit()
+        return {"ok": True}
+
+
 @router.post("/job-listings/{listing_id}/applications")
 def apply_to_listing(listing_id: int, payload: ApplicationPayload, user: User = Depends(_mobile_user)):
     _rate_limit("clinic-apply", str(user.id), limit=APPLICATIONS_PER_DAY, window=86400,
