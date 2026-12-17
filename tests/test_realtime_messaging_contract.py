@@ -279,9 +279,15 @@ def test_notification_read_all_route_persists_seen_state_and_keeps_notice_active
     monkeypatch.setattr(main, "engine", engine)
     # base_url Origin ile aynı host: gerçek bir dentalai.tr tarayıcısını simüle
     # eder; cookie_csrf_guard'ın same-origin doğrulaması da böylece kontrata girer.
-    with TestClient(main.app, base_url="https://dentalai.tr", headers={"Origin": "https://dentalai.tr"}) as client:
-        response = client.post("/account/notifications/read-all", cookies={main.SESSION_COOKIE: token})
-        refreshed = client.get("/account/notifications", cookies={main.SESSION_COOKIE: token})
+    # Lifespan bilinçli olarak çalıştırılmıyor: startup'ta bağlanan
+    # program_reminder/consultation_deadline wake-up'ları StaticPool ile paylaşılan
+    # tek in-memory bağlantıda read-all transaction'ını iç içe geçip geri alabiliyor
+    # (kendini nadiren gösteren yarış: read_all read_count=1 yazar, GET unread=1
+    # görür). Context manager'sız TestClient lifespan'i tetiklemez; middleware
+    # zinciri (security_headers/cookie_csrf_guard) istek zamanında yine çalışır.
+    client = TestClient(main.app, base_url="https://dentalai.tr", headers={"Origin": "https://dentalai.tr"})
+    response = client.post("/account/notifications/read-all", cookies={main.SESSION_COOKIE: token})
+    refreshed = client.get("/account/notifications", cookies={main.SESSION_COOKIE: token})
     assert response.status_code == 200
     assert response.json()["read_count"] == 1
     assert refreshed.status_code == 200
