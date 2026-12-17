@@ -48,7 +48,7 @@ export type JobApplication={id:number;status:string;created_at:string;applicant:
 export type MyApplication={id:number;status:string;created_at:string;listing:JobListing};
 export type IncomingApplication={id:number;status:string;created_at:string;applicant:UserCard;listing:{id:number;title:string;city:string|null}};
 export type PartnershipProfile={
- user_id:number;display_name:string;photo_url?:string|null;professional_title?:string|null;
+ basic?:boolean;user_id:number;display_name:string;photo_url?:string|null;professional_title?:string|null;
  hekim_type:"GENERAL"|"SPECIALIST";specialty?:string|null;city?:string|null;district?:string|null;
  experience_years?:number|null;is_clinic_owner:boolean;seeking_kind:string;seeking_label:string;
  intro:string;partnership_model?:string|null;partnership_model_label?:string|null;

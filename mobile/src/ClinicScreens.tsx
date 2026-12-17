@@ -1043,13 +1043,15 @@ export function ClinicPartnershipProfileScreen({ token, route, navigation }: {
               {profile.professional_title || (profile.hekim_type === "SPECIALIST" ? "Uzman Diş Hekimi" : "Diş Hekimi")}
               {profile.specialty ? " · " + profile.specialty : ""}
             </Text>
-            <Text style={s.cardSub}>📍 {profile.city || "—"}{profile.experience_years != null ? " · " + profile.experience_years + " yıl deneyim" : ""}</Text>
+            {!profile.basic && <Text style={s.cardSub}>📍 {profile.city || "—"}{profile.experience_years != null ? " · " + profile.experience_years + " yıl deneyim" : ""}</Text>}
           </View>
         </View>
-        <View style={{ marginTop: 10 }}>
-          <Chip label={profile.seeking_label} active onPress={() => {}} />
-          {profile.is_clinic_owner ? <Text style={[s.cardSub, { marginTop: 6 }]}>Klinik sahibi</Text> : null}
-        </View>
+        {!profile.basic && (
+          <View style={{ marginTop: 10 }}>
+            <Chip label={profile.seeking_label} active onPress={() => {}} />
+            {profile.is_clinic_owner ? <Text style={[s.cardSub, { marginTop: 6 }]}>Klinik sahibi</Text> : null}
+          </View>
+        )}
       </View>
       {!!profile.intro && (
         <View style={s.card}>
@@ -1063,6 +1065,7 @@ export function ClinicPartnershipProfileScreen({ token, route, navigation }: {
           <Text style={s.body}>{profile.partnership_expectation}</Text>
         </View>
       )}
+      {!profile.basic && (
       <View style={s.card}>
         <Text style={s.sectionTitle}>Ortaklık Bilgileri</Text>
         {!!profile.planned_opening && <Text style={s.cardSub}>Planlanan açılış: {profile.planned_opening}</Text>}
@@ -1072,8 +1075,9 @@ export function ClinicPartnershipProfileScreen({ token, route, navigation }: {
           <Text style={s.cardSub}>Ortaklık ayrıntısı paylaşılmamış.</Text>
         )}
       </View>
+      )}
       <View style={{ marginTop: 12 }}>
-        <Button title="Teklif Et" onPress={() => navigation.navigate("ClinicOfferCompose", { receiverUserId: profile.user_id })} />
+        {!profile.basic && <Button title="Teklif Et" onPress={() => navigation.navigate("ClinicOfferCompose", { receiverUserId: profile.user_id })} />}
         <Button title="Mesaj Gönder" tone="outline" onPress={() => navigation.navigate("ClinicChatCompose", { otherUserId: profile.user_id, title: profile.display_name })} />
         <Button title="Profili Şikayet Et" tone="soft" onPress={() => {
           Alert.alert("Profili şikayet et", "Bu profili neden şikayet ediyorsunuz?", [
@@ -1510,7 +1514,7 @@ export function ClinicPartnershipEditor({ token, user, navigation }: {
 }
 
 // === Profesyonel sohbet ===
-export function ClinicChatList({ token, navigation, onOpenProfile }: { token: string; navigation: any; onOpenProfile?: (userId: number) => void }) {
+export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChange }: { token: string; navigation: any; onOpenProfile?: (userId: number) => void; onUnreadChange?: (unread: number) => void }) {
   const [items, setItems] = useState<clinic.ConversationSummary[]>([]);
   const [pendingOffers, setPendingOffers] = useState<clinic.Offer[]>([]);
   const [incomingApplications, setIncomingApplications] = useState<clinic.IncomingApplication[]>([]);
@@ -1527,11 +1531,15 @@ export function ClinicChatList({ token, navigation, onOpenProfile }: { token: st
       ]);
       setItems(conversations.items);
       setPendingOffers(offers.items.filter((offer) => offer.status === "PENDING"));
-      setIncomingApplications(applications.items.filter((application) => application.status !== "REJECTED"));
+      // Sohbeti açılmış başvurular artık sohbetin İÇİNDEKİ kartla karara bağlanır;
+      // bu listede yalnız sohbetsiz (henüz konuşma açılmamış) başvurular kalır.
+      const otherUserIds = new Set(conversations.items.map((row) => row.other?.user_id));
+      setIncomingApplications(applications.items.filter((application) => application.status !== "REJECTED" && !otherUserIds.has(application.applicant.user_id)));
+      onUnreadChange?.(conversations.items.reduce((sum, row) => sum + (row.unread || 0), 0));
     }
     catch (e) { setError(message(e)); }
     finally { setBusy(false); }
-  }, [token]);
+  }, [token, onUnreadChange]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
@@ -1568,7 +1576,7 @@ export function ClinicChatList({ token, navigation, onOpenProfile }: { token: st
       {!!error && <View style={{ padding: 14 }}><EmptyState title="Konuşmalar yüklenemedi" body={error} retry={() => void load()} /></View>}
       {!!incomingApplications.length && (
         <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
-          <Text style={s.sectionTitle}>İlan Başvuruları ({incomingApplications.length})</Text>
+          <Text style={s.sectionTitle}>Yeni Başvurular ({incomingApplications.length})</Text>
           {incomingApplications.map((application) => (
             <View key={application.id} style={s.card}>
               <Pressable accessibilityRole="button" accessibilityLabel={(application.applicant.display_name || "Başvuran") + " profilini incele"} onPress={() => onOpenProfile && onOpenProfile(application.applicant.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -1716,19 +1724,45 @@ export function ClinicChat({ token, user, route, navigation }: {
   const load = useCallback(async () => {
     setError("");
     try {
-      // Mesajlar tek gidiş-dönüşte; liste başlığı ve okundu işareti paralel.
-      const [page, conversations] = await Promise.all([
-        clinic.getMessages(token, conversationId),
-        clinic.getConversations(token),
-      ]);
+      // Mesajlar tek gidiş-dönüşte; başlık/okundu işareti arkada —
+      // mesaj listesi ilk paketle çizilir, sohbet açılışı hızlanır.
+      const page = await clinic.getMessages(token, conversationId);
       setItems([...page.items].reverse());
-      const row = conversations.items.find((c) => c.id === conversationId);
-      setOther(row?.other?.display_name || "");
-      setOtherUserId(Number(row?.other?.user_id || 0));
-      await clinic.markConversationRead(token, conversationId).catch(() => {});
+      void clinic.getConversations(token).then((conversations) => {
+        const row = conversations.items.find((c) => c.id === conversationId);
+        setOther(row?.other?.display_name || "");
+        setOtherUserId(Number(row?.other?.user_id || 0));
+        return clinic.markConversationRead(token, conversationId);
+      }).catch(() => {});
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   }, [token, conversationId]);
+  // Bu konuşmadaki karşı tarafın ilan başvurusu (varsa): kabul/reddet kartı
+  // mesajların altında gösterilir — karar akışı artık sohbetin içinde.
+  const [application, setApplication] = useState<clinic.IncomingApplication | null>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const apps = await clinic.getIncomingApplications(token);
+        setApplication(apps.items.find((a) => a.applicant.user_id === Number(otherUserId)) || null);
+      } catch { setApplication(null); }
+    })();
+  }, [token, otherUserId]);
+  const reviewApplication = async (status: "ACCEPTED" | "REJECTED") => {
+    if (!application || menuBusy) return;
+    setMenuBusy(true);
+    try {
+      await clinic.reviewApplication(token, application.id, status);
+      setApplication({ ...application, status });
+      Alert.alert(
+        status === "ACCEPTED" ? "Başvuru kabul edildi" : "Başvuru reddedildi",
+        status === "ACCEPTED"
+          ? "Sohbet artık tamamen açık; günlük mesaj sınırı kalktı."
+          : "Karşı taraf bildirimle bilgilendirildi.",
+      );
+    } catch (e) { Alert.alert("İşlem tamamlanamadı", message(e)); }
+    finally { setMenuBusy(false); }
+  };
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     void (async () => {
@@ -1825,14 +1859,39 @@ export function ClinicChat({ token, user, route, navigation }: {
             </View>
           </View>
         )}
-        ListFooterComponent={optimistic ? (
-          <View style={[s.chatBubbleRow, { justifyContent: "flex-end" }]}>
-            <View style={[s.chatBubble, s.chatBubbleMine, { opacity: 0.65 }]}>
-              <Text style={[s.chatText, { color: "#FFFFFF" }]}>{optimistic.text}</Text>
-              <Text style={[s.chatTime, { color: "#D7E4F5" }]}>gönderiliyor…</Text>
+        ListFooterComponent={<>
+          {optimistic ? (
+            <View style={[s.chatBubbleRow, { justifyContent: "flex-end" }]}>
+              <View style={[s.chatBubble, s.chatBubbleMine, { opacity: 0.65 }]}>
+                <Text style={[s.chatText, { color: "#FFFFFF" }]}>{optimistic.text}</Text>
+                <Text style={[s.chatTime, { color: "#D7E4F5" }]}>gönderiliyor…</Text>
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+          {application ? (
+            <View style={[s.card, { margin: 12, backgroundColor: "#F5F8FC" }]}>
+              <Text style={s.sectionTitle}>İlan Başvurusu</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{application.listing.title}{application.listing.city ? " · " + application.listing.city : ""}</Text>
+              <Text style={s.cardSub}>Başvuran: {application.applicant.display_name} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
+              <Text style={[s.cardSub, application.status === "ACCEPTED" && { color: "#1B7A3D", fontWeight: "800" }, application.status === "REJECTED" && { color: C.red, fontWeight: "800" }]}>
+                {application.status === "ACCEPTED"
+                  ? "✓ Başvuru kabul edildi — mesaj sınırı kalktı"
+                  : application.status === "REJECTED"
+                    ? "Başvuru reddedildi — karşı taraf bilgilendirildi"
+                    : "Yanıt bekleniyor"}
+              </Text>
+              {(application.status === "PENDING" || application.status === "REVIEWED") && (
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                  <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void reviewApplication("ACCEPTED")} /></View>
+                  <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void reviewApplication("REJECTED")} /></View>
+                </View>
+              )}
+              <View style={{ marginTop: 8 }}>
+                <Button title="Profili İncele" tone="soft" onPress={() => navigation.navigate("ClinicPartnershipProfile", { userId: otherUserId })} />
+              </View>
+            </View>
+          ) : null}
+        </>}
         ListEmptyComponent={busy ? null : <Text style={[s.cardSub, { textAlign: "center", margin: 20 }]}>Henüz mesaj yok.</Text>}
       />
       {!!error && <Text style={[s.errorText, { paddingHorizontal: 14 }]}>{error}</Text>}
@@ -1880,6 +1939,9 @@ export function ClinicMessagesSwitch({ token, navigation, consultations }: {
   consultations: React.ReactNode;
 }) {
   const [tab, setTab] = useState<"consultations" | "clinic">("consultations");
+  // KlinikArkadaşım tarafındaki toplam okunmamış mesaj: pill ucunda kırmızı
+  // rozetle gösterilir; kullanıcı mesajın hangi sekmeden geldiğini anlar.
+  const [clinicUnread, setClinicUnread] = useState(0);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.tabRow}>
@@ -1888,6 +1950,11 @@ export function ClinicMessagesSwitch({ token, navigation, consultations }: {
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setTab("clinic")} style={[s.tabButton, tab === "clinic" && s.tabActive]}>
           <Text style={[s.tabText, tab === "clinic" && s.tabTextActive]}>KlinikArkadaşım</Text>
+          {clinicUnread > 0 ? (
+            <View style={s.pillBadge} accessibilityLabel={"KlinikArkadaşım " + clinicUnread + " okunmamış mesaj"}>
+              <Text style={s.pillBadgeText}>{clinicUnread > 99 ? "99+" : clinicUnread}</Text>
+            </View>
+          ) : null}
         </Pressable>
       </View>
       {tab === "consultations" ? (
@@ -1897,6 +1964,7 @@ export function ClinicMessagesSwitch({ token, navigation, consultations }: {
           token={token}
           navigation={navigation}
           onOpenProfile={(userId) => navigation.navigate("ClinicPartnershipProfile", { userId })}
+          onUnreadChange={setClinicUnread}
         />
       )}
     </View>
@@ -1972,6 +2040,8 @@ const s = StyleSheet.create({
   conversationRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line, padding: 14 },
   unreadBadge: { backgroundColor: "#D92D20", minWidth: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   unreadBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  pillBadge: { marginLeft: 6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#D32F2F", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
+  pillBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   conversationTime: { fontSize: 11, color: C.muted, fontWeight: "600" },
   conversationKind: { fontSize: 11, fontWeight: "800", color: "#1769AA", backgroundColor: "#E8F0FF", alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
   chatHeader: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },

@@ -66,7 +66,10 @@ OFFER_TTL_DAYS = 30
 OFFER_REJECT_COOLDOWN_DAYS = 30
 OFFERS_PER_DAY = 10
 MESSAGES_PER_HOUR_AUTHORIZED = 120
-MESSAGES_PER_DAY_UNAUTHORIZED = 5
+# Kabul edilmemiş (teklif/başvuru kabulü olmayan) konuşmada karşı tarafın
+# günlük mesaj sınırı: kullanıcı akışına göre tek mesaj + sohbet içi kart
+# (kabul et/reddet) yeterli; kabul edilince _authorized_pair yüksek kotaya geçirir.
+MESSAGES_PER_DAY_UNAUTHORIZED = 1
 CONVERSATIONS_PER_DAY = 10
 APPLICATIONS_PER_DAY = 20
 REPORT_REASONS = ("SPAM", "ABUSE", "FAKE", "WRONG_INFO", "OTHER")
@@ -1096,7 +1099,26 @@ def partnership_public_profile(user_id: int, user: User = Depends(_mobile_user))
         profile = session.exec(
             select(ClinicPartnershipProfile).where(ClinicPartnershipProfile.user_id == user_id)
         ).first()
-        if not profile or not profile.is_public:
+        if not profile:
+            # Ortaklık profili hiç kurmamış kullanıcılar — örn. ilan başvuranları —
+            # 404 yerine temel kimlik kartıyla görüntülensin; ilan sahibi 'Profili
+            # İncele' ile en az adını ve fotoğrafını görebilsin. Bilinçli gizlenmiş
+            # (is_public=False) profiller aşağıdaki 404'le aynen gizli kalır.
+            basic_card = _user_card(target)
+            return {
+                "basic": True,
+                "user_id": user_id,
+                "display_name": target.display_name,
+                "professional_title": basic_card.get("professional_title"),
+                "photo_url": basic_card.get("photo_url"),
+                "hekim_type": "GENERAL",
+                "is_clinic_owner": False,
+                "seeking_kind": "NONE",
+                "seeking_label": "",
+                "intro": "",
+                "city": None,
+            }
+        if not profile.is_public:
             raise _not_found("Profil bulunamadı.")
         payload = _partnership_public(session, profile)
         payload.update({
@@ -1376,6 +1398,21 @@ def _offer_connection(session: Session, user_a: int, user_b: int) -> bool:
     ).first() is not None
 
 
+def _authorized_pair(session: Session, user_a: int, user_b: int) -> bool:
+    """Kabul edilmiş bağın (teklif ya da ilan başvurusu) çifti yüksek kotaya geçer."""
+    if _offer_connection(session, user_a, user_b):
+        return True
+    return session.exec(
+        select(ClinicJobApplication).join(
+            ClinicJobListing, ClinicJobListing.id == ClinicJobApplication.listing_id
+        ).where(
+            ClinicJobApplication.status == "ACCEPTED",
+            ((ClinicJobListing.created_by_user_id == user_a) & (ClinicJobApplication.applicant_user_id == user_b)) |
+            ((ClinicJobListing.created_by_user_id == user_b) & (ClinicJobApplication.applicant_user_id == user_a)),
+        )
+    ).first() is not None
+
+
 class ConversationCreatePayload(BaseModel):
     other_user_id: int = RequestField(gt=0)
 
@@ -1513,8 +1550,8 @@ def send_message(conversation_id: int, payload: MessagePayload, user: User = Dep
         ).first()
         if replay:
             return {"ok": True, "message_id": replay.id, "replayed": True}
-        # Spam bound before an accepted offer unlocks the higher cap.
-        if _offer_connection(session, conversation.user_a_id, conversation.user_b_id):
+        # Spam bound before an accepted offer/application unlocks the higher cap.
+        if _authorized_pair(session, conversation.user_a_id, conversation.user_b_id):
             _rate_limit("clinic-message", str(user.id),
                         limit=MESSAGES_PER_HOUR_AUTHORIZED, window=3600,
                         message="Mesaj gönderme sınırına ulaştınız. Kısa bir süre sonra tekrar deneyin.")

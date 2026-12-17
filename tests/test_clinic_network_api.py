@@ -212,8 +212,13 @@ def test_partnership_owner_filter_and_public_profile(clinic):
     assert [item["user_id"] for item in r["items"]] == [4]
     detail = c.get("/api/mobile/v1/clinic-network/partnerships/4").json()
     assert detail["display_name"] == "Yeni owner-user" and "email" not in detail and "username" not in detail
-    # Ortaklık profili olmayan bir klinik sahibi keşifte görünmez.
-    assert c.get("/api/mobile/v1/clinic-network/partnerships/1").status_code == 404
+    # Ortaklık profili olmayan kullanıcı keşifte listelenmez; ama doğrudan
+    # 'Profili İncele' ile temel kimlik kartı açılır (V35: ilan başvuranı
+    # görüntüleme) — e-posta/kullanıcı adı sızdırmadan.
+    basic = c.get("/api/mobile/v1/clinic-network/partnerships/1")
+    assert basic.status_code == 200
+    assert basic.json().get("basic") is True
+    assert basic.json()["display_name"] and "email" not in basic.json() and "username" not in basic.json()
 
 
 def test_private_partnership_profile_is_hidden(clinic):

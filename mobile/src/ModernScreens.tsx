@@ -472,7 +472,10 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
   }
   await send();
  }
- return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":"height"}>
+ // App.tsx tüm uygulamayı zaten bir 'height' KeyboardAvoidingView ile sarıyor;
+ // Android'de iç içe iki KAV klavyeyi iki kez kırpıp composer'ı klavyenin altında
+ // bırakabiliyordu. İç KAV yalnız iOS'ta padding uygular, Android'de devre dışı.
+ return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":undefined}>
  <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={s.title}>{visibleData?.case?.other_display_name||"Güvenli görüşme"} · Vaka #{id}</Text><ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/><Text style={s.muted}>{visibleData?.case?.specialty||"Uzman desteği"} · {consultationStatusLabel(visibleData?.case?.status)}</Text></View>
  {!!visibleData?.case?.chat_reported&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.soft,padding:12}}><Text style={{color:C.red,fontSize:12,fontWeight:"700"}}>Bu görüşmeyle ilgili bir sorun bildirildi; süreç yönetimde.</Text></View>}
  {!!(visibleData?.case?.question||visibleData?.case?.clinical_summary||visibleData?.case?.requester_opinion)&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.white,padding:12}}><Pressable accessibilityRole="button" accessibilityState={{expanded:ctxOpen}} onPress={()=>setCtxOpen(v=>!v)}><Text style={{fontWeight:"800",color:C.navy}}>Vaka bilgisi {ctxOpen?"⌃":"⌄"}</Text></Pressable>{ctxOpen&&<View style={{marginTop:8,gap:6}}>{!!visibleData?.case?.question&&<Text style={s.body}>Soru: {visibleData.case.question}</Text>}{!!visibleData.case.clinical_summary&&<Text style={s.body}>Klinik özet: {visibleData.case.clinical_summary}</Text>}{!!visibleData.case.requester_opinion&&<Text style={s.body}>Talep eden görüşü: {visibleData.case.requester_opinion}</Text>}</View>}</View>}
