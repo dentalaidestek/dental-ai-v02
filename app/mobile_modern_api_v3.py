@@ -268,7 +268,7 @@ def mobile_experts(user=Depends(_mobile_user),specialty:str="",q:str="",availabl
             hay=" ".join(filter(None,[u.display_name,p.specialty,p.institution,p.academic_title])).casefold()
             if needle and needle not in hay: continue
             reviews=s.exec(select(ExpertReview).where(ExpertReview.expert_user_id==p.user_id)).all()
-            out.append({"user_id":u.id,"display_name":u.display_name,"specialty":p.specialty,"academic_title":p.academic_title,"institution":p.institution,"bio":p.bio,"availability":p.availability,"consultation_price":p.consultation_price,"rating_avg":round(sum(r.rating for r in reviews)/len(reviews),1) if reviews else None,"review_count":len(reviews),"photo_url":_profile_photo_url(u),"avg_response_minutes":(perf_map.get(u.id) or {}).get("avg_response_minutes")})
+            out.append({"user_id":u.id,"display_name":u.display_name,"specialty":p.specialty,"academic_title":p.academic_title,"institution":p.institution,"bio":p.bio,"availability":p.availability,"consultation_price":p.consultation_price,"rating_avg":round(sum(r.rating for r in reviews)/len(reviews),1) if reviews else None,"review_count":len(reviews),"photo_url":_profile_photo_url(u),"avg_response_minutes":((perf_map.get(u.id) or {}).get("avg_response_minutes")).get("avg_response_minutes")})
         return {"items":out}
 
 

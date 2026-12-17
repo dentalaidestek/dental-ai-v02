@@ -187,7 +187,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
    {!!error&&<View><Text style={{color:C.red,marginBottom:8}}>{error}</Text><Btn title="Tekrar dene" onPress={()=>void load()}/></View>}
   </View>
   {busy&&!data?<View style={s.center}><ActivityIndicator color={C.navy}/></View>:
-  <FlatList style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={s.pad} data={data?.accountToken===token?data.items:[]} keyExtractor={x=>String(x.user_id)}
+  <FlatList style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.pad,{justifyContent:"flex-start"}]} data={data?.accountToken===token?data.items:[]} keyExtractor={x=>String(x.user_id)}
    refreshControl={typeof RefreshControl!=="undefined"?<RefreshControl refreshing={busy} onRefresh={()=>void load()} tintColor={C.navy}/>:undefined}
    ListEmptyComponent={!error&&!busy?<View>{(()=>{const inList=Array.isArray(EXPERT_SPECIALTIES)&&EXPERT_SPECIALTIES.includes(q.trim());return <><Empty title={inList?"Bu branşta şu an müsait uzman bulunamadı":"Uzman bulunamadı"} sub="Arama kelimelerini değiştirebilirsin."/>{inList&&<Btn title={watchBusy?"Kaydediliyor…":"Müsait olduğunda haber ver"} disabled={watchBusy} onPress={requestWatch}/>}{!!watchNotice&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>{watchNotice}</Text>}{!!watches.length&&!inList&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>Aktif bildirim abonelikleriniz: {watches.map(w=>w.specialty).join(", ")}</Text>}</>})()}</View>:null}
    renderItem={({item})=><Pressable accessibilityRole="button" style={card} onPress={()=>navigation.navigate("ExpertProfile",{id:item.user_id,name:item.display_name,patientId})}>
@@ -196,7 +196,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
      <View style={{flex:1}}>
       <Text style={s.title} numberOfLines={1}>{item.display_name}</Text>
       <Text style={s.body} numberOfLines={1}>{item.academic_title||"Uzman Diş Hekimi"} · {item.specialty}</Text>
-      <Text style={s.meta} numberOfLines={1}>{item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{item.avg_response_minutes!=null?" · ~"+Math.round(item.avg_response_minutes)+" dk yanıt":""}</Text>
+      <Text style={s.meta} numberOfLines={1}>{item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{item.avg_response_minutes!=null&&Number.isFinite(Number(item.avg_response_minutes))?" · Ort. yanıt ~"+Math.round(item.avg_response_minutes)+" dk":Number(item.avg_response_minutes)!=0?" · Ort. yanıt: henüz veri yok":""}</Text>
      </View><Text style={[s.availability,item.availability==="AVAILABLE"&&{color:C.green}]}>{item.availability==="AVAILABLE"?"Müsait":"Pasif"}</Text></View>
    </Pressable>}/>}
  </View>

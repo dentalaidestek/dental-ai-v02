@@ -1146,10 +1146,15 @@ def register(app, main):
     def native_expert_photo(request: Request, expert_id: int):
         u = actor(request)
         with Session(main.engine) as s:
-            expert(s, expert_id)
             if u.id != expert_id and main._users_blocked(s, u.id, expert_id):
                 raise HTTPException(404, "Uzman profili bulunamadı.")
-            reference = s.get(main.User, expert_id).profile_photo_path
+            # Hesap profil fotoğrafı avatar amaçlı kullanılıyor: tam uzman
+            # doğrulaması (APPROVED/VERIFIED/phone) burada şart değil; doğrulama
+            # tamamlanmamış bir uzmanın kartında da foto gösterilmeli.
+            target = s.get(main.User, expert_id)
+            if not target or not target.is_active:
+                raise HTTPException(404, "Uzman profili bulunamadı.")
+            reference = target.profile_photo_path
         if not reference:
             raise HTTPException(404, "Profil fotoğrafı bulunamadı.")
         try:
