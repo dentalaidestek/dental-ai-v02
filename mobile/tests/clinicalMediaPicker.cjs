@@ -47,15 +47,23 @@ test('uses a declared supported MIME for opaque Android content URIs',()=>{
 
 test('rejects unsupported MIME types and unsupported explicit filenames',()=>{
  assert.throws(()=>normalizeClinicalMediaAssets([asset({mimeType:'image/heic',fileName:'scan.heic'})]),/Yalnızca JPEG/);
- assert.throws(()=>normalizeClinicalMediaAssets([asset({mimeType:'',fileName:'scan.heic'})]),/uzantısı desteklenmiyor/);
+ assert.throws(()=>normalizeClinicalMediaAssets([asset({mimeType:'',uri:'content://media/opaque/42',fileName:'scan.heic'})]),/uzantısı desteklenmiyor/);
 });
 
-test('rejects disagreement between a supported filename and source URI extension',()=>{
- assert.throws(()=>normalizeClinicalMediaAssets([asset({
+test('normalizes a filename that disagrees with the source URI extension instead of failing',()=>{
+ const result=normalizeClinicalMediaAssets([asset({uri:'file:///cache/scan.jpg',fileName:'scan.heic',mimeType:''})]);
+ assert.equal(result[0].name,'scan.jpg');
+ assert.equal(result[0].type,'image/jpeg');
+});
+
+test('trusts the source URI extension when the filename disagrees',()=>{
+ const result=normalizeClinicalMediaAssets([asset({
   uri:'file:///cache/image.png',
   fileName:'image.jpg',
   mimeType:null
- })]),/uzantısı eşleşmiyor/);
+ })]);
+ assert.equal(result[0].name,'image.png');
+ assert.equal(result[0].type,'image/png');
 });
 
 test('rejects MIME and filename disagreement before encryption or upload',()=>{

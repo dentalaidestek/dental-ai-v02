@@ -67,18 +67,22 @@ export function normalizeClinicalMediaAssets(
       throw new Error('Klinik görüntü dosya adı geçersiz.');
     }
 
-    const nameExtension = providedName.match(/\.([a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() || '';
     const uriPath = asset.uri.split(/[?#]/, 1)[0];
     const uriExtension = uriPath.match(/\.([a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() || '';
-    if (nameExtension && !Object.prototype.hasOwnProperty.call(MIME_BY_EXTENSION, nameExtension)) {
+    const uriExtensionSupported = !!uriExtension && Object.prototype.hasOwnProperty.call(MIME_BY_EXTENSION, uriExtension);
+    let nameExtension = providedName.match(/\.([a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() || '';
+    if (nameExtension && !Object.prototype.hasOwnProperty.call(MIME_BY_EXTENSION, nameExtension) && !uriExtensionSupported) {
       throw new Error('Klinik görüntü dosya uzantısı desteklenmiyor.');
     }
-    // When both sources expose a supported extension, disagreement is
-    // ambiguous: do not guess which name describes the bytes being uploaded.
-    if (nameExtension && uriExtension &&
-        Object.prototype.hasOwnProperty.call(MIME_BY_EXTENSION, uriExtension) &&
-        nameExtension !== uriExtension) {
-      throw new Error('Dosya adı ve cihaz kaynağının uzantısı eşleşmiyor. Görüntüyü yeniden seçin.');
+    // İsim ile URI uzantısı çakışıyorsa byte'ları cihaz kaynağı (URI) belirler:
+    // akışı kırmak yerine dosya adını URI uzantısına normalize ediyoruz. Bu, bazı
+    // cihazlardaki galeri adlandırmasıyla (örn. .png adlı JPEG) upload'un bozulmasını
+    // önler; desteklenmeyen türler hâlâ mime ve uzantı kontrollerinden geçemez.
+    let effectiveName = providedName;
+    if (uriExtensionSupported && nameExtension !== uriExtension) {
+      const base = providedName.replace(/\.([a-zA-Z0-9]+)$/, '');
+      effectiveName = base ? `${base}.${uriExtension}` : `klinik-${index}.${uriExtension}`;
+      nameExtension = uriExtension;
     }
 
     const extension = nameExtension ||
@@ -93,8 +97,8 @@ export function normalizeClinicalMediaAssets(
       throw new Error('Dosya adı ve görüntü türü eşleşmiyor. Görüntüyü yeniden seçin.');
     }
 
-    const name = providedName
-      ? (nameExtension ? providedName : `${providedName}.${extension}`)
+    const name = effectiveName
+      ? (nameExtension ? effectiveName : `${effectiveName}.${extension}`)
       : `klinik-${index}.${extension}`;
     if (name.length > 255) throw new Error('Klinik görüntü dosya adı çok uzun.');
 
