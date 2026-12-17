@@ -1105,11 +1105,12 @@ def partnership_public_profile(user_id: int, user: User = Depends(_mobile_user))
             # İncele' ile en az adını ve fotoğrafını görebilsin. Bilinçli gizlenmiş
             # (is_public=False) profiller aşağıdaki 404'le aynen gizli kalır.
             basic_card = _user_card(target)
+            role_titles = {"DOCTOR": "Diş Hekimi", "CLINIC": "Klinik Hesabı", "ROLE_DENTIST": "Diş Hekimi"}
             return {
                 "basic": True,
                 "user_id": user_id,
                 "display_name": target.display_name,
-                "professional_title": basic_card.get("professional_title"),
+                "professional_title": getattr(target, "role", None) and role_titles.get(target.role),
                 "photo_url": basic_card.get("photo_url"),
                 "hekim_type": "GENERAL",
                 "is_clinic_owner": False,

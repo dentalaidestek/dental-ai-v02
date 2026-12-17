@@ -9,6 +9,41 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
+import Svg, { Circle, Path } from "react-native-svg";
+import { getPublicExpert } from "./publicationsApi";
+
+// Sekme pill ikonları (referans ekrandaki outline çizimler; stroke ikonlar).
+function PillIcon({ kind, color }: { kind: "chat" | "people"; color: string }) {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {kind === "chat" ? (
+        <>
+          <Path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <Path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" />
+        </>
+      ) : (
+        <>
+          <Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <Circle cx="9" cy="7" r="4" />
+          <Path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <Path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+// Profili İncele: önce yayınlanan uzman profili denenir; uzman profili olmayan
+// (örn. yalnız başvuru yapmış) kullanıcıda temel kimlik kartı açılır — hata
+// ekranı yerine her koşulda bir profil görünümü gösterilir.
+export async function openBestProfile(token: string, userId: number, navigation: any) {
+  try {
+    await getPublicExpert(token, userId);
+    navigation.navigate("ExpertProfile", { id: userId });
+  } catch {
+    navigation.navigate("ClinicPartnershipProfile", { userId });
+  }
+}
 import { User } from "./api";
 import * as clinic from "./clinicApi";
 import {
@@ -1887,7 +1922,7 @@ export function ClinicChat({ token, user, route, navigation }: {
                 </View>
               )}
               <View style={{ marginTop: 8 }}>
-                <Button title="Profili İncele" tone="soft" onPress={() => navigation.navigate("ClinicPartnershipProfile", { userId: otherUserId })} />
+                <Button title="Profili İncele" tone="soft" onPress={() => void openBestProfile(token, otherUserId, navigation)} />
               </View>
             </View>
           ) : null}
@@ -1944,12 +1979,14 @@ export function ClinicMessagesSwitch({ token, navigation, consultations }: {
   const [clinicUnread, setClinicUnread] = useState(0);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={s.tabRow}>
-        <Pressable accessibilityRole="button" onPress={() => setTab("consultations")} style={[s.tabButton, tab === "consultations" && s.tabActive]}>
-          <Text style={[s.tabText, tab === "consultations" && s.tabTextActive]}>Danışmanlıklar</Text>
+      <View style={s.pillRow}>
+        <Pressable accessibilityRole="button" onPress={() => setTab("consultations")} style={[s.pillTab, tab === "consultations" && s.pillTabActive]}>
+          <PillIcon kind="chat" color={tab === "consultations" ? "#FFFFFF" : "#4A5568"} />
+          <Text style={[s.pillText, tab === "consultations" && s.pillTextActive]}>Danışmanlıklar</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setTab("clinic")} style={[s.tabButton, tab === "clinic" && s.tabActive]}>
-          <Text style={[s.tabText, tab === "clinic" && s.tabTextActive]}>KlinikArkadaşım</Text>
+        <Pressable accessibilityRole="button" onPress={() => setTab("clinic")} style={[s.pillTab, tab === "clinic" && s.pillTabActive]}>
+          <PillIcon kind="people" color={tab === "clinic" ? "#FFFFFF" : "#4A5568"} />
+          <Text style={[s.pillText, tab === "clinic" && s.pillTextActive]}>KlinikArkadaşım</Text>
           {clinicUnread > 0 ? (
             <View style={s.pillBadge} accessibilityLabel={"KlinikArkadaşım " + clinicUnread + " okunmamış mesaj"}>
               <Text style={s.pillBadgeText}>{clinicUnread > 99 ? "99+" : clinicUnread}</Text>
@@ -1963,7 +2000,7 @@ export function ClinicMessagesSwitch({ token, navigation, consultations }: {
         <ClinicChatList
           token={token}
           navigation={navigation}
-          onOpenProfile={(userId) => navigation.navigate("ClinicPartnershipProfile", { userId })}
+          onOpenProfile={(userId) => void openBestProfile(token, userId, navigation)}
           onUnreadChange={setClinicUnread}
         />
       )}
@@ -2040,7 +2077,12 @@ const s = StyleSheet.create({
   conversationRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line, padding: 14 },
   unreadBadge: { backgroundColor: "#D92D20", minWidth: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   unreadBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  pillBadge: { marginLeft: 6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#D32F2F", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
+  pillRow: { flexDirection: "row", paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8, gap: 10 },
+  pillTab: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 56, paddingHorizontal: 20, borderRadius: 28, backgroundColor: "#FFFFFF", shadowColor: "#1B2A5E", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  pillTabActive: { backgroundColor: "#1E2B5C" },
+  pillText: { fontSize: 16, fontWeight: "800", color: "#333F55" },
+  pillTextActive: { color: "#FFFFFF" },
+  pillBadge: { marginLeft: 2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: "#D32F2F", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
   pillBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   conversationTime: { fontSize: 11, color: C.muted, fontWeight: "600" },
   conversationKind: { fontSize: 11, fontWeight: "800", color: "#1769AA", backgroundColor: "#E8F0FF", alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
