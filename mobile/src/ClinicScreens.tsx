@@ -1616,19 +1616,30 @@ export function ClinicChatList({ token, navigation, onOpenProfile }: { token: st
           <EmptyState title="Henüz konuşma yok" body="İlan başvuruları, gelen teklifler ve kabul edilen konuşmalar burada görünür." />
         </View>
       )}
-      {items.map((conversation) => (
+      {items.map((conversation) => {
+        const kindLabel = conversation.related_listing_title
+          ? "İlan · " + conversation.related_listing_title
+          : conversation.related_offer_id
+            ? "Ortaklık teklifi"
+            : "KlinikArkadaşım";
+        return (
         <Pressable key={conversation.id} accessibilityRole="button" style={s.conversationRow}
           onPress={() => navigation.navigate("ClinicChat", { conversationId: conversation.id })}>
           <Avatar name={conversation.other?.display_name || "?"} photoUrl={conversation.other?.photo_url} token={token} />
           <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
-            <Text style={s.cardTitle} numberOfLines={1}>{conversation.other?.display_name || "Kullanıcı"}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{conversation.other?.display_name || "Kullanıcı"}</Text>
+              {!!conversation.last_message_at && <Text style={s.conversationTime}>{new Date(conversation.last_message_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</Text>}
+            </View>
             <Text style={s.cardSub} numberOfLines={1}>{conversation.last_message || "Konuşma başlatın"}</Text>
+            <Text style={s.conversationKind} numberOfLines={1}>{kindLabel}</Text>
           </View>
           {conversation.unread > 0 ? (
             <View style={s.unreadBadge}><Text style={s.unreadBadgeText}>{conversation.unread > 99 ? "99+" : conversation.unread}</Text></View>
           ) : null}
         </Pressable>
-      ))}
+        );
+      })}
       {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
     </View>
   );
@@ -1685,16 +1696,27 @@ export function ClinicChat({ token, user, route, navigation }: {
   const conversationId = Number(route?.params?.conversationId || 0);
   const [items, setItems] = useState<clinic.ProfessionalMessageItem[]>([]);
   const [other, setOther] = useState<string>("");
+  const [otherUserId, setOtherUserId] = useState<number>(0);
+  const [blockedByMe, setBlockedByMe] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportForm, setReportForm] = useState(false);
+  const [reportReason, setReportReason] = useState("OTHER");
+  const [reportDetail, setReportDetail] = useState("");
+  const [menuBusy, setMenuBusy] = useState(false);
+  // İyimser gönderim: tuş basıldığı an balon görünür ("gönderiliyor…" durumuyla),
+  // sunucu onayı gelince gerçek kimlikle değiştirilir — danışmanlık sohbetindeki
+  // bekleme hissinin KlinikArkadaşım karşılığı.
+  const [optimistic, setOptimistic] = useState<{ id: number; text: string } | null>(null);
+  const listRef = useRef<FlatList<clinic.ProfessionalMessageItem>>(null);
   const { lastEvent } = require("./realtime").useRealtime();
   const load = useCallback(async () => {
     setError("");
     try {
       // Mesajlar tek gidiş-dönüşte; liste başlığı ve okundu işareti paralel.
-      // Ardışık üç istek yerine tek RTT: sohbet açılışı ve uzlaştırma hızlanır.
       const [page, conversations] = await Promise.all([
         clinic.getMessages(token, conversationId),
         clinic.getConversations(token),
@@ -1702,48 +1724,99 @@ export function ClinicChat({ token, user, route, navigation }: {
       setItems([...page.items].reverse());
       const row = conversations.items.find((c) => c.id === conversationId);
       setOther(row?.other?.display_name || "");
+      setOtherUserId(Number(row?.other?.user_id || 0));
       await clinic.markConversationRead(token, conversationId).catch(() => {});
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   }, [token, conversationId]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    void (async () => {
+      try {
+        const blocked = await clinic.getBlockedUsers(token);
+        setBlockedByMe(blocked.items.some((entry) => entry.user_id === Number(otherUserId)));
+      } catch { setBlockedByMe(false); }
+    })();
+  }, [token, otherUserId]);
+  useEffect(() => {
     const type = String((lastEvent as any)?.event_type || (lastEvent as any)?.type || "");
     const payloadConversation = Number((lastEvent as any)?.payload?.conversation_id || 0);
     if (type === "CLINIC_MESSAGE_CREATED" && (!payloadConversation || payloadConversation === conversationId)) void load();
   }, [lastEvent, conversationId, load]);
+  // Yeni mesaj geldikçe en sona otomatik in (WhatsApp düzeni: eski üstte, yeni altta).
+  useEffect(() => {
+    if (busy) return;
+    const timer = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+    return () => clearTimeout(timer);
+  }, [items.length, optimistic, busy]);
   const send = async () => {
     if (sending || !content.trim()) return;
     const text = content.trim();
+    setContent("");
     setSending(true);
+    setOptimistic({ id: -Date.now(), text });
     try {
       const result = await clinic.sendMessage(token, conversationId, text, Crypto.randomUUID().replace(/-/g, ""));
-      // İyimser eko: gönderim sonucu döner dönmez gerçek mesaj kimliğiyle
-      // balon gösterilir; tam uzlaştırma arka planda. replay (idempotent
-      // yeniden deneme) zaten listede varsa ekleme yapılmaz.
       setItems((prev) => prev.some((m) => m.id === result.message_id) ? prev : [...prev, {
         id: result.message_id, sender_user_id: user.id, is_mine: true,
         message_type: "TEXT", content: text, related_listing_id: null,
         related_offer_id: null, created_at: new Date().toISOString(), read_at: null,
       }].sort((a, b) => a.id - b.id));
-      setContent("");
+      setOptimistic(null);
       void load();
-    } catch (e) { Alert.alert("Gönderilemedi", message(e)); }
+    } catch (e) {
+      setOptimistic(null);
+      setContent(text);
+      Alert.alert("Gönderilemedi", message(e));
+    }
     finally { setSending(false); }
   };
+  const toggleBlock = async () => {
+    if (!otherUserId || menuBusy) return;
+    setMenuBusy(true);
+    try {
+      if (blockedByMe) await clinic.unblockUser(token, otherUserId);
+      else await clinic.blockUser(token, otherUserId);
+      const nowBlocked = !blockedByMe;
+      setBlockedByMe(nowBlocked);
+      Alert.alert(nowBlocked ? "Kullanıcı engellendi" : "Engel kaldırıldı",
+        nowBlocked ? "Bu kullanıcı size artık mesaj gönderemez." : "Bu kullanıcıdan yeni mesajlar alabilirsiniz.");
+      setMenuOpen(false);
+      void load();
+    } catch (e) { Alert.alert("İşlem tamamlanamadı", message(e)); }
+    finally { setMenuBusy(false); }
+  };
+  const submitReport = async () => {
+    if (!otherUserId || menuBusy) return;
+    setMenuBusy(true);
+    try {
+      await clinic.reportContent(token, "USER", otherUserId, reportReason, reportDetail.trim() || undefined);
+      Alert.alert("Bildirim alındı", "Raporunuz moderasyon ekibine iletildi.");
+      setReportForm(false); setReportDetail(""); setReportReason("OTHER"); setMenuOpen(false);
+    } catch (e) { Alert.alert("Bildirilemedi", message(e)); }
+    finally { setMenuBusy(false); }
+  };
+  const REPORT_REASONS = [["HARASSMENT", "Taciz"], ["PROFANITY", "Küfür"], ["SPAM", "Spam"], ["INAPPROPRIATE", "Uygunsuz içerik"], ["OTHER", "Diğer"]] as const;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <View style={s.chatHeader}><Text style={s.chatHeaderTitle}>{other || "Konuşma"}</Text></View>
+      <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
+        <Text style={[s.chatHeaderTitle, { flex: 1 }]} numberOfLines={1}>{other || "Konuşma"}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Konuşma işlemleri" onPress={() => setMenuOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+          <Text style={{ fontSize: 20, fontWeight: "800", color: C.navy }}>⋯</Text>
+        </Pressable>
+      </View>
       <FlatList
+        ref={listRef}
         style={{ flex: 1 }}
+        contentContainerStyle={{ paddingVertical: 8 }}
         data={items}
         keyExtractor={(m) => "m" + m.id}
-        inverted
+        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
         renderItem={({ item }) => (
           <View style={[s.chatBubbleRow, item.is_mine ? { justifyContent: "flex-end" } : null]}>
             <View style={[s.chatBubble, item.is_mine ? s.chatBubbleMine : s.chatBubbleOther]}>
-              {!!item.related_listing_id && <Text style={s.chatRelated}>İlan #{item.related_listing_id}</Text>}
-              {!!item.related_offer_id && <Text style={s.chatRelated}>Teklif #{item.related_offer_id}</Text>}
+              {!!item.related_listing_id && <Text style={[s.chatRelated, !item.is_mine && { color: "#6C8FB5" }]}>İlan #{item.related_listing_id}</Text>}
+              {!!item.related_offer_id && <Text style={[s.chatRelated, !item.is_mine && { color: "#6C8FB5" }]}>Teklif #{item.related_offer_id}</Text>}
               <Text style={[s.chatText, item.is_mine && { color: "#FFFFFF" }]}>{item.content}</Text>
               <Text style={[s.chatTime, item.is_mine && { color: "#D7E4F5" }]}>
                 {new Date(item.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
@@ -1752,15 +1825,49 @@ export function ClinicChat({ token, user, route, navigation }: {
             </View>
           </View>
         )}
+        ListFooterComponent={optimistic ? (
+          <View style={[s.chatBubbleRow, { justifyContent: "flex-end" }]}>
+            <View style={[s.chatBubble, s.chatBubbleMine, { opacity: 0.65 }]}>
+              <Text style={[s.chatText, { color: "#FFFFFF" }]}>{optimistic.text}</Text>
+              <Text style={[s.chatTime, { color: "#D7E4F5" }]}>gönderiliyor…</Text>
+            </View>
+          </View>
+        ) : null}
         ListEmptyComponent={busy ? null : <Text style={[s.cardSub, { textAlign: "center", margin: 20 }]}>Henüz mesaj yok.</Text>}
       />
       {!!error && <Text style={[s.errorText, { paddingHorizontal: 14 }]}>{error}</Text>}
       <View style={s.composer}>
         <TextInput style={s.composerInput} value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Mesaj yazın..." placeholderTextColor={C.muted} />
-        <Pressable accessibilityRole="button" onPress={() => void send()} disabled={sending || !content.trim()} style={[s.sendButton, (!content.trim() || sending) && { opacity: 0.4 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Gönder" onPress={() => void send()} disabled={sending || !content.trim()} style={[s.sendButton, (!content.trim() || sending) && { opacity: 0.4 }]}>
           <Text style={{ color: "#FFF", fontWeight: "800" }}>↑</Text>
         </Pressable>
       </View>
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => { if (!menuBusy) setMenuOpen(false); }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(7,27,53,.6)", justifyContent: "flex-end" }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: "85%", backgroundColor: C.white }} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+            <Text style={{ fontSize: 20, fontWeight: "800", color: C.navy }}>Konuşma işlemleri</Text>
+            <Text style={[s.cardSub, { marginTop: 4 }]}>{other || "Konuşma"}</Text>
+            {!reportForm ? (
+              <View style={{ marginTop: 10 }}>
+                <Button title={blockedByMe ? "Engeli kaldır" : "Kullanıcıyı engelle"} disabled={menuBusy} onPress={() => void toggleBlock()} />
+                <Button title="Sorun bildir" tone="outline" disabled={menuBusy} onPress={() => setReportForm(true)} />
+                <Button title="Kapat" tone="soft" disabled={menuBusy} onPress={() => setMenuOpen(false)} />
+              </View>
+            ) : (
+              <View style={{ marginTop: 10 }}>
+                {REPORT_REASONS.map(([value, label]) => (
+                  <View key={value}><Button title={(reportReason === value ? "✓ " : "") + label} tone={reportReason === value ? "soft" : "outline"} disabled={menuBusy} onPress={() => setReportReason(value)} /></View>
+                ))}
+                <Field label="Açıklama (isteğe bağlı)">
+                  <TextInput style={[s.input, { minHeight: 80 }]} value={reportDetail} onChangeText={setReportDetail} multiline maxLength={1000} textAlignVertical="top" placeholder="Ne olduğuna dair kısa açıklama" placeholderTextColor={C.muted} />
+                </Field>
+                <Button title={menuBusy ? "Gönderiliyor…" : "Bildirimi gönder"} disabled={menuBusy} onPress={() => void submitReport()} />
+                <Button title="Vazgeç" tone="soft" disabled={menuBusy} onPress={() => { setReportForm(false); setReportReason("OTHER"); setReportDetail(""); }} />
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -1865,6 +1972,8 @@ const s = StyleSheet.create({
   conversationRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line, padding: 14 },
   unreadBadge: { backgroundColor: "#D92D20", minWidth: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   unreadBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  conversationTime: { fontSize: 11, color: C.muted, fontWeight: "600" },
+  conversationKind: { fontSize: 11, fontWeight: "800", color: "#1769AA", backgroundColor: "#E8F0FF", alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
   chatHeader: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
   chatHeaderTitle: { fontSize: 15, fontWeight: "800", color: C.navy },
   chatBubbleRow: { flexDirection: "row", paddingHorizontal: 12, marginVertical: 4 },

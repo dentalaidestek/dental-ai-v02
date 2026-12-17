@@ -64,7 +64,7 @@ export type Offer={
  sender?:UserCard|null;receiver?:UserCard|null;created_at:string;decided_at?:string|null;
 };
 export type OfferPage={items:Offer[];next_before:number|null};
-export type ConversationSummary={id:number;other:UserCard|null;last_message?:string|null;last_message_at?:string|null;unread:number};
+export type ConversationSummary={id:number;other:UserCard|null;last_message?:string|null;last_message_at?:string|null;unread:number;related_listing_id?:number|null;related_listing_title?:string|null;related_offer_id?:number|null};
 export type ProfessionalMessageItem={
  id:number;sender_user_id:number;is_mine:boolean;message_type:string;content:string;
  related_listing_id?:number|null;related_offer_id?:number|null;created_at:string;read_at?:string|null;
@@ -208,6 +208,7 @@ export const markConversationRead=(t:string,conversationId:number)=>req<{ok:bool
 export const getProfessionalUnreadCount=(t:string)=>req<{count:number}>("/clinic-network/messages/unread-count",t);
 
 // === Engelleme / şikayet / akış ===
+export const getBlockedUsers=(t:string)=>req<{items:{user_id:number;display_name:string}[]}>("/clinic-network/blocked",t);
 export const blockUser=(t:string,userId:number)=>req<{ok:boolean}>(`/clinic-network/block/${userId}`,t,{method:"POST"});
 export const unblockUser=(t:string,userId:number)=>req<{ok:boolean}>(`/clinic-network/block/${userId}`,t,{method:"DELETE"});
 export const reportContent=(t:string,targetType:string,targetId:number,reason:string,detail?:string)=>req<{ok:boolean;report_id:number}>("/clinic-network/report",t,{method:"POST",body:JSON.stringify({target_type:targetType,target_id:targetId,reason,detail:detail||null})});

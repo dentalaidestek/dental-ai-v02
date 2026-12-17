@@ -1428,12 +1428,27 @@ def list_conversations(
                     ProfessionalMessage.read_at == None,  # noqa: E711
                 )
             ).one()
+            # Sohbet kartında "ilan mı, ortaklık mı" görünsün: ilk mesajın bağlamı
+            # (başvuru/teklif ile başlayan konuşmalarda ilan başlığı) summary'ye taşınır.
+            first = session.exec(
+                select(ProfessionalMessage)
+                .where(ProfessionalMessage.conversation_id == conversation.id)
+                .order_by(ProfessionalMessage.id.asc())
+            ).first()
+            related_listing_title = None
+            if first is not None and first.related_listing_id:
+                listing_row = session.get(ClinicJobListing, first.related_listing_id)
+                if listing_row:
+                    related_listing_title = listing_row.title
             items.append({
                 "id": conversation.id,
                 "other": _user_card(other) if other else None,
                 "last_message": last.content[:140] if last else None,
                 "last_message_at": last.created_at.isoformat() if last else None,
                 "unread": int(unread),
+                "related_listing_id": first.related_listing_id if first else None,
+                "related_listing_title": related_listing_title,
+                "related_offer_id": first.related_offer_id if first else None,
             })
         next_before = rows[limit - 1].id if len(rows) > limit and items else None
         return {"items": items, "next_before": next_before}
