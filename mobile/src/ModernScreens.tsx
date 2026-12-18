@@ -187,7 +187,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
    {!!error&&<View><Text style={{color:C.red,marginBottom:8}}>{error}</Text><Btn title="Tekrar dene" onPress={()=>void load()}/></View>}
   </View>
   {busy&&!data?<View style={s.center}><ActivityIndicator color={C.navy}/></View>:
-  <FlatList style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.pad,{justifyContent:"flex-start"}]} data={data?.accountToken===token?data.items:[]} keyExtractor={x=>String(x.user_id)}
+  <FlatList style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.pad,{flexGrow:0,justifyContent:"flex-start"}]} data={data?.accountToken===token?data.items:[]} keyExtractor={x=>String(x.user_id)}
    refreshControl={typeof RefreshControl!=="undefined"?<RefreshControl refreshing={busy} onRefresh={()=>void load()} tintColor={C.navy}/>:undefined}
    ListEmptyComponent={!error&&!busy?<View>{(()=>{const inList=Array.isArray(EXPERT_SPECIALTIES)&&EXPERT_SPECIALTIES.includes(q.trim());return <><Empty title={inList?"Bu branşta şu an müsait uzman bulunamadı":"Uzman bulunamadı"} sub="Arama kelimelerini değiştirebilirsin."/>{inList&&<Btn title={watchBusy?"Kaydediliyor…":"Müsait olduğunda haber ver"} disabled={watchBusy} onPress={requestWatch}/>}{!!watchNotice&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>{watchNotice}</Text>}{!!watches.length&&!inList&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>Aktif bildirim abonelikleriniz: {watches.map(w=>w.specialty).join(", ")}</Text>}</>})()}</View>:null}
    renderItem={({item})=><Pressable accessibilityRole="button" style={card} onPress={()=>navigation.navigate("ExpertProfile",{id:item.user_id,name:item.display_name,patientId})}>
