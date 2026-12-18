@@ -1,4 +1,5 @@
 import {sharedCaseImageSource} from "./modernApi";
+import {getPublicExpert} from "./publicationsApi";
 import {socialImageSource} from "./socialApi";
 import NativeChatDocument from "./NativeChatDocument";
 import NativeImageEditor from "./NativeImageEditor";
@@ -138,6 +139,17 @@ export function AnalysisHistory({token}:{token:string}){const nav:any=useNavigat
  const loadMore=useCallback(async()=>{if(loadingMoreRef.current||busy||activeToken.current!==token||d?.accountToken!==token||!d.next_before)return;loadingMoreRef.current=true;setLoadingMore(true);const request=requestGeneration.current;try{const next=await getAnalysisHistory(token,d.next_before);if(request!==requestGeneration.current||activeToken.current!==token)return;setD((old:any)=>old?.accountToken===token?{...old,items:[...old.items,...next.items.filter((item:any)=>!old.items.some((existing:any)=>existing.id===item.id))],next_before:next.next_before}:old);setError("")}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(friendlyError(e,"Diğer analizler alınamadı. Tekrar deneyin."))}finally{if(request===requestGeneration.current&&activeToken.current===token){loadingMoreRef.current=false;setLoadingMore(false)}}},[token,d,busy]);
  return <FlatList style={s.page} contentContainerStyle={s.pad} data={d?.accountToken===token?d.items:[]} keyExtractor={x=>String(x.id)} refreshControl={<RefreshControl refreshing={busy&&(!d||d.accountToken===token)} onRefresh={()=>void load()}/>} onEndReachedThreshold={0.35} onEndReached={()=>void loadMore()} ListFooterComponent={loadingMore?<Text style={s.muted}>Diğer analizler yükleniyor...</Text>:!!error&&d?.accountToken===token&&d.items?.length>0?<Pressable accessibilityRole="button" onPress={()=>void loadMore()} style={s.btn}><Text style={s.btnT}>Diğer analizleri yeniden dene</Text></Pressable>:null} renderItem={({item})=><Pressable onPress={()=>nav.navigate("AnalysisResult",{id:item.id})} style={card}><View style={s.row}><Text style={s.title}>{item.patient_name||"Hasta"}</Text><Text style={s.pill}>{patientAnalysisHistoryStatus({status:item.status,is_voice_review:item.is_voice_review})}</Text></View><Text style={s.body}>{item.tooth_number?"Diş "+item.tooth_number+" · ":""}{item.clinical_notes||"Görüntü analizi"}</Text><Text style={s.meta}>{new Date(item.created_at).toLocaleString("tr-TR")}</Text></Pressable>} ListHeaderComponent={<View style={{marginBottom:12}}><Text style={s.big}>Analiz geçmişi</Text>{!!error&&(!d||d.accountToken===token)&&<Text accessibilityRole="alert" style={{color:C.red,marginTop:8}}>{error}</Text>}</View>} ListEmptyComponent={!busy&&(!d||d.accountToken===token)?<View><Empty title={error?"Analizler yüklenemedi":"Henüz analiz yok"} sub={error?"Bağlantıyı kontrol edip yeniden deneyin.":"Dental AI ile yaptığın analizler burada tutulur."}/>{!!error&&<Pressable accessibilityRole="button" onPress={()=>void load()} style={s.btn}><Text style={s.btnT}>Yeniden dene</Text></Pressable>}</View>:null}/>}
 
+// Ortalama yanıt süresi tek doğruluk kaynağı: uzmanın genel profili (/experts/{id},
+// profil ekranının kullandığı aynı uç). Dizin listesi payload'ındaki kopya alan
+// kullanılmaz; kart değeri profildeki değerle yapısal olarak aynı olur.
+const expertResponseCache=new Map<string,number|null>();
+
+function ChatRowAvatar({name,userId,token}:{name:string;userId:number;token:string}){
+ const[broken,setBroken]=useState(false);
+ if(!broken&&userId>0)return <Image source={socialImageSource("/api/expert-social/experts/"+userId+"/photo",token)} style={{height:46,width:46,borderRadius:23,backgroundColor:"#E8F0F8"}} onError={()=>setBroken(true)}/>;
+ return <View style={{height:46,width:46,borderRadius:23,backgroundColor:"#E8F0F8",alignItems:"center",justifyContent:"center"}}><Text style={{color:C.navy,fontSize:19,fontWeight:"800"}}>{(name||"U").slice(0,1).toLocaleUpperCase("tr-TR")}</Text></View>;
+}
+
 function ExpertAvatar({item,token,size=56}:{item:{user_id:number;display_name:string;photo_url?:string|null};token:string;size?:number}){
  const[broken,setBroken]=useState(false);
  if(!broken)return <Image source={socialImageSource("/api/expert-social/experts/"+item.user_id+"/photo",token)} style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2}]} onError={()=>setBroken(true)}/>;
@@ -149,6 +161,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
  const[data,setData]=useState<{items:Expert[];accountToken:string}|null>(null);
  const[q,setQ]=useState(""),[busy,setBusy]=useState(true),[error,setError]=useState("");
  const[specialtyPick,setSpecialtyPick]=useState(""),[availableOnly,setAvailableOnly]=useState(false);
+ const[perf,setPerf]=useState<Record<number,number|null>>({});
  const[watches,setWatches]=useState<AvailabilityWatch[]>([]),[watchNotice,setWatchNotice]=useState(""),[watchBusy,setWatchBusy]=useState(false);
  useEffect(()=>{Promise.resolve().then(()=>getAvailabilityWatch(token)).then(v=>{if(activeToken.current===token)setWatches(v)}).catch(()=>{})},[token]);
  function requestWatch(){
@@ -169,7 +182,27 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
    if(request===seq.current&&activeToken.current===token)setBusy(false);
   }
  },[token,q,specialtyPick,availableOnly]);
- useEffect(()=>{setData(null);setError("");setBusy(true)},[token]);
+ useEffect(()=>{setData(null);setError("");setBusy(true);setPerf({})},[token]);
+ // Kart yanıt süresi profilin kendi uç noktasından alınır: profil ekranında yazan
+ // değerin birebir aynısıdır. Olmayan veri hiç gösterilmez (profil davranışıyla aynı).
+ useEffect(()=>{
+  const list=data?.accountToken===token?data.items:[];
+  if(!list.length)return;
+  let cancelled=false;
+  const seeds:Record<number,number|null>={};
+  for(const item of list){const key=token+":"+item.user_id;if(expertResponseCache.has(key))seeds[item.user_id]=expertResponseCache.get(key)??null;}
+  if(Object.keys(seeds).length)setPerf(old=>({...old,...seeds}));
+  Promise.all(list.map(item=>getPublicExpert(token,item.user_id).then(p=>[item.user_id,p.performance.avg_response_minutes] as const).catch(()=>null)))
+   .then(rows=>{
+    if(cancelled||activeToken.current!==token)return;
+    setPerf(old=>{
+     const next={...old};
+     for(const row of rows){if(row){expertResponseCache.set(token+":"+row[0],row[1]);next[row[0]]=row[1];}}
+     return next;
+    });
+   });
+  return()=>{cancelled=true};
+ },[data,token]);
  useEffect(()=>{
   const timeout=setTimeout(()=>{void load()},q.trim()?300:0);
   return()=>{clearTimeout(timeout);seq.current++};
@@ -214,13 +247,13 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
           <Text style={s.body} numberOfLines={1}>{item.academic_title||"Uzman Diş Hekimi"} · {item.specialty}</Text>
          </View>
         </View>
-        <Text style={s.meta} numberOfLines={1}>📍 {item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{item.avg_response_minutes!=null&&Number.isFinite(Number(item.avg_response_minutes))?" · 🕐 Ort. yanıt ~"+Math.round(item.avg_response_minutes)+" dk":Number(item.avg_response_minutes)!=0?" · 🕐 Ort. yanıt: henüz veri yok":""}</Text>
+        <Text style={s.meta} numberOfLines={1}>📍 {item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{(()=>{const v=perf[item.user_id];return typeof v==="number"&&Number.isFinite(v)?" · 🕐 Ort. yanıt "+v+" dk":"";})()}</Text>
        </View>
        <Text style={{fontSize:28,color:"#94A3B8",fontWeight:"600"}}>›</Text>
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 43</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 44</Text>
    </View>
   </ScrollView>}
  </View>;
@@ -276,7 +309,7 @@ export function Consultations({token,userId,navigation}:{token:string;userId:num
  ListHeaderComponent={<View><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}><View><Text style={s.big}>Mesajlar</Text><Text style={s.muted}>Uzman desteği · Vaka görüşmeleri</Text></View><Pressable accessibilityRole="button" onPress={()=>navigation.navigate("ExpertDirectory")} style={{backgroundColor:C.navy,borderRadius:12,padding:12}}><Text style={s.btnT}>＋ Uzman bul</Text></Pressable></View><DeletedChatButton token={token} onRestored={load}/><TextInput accessibilityLabel="Sohbetlerde ara" placeholder="Sohbetlerde ara" placeholderTextColor={C.muted} style={[s.input,{marginTop:0,marginBottom:12}]} value={search} onChangeText={setSearch} autoCorrect={false}/><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:16}}>{CHAT_FILTERS.map(f=><Pressable key={f.key} accessibilityRole="button" accessibilityState={{selected:filter===f.key}} onPress={()=>setFilter(f.key)} style={{paddingHorizontal:14,paddingVertical:10,marginRight:7,borderRadius:20,backgroundColor:filter===f.key?C.navy:C.white,borderWidth:1,borderColor:C.line}}><Text style={{color:filter===f.key?C.white:C.text,fontWeight:"700"}}>{f.label}</Text></Pressable>)}</ScrollView></View>}
  ListFooterComponent={<><Text style={{color:C.red}}>{pages.error}</Text>{pages.error&&<Btn title="Tekrar dene" onPress={pages.refresh}/>} {pages.hasMore&&<Btn title={pages.busy?"Yükleniyor…":"Daha fazla görüşme"} disabled={pages.busy} onPress={pages.loadMore}/>}</>}
  refreshControl={<RefreshControl refreshing={pages.busy} onRefresh={load}/>}
- renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.other_display_name+" görüşmesini aç"} style={[card,{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:14}]} onPress={()=>navigation.navigate("ConsultationChat",{id:item.id})}><View style={{height:46,width:46,borderRadius:23,backgroundColor:"#E8F0F8",alignItems:"center",justifyContent:"center"}}><Text style={{color:C.navy,fontSize:19,fontWeight:"800"}}>{(item.other_display_name||"U").slice(0,1).toLocaleUpperCase("tr-TR")}</Text></View><View style={{flex:1}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:6}}><Text style={[s.title,{flexShrink:1}]} numberOfLines={1}>{item.other_display_name||"Kullanıcı"}</Text><Text style={s.meta}>{item.last_message_at?new Date(item.last_message_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</Text></View><Text style={s.meta} numberOfLines={1}>{item.specialty} · Vaka #{item.id}</Text><Text style={s.body} numberOfLines={2}>{item.last_message||item.question||"Klinik içerik"}</Text><View style={{flexDirection:"row",alignItems:"center",marginTop:5,gap:8}}><Text style={[s.pill,String(item.status_key||item.status).toUpperCase()==="ACTIVE"&&{backgroundColor:"#ECFDF5",color:"#047857"},["NEW_REQUEST","ACTION_REQUIRED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FFF7ED",color:"#C2410C"},["MISSED","DELAYED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FEF2F2",color:"#B91C1C"}]}>{item.status_label||consultationStatusLabel(item.status_key||item.status)}</Text>{Number(item.unread_count||0)>0&&<Text style={{color:C.navy,fontWeight:"900"}}>{Number(item.unread_count||0)}</Text>}</View></View><Pressable accessibilityRole="button" accessibilityLabel="Görüşme işlemleri" hitSlop={10} onPress={()=>{setRowReason("");setRowDetail("");setRowMenu(item)}} style={s.rowMenu}><Text style={{fontSize:22,color:C.navy,fontWeight:"800"}}>⋯</Text></Pressable></Pressable>}
+ renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.other_display_name+" görüşmesini aç"} style={[card,{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:14}]} onPress={()=>navigation.navigate("ConsultationChat",{id:item.id})}><ChatRowAvatar name={item.other_display_name||"U"} userId={item.other_user_id} token={token}/><View style={{flex:1}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:6}}><Text style={[s.title,{flexShrink:1}]} numberOfLines={1}>{item.other_display_name||"Kullanıcı"}</Text><Text style={s.meta}>{item.last_message_at?new Date(item.last_message_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</Text></View><Text style={s.meta} numberOfLines={1}>{item.specialty} · Vaka #{item.id}</Text><Text style={s.body} numberOfLines={2}>{item.last_message||item.question||"Klinik içerik"}</Text><View style={{flexDirection:"row",alignItems:"center",marginTop:5,gap:8}}><Text style={[s.pill,String(item.status_key||item.status).toUpperCase()==="ACTIVE"&&{backgroundColor:"#ECFDF5",color:"#047857"},["NEW_REQUEST","ACTION_REQUIRED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FFF7ED",color:"#C2410C"},["MISSED","DELAYED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FEF2F2",color:"#B91C1C"}]}>{item.status_label||consultationStatusLabel(item.status_key||item.status)}</Text>{Number(item.unread_count||0)>0&&<Text style={{color:C.navy,fontWeight:"900"}}>{Number(item.unread_count||0)}</Text>}</View></View><Pressable accessibilityRole="button" accessibilityLabel="Görüşme işlemleri" hitSlop={10} onPress={()=>{setRowReason("");setRowDetail("");setRowMenu(item)}} style={s.rowMenu}><Text style={{fontSize:22,color:C.navy,fontWeight:"800"}}>⋯</Text></Pressable></Pressable>}
  ListEmptyComponent={<Empty title={search||filter!=="all"?"Eşleşen görüşme yok":"Henüz görüşmeniz yok"} sub={pages.hasMore?"Diğer görüşmeleri yükleyerek aramaya devam edin.":"Uzman desteği görüşmeleriniz burada görünecek."}/>}/>
  {rowMenu&&<View style={{position:"absolute",left:0,right:0,top:0,bottom:0,backgroundColor:"rgba(7,27,53,.6)",justifyContent:"flex-end"}}><View style={{backgroundColor:C.white,padding:16,borderTopLeftRadius:18,borderTopRightRadius:18}}>
   <Text style={s.title}>{rowMenu.other_display_name||"Görüşme"} · Vaka #{rowMenu.id}</Text>

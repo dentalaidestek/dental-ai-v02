@@ -488,3 +488,21 @@ test('native comment sheet displays and publishes the server comment count',asyn
  assert.equal(sheet.props.title,'Yorumlar · 12');
  assert.deepEqual(counts,[[6,12]]);
 });
+
+test('expert directory response time comes from the public expert profile endpoint, never the directory payload',()=>{
+ const source=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
+ const directory=source.slice(source.indexOf('export function ExpertDirectory('),source.indexOf('export function NewConsultation'));
+ assert.match(directory,/getPublicExpert\(token,item\.user_id\)/,'card must fetch the same endpoint the profile screen uses');
+ assert.match(directory,/p\.performance\.avg_response_minutes/,'value must be the profile performance aggregate');
+ assert.ok(!directory.includes('item.avg_response_minutes'),'shadowed directory field must not render');
+ assert.match(directory,/Ort\. yanıt "\+v\+" dk/,'raw profile value renders verbatim, no rounding, no tilde');
+ assert.match(directory,/typeof v==="number"&&Number\.isFinite\(v\)\?" · 🕐 Ort\. yanıt "\+v\+" dk":""/,'missing data renders nothing, exactly like the profile');
+});
+
+test('consultation list rows show the counterpart profile photo with initial-letter fallback',()=>{
+ const source=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
+ assert.match(source,/function ChatRowAvatar/);
+ assert.match(source,/socialImageSource\("\/api\/expert-social\/experts\/"\+userId\+"\/photo",token\)/,'same proven live route the directory and Dental akış use');
+ assert.ok(source.includes('<ChatRowAvatar name={item.other_display_name||"U"} userId={item.other_user_id} token={token}/>'),'Mesajlar rows must render the counterpart photo');
+ assert.match(source,/onError=\{\(\)=>setBroken\(true\)\}/,'photo failure falls back to the initial circle');
+});

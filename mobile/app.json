@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "tr.dentalai.app",
-      "versionCode": 43,
+      "versionCode": 44,
       "allowBackup": false,
       "usesCleartextTraffic": false,
       "blockedPermissions": [
