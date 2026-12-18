@@ -140,7 +140,7 @@ export function AnalysisHistory({token}:{token:string}){const nav:any=useNavigat
 
 function ExpertAvatar({item,token,size=56}:{item:{user_id:number;display_name:string;photo_url?:string|null};token:string;size?:number}){
  const[broken,setBroken]=useState(false);
- if(!broken)return <Image source={socialImageSource("/experts/"+item.user_id+"/photo",token)} style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2}]} onError={()=>setBroken(true)}/>;
+ if(!broken)return <Image source={socialImageSource("/api/expert-social/experts/"+item.user_id+"/photo",token)} style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2}]} onError={()=>setBroken(true)}/>;
  return <View style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2,alignItems:"center",justifyContent:"center",backgroundColor:"#E8F0FF"}]}><Text style={s.title}>{(item.display_name||"D")[0]}</Text></View>;
 }
 
@@ -181,8 +181,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
   {busy&&!data?<View style={s.center}><ActivityIndicator color={C.navy}/></View>:
   <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:110}} refreshControl={typeof RefreshControl!=="undefined"?<RefreshControl refreshing={busy} onRefresh={()=>void load()} tintColor={C.navy}/>:undefined}>
    <View style={[s.pad,{paddingBottom:8}]}>
-    <Text style={s.big}>Uzmandan Destek Al</Text>
-    <Text style={s.muted}>Doğrulanmış uzmanlarla vaka danışmanlığı. ✅</Text>
+        <Text style={s.muted}>Doğrulanmış uzmanlarla vaka danışmanlığı. ✅</Text>
     <View style={{flexDirection:"row",alignItems:"center",borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:"white",paddingHorizontal:12}}>
      <Text style={{fontSize:16,color:C.muted}}>🔍</Text>
      <TextInput value={q} onChangeText={setQ} onSubmitEditing={()=>void load()} returnKeyType="search" placeholder="Uzman, branş veya kurum ara" placeholderTextColor={C.muted} style={{flex:1,paddingVertical:10,paddingHorizontal:8,color:C.navy}}/>
@@ -221,7 +220,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 42</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 43</Text>
    </View>
   </ScrollView>}
  </View>;

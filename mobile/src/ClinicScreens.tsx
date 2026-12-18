@@ -158,7 +158,7 @@ function Avatar({ name, photoUrl, token, size = 44 }: { name: string; photoUrl?:
   const initials = name.split(" ").map((p) => p[0] || "").join("").slice(0, 2).toUpperCase() || "?";
   const [failed, setFailed] = useState(false);
   const m = typeof photoUrl === "string" ? photoUrl.match(/account\/photo\/(\d+)/) : null;
-  const photoRef = m ? "/experts/" + m[1] + "/photo" : photoUrl;
+  const photoRef = m ? "/api/expert-social/experts/" + m[1] + "/photo" : photoUrl;
   const source = photoRef ? socialImageSource(photoRef, token || "") : null;
   if (source && !failed && token) {
     const Image = require("react-native").Image;
