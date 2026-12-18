@@ -1,5 +1,5 @@
 """Native academic adapters retain existing course/index/run/quiz authority."""
-import inspect,json,re
+import inspect,json,logging,re
 from fastapi import APIRouter,BackgroundTasks,Depends,File,Form,HTTPException,Query,Response,UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -13,6 +13,7 @@ from app.mobile_account_api import _account_user,PlainLegal
 HEADERS={'Cache-Control':'private, no-store','Pragma':'no-cache','Vary':'Authorization'}
 def _private(response:Response):response.headers.update(HEADERS)
 router=APIRouter(tags=['mobile-academic'],dependencies=[Depends(_private)])
+logger=logging.getLogger('uvicorn.error')
 
 async def _call(handler,token,*args,method='POST',query=''):
     request=_mobile_request(token,method)
@@ -157,6 +158,33 @@ async def delete_course(course_id:int,token:str=Depends(_mobile_access_token),us
     from app import main as web
     await _call(web.delete_study_course,token,course_id);return {'ok':True}
 
+def _replay_material_receipt(user,course_id:int,request_key:str):
+    """Kararsız aktarım sonrası kalıcı fiş sorgusu: dosya commitsiz kalmışsa None."""
+    from app import main as web
+    from app.academic_material_upload_receipts import StudyMaterialUploadReceipt,public_material_upload_receipt
+    if not request_key or not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',request_key):
+        return None
+    try:
+        with Session(web.engine) as session:
+            _owned(session,user,course_id)
+            receipt=session.exec(select(StudyMaterialUploadReceipt).where(
+                StudyMaterialUploadReceipt.owner_user_id==user.id,
+                StudyMaterialUploadReceipt.course_id==course_id,
+                StudyMaterialUploadReceipt.request_key==request_key,
+            )).first()
+            if receipt is None:
+                return None
+            material=session.exec(select(web.StudyMaterial).where(
+                web.StudyMaterial.id==receipt.material_id,
+                web.StudyMaterial.owner_user_id==user.id,
+                web.StudyMaterial.course_id==course_id,
+            )).first()
+            if material is None:
+                return None
+            return public_material_upload_receipt(receipt,material)
+    except Exception:
+        return None
+
 @router.post('/academic/courses/{course_id}/materials')
 async def upload_materials(course_id:int,background_tasks:BackgroundTasks,files:list[UploadFile]=File(...),original_filename:str=Form('',max_length=240),request_key:str=Form('',max_length=80),token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
     from app import main as web
@@ -169,7 +197,21 @@ async def upload_materials(course_id:int,background_tasks:BackgroundTasks,files:
         if len(files)!=1 or Path(original_filename).name!=original_filename or '\\' in original_filename:
             raise HTTPException(400,'Geçersiz dosya adı.')
         files[0].filename=original_filename
-    _,data=await _call(web.upload_study_materials,token,course_id,background_tasks,files,False,request_key or None)
+    try:
+        _,data=await _call(web.upload_study_materials,token,course_id,background_tasks,files,False,request_key or None)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        # Canlıda beklenmeyen bir hata düz metin 500 döndürür ve istemci yanıtı
+        # doğrulayamaz. Yanıtı her koşulda JSON'a çevir; kalıcı fiş varsa
+        # aktarımın gerçekte tamamlandığını buradan da doğrula.
+        logger.exception('Mobile Academic upload failed (course=%s)',course_id)
+        from app.study_trace import trace_event
+        trace_event('mobile.upload.error',owner_user_id=getattr(user,'id',None),course_id=course_id,error=repr(exc)[:300])
+        replay=_replay_material_receipt(user,course_id,request_key) if request_key else None
+        if replay is not None:
+            return {'ok':True,'receipt':replay}
+        return JSONResponse({'ok':False,'error':'Dosya şu anda kaydedilemedi; kısa süre sonra tekrar deneyin.'},status_code=500)
     if not request_key:
         return {'ok':True}
     if not isinstance(data,dict) or data.get('ok') is not True or not isinstance(data.get('receipt'),dict):

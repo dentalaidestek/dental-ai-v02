@@ -293,3 +293,49 @@ def test_native_academic_upload_receipt_validates_keys_and_has_unique_owner_cour
         for item in main.StudyMaterialUploadReceipt.__table__.constraints
     )
 
+
+
+def test_native_upload_failure_returns_json_and_replays_durable_receipt(chat,monkeypatch):
+    """Canlıda beklenmeyen hata düz metin 500 döndürüyordu; istemci her koşulda
+    JSON almalı, fiş commitsiz kalmışsa aktarım başarıya bağlanmalı."""
+    client,engine=chat;course(engine)
+    monkeypatch.setattr(main,'storage_persist_file',lambda *a,**kw:None)
+    monkeypatch.setattr(main,'upload_study_materials',lambda *a,**kw:(_ for _ in ()).throw(RuntimeError('Synthetic live crash')))
+    path='/api/mobile/v1/academic/courses/1/materials'
+    key='synthetic-upload-key-0009'
+    body={'original_filename':'Synthetic.png','request_key':key}
+    result=client.post(path,data=body,files={'files':('cache-random.png',b'not a PDF','application/pdf')})
+    assert result.status_code==500,result.text
+    assert result.headers['content-type'].startswith('application/json'),result.text
+    payload=result.json();assert payload['ok'] is False and payload['error']
+    # Kalıcı fiş ve kaynak daha önce commitsiz kalmış olsun
+    from app.academic_material_upload_receipts import StudyMaterialUploadReceipt,material_upload_payload_hash
+    with Session(engine) as s:
+        s.add(main.StudyMaterial(id=99,course_id=1,owner_user_id=1,original_filename='Synthetic.png',
+            display_name='Synthetic.png',stored_filename='study_1_x.png',file_path='study/1/99.png',
+            material_type='IMAGE',mime_type='image/png',size_bytes=100));s.commit()
+        payload_hash=material_upload_payload_hash(owner_user_id=1,course_id=1,filename='Synthetic.png',
+            mime_type='image/png',size_bytes=100,content_sha256='a'*64)
+        s.add(StudyMaterialUploadReceipt(owner_user_id=1,course_id=1,request_key=key,
+            payload_hash=payload_hash,content_sha256='a'*64,material_id=99));s.commit()
+    result=client.post(path,data=body,files={'files':('cache-random.png',b'not a PDF','application/pdf')})
+    assert result.status_code==200,result.text
+    assert result.json()['receipt']['material_id']==99
+    # Yabancı kullanıcı kendi dersinde replay yapamaz
+    client.headers['Authorization']='Bearer ' + _SESSION_TOKEN[2]
+    assert client.post(path,data=body,files={'files':('cache-random.png',b'not a PDF','application/pdf')}).status_code==500
+    client.headers['Authorization']='Bearer ' + _SESSION_TOKEN[1]
+
+
+def test_native_upload_failure_keeps_validation_errors_untouched(chat,monkeypatch):
+    """Doğrulama hataları (HTTPException) aynen korunur; catch-all bunları maskelemez."""
+    from fastapi import HTTPException
+    client,engine=chat;course(engine)
+    monkeypatch.setattr(main,'storage_persist_file',lambda *a,**kw:None)
+    def reject(*a,**kw):raise HTTPException(400,'Synthetic validation error')
+    monkeypatch.setattr(main,'upload_study_materials',reject)
+    path='/api/mobile/v1/academic/courses/1/materials'
+    bad=client.post(path,files={'files':('invalid.pdf',b'not a PDF','application/pdf')})
+    assert bad.status_code==400,bad.text
+    assert bad.headers['content-type'].startswith('application/json'),bad.text
+    assert bad.json()['detail']=='Synthetic validation error'

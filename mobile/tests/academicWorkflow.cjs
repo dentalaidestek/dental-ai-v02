@@ -530,7 +530,8 @@ test('fresh course with uploaded files stays on the resource screen while source
 
 test('resource screen gate: guidance persists until sources verify and chat never renders while loading',()=>{
  const source=fs.readFileSync(require.resolve('../src/NativeAcademic.tsx'),'utf8');
- assert.ok(source.includes('const resourceGate=!run&&!intent&&(!!data&&!data.materials.length||(fresh&&(!data||!index?.ready)))'));
+ assert.ok(source.includes('const resourceGate=!run&&!intent&&(!!data&&!data.materials.length||(!data&&(fresh||course.material_count===0))||(!!data&&fresh&&!index?.ready))'), 'material_count gate must keep the resource screen flash-free');
+ assert.ok(source.includes('{ready&&!studyHidden&&<View'),'segments must stay hidden until the workspace is ready');
  assert.ok(source.includes('const studyHidden=!broken&&resourceGate'));
  assert.ok(source.includes('!ready&&!broken?<FlatList'),'loading state must replace the pre-ready chat render');
  assert.ok(source.includes('function ProgressBar('));
@@ -544,6 +545,16 @@ test('upload recovers from an unreadable acknowledgement when the durable receip
  const result=await exports.uploadAcademic('token',3,{uri:'file:///cache/academic/random.pdf',name:'Synthetic.pdf',mimeType:'application/pdf'},key,'a'.repeat(64),157286400,()=>{});
  assert.equal(result.material_id,12);
  assert.deepEqual(deleted,[['file:///cache/academic/random.pdf',{idempotent:true}]]);
+});
+
+test('existing resource-less course opens the resource screen without a loading flash',async()=>{
+ const h=ui({library:async()=>({items:[{id:3,title:'Synthetic course',material_count:0}],next_before:null}),workspace:async()=>({course:{id:3,title:'Synthetic course'},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null})});
+ const tree=await open(h);
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Bu dersin kaynağı yok'));
+ assert.ok(!shown.includes('Ders yükleniyor…'),'resource-less course must skip the loading flash');
+ assert.ok(!tree.root.findAllByType('TextInput').some(n=>n.props.accessibilityLabel==='Akademik soru'));
+ await renderer.act(async()=>tree.unmount());
 });
 
 test('upload without a matching durable receipt still fails honestly for an unreadable acknowledgement',async()=>{
