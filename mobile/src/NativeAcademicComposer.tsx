@@ -6,10 +6,16 @@ type Props={
   onChangeText:(value:string)=>void;
   onSend:()=>void;
   disabled?:boolean;
+  blockedNotice?:string;
+  onBlocked?:(notice:string)=>void;
 };
 
-export default function NativeAcademicComposer({value,onChangeText,onSend,disabled=false}:Props){
-  const canSend=!disabled&&value.trim().length>0;
+// Web (notes_ai.html) paritesi: kaynaklar hazır olmadan gönderim pasiftir ve pasif
+// düğmeye dokunulduğunda ekranda nedenini açıklayan bildirim görünür. Girdi alanı
+// açık kalır; kullanıcı mesajını hazırlayabilir, gönderim hazır olunca açılır.
+export default function NativeAcademicComposer({value,onChangeText,onSend,disabled=false,blockedNotice='',onBlocked}:Props){
+  const blocked=!disabled&&blockedNotice.length>0;
+  const canSend=!disabled&&!blocked&&value.trim().length>0;
   return <View style={s.footer}>
     <View style={s.composer}>
       <TextInput
@@ -29,11 +35,11 @@ export default function NativeAcademicComposer({value,onChangeText,onSend,disabl
         accessibilityRole="button"
         accessibilityLabel="Akademik soruyu gönder"
         accessibilityState={{disabled:!canSend}}
-        disabled={disabled||!canSend}
-        onPress={()=>{if(canSend)onSend()}}
-        style={[s.send,!canSend&&s.sendDisabled]}
+        disabled={!canSend&&!blocked}
+        onPress={()=>{if(canSend)onSend();else if(blocked&&onBlocked)onBlocked(blockedNotice)}}
+        style={[s.send,!canSend&&(blocked?s.sendBlocked:s.sendDisabled)]}
       >
-        <Text style={s.sendText}>Gönder</Text>
+        <Text style={[s.sendText,!canSend&&blocked&&s.sendTextBlocked]}>Gönder</Text>
       </Pressable>
     </View>
   </View>;
@@ -45,5 +51,7 @@ const s=StyleSheet.create({
   input:{flex:1,minHeight:42,maxHeight:140,paddingHorizontal:10,paddingVertical:9,fontSize:14,lineHeight:20,color:'#14243B',backgroundColor:'#FFFFFF'},
   send:{minWidth:44,minHeight:42,paddingHorizontal:14,borderRadius:14,backgroundColor:'#102A43',alignItems:'center',justifyContent:'center'},
   sendDisabled:{backgroundColor:'#C7D2DE'},
-  sendText:{color:'#FFFFFF',fontSize:13,fontWeight:'800'}
+  sendBlocked:{backgroundColor:'#E7EDF4',borderWidth:1,borderColor:'#C7D2DE'},
+  sendText:{color:'#FFFFFF',fontSize:13,fontWeight:'800'},
+  sendTextBlocked:{color:'#8291A3'}
 });

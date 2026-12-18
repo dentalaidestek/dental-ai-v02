@@ -45,3 +45,26 @@ test('Academic composer sends only a non-empty enabled draft',async()=>{
  assert.equal(sent,1);
  await renderer.act(async()=>tree.unmount());
 });
+
+test('Blocked Academic composer stays pressable and surfaces the notice instead of sending',async()=>{
+ let sent=0,blocked=[];
+ const props={value:'Kaynaklar hazır değilken deneme',onChangeText:()=>{},onSend:()=>{sent++},disabled:false,blockedNotice:'Kaynaklar hazır değil. Durumu "Kaynaklar" sekmesinden kontrol edin.',onBlocked:notice=>{blocked.push(notice)}};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Composer,props))});
+ const input=tree.root.findByType('TextInput'),send=tree.root.findByType('Pressable');
+ // Web paritesi: girdi yazılabilir kalır, gönder pasiftir ama dokunma alır.
+ assert.equal(input.props.editable,true);
+ assert.equal(send.props.disabled,false);
+ assert.equal(send.props.accessibilityState.disabled,true);
+ await renderer.act(async()=>send.props.onPress());
+ assert.equal(sent,0,'a blocked composer must never send');
+ assert.deepEqual(blocked,['Kaynaklar hazır değil. Durumu "Kaynaklar" sekmesinden kontrol edin.']);
+ // Engel kalktığında aynı taslak gönderilebilir hâle gelir.
+ await renderer.act(async()=>tree.update(React.createElement(Composer,{...props,blockedNotice:'',onBlocked:undefined})));
+ const open=tree.root.findByType('Pressable');
+ assert.equal(open.props.disabled,false);
+ await renderer.act(async()=>open.props.onPress());
+ assert.equal(sent,1);
+ assert.deepEqual(blocked,['Kaynaklar hazır değil. Durumu "Kaynaklar" sekmesinden kontrol edin.']);
+ await renderer.act(async()=>tree.unmount());
+});

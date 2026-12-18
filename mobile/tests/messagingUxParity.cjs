@@ -64,12 +64,14 @@ test("chat screen routes one send button through queue-aware sendCurrent", () =>
 });
 
 test("academic pending-intent recovery sits next to the composer", () => {
-  assert.match(academic, /label="Sonucu Kontrol Et"/);
-  assert.match(academic, /label="Aynı İsteği Gönder"/);
+  assert.match(academic, /label="Sonucu Kontrol Et ve Vazgeç"/);
+  assert.match(academic, /label="Aynı Çalışmayı Sürdür"/);
   // send no longer silently no-ops on an unresolved load
   assert.match(academic, /Bağlantı tamamlanmadı\. "Durumu Yenile" ile tekrar deneyin\./);
-  // index-not-ready explains the grey composer instead of staying silent
-  assert.match(academic, /Ders notları hazır olduğunda gönderim açılacak/);
+  // index-not-ready explains the passive composer: status line + on-tap notice
+  assert.match(academic, /Ders notları hazırlanıyor\. Hazır olan ilk dosyayla çalışmaya başlayabilirsin\./);
+  assert.match(academic, /Kaynaklar hazır değil\. Durumu "Kaynaklar" sekmesinden kontrol edin\./);
+  assert.match(academic, /onBlocked=\{setNotice\}/);
 });
 
 test("patient profile degrades web-created rows instead of failing the screen", () => {

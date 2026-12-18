@@ -12,12 +12,12 @@ function loadAcademicApi(request){
  assert.deepEqual(errors,[],file);
  const exports={};vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='./api'?{request}:{});return exports;
 }
-function loadComponent(feedback,share){
+function loadComponent(feedback,share,clipboard){
  const file='../src/NativeAcademicAnswerActions.tsx',result=compile(file),errors=(result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
  assert.deepEqual(errors,[],file);
  const exports={},helper=loadHelper();
- const native={Pressable:'Pressable',Share:{share},Text:'Text',View:'View'};
- vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='./academicApi'?{feedback}:name==='./academicAnswerActions'?helper:{});
+ const native={Pressable:'Pressable',Share:{share},StyleSheet:{create:x=>x},Text:'Text',View:'View'};
+ vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='expo-clipboard'?{setStringAsync:clipboard||(()=>Promise.resolve())}:name==='./academicApi'?{feedback}:name==='./academicAnswerActions'?helper:{});
  return exports.default;
 }
 const nodeText=node=>typeof node==='string'?node:!node?'':(node.children||[]).map(nodeText).join('');
@@ -84,6 +84,17 @@ test('native Academic share opens the system share sheet with the visible answer
  assert.equal(shared.length,1);
  assert.equal(shared[0].message,'Share this answer');
  assert.equal(shared[0].title,'Dental AI Akademik');
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('native Academic copy writes the visible answer to the clipboard',async()=>{
+ const copied=[];
+ const Component=loadComponent(async()=>({ok:true,vote:'none'}),async()=>({}),async value=>{copied.push(value)});
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'token',course:3,messageId:12,content:'Copy this answer',vote:'none',onVote:()=>{}}))});
+ await renderer.act(async()=>{press(tree,'Kopyala').props.onPress();await flush()});
+ assert.deepEqual(copied,['Copy this answer']);
+ assert.ok(tree.root.findAllByType('Text').some(item=>nodeText(item)==='Kopyalandı'));
  await renderer.act(async()=>tree.unmount());
 });
 
