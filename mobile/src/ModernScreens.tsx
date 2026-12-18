@@ -138,10 +138,10 @@ export function AnalysisHistory({token}:{token:string}){const nav:any=useNavigat
  const loadMore=useCallback(async()=>{if(loadingMoreRef.current||busy||activeToken.current!==token||d?.accountToken!==token||!d.next_before)return;loadingMoreRef.current=true;setLoadingMore(true);const request=requestGeneration.current;try{const next=await getAnalysisHistory(token,d.next_before);if(request!==requestGeneration.current||activeToken.current!==token)return;setD((old:any)=>old?.accountToken===token?{...old,items:[...old.items,...next.items.filter((item:any)=>!old.items.some((existing:any)=>existing.id===item.id))],next_before:next.next_before}:old);setError("")}catch(e){if(request===requestGeneration.current&&activeToken.current===token)setError(friendlyError(e,"Diğer analizler alınamadı. Tekrar deneyin."))}finally{if(request===requestGeneration.current&&activeToken.current===token){loadingMoreRef.current=false;setLoadingMore(false)}}},[token,d,busy]);
  return <FlatList style={s.page} contentContainerStyle={s.pad} data={d?.accountToken===token?d.items:[]} keyExtractor={x=>String(x.id)} refreshControl={<RefreshControl refreshing={busy&&(!d||d.accountToken===token)} onRefresh={()=>void load()}/>} onEndReachedThreshold={0.35} onEndReached={()=>void loadMore()} ListFooterComponent={loadingMore?<Text style={s.muted}>Diğer analizler yükleniyor...</Text>:!!error&&d?.accountToken===token&&d.items?.length>0?<Pressable accessibilityRole="button" onPress={()=>void loadMore()} style={s.btn}><Text style={s.btnT}>Diğer analizleri yeniden dene</Text></Pressable>:null} renderItem={({item})=><Pressable onPress={()=>nav.navigate("AnalysisResult",{id:item.id})} style={card}><View style={s.row}><Text style={s.title}>{item.patient_name||"Hasta"}</Text><Text style={s.pill}>{patientAnalysisHistoryStatus({status:item.status,is_voice_review:item.is_voice_review})}</Text></View><Text style={s.body}>{item.tooth_number?"Diş "+item.tooth_number+" · ":""}{item.clinical_notes||"Görüntü analizi"}</Text><Text style={s.meta}>{new Date(item.created_at).toLocaleString("tr-TR")}</Text></Pressable>} ListHeaderComponent={<View style={{marginBottom:12}}><Text style={s.big}>Analiz geçmişi</Text>{!!error&&(!d||d.accountToken===token)&&<Text accessibilityRole="alert" style={{color:C.red,marginTop:8}}>{error}</Text>}</View>} ListEmptyComponent={!busy&&(!d||d.accountToken===token)?<View><Empty title={error?"Analizler yüklenemedi":"Henüz analiz yok"} sub={error?"Bağlantıyı kontrol edip yeniden deneyin.":"Dental AI ile yaptığın analizler burada tutulur."}/>{!!error&&<Pressable accessibilityRole="button" onPress={()=>void load()} style={s.btn}><Text style={s.btnT}>Yeniden dene</Text></Pressable>}</View>:null}/>}
 
-function ExpertAvatar({item,token}:{item:{user_id:number;display_name:string;photo_url?:string|null};token:string}){
+function ExpertAvatar({item,token,size=56}:{item:{user_id:number;display_name:string;photo_url?:string|null};token:string;size?:number}){
  const[broken,setBroken]=useState(false);
- if(item.photo_url&&!broken)return <Image source={socialImageSource(item.photo_url,token)} style={s.expertAvatar} onError={()=>setBroken(true)}/>;
- return <View style={[s.expertAvatar,{alignItems:"center",justifyContent:"center",backgroundColor:"#E8F0FF"}]}><Text style={s.title}>{(item.display_name||"D")[0]}</Text></View>;
+ if(item.photo_url&&!broken)return <Image source={socialImageSource(item.photo_url,token)} style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2}]} onError={()=>setBroken(true)}/>;
+ return <View style={[s.expertAvatar,{width:size,height:size,borderRadius:size/2,alignItems:"center",justifyContent:"center",backgroundColor:"#E8F0FF"}]}><Text style={s.title}>{(item.display_name||"D")[0]}</Text></View>;
 }
 
 export function ExpertDirectory({token,navigation,patientId}:{token:string;navigation:any;patientId?:number}){
@@ -178,30 +178,53 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
   if(lastEvent&&["PROFILE_UPDATED","PROFILE_PHOTO_UPDATED"].includes(String(lastEvent.event_type||lastEvent.type)))void load();
  },[lastEvent,load]);
  return <View style={s.page}>
-  <View style={s.pad}>
-   <Text style={s.big}>Uzmandan Destek Al</Text>
-   <Text style={s.muted}>Doğrulanmış uzmanlarla vaka danışmanlığı.</Text>
-   <TextInput value={q} onChangeText={setQ} onSubmitEditing={()=>void load()} returnKeyType="search" placeholder="Uzman, branş veya kurum ara" placeholderTextColor={C.muted} style={s.input}/>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:10}}>{["",...(Array.isArray(EXPERT_SPECIALTIES)?EXPERT_SPECIALTIES:[])].map(value=><Pressable key={value||"all"} accessibilityRole="radio" accessibilityState={{checked:specialtyPick===value}} disabled={busy} onPress={()=>setSpecialtyPick(current=>current===value?"":value)} style={{paddingVertical:7,paddingHorizontal:12,borderRadius:16,borderWidth:1,borderColor:specialtyPick===value?C.navy:C.line,backgroundColor:specialtyPick===value?C.soft:C.white,marginRight:8}}><Text style={{color:C.navy,fontSize:12,fontWeight:"700"}}>{value||"Tümü"}</Text></Pressable>)}</ScrollView>
-   <Pressable accessibilityRole="switch" accessibilityState={{checked:availableOnly}} disabled={busy} onPress={()=>setAvailableOnly(v=>!v)} style={{flexDirection:"row",alignItems:"center",marginBottom:10}}><Text style={[s.meta,{fontWeight:"800",color:availableOnly?C.navy:C.muted}]}>{availableOnly?"✓ Yalnız müsait uzmanlar":"Yalnız müsait uzmanlar"}</Text></Pressable>
-   {!!error&&<View><Text style={{color:C.red,marginBottom:8}}>{error}</Text><Btn title="Tekrar dene" onPress={()=>void load()}/></View>}
-  </View>
   {busy&&!data?<View style={s.center}><ActivityIndicator color={C.navy}/></View>:
-  <FlatList style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.pad,{flexGrow:0,justifyContent:"flex-start"}]} data={data?.accountToken===token?data.items:[]} keyExtractor={x=>String(x.user_id)}
-   refreshControl={typeof RefreshControl!=="undefined"?<RefreshControl refreshing={busy} onRefresh={()=>void load()} tintColor={C.navy}/>:undefined}
-   ListEmptyComponent={!error&&!busy?<View>{(()=>{const inList=Array.isArray(EXPERT_SPECIALTIES)&&EXPERT_SPECIALTIES.includes(q.trim());return <><Empty title={inList?"Bu branşta şu an müsait uzman bulunamadı":"Uzman bulunamadı"} sub="Arama kelimelerini değiştirebilirsin."/>{inList&&<Btn title={watchBusy?"Kaydediliyor…":"Müsait olduğunda haber ver"} disabled={watchBusy} onPress={requestWatch}/>}{!!watchNotice&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>{watchNotice}</Text>}{!!watches.length&&!inList&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>Aktif bildirim abonelikleriniz: {watches.map(w=>w.specialty).join(", ")}</Text>}</>})()}</View>:null}
-   renderItem={({item})=><Pressable accessibilityRole="button" style={card} onPress={()=>navigation.navigate("ExpertProfile",{id:item.user_id,name:item.display_name,patientId})}>
-    <View style={s.row}>
-     <ExpertAvatar item={item} token={token}/>
-     <View style={{flex:1}}>
-      <Text style={s.title} numberOfLines={1}>{item.display_name}</Text>
-      <Text style={s.body} numberOfLines={1}>{item.academic_title||"Uzman Diş Hekimi"} · {item.specialty}</Text>
-      <Text style={s.meta} numberOfLines={1}>{item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{item.avg_response_minutes!=null&&Number.isFinite(Number(item.avg_response_minutes))?" · Ort. yanıt ~"+Math.round(item.avg_response_minutes)+" dk":Number(item.avg_response_minutes)!=0?" · Ort. yanıt: henüz veri yok":""}</Text>
-     </View><Text style={[s.availability,item.availability==="AVAILABLE"&&{color:C.green}]}>{item.availability==="AVAILABLE"?"Müsait":"Pasif"}</Text></View>
-   </Pressable>}/>}
- </View>
+  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:110}} refreshControl={typeof RefreshControl!=="undefined"?<RefreshControl refreshing={busy} onRefresh={()=>void load()} tintColor={C.navy}/>:undefined}>
+   <View style={s.pad}>
+    <Text style={s.big}>Uzmandan Destek Al</Text>
+    <Text style={s.muted}>Doğrulanmış uzmanlarla vaka danışmanlığı. ✅</Text>
+    <View style={{flexDirection:"row",alignItems:"center",borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:"white",paddingHorizontal:12}}>
+     <Text style={{fontSize:16,color:C.muted}}>🔍</Text>
+     <TextInput value={q} onChangeText={setQ} onSubmitEditing={()=>void load()} returnKeyType="search" placeholder="Uzman, branş veya kurum ara" placeholderTextColor={C.muted} style={{flex:1,paddingVertical:10,paddingHorizontal:8,color:C.navy}}/>
+     <Text style={{fontSize:18,color:C.muted}}>⚙</Text>
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:10}}>{["",...(Array.isArray(EXPERT_SPECIALTIES)?EXPERT_SPECIALTIES:[])].map(value=><Pressable key={value||"all"} accessibilityRole="radio" accessibilityState={{checked:specialtyPick===value}} disabled={busy} onPress={()=>setSpecialtyPick(current=>current===value?"":value)} style={{paddingVertical:8,paddingHorizontal:14,borderRadius:18,borderWidth:1,borderColor:specialtyPick===value?C.navy:C.line,backgroundColor:specialtyPick===value?C.navy:C.white,marginRight:8}}><Text style={{color:specialtyPick===value?"white":C.navy,fontSize:12,fontWeight:"700"}}>{value||"Tümü"}</Text></Pressable>)}</ScrollView>
+    <Pressable accessibilityRole="switch" accessibilityState={{checked:availableOnly}} disabled={busy} onPress={()=>setAvailableOnly(v=>!v)} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:10}}><Text style={[s.meta,{fontWeight:"800",color:availableOnly?C.navy:C.muted}]}>Yalnız müsait uzmanlar</Text><View style={{width:46,height:26,borderRadius:13,backgroundColor:availableOnly?C.green:"#CBD5E1",padding:3,justifyContent:"center"}}><View style={{width:20,height:20,borderRadius:10,backgroundColor:"white",alignSelf:availableOnly?"flex-end":"flex-start"}}/></View></Pressable>
+    {!!error&&<View><Text style={{color:C.red,marginBottom:8}}>{error}</Text><Btn title="Tekrar dene" onPress={()=>void load()}/></View>}
+   </View>
+   <View style={{paddingHorizontal:16}}>
+    {(()=>{const list=data?.accountToken===token?data.items:[];const inList=Array.isArray(EXPERT_SPECIALTIES)&&EXPERT_SPECIALTIES.includes(q.trim());if(!error&&!busy&&!list.length)return <View><Empty title={inList?"Bu branşta şu an müsait uzman bulunamadı":"Uzman bulunamadı"} sub="Arama kelimelerini değiştirebilirsin."/>{inList&&<Btn title={watchBusy?"Kaydediliyor…":"Müsait olduğunda haber ver"} disabled={watchBusy} onPress={requestWatch}/>}{!!watchNotice&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>{watchNotice}</Text>}{!!watches.length&&!inList&&<Text style={[s.muted,{textAlign:"center",marginTop:8}]}>Aktif bildirim abonelikleriniz: {watches.map(w=>w.specialty).join(", ")}</Text>}</View>;return null;})()}
+    {(data?.accountToken===token?data.items:[]).map(item=>(
+     <Pressable key={String(item.user_id)} accessibilityRole="button" style={card} onPress={()=>navigation.navigate("ExpertProfile",{id:item.user_id,name:item.display_name,patientId})}>
+      <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+       <View style={{position:"relative"}}>
+        <View style={{width:72,height:72,borderRadius:36,borderWidth:2,borderColor:"#10B981",backgroundColor:"white",padding:3}}>
+         <ExpertAvatar item={item} token={token} size={64}/>
+        </View>
+        {item.availability==="AVAILABLE"&&<View style={{position:"absolute",right:1,top:1,width:14,height:14,borderRadius:8,backgroundColor:"#22C55E",borderWidth:2,borderColor:"white"}}/>}
+       </View>
+       <View style={{flex:1,gap:4}}>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
+         <Text style={s.title} numberOfLines={1}>{item.display_name}</Text>
+         <View style={{backgroundColor:item.availability==="AVAILABLE"?"#DCFCE7":"#F1F5F9",borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>
+          <Text style={{fontSize:12,fontWeight:"800",color:item.availability==="AVAILABLE"?"#15803D":"#64748B"}}>{item.availability==="AVAILABLE"?"● Müsait":"Pasif"}</Text>
+         </View>
+        </View>
+        <View style={{flexDirection:"row"}}>
+         <View style={{backgroundColor:"#DBEAFE",borderRadius:10,paddingHorizontal:10,paddingVertical:4}}>
+          <Text style={s.body} numberOfLines={1}>{item.academic_title||"Uzman Diş Hekimi"} · {item.specialty}</Text>
+         </View>
+        </View>
+        <Text style={s.meta} numberOfLines={1}>📍 {item.institution||"Kurum belirtilmemiş"}{item.rating_avg?" · ★ "+item.rating_avg:""}{item.avg_response_minutes!=null&&Number.isFinite(Number(item.avg_response_minutes))?" · 🕐 Ort. yanıt ~"+Math.round(item.avg_response_minutes)+" dk":Number(item.avg_response_minutes)!=0?" · 🕐 Ort. yanıt: henüz veri yok":""}</Text>
+       </View>
+       <Text style={{fontSize:28,color:"#94A3B8",fontWeight:"600"}}>›</Text>
+      </View>
+     </Pressable>
+    ))}
+   </View>
+  </ScrollView>}
+ </View>;
 }
-
 export function NewConsultation(props:{token:string;userId:number;route:any;navigation:any}){return <NativeConsultationRequest {...props}/>}
 
 export 

@@ -46,6 +46,7 @@ export async function openBestProfile(token: string, userId: number, navigation:
 }
 import { User } from "./api";
 import * as clinic from "./clinicApi";
+import {socialImageSource} from "./socialApi";
 import {
   APPLICATION_STATUS_LABELS, HEKIM_TYPES, LISTING_STATUS_LABELS, OFFER_STATUS_LABELS,
   OFFER_TYPES, TR_CITIES, WORK_TYPES,
@@ -156,7 +157,7 @@ function EmptyState({ title, body, retry }: { title: string; body: string; retry
 function Avatar({ name, photoUrl, token, size = 44 }: { name: string; photoUrl?: string | null; token?: string; size?: number }) {
   const initials = name.split(" ").map((p) => p[0] || "").join("").slice(0, 2).toUpperCase() || "?";
   const [failed, setFailed] = useState(false);
-  const source = clinic.clinicImageSource(photoUrl, token);
+  const source = photoUrl ? socialImageSource(photoUrl, token || "") : null;
   if (source && !failed && token) {
     const Image = require("react-native").Image;
     return (

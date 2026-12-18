@@ -153,7 +153,13 @@ def mobile_account(token:str=Depends(_mobile_access_token),user=Depends(_account
 @router.get('/account/photo/{user_id}')
 def mobile_account_photo(user_id:int,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
     from app import main as web
-    if user_id!=user.id:raise HTTPException(status_code=404,detail='Profil fotoğrafı bulunamadı.')
+    # Hesap profil fotoğrafı avatar amaçlı: karşı taraf da görebilir.
+    # Engellenmişse 404 — native_expert_photo ile aynı kural.
+    if user_id!=user.id:
+        from sqlmodel import Session
+        with Session(web.engine) as s:
+            if web._users_blocked(s, user.id, user_id):
+                raise HTTPException(status_code=404,detail='Profil fotoğrafı bulunamadı.')
     response=web.profile_photo(_mobile_request(token,'GET'),user_id)
     _response(response)
     response.headers['Cache-Control']='private, no-store'

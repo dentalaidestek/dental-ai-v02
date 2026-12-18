@@ -83,8 +83,8 @@ test("patient profile degrades web-created rows instead of failing the screen", 
 
 test("expert list keeps the card under the filters with distinct states", () => {
   assert.match(expert, /busy&&!data\?<View style=\{s\.center\}>/);
-  assert.match(expert, /<FlatList style=\{\{flex:1\}\}/);
-  assert.match(expert, /ListEmptyComponent=\{!error&&!busy\?/);
+  assert.match(expert, /<ScrollView style=\{\{flex:1\}\}/);
+  assert.match(expert, /!error&&!busy&&!list\.length/);
 });
 
 test("foto fikir speaks the backend contract", () => {

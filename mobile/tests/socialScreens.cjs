@@ -172,7 +172,7 @@ test('expert directory does not display previous account results while new accou
  assert.match(directory,/activeToken\.current!==token/);
  assert.match(directory,/seq\.current\+\+/);
  assert.match(directory,/accountToken:token/);
- assert.match(directory,/data=\{data\?\.accountToken===token\?data\.items:\[\]\}/);
+ assert.match(directory,/data\?\.accountToken===token\?data\.items:\[\]/);
  assert.match(directory,/request===seq\.current&&activeToken\.current===token/);
 });
 
