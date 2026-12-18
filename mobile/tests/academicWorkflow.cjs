@@ -497,3 +497,59 @@ test('academic screens avoid server jargon in user-facing copy',async()=>{
  assert.ok(!/\bapi\b|\b404\b/.test(shown));
  await renderer.act(async()=>tree.unmount());
 });
+
+test('freshly created course opens the guidance screen directly without flashing the chat',async()=>{
+ const h=ui({createCourse:async(_t,title,description,key)=>({course:{id:5,title},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}),workspace:async()=>({course:{id:5,title:'Synthetic fresh course'},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null})});
+ const tree=await openLibrary(h);
+ await renderer.act(async()=>button(tree,'+ Ders Ekle').props.onPress());
+ const fields=tree.root.findAllByType('TextInput');
+ await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Örn. Çene Oklüzyon').props.onChangeText('Synthetic fresh course'));
+ await renderer.act(async()=>{button(tree,'Dersi Oluştur').props.onPress();await new Promise(r=>setImmediate(r))});
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Ders oluşturuldu. Şimdi kaynak yükleyin'));
+ assert.ok(button(tree,'Kaynak Yükle'));
+ assert.ok(!tree.root.findAllByType('TextInput').some(n=>n.props.accessibilityLabel==='Akademik soru'),'fresh course must open the resource screen, not the chat');
+ assert.ok(!shown.includes('Özetle'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('fresh course with uploaded files stays on the resource screen while sources verify',async()=>{
+ const h=ui({createCourse:async()=>({course:{id:6,title:'Synthetic verify'},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}),workspace:async()=>({course:{id:6,title:'Synthetic verify'},materials:[{id:9,name:'Not.pdf',mime:'application/pdf',size:1024,index_status:'ready',url:'/api/mobile/v1/academic/courses/6/materials/9/file'}],max_file_bytes:157286400,max_upload_count:12,next_before:null}),indexStatus:async()=>({ready:false,state:'PREPARING',total:1,completed:0,files:[{id:9,filename:'Not.pdf',state:'PREPARING',usable:false}]})});
+ const tree=await openLibrary(h);
+ await renderer.act(async()=>button(tree,'+ Ders Ekle').props.onPress());
+ const fields=tree.root.findAllByType('TextInput');
+ await renderer.act(async()=>fields.find(n=>n.props.placeholder==='Örn. Çene Oklüzyon').props.onChangeText('Synthetic verify course'));
+ await renderer.act(async()=>{button(tree,'Dersi Oluştur').props.onPress();await new Promise(r=>setImmediate(r))});
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Kaynaklar doğrulanıyor'));
+ assert.ok(shown.includes('Kaynak durumu: Hazırlanıyor'));
+ assert.ok(!tree.root.findAllByType('TextInput').some(n=>n.props.accessibilityLabel==='Akademik soru'),'chat must stay hidden until sources verify');
+ assert.ok(!shown.includes('Özetle'));
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('resource screen gate: guidance persists until sources verify and chat never renders while loading',()=>{
+ const source=fs.readFileSync(require.resolve('../src/NativeAcademic.tsx'),'utf8');
+ assert.ok(source.includes('const resourceGate=!run&&!intent&&(!!data&&!data.materials.length||(fresh&&(!data||!index?.ready)))'));
+ assert.ok(source.includes('const studyHidden=!broken&&resourceGate'));
+ assert.ok(source.includes('!ready&&!broken?<FlatList'),'loading state must replace the pre-ready chat render');
+ assert.ok(source.includes('function ProgressBar('));
+ assert.ok(!source.includes('Aktarım: %'),'upload progress is a real bar now, not a spinner caption');
+});
+
+test('upload recovers from an unreadable acknowledgement when the durable receipt matches',async()=>{
+ const exports={},deleted=[],key='synthetic-upload-key-0002',receipt={course_id:3,request_key:key,material_id:12,name:'Synthetic.pdf',mime:'application/pdf',size:1000,content_sha256:'a'.repeat(64),payload_hash:'b'.repeat(64),created_at:'2026-11-19T10:00:00Z'};
+ const fsapi={cacheDirectory:'file:///cache/',getInfoAsync:async()=>({exists:true,size:1000}),deleteAsync:async(uri,options)=>deleted.push([uri,options]),FileSystemUploadType:{MULTIPART:1},createUploadTask:()=>({uploadAsync:async()=>({status:502,body:'<html>gateway error</html>'}),cancelAsync:async()=>{}})};
+ vm.compileFunction(compile('../src/nativeAcademicFiles.ts'),['exports','require','setTimeout','clearTimeout'])(exports,n=>n==='expo-file-system/legacy'?fsapi:n==='./api'?{ApiError:class extends Error{}}:n==='./sessionExpiry'?{revalidateSession:async()=>{}}:{validateAcademicUploadReceipt:value=>value,uploadReceipt:async()=>receipt},setTimeout,clearTimeout);
+ const result=await exports.uploadAcademic('token',3,{uri:'file:///cache/academic/random.pdf',name:'Synthetic.pdf',mimeType:'application/pdf'},key,'a'.repeat(64),157286400,()=>{});
+ assert.equal(result.material_id,12);
+ assert.deepEqual(deleted,[['file:///cache/academic/random.pdf',{idempotent:true}]]);
+});
+
+test('upload without a matching durable receipt still fails honestly for an unreadable acknowledgement',async()=>{
+ const exports={},deleted=[];
+ const fsapi={cacheDirectory:'file:///cache/',getInfoAsync:async()=>({exists:true,size:1000}),deleteAsync:async(uri,options)=>deleted.push([uri,options]),FileSystemUploadType:{MULTIPART:1},createUploadTask:()=>({uploadAsync:async()=>({status:502,body:'<html>gateway error</html>'}),cancelAsync:async()=>{}})};
+ vm.compileFunction(compile('../src/nativeAcademicFiles.ts'),['exports','require','setTimeout','clearTimeout'])(exports,n=>n==='expo-file-system/legacy'?fsapi:n==='./api'?{ApiError:class extends Error{}}:n==='./sessionExpiry'?{revalidateSession:async()=>{}}:{validateAcademicUploadReceipt:value=>value,uploadReceipt:async()=>null},setTimeout,clearTimeout);
+ await assert.rejects(exports.uploadAcademic('token',3,{uri:'file:///cache/academic/random.pdf',name:'Synthetic.pdf',mimeType:'application/pdf'},'synthetic-upload-key-0003','a'.repeat(64),157286400,()=>{}),/Aktarım sonucu doğrulanamadı/);
+ assert.deepEqual(deleted,[],'local file must survive a failed verification');
+});
