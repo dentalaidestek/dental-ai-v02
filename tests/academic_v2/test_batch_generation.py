@@ -288,6 +288,8 @@ def test_question_parallelism_respects_single_provider_slot(monkeypatch):
     monkeypatch.setenv('DENTAL_PROVIDER_MAX_INFLIGHT','1')
     assert _batch_workers()==1
     monkeypatch.setenv('DENTAL_PROVIDER_MAX_INFLIGHT','4')
+    assert _batch_workers()==3
+    monkeypatch.setenv('STUDY_SOURCE_BATCH_WORKERS','2')
     assert _batch_workers()==2
 
 
@@ -315,10 +317,11 @@ def test_source_pool_bounds_parallel_work_across_users(monkeypatch):
         b=requests.submit(lambda:list(module._source_batch_outputs('B','20',[],parent('generate_questions',20),True)))
         try:
             assert two_active.wait(3)
-            with lock:assert peak==2
+            # Havuz süreç genelinde paralel işi 3 ile sınırlar (2 kullanıcı × 2 iş).
+            with lock:assert peak==3
         finally:release.set()
         assert len(a.result())==len(b.result())==2
-    assert calls==4 and peak==2
+    assert calls==4 and peak==3
 
 
 def test_slow_first_section_does_not_stop_later_section_work(monkeypatch):

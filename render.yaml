@@ -44,6 +44,8 @@ envVarGroups:
         value: "1000"
       - key: DENTAL_PROVIDER_MAX_INFLIGHT
         value: "4"
+      - key: STUDY_SOURCE_BATCH_WORKERS
+        value: "3"
       - key: R2_CACHE_DIR
         value: /tmp/dental-r2-cache
       - key: R2_CACHE_MAX_BYTES

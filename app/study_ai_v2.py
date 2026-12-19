@@ -288,12 +288,14 @@ def _prompt(course_title: str, question: str, retrieval: RetrievalResult, histor
 
 
 # A process-wide pool bounds source preparation and provider calls across users.
-_SOURCE_BATCH_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix='academic-source')
+# 3 paralel worker: çok bölümlü soru üretiminde duvar saati süresini kısaltır;
+# DENTAL_PROVIDER_MAX_INFLIGHT (4) sağlayıcı bütçe tavanını korumaya devam eder.
+_SOURCE_BATCH_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix='academic-source')
 
 
 def _batch_workers():
     try:
-        return max(1, min(2, int(os.getenv('STUDY_SOURCE_BATCH_WORKERS', '2')),
+        return max(1, min(3, int(os.getenv('STUDY_SOURCE_BATCH_WORKERS', '3')),
                           int(os.getenv('DENTAL_PROVIDER_MAX_INFLIGHT', '4'))))
     except ValueError:
         return 1
