@@ -5701,7 +5701,7 @@ def _smalltalk_exchange(user, course_id, clean_message, reply, *, run_id):
         if run_id:
             from app.academic_study_runs import complete_in_transaction
             complete_in_transaction(save_session, run_id=run_id, owner=user.id,
-                                    course_id=course_id, message_id=assistant_message.id)
+                                    course=course_id, message_id=assistant_message.id)
         save_session.commit()
     return JSONResponse({"ok": True, "answer": reply})
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import academic_smalltalk as smalltalk
 from app.academic_smalltalk import is_smalltalk, smalltalk_reply
@@ -113,3 +113,45 @@ def test_study_root_guard_blocks_lookalikes():
     # Küçük sohbet kelimeleri çalışma kökü sayılmamalı.
     for word in ('selam', 'merhaba', 'nasılsın', 'teşekkürler', 'görüşürüz', 'hey'):
         assert not smalltalk._is_study_word(word), word
+
+
+def test_smalltalk_exchange_persists_messages_and_completes_run(monkeypatch):
+    """Hızlı yolun kalıcı kaydı uçtan uca: soru+yanıt mesajı düşer, kuyruktaki
+    çalışma AYNI işlemde 'Tamamlandı' olur. (V51 canlı hatası: complete_in_
+    transaction 'course' parametresi yanlış adla çağrılıp tüm selamları
+    FAILED ediyordu — bu test o sınıfı yakalar.)"""
+    import json
+
+    from app import main as web
+    from app.academic_learning import StudyLearningState, get_or_create_state
+    from app.academic_study_runs import StudyRun, claim
+
+    engine = create_engine('sqlite:///:memory:')
+    web.User.__table__.create(engine)
+    web.StudyCourse.__table__.create(engine)
+    web.StudyChatMessage.__table__.create(engine)
+    StudyLearningState.__table__.create(engine)
+    StudyRun.__table__.create(engine)
+    monkeypatch.setattr(web, 'engine', engine)
+    with Session(engine) as s:
+        s.add(web.User(id=1, username='u1', email='a@b.c', display_name='U',
+                       role='USER', is_active=True))
+        s.add(web.StudyCourse(id=3, owner_user_id=1, title='Ders', description=''))
+        s.commit()
+        state = get_or_create_state(s, 1, 3)
+        s.commit()
+        s.add(StudyRun(owner_user_id=1, course_id=3, request_key='synthetic-exchange-key-0001',
+                       epoch=state.epoch, question='selam'))
+        s.commit()
+    run = claim(engine)
+    assert run is not None and run.stage == 'Yanıt hazırlanıyor'
+    user = type('U', (), {'id': 1, 'is_active': True})()
+    response = web._smalltalk_exchange(user, 3, 'selam', 'Merhaba! 🙂', run_id=run.id)
+    payload = json.loads(response.body)
+    assert payload['ok'] is True and payload['answer'].startswith('Merhaba')
+    with Session(engine) as s:
+        row = s.get(StudyRun, run.id)
+        assert row.status == 'DONE' and row.stage == 'Tamamlandı'
+        assert row.assistant_message_id is not None
+        messages = list(s.exec(select(web.StudyChatMessage)).all())
+        assert [(m.role, m.mode) for m in messages] == [('USER', 'SMALLTALK'), ('ASSISTANT', 'SMALLTALK')]
