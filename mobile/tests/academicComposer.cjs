@@ -3,7 +3,7 @@ global.IS_REACT_ACT_ENVIRONMENT=true;
 const source=fs.readFileSync(path.join(__dirname,'../src/NativeAcademicComposer.tsx'),'utf8');
 const compiled=ts.transpileModule(source,{fileName:'NativeAcademicComposer.tsx',compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.React}}).outputText;
 const composerExports={};
-const native={Pressable:'Pressable',Text:'Text',TextInput:'TextInput',View:'View',StyleSheet:{create:value=>value}};
+const native={ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',Text:'Text',TextInput:'TextInput',View:'View',StyleSheet:{create:value=>value}};
 vm.runInNewContext(compiled,{exports:composerExports,require:name=>name==='react'?{...React,default:React}:native});
 const Composer=composerExports.default;
 
@@ -66,5 +66,27 @@ test('Blocked Academic composer stays pressable and surfaces the notice instead 
  await renderer.act(async()=>open.props.onPress());
  assert.equal(sent,1);
  assert.deepEqual(blocked,['Kaynaklar hazır değil. Durumu "Kaynaklar" sekmesinden kontrol edin.']);
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('Running Academic composer turns the send button into a round stop control',async()=>{
+ let stopped=0,sent=0;
+ const props={value:'Devam eden çalışma',onChangeText:()=>{},onSend:()=>{sent++},running:true,stopping:false,onStop:()=>{stopped++}};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Composer,props))});
+ const stop=tree.root.findByType('Pressable');
+ // ChatGPT tarzı: yuvarlak yükleniyor göstergesi; dokununca çalışma durur.
+ assert.equal(stop.props.accessibilityLabel,'Bu işlemi durdur');
+ assert.equal(stop.props.accessibilityState.disabled,false);
+ assert.equal(stop.props.disabled,false);
+ await renderer.act(async()=>stop.props.onPress());
+ assert.equal(stopped,1);
+ assert.equal(sent,0,'running composer must never send');
+ // Durdurma onayı beklenirken düğme kilitlenir.
+ await renderer.act(async()=>tree.update(React.createElement(Composer,{...props,stopping:true})));
+ const waiting=tree.root.findByType('Pressable');
+ assert.equal(waiting.props.disabled,true);
+ await renderer.act(async()=>waiting.props.onPress());
+ assert.equal(stopped,1);
  await renderer.act(async()=>tree.unmount());
 });

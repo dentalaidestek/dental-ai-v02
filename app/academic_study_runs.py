@@ -57,7 +57,9 @@ def claim(engine):
         row=session.exec(select(StudyRun).where(StudyRun.status=='QUEUED')
             .order_by(StudyRun.created_at,StudyRun.id).with_for_update(skip_locked=True).limit(1)).first()
         if row is None:return None
-        row.status='RUNNING';row.stage='Kaynaklar hazırlanıyor';row.updated_at=now()
+        # 'Kaynaklar taranıyor': yanıt için ders notlarının taranması — indeks
+        # hazırlama durumu ('Kaynaklar hazırlanıyor') ile karıştırılmasın.
+        row.status='RUNNING';row.stage='Kaynaklar taranıyor';row.updated_at=now()
         session.add(row);session.commit();return row
 
 
@@ -81,22 +83,35 @@ def checkpoint(engine,run_id,*,stage,partial=None):
     if not changed:raise ValueError('Çalışma artık etkin değil.')
 
 
+def _hidden_content(pdf,collected):
+    return pdf or collected.lstrip().startswith(('<!--ACADEMIC_', '### Soru '))
+
+
+def _generation_stage(pdf,collected):
+    """Aşama etiketi: PDF isteği gerçek bir PDF üretir; '### Soru' gizli quiz
+    akışıdır ve kullanıcıya 'Sorular hazırlanıyor' olarak açıklanır — 'PDF
+    hazırlanıyor' ifadesi quiz seti için yanlış anlaşılıyor."""
+    if pdf or collected.lstrip().startswith('<!--ACADEMIC_'):return 'PDF hazırlanıyor'
+    if collected.lstrip().startswith('### Soru '):return 'Sorular hazırlanıyor'
+    return 'Yanıt hazırlanıyor'
+
+
 def generation(engine,run_id,iterator,*,pdf=False):
     # Fail before opening the provider stream if the user canceled during retrieval.
-    checkpoint(engine,run_id,stage='PDF hazırlanıyor' if pdf else 'Yanıt hazırlanıyor')
+    checkpoint(engine,run_id,stage=_generation_stage(pdf,''))
     collected='';last=time.monotonic();completed=False
     try:
         for part in iterator:
             collected+=part
             if time.monotonic()-last>=2:
-                hidden=pdf or collected.lstrip().startswith(('<!--ACADEMIC_', '### Soru '))
-                checkpoint(engine,run_id,stage='PDF hazırlanıyor' if hidden else 'Yanıt hazırlanıyor',
+                hidden=_hidden_content(pdf,collected)
+                checkpoint(engine,run_id,stage=_generation_stage(pdf,collected),
                     partial=None if hidden else collected)
                 last=time.monotonic()
             yield part
         # Persist the final streamed chunk even when it arrived within the last
         # two-second checkpoint interval. Do not expose structured/private payloads.
-        hidden=pdf or collected.lstrip().startswith(('<!--ACADEMIC_', '### Soru '))
+        hidden=_hidden_content(pdf,collected)
         if collected and not hidden:
             checkpoint(engine,run_id,stage='Yanıt hazırlanıyor',partial=collected)
         completed=True
