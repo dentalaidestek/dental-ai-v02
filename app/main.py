@@ -5642,6 +5642,21 @@ def _study_source_versions(session, owner_user_id, course_id, *, lock=False):
             for row in session.exec(query.execution_options(populate_existing=True)).all()]
 
 
+def _source_versions_conflict(old_versions, live_versions):
+    """Kaynak kümesi kullanıcı tarafından değişti mi? Arka plandaki indeks
+    profili yükseltmesi (worker aynı dosyaları yeniden indeksler, sürüm
+    yazarken hazır olma yoklamaları kuyruğa alır) yalnızca sürüm alanlarını
+    değiştirir; tamamlanmış bir yanıtı geçersiz kılmaz. Yeni/silinen/değişen
+    dosya gerçek çakışmadır."""
+    old_versions = list(old_versions or [])
+    live_versions = list(live_versions or [])
+    if live_versions == old_versions:
+        return False
+    identity = [(row[0], row[1], row[2]) for row in old_versions]
+    live_identity = [(row[0], row[1], row[2]) for row in live_versions]
+    return live_identity != identity
+
+
 def _study_learning_context(session,owner,course,versions,history):
     from app.academic_learning import context,quiz_anchor
     anchor=quiz_anchor(session,owner,course,versions)
@@ -5917,8 +5932,15 @@ def _run_owned_study_request(request,course_id,background_tasks,message,*,user):
                 if live_course is None or not live_user or not live_user.is_active:
                     return JSONResponse({"ok": False, "error": "Ders artık mevcut değil veya erişim değişti."}, status_code=409)
 
-                if _study_source_versions(save_session, user.id, course_id, lock=True) != source_versions:
+                live_versions = _study_source_versions(save_session, user.id, course_id, lock=True)
+                if _source_versions_conflict(source_versions, live_versions):
                     return JSONResponse({"ok": False, "error": "Ders kaynakları değişti. Lütfen yeniden sorun."}, status_code=409)
+                if live_versions != source_versions:
+                    # Worker bu yanıt hazırlanırken aynı dosyaları yeniden
+                    # indeksledi (arka plan profili yükseltmesi). Kanıt sayfa
+                    # aralıklarına bağlıdır ve geçerli kalır; quiz çıpaları
+                    # canlı sürümlere bağlanır ki sonraki turda bayat görünmesin.
+                    source_versions = live_versions
                 save_session.add(StudyChatMessage(
                     course_id=course_id,
                     owner_user_id=user.id,
