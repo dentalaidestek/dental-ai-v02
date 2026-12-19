@@ -57,3 +57,13 @@ def test_clinical_value_and_sentence_continuation_are_not_headings():
     chunks=chunk_dental_page('Yüz Açısı\nİdeal değer Downs’a göre\n87.8 derece, Türk çocukları\niçin ise 84 derece olarak\nbulunmuştur.')
     assert len(chunks)==1
     assert '87.8 derece' in chunks[0].text and '84 derece' in chunks[0].text
+
+
+def test_normalization_strips_nul_and_control_bytes():
+    # Eksik glif eşlemeli PDF font alt kümeleri NUL (0x00) üretir; PostgreSQL
+    # TEXT sütununa NUL yazılamadığı için kalıcı INDEX_FAILED yaşanmasın.
+    value = normalize_extracted_text("Ders\x00bo\x00lu\x00u\nStafne\x00 kisti\x07\x1f\x7f")
+    assert "\x00" not in value and "\x07" not in value and "\x1f" not in value and "\x7f" not in value
+    assert "Dersboluu" in value and "Stafne kisti" in value
+    assert "\n" in value  # satır yapısı korunur
+    assert normalize_extracted_text(None) == ""

@@ -34,8 +34,13 @@ class DentalChunk:
 
 
 def normalize_extracted_text(value: str | None) -> str:
-    """Normalize PDF text while preserving lines used by headings and tables."""
+    """Normalize PDF text while preserving lines used for headings and tables."""
     value = (value or "").replace("\r\n", "\n").replace("\r", "\n")
+    # Bazı PDF font alt kümeleri eksik glifleri NUL (0x00) gibi kontrol
+    # karakterleriyle kodlar. PostgreSQL TEXT sütununa NUL yazılamaz; temizlenmezse
+    # sayfa kontrol noktası kaydı kalıcı olarak başarısız olur (INDEX_FAILED).
+    # Satır sonu ve sekme korunur, diğer C0 kontrolleri ve DEL ayıklanır.
+    value = "".join(ch for ch in value if ch in "\n\t" or (ch >= " " and ch != "\x7f"))
     # Tabs are expanded, but repeated spaces stay intact because they are the
     # only table-column signal many PDF extractors preserve.
     lines = [line.expandtabs(4).strip() for line in value.split("\n")]
