@@ -5,6 +5,7 @@ function api(request=async()=>({})){const exports={};vm.runInNewContext(compile(
 const text=n=>typeof n==='string'?n:!n?'':(n.children||[]).map(text).join('');
 const button=(t,label)=>t.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)===label));
 function composerComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicComposer.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:native});return exports.default;}
+function actionsComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicAnswerActions.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='./academicApi'?{feedback:async()=>({ok:true,vote:'none'})}:n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):{}});return exports.default}
 function plainModule(file,requireMap={}){const exports={};vm.compileFunction(compile(file),['exports','require'])(exports,name=>requireMap[name]||{});return exports}
 function answerTextComponent(native){return plainModule('../src/NativeAnswerText.tsx',{react:{...React,default:React},'react-native':native}).default}
 const running={id:12,status:'RUNNING',stage:'Synthetic generation',question:'Synthetic question'};
@@ -99,7 +100,7 @@ function ui(overrides={},saved=null,timerApi={},hashFile=async()=>({size:100,con
 const materialsWorkspace=()=>({course:{id:3,title:'Synthetic course'},materials:[{id:7,name:'Orto.pdf',mime:'application/pdf',size:2048,index_status:'ready',url:'/api/mobile/v1/academic/courses/3/materials/7/file'}],max_file_bytes:157286400,max_upload_count:12,next_before:null});
  const endpoint={...a,library:async()=>({items:[{id:3,title:'Synthetic course'}],next_before:null}),courseCreateReceipt:async()=>null,uploadReceipt:async()=>null,createCourse:async(_t,title,description,request_key)=>{courseCalls.push({title,description,request_key});return{course:{id:4,title,description},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}},workspace:async()=>materialsWorkspace(),timeline:async()=>({items:[],next_before:null}),quizzes:async()=>({quizzes:[]}),indexStatus:async()=>({ready:true,state:'ready',total:1,completed:1,files:[]}),learning:async()=>({learning:{practiced_facts:0,due_count:0,correct:0,wrong:0,weak_count:0,review:[]}}),activeRun:async()=>null,receipt:async()=>null,createRun:async(_t,_c,intent)=>{calls.push(intent);return running},...overrides};
  const secure={getItemAsync:async k=>storage.get(k)||null,setItemAsync:async(k,v)=>storage.set(k,v),deleteItemAsync:async k=>storage.delete(k)};
- vm.runInNewContext(compile('../src/NativeAcademic.tsx'),{exports,setTimeout:timerApi.setTimeout||setTimeout,clearTimeout:timerApi.clearTimeout||clearTimeout,AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='expo-secure-store'?secure:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='expo-crypto'?{randomUUID:()=> '00000000-0000-4000-8000-000000000001'}:n==='./socialDraft'?{chunkedDraftStore:()=>secure}:n==='./academicApi'?endpoint:n==='./NativeAcademicComposer'?{default:composerComponent(native)}:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true})}:n==='./nativeAcademicFiles'?{uploadAcademic:async(...args)=>{uploads.push(args)},removeAcademicCacheFile:async uri=>{removed.push(uri);return true}}:n==='./academicFileHash'?{hashAcademicCacheFile:hashFile}:n==='./academicUploadQueue'?plainModule('../src/academicUploadQueue.ts',{'./academicApi':a}):n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./useSessionRenderKey'?require('./helpers/useSessionRenderKeyModule.cjs'):n==='./NativeAnswerText'?{default:answerTextComponent(native)}:{default:'NativeAcademicFile'}});return{Component:exports.default,calls,courseCalls,removed,uploads,storage,endpoint};}
+ vm.runInNewContext(compile('../src/NativeAcademic.tsx'),{exports,setTimeout:timerApi.setTimeout||setTimeout,clearTimeout:timerApi.clearTimeout||clearTimeout,AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='expo-secure-store'?secure:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='expo-crypto'?{randomUUID:()=> '00000000-0000-4000-8000-000000000001'}:n==='./socialDraft'?{chunkedDraftStore:()=>secure}:n==='./academicApi'?endpoint:n==='./NativeAcademicComposer'?{default:composerComponent(native)}:n==='./NativeAcademicAnswerActions'?{default:actionsComponent(native)}:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true})}:n==='./nativeAcademicFiles'?{uploadAcademic:async(...args)=>{uploads.push(args)},removeAcademicCacheFile:async uri=>{removed.push(uri);return true}}:n==='./academicFileHash'?{hashAcademicCacheFile:hashFile}:n==='./academicUploadQueue'?plainModule('../src/academicUploadQueue.ts',{'./academicApi':a}):n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./useSessionRenderKey'?require('./helpers/useSessionRenderKeyModule.cjs'):n==='./NativeAnswerText'?{default:answerTextComponent(native)}:{default:'NativeAcademicFile'}});return{Component:exports.default,calls,courseCalls,removed,uploads,storage,endpoint};}
 async function openLibrary(h){let tree;await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1})));return tree}
 async function open(h){const tree=await openLibrary(h);const course=tree.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)==='Synthetic course'));await renderer.act(async()=>course.props.onPress());return tree}
 // Web ⋮ menüsü artık sekme çubuğunun sağındadır; ekran dışı eylemler oradan açılır.
@@ -575,4 +576,90 @@ test('upload without a matching durable receipt still fails honestly for an unre
  vm.compileFunction(compile('../src/nativeAcademicFiles.ts'),['exports','require','setTimeout','clearTimeout'])(exports,n=>n==='expo-file-system/legacy'?fsapi:n==='./api'?{ApiError:class extends Error{}}:n==='./sessionExpiry'?{revalidateSession:async()=>{}}:{validateAcademicUploadReceipt:value=>value,uploadReceipt:async()=>null},setTimeout,clearTimeout);
  await assert.rejects(exports.uploadAcademic('token',3,{uri:'file:///cache/academic/random.pdf',name:'Synthetic.pdf',mimeType:'application/pdf'},'synthetic-upload-key-0003','a'.repeat(64),157286400,()=>{}),/Aktarım sonucu doğrulanamadı/);
  assert.deepEqual(deleted,[],'local file must survive a failed verification');
+});
+// ===== V50 sözleşmeleri: 409 UX, DONE tek-commit inişi, timeline dayanıklılığı, alt satır aksiyonlar =====
+
+test('V50: 409 kaynak-hazır-değil reddi kalıcı bekleyen-çalışma kartı doğurmaz',async()=>{
+ const saved={user:1,course:3,request_key:'synthetic-existing-key',message:'Original synthetic question'};
+ const h=ui({createRun:async()=>{const e=new Error('Ders notları henüz hazır değil.');e.status=409;throw e},receipt:async()=>null},saved);
+ const tree=await open(h);
+ try{
+  assert.ok(text(tree.toJSON()).includes('Bekleyen bir çalışma var'),'reddedilmemiş intent önce kartla görünür');
+  await renderer.act(async()=>{button(tree,'Aynı Çalışmayı Sürdür').props.onPress();await new Promise(r=>setImmediate(r))});
+  await renderer.act(async()=>{await new Promise(r=>setImmediate(r))});
+  const shown=text(tree.toJSON());
+  assert.ok(!shown.includes('Bekleyen bir çalışma var'),'409 sonrası korkutucu kart kalmaz');
+  assert.equal(h.storage.size,0,'sunucu tarafından reddedilen istek yerel depoda kalmaz');
+  assert.ok(shown.includes('Ders notları henüz hazır değil.'),'nedeni bildirimle sakin biçimde açıklanır');
+ }finally{await renderer.act(async()=>tree.unmount())}
+});
+
+test('V50: DONE çalışma timeline önce çekilip tek geçişte iner; soru ve yanıt ekrandan kaybolmaz',async()=>{
+ const doneRun={id:12,status:'DONE',stage:'Tamamlandı',question:'Synthetic question',partial:''};
+ const order=[];
+ const timers=[];let nextId=0;
+ const timerApi={setTimeout(fn,delay){const item={id:++nextId,fn,delay,cancelled:false};timers.push(item);return item.id},clearTimeout(id){const item=timers.find(t=>t.id===id);if(item)item.cancelled=true}};
+ const h=ui({
+  activeRun:async()=>({...doneRun,status:'QUEUED',stage:'Sırada'}),
+  runStatus:async()=>{order.push('runStatus');return doneRun},
+  timeline:async()=>{order.push('timeline');return{items:[{id:100,role:'USER',content:'Synthetic question',created_at:'2026-11-19T10:00:00Z',quiz:null,sources:[]},{id:101,role:'ASSISTANT',content:'Synthetic final answer',created_at:'2026-11-19T10:00:05Z',quiz:null,sources:[]}],next_before:null}}
+ },null,timerApi);
+ const tree=await open(h);
+ try{
+  assert.ok(text(tree.toJSON()).includes('Sırada'),'çalışma başlangıçta sırada görünür');
+  const timer=timers.find(t=>!t.cancelled&&t.delay===5000);
+  assert.ok(timer,'foreground poll scheduled');
+  order.length=0;
+  await renderer.act(async()=>{timer.fn();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))});
+  const shown=text(tree.toJSON());
+  assert.ok(shown.includes('Synthetic final answer'),'yanıt sohbete iner');
+  assert.equal((shown.match(/Synthetic question/g)||[]).length,1,'soru balonu tek kere görünür — kaybolup geri gelmez');
+  assert.ok(order.indexOf('runStatus')<order.indexOf('timeline'),'timeline run kabulünden ÖNCE çekilir (tek commit)');
+ }finally{await renderer.act(async()=>tree.unmount())}
+});
+
+test('V50: geçici timeline hatası eski mesajları ekrandan silmez',async()=>{
+ const h=ui({timeline:async()=>({items:[{id:200,role:'ASSISTANT',content:'Synthetic kept answer',created_at:'2026-11-19T10:00:00Z',quiz:null,sources:[]}],next_before:null})});
+ const tree=await open(h);
+ try{
+  assert.ok(text(tree.toJSON()).includes('Synthetic kept answer'));
+  h.endpoint.timeline=async()=>{throw Error('Synthetic timeline outage')};
+  await openMenu(tree);
+  await renderer.act(async()=>{button(tree,'Durumu Yenile').props.onPress();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))});
+  const shown=text(tree.toJSON());
+  assert.ok(shown.includes('Synthetic kept answer'),'geçici timeline hatası geçmişi silmez');
+  assert.ok(shown.includes('Çalışma geçmişi şu anda yüklenemedi'),'uyarı açıkça görünür');
+ }finally{await renderer.act(async()=>tree.unmount())}
+});
+
+test('V50: yanıt aksiyonları mesajın altında yatay küçük düğme satırıdır',async()=>{
+ const h=ui({timeline:async()=>({items:[{id:300,role:'ASSISTANT',content:'Synthetic row answer',created_at:'2026-11-19T10:00:00Z',quiz:null,sources:[]}],next_before:null})});
+ const tree=await open(h);
+ try{
+  const like=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Beğen');
+  assert.ok(like,'beğen düğmesi var');
+  for(const label of ['Beğen','Beğenme','Kopyala','Yanıtı paylaş'])assert.ok(tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel===label),label+' var');
+  const row=tree.root.findAllByType('View').find(v=>v.props.style&&v.props.style.flexDirection==='row'&&v.props.style.marginTop===6);
+  assert.ok(row,'aksiyon satırı yataydır ve balonun altındadır (dikey ray yok)');
+  assert.equal(like.props.style[0].width,30,'düğmeler küçüktür (TikTok/asistan tarzı)');
+ }finally{await renderer.act(async()=>tree.unmount())}
+});
+
+test('V50: tek seferlik poll hatası hata kutusu göstermez; ardışık iki hata sonra gösterir ve toparlanınca temizlenir',async()=>{
+ const run={id:12,status:'RUNNING',stage:'Synthetic generation',question:'Synthetic question'};
+ let failNext=0;
+ const timers=[];let nextId=0;
+ const timerApi={setTimeout(fn,delay){const item={id:++nextId,fn,delay,cancelled:false};timers.push(item);return item.id},clearTimeout(id){const item=timers.find(t=>t.id===id);if(item)item.cancelled=true}};
+ const h=ui({activeRun:async()=>run,runStatus:async()=>{if(failNext>0){failNext--;throw Error('Synthetic transient network')}return run}},null,timerApi);
+ const tree=await open(h);
+ const fire=async n=>{for(let i=0;i<n;i++){const timer=timers.find(t=>!t.cancelled&&t.delay>=5000);if(!timer)break;await renderer.act(async()=>{timer.fn();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))})}};
+ try{
+  await fire(1);
+  assert.ok(!text(tree.toJSON()).includes('Synthetic transient network'),'tek seferlik ağ sıçraması hata kutusu yapmaz');
+  failNext=2;
+  await fire(2);
+  assert.ok(text(tree.toJSON()).includes('Synthetic transient network'),'ardışık hatalar kullanıcıya görünür');
+  await fire(1);
+  assert.ok(!text(tree.toJSON()).includes('Synthetic transient network'),'toparlanınca hata kutusu temizlenir');
+ }finally{await renderer.act(async()=>tree.unmount())}
 });
