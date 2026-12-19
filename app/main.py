@@ -6052,6 +6052,10 @@ def study_run_active(request:Request,course_id:int,background_tasks:BackgroundTa
             .order_by(StudyRun.id.desc()).limit(1)).first()
         result=payload(session,row) if row else None
     if row and row.status=='QUEUED':background_tasks.add_task(wake,engine)
+    # Çalışma beklenirken ekran açıktır; boş bekleyen sağlayıcı yolu
+    # sonraki soru için ısıtılmış olur (olay-tetikli, 20 dk'da bir).
+    from app.academic_provider_warmup import warm_from_user_event
+    background_tasks.add_task(warm_from_user_event)
     return JSONResponse({'ok':True,'run':result},headers={'Cache-Control':'no-store'})
 
 

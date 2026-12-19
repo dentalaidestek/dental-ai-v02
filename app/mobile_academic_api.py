@@ -335,7 +335,12 @@ async def feedback(course_id:int,message_id:int,payload:VoteInput,token:str=Depe
     _,data=await _call(save_feedback,token,course_id,message_id,payload.vote);return data
 
 @router.get('/academic/courses/{course_id}/timeline')
-def timeline(course_id:int,before:int|None=Query(None,ge=1),user=Depends(_account_user)):
+def timeline(course_id:int,before:int|None=Query(None,ge=1),background_tasks:BackgroundTasks=None,user=Depends(_account_user)):
+    # Sohbet ekranı açılırken çekilir; kullanıcı yazarken sağlayıcı yolu
+    # arka planda ısınır (olay-tetikli, 20 dk'da bir, boşta çağrı yok).
+    if background_tasks is not None:
+        from app.academic_provider_warmup import warm_from_user_event
+        background_tasks.add_task(warm_from_user_event)
     from app import main as web
     from app.academic_quiz_interactions import _loaded,_public,_choice_snapshot
     from app.academic_pdf import pdf_artifact
