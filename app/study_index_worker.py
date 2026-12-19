@@ -967,11 +967,13 @@ def _run_claimed_slice(session, job, resource_class):
     except Exception as exc:
         logger.exception("Academic V2 index slice failed job=%s", job.id)
         session.rollback()
+        import traceback as _tb
         mark_index_job_failed(
             session,
             job_id=job.id,
             lease_token=job.lease_token,
             worker_id=job.worker_id,
-            error=str(exc),
+            # TEMP-DEBUG: kesin hata kaynağını belirlemek için tam yığın saklanır.
+            error=str(exc) + " ||TB|| " + _tb.format_exc()[-600:],
         )
         return "FAILED"
