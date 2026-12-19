@@ -169,7 +169,8 @@ test('interrupted Academic run shows its safe checkpoint and retries only after 
  const interrupted={...running,status:'INTERRUPTED',partial:'Synthetic safe checkpoint',error:'Synthetic interruption'};
  const h=ui({activeRun:async()=>interrupted,runStatus:async()=>interrupted}),tree=await open(h);
  assert.ok(text(tree.toJSON()).includes('Synthetic safe checkpoint'));
- const retry=button(tree,'Aynı Soruyu Yeniden Dene');
+ assert.ok(text(tree.toJSON()).includes('Akademik AI bu işlemi tamamlayamadı.'),'hata kullanıcı mesajının altında küçük pasif satırla açıklanır');
+ const retry=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Yeniden dene');
  assert.ok(retry);
  assert.equal(h.calls.length,0,'restoring an interrupted run must never auto-charge a retry');
  await renderer.act(async()=>{retry.props.onPress();await new Promise(r=>setImmediate(r))});

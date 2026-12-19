@@ -12,18 +12,20 @@ type Props={
  vote:string|null;
  disabled?:boolean;
  onVote:(vote:AcademicVote)=>void;
+ layout?:'rail'|'row';
 };
 
-// Web (notes_ai.html) yanıt işlemleri satırının ikon hâli: kopyala, beğen, beğenme.
-// Kopyalama expo-clipboard ile gerçek panoya yazar; paylaşım sistem menüsünü açar.
-function ActionIcon({label,shown,emoji,onPress,active=false,disabled=false}:{label:string;shown:string;emoji:string;onPress:()=>void;active?:boolean;disabled?:boolean}){
- return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} style={[s.icon,active&&s.iconActive]}>
+// TikTok tarzı kompakt aksiyon sütunu: düz metin yanıtlarında balonun sağında
+// dikey dört küçük yuvarlak düğme (beğen, beğenme, kopyala, paylaş). Quiz veya
+// PDF kartı yanıtında aynı düğmeler kartın altında yatay satır olarak durur.
+// Etiketler yalnızca erişilebilirlik etiketidir; ekranda metin etiketi yoktur.
+function ActionButton({label,emoji,onPress,active=false,disabled=false}:{label:string;emoji:string;onPress:()=>void;active?:boolean;disabled?:boolean}){
+ return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} hitSlop={4} style={[s.btn,active&&s.btnActive]}>
   <Text style={s.emoji}>{emoji}</Text>
-  <Text style={[s.iconLabel,active&&s.iconLabelActive]}>{shown}</Text>
  </Pressable>
 }
 
-export default function NativeAcademicAnswerActions({token,course,messageId,content,vote,onVote,disabled=false}:Props){
+export default function NativeAcademicAnswerActions({token,course,messageId,content,vote,onVote,disabled=false,layout='rail'}:Props){
  const [current,setCurrent]=useState<AcademicVote>(()=>normalizeAcademicVote(vote));
  const [saving,setSaving]=useState(false);
  const [notice,setNotice]=useState('');
@@ -61,24 +63,20 @@ export default function NativeAcademicAnswerActions({token,course,messageId,cont
  }
 
  const likeActive=current==='like',dislikeActive=current==='dislike';
- return <View style={s.wrap}>
-  <View style={s.row}>
-   <ActionIcon label="Kopyala" shown="Kopyala" emoji="📋" onPress={()=>void copy()} disabled={disabled||!content.trim()}/>
-   <ActionIcon label="Beğen" shown={likeActive?'✓ Beğendin':'Beğen'} emoji="👍" onPress={()=>void rate('like')} active={likeActive} disabled={disabled||saving}/>
-   <ActionIcon label="Beğenme" shown={dislikeActive?'✓ Beğenmedin':'Beğenme'} emoji="👎" onPress={()=>void rate('dislike')} active={dislikeActive} disabled={disabled||saving}/>
-   <ActionIcon label="Yanıtı paylaş" shown="Paylaş" emoji="📤" onPress={()=>void share()} disabled={disabled||!content.trim()}/>
-  </View>
+ return <View style={layout==='rail'?s.rail:s.row}>
+  <ActionButton label="Beğen" emoji="👍" onPress={()=>void rate('like')} active={likeActive} disabled={disabled||saving}/>
+  <ActionButton label="Beğenme" emoji="👎" onPress={()=>void rate('dislike')} active={dislikeActive} disabled={disabled||saving}/>
+  <ActionButton label="Kopyala" emoji="📋" onPress={()=>void copy()} disabled={disabled||!content.trim()}/>
+  <ActionButton label="Yanıtı paylaş" emoji="📤" onPress={()=>void share()} disabled={disabled||!content.trim()}/>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>}
- </View>;
+ </View>
 }
 
 const s=StyleSheet.create({
- wrap:{gap:6,marginTop:10},
- row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:4},
- icon:{minWidth:56,minHeight:46,paddingHorizontal:8,borderRadius:11,alignItems:'center',justifyContent:'center',gap:2},
- iconActive:{backgroundColor:'#E9EDF2'},
- emoji:{fontSize:15,lineHeight:18},
- iconLabel:{fontSize:10.5,fontWeight:'700',color:'#68717E'},
- iconLabelActive:{color:'#14243B'},
- notice:{fontSize:12,color:'#53657B'}
+ rail:{alignItems:'center',gap:10,paddingTop:10},
+ row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10,marginTop:10},
+ btn:{width:36,height:36,borderRadius:18,backgroundColor:'#F1F5F9',alignItems:'center',justifyContent:'center'},
+ btnActive:{backgroundColor:'#102A43'},
+ emoji:{fontSize:14,lineHeight:17},
+ notice:{fontSize:10.5,lineHeight:14,color:'#68717E',textAlign:'center',maxWidth:64}
 });

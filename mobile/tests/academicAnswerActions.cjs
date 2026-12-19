@@ -49,7 +49,7 @@ test('native Academic reaction saves only the selected vote and updates the loca
  await renderer.act(async()=>{press(tree,'Beğen').props.onPress();await flush()});
  assert.deepEqual(calls,[['private-token',3,12,'like']]);
  assert.deepEqual(updates,['like']);
- assert.ok(tree.root.findAllByType('Text').some(item=>nodeText(item)==='✓ Beğendin'));
+ assert.equal(press(tree,'Beğen').props.accessibilityState.selected,true,'beğeni düğmesi seçili duruma geçer');
  await renderer.act(async()=>tree.unmount());
 });
 
@@ -71,7 +71,7 @@ test('failed Academic reaction rolls back the optimistic state',async()=>{
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'token',course:3,messageId:12,content:'Answer',vote:'like',onVote:()=>{}}))});
  await renderer.act(async()=>{press(tree,'Beğenme').props.onPress();await flush()});
  const labels=tree.root.findAllByType('Text').map(nodeText);
- assert.ok(labels.includes('✓ Beğendin'));
+ assert.equal(press(tree,'Beğen').props.accessibilityState.selected,true,'başarısız beğenme önceki seçime döner');
  assert.ok(labels.includes('Kaydedilemedi. Tekrar dene.'));
  await renderer.act(async()=>tree.unmount());
 });

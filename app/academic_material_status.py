@@ -57,8 +57,7 @@ def owned_material_status(session, *, owner_user_id, course_id):
                 code, message = failure_reason(row['last_error'] or row['index_error'])
         state = ('update_failed' if failed else 'updating' if row['building_index_version'] else 'ready') if usable else 'failed' if failed else 'preparing'
         files.append(dict(id=row['id'], filename=row['display_name'] or row['original_filename'],
-            state=state, usable=usable, stage=row['stage'], error_code=code, message=message,
-            debug_error=(str(row['last_error'] or row['index_error'] or '')[:400] or None)))
+            state=state, usable=usable, stage=row['stage'], error_code=code, message=message))
     usable_count = sum(item['usable'] for item in files)
     complete = bool(files) and all(item['state'] == 'ready' for item in files)
     return dict(ready=usable_count > 0, complete=complete, completed=usable_count,
