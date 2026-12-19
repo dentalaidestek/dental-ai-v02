@@ -33,7 +33,7 @@ _WORDS_BY_KIND = {
     'thanks': ('teşekkür', 'tesekkur', 'teşekkürler', 'sağol', 'sagol', 'saol',
                'eyvallah', 'tşk', 'tsk', 'thanks', 'harika', 'süper', 'super',
                'mükemmel', 'bravo'),
-    'how_are_you': ('nasılsın', 'nasilsin', 'naber', 'nbr'),
+    'how_are_you': ('nasılsın', 'nasilsin', 'naber', 'nbr', 'napıyorsun', 'napiyorsun'),
 }
 _PHRASES_BY_KIND = {
     'greeting': ('selamün aleyküm', 'selamun aleyküm', 'selamın aleyküm',
@@ -58,8 +58,10 @@ _MAX_CHARS = 60
 
 # Selamlamaya eşlik edebilen, tek başına anlam taşımayan dolgu kelimeleri.
 _FILLERS = frozenset((
-    'bir', 'şey', 'şey', 'çok', 'cok', 'ya', 'da', 'de', 've', 'ben', 'sen',
+    'bir', 'şey', 'çok', 'cok', 'ya', 'da', 'de', 've', 'ben', 'sen',
     'bu', 'şimdi', 'ederim', 'olmuş', 'olmus', 'iyi',
+    # Günlük hitap şekilleri: kalıbın yanında geçebilir, tek başına anlam taşımaz.
+    'kanka', 'kanki', 'kankam', 'abi', 'abla', 'bro', 'dostum', 'usta',
 ))
 # Tüm küçük sohbet belirteçleri ve kalıp kelimeleri: izin verilen kelime havuzu.
 _ALL_TOKENS = frozenset(t for tokens in _WORDS_BY_KIND.values() for t in tokens)

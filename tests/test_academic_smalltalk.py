@@ -23,6 +23,7 @@ from app.academic_smalltalk import is_smalltalk, smalltalk_reply
     'eyvallah', 'tşk', 'eline sağlık', 'harika', 'süper', 'mükemmel',
     'görüşürüz', 'hoşça kal', 'bay bay', 'iyi geceler', 'bye',
     'sen kimsin', 'ne yapabilirsin', 'adın ne',
+    'saol kanka', 'sağol abi', 'napıyorsun', 'eyvallah dostum',
 ])
 def test_pure_smalltalk_is_recognized(message):
     assert is_smalltalk(message), message
