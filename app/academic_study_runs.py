@@ -59,7 +59,12 @@ def claim(engine):
         if row is None:return None
         # 'Kaynaklar taranıyor': yanıt için ders notlarının taranması — indeks
         # hazırlama durumu ('Kaynaklar hazırlanıyor') ile karıştırılmasın.
-        row.status='RUNNING';row.stage='Kaynaklar taranıyor';row.updated_at=now()
+        # 'selam' gibi kısa sohbet mesajları kaynak taramaz: hızlı yanıt yoluna
+        # girer, aşama etiketi de bunu 'Yanıt hazırlanıyor' olarak söyler.
+        from app.academic_smalltalk import is_smalltalk
+        row.status='RUNNING'
+        row.stage='Yanıt hazırlanıyor' if is_smalltalk(row.question) else 'Kaynaklar taranıyor'
+        row.updated_at=now()
         session.add(row);session.commit();return row
 
 

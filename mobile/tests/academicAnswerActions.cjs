@@ -12,12 +12,18 @@ function loadAcademicApi(request){
  assert.deepEqual(errors,[],file);
  const exports={};vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='./api'?{request}:{});return exports;
 }
+
+const svgNamed={Path:'Path',Rect:'Rect',Line:'Line',Polyline:'Polyline',Circle:'Circle'};
+const SvgShim=props=>React.createElement('Svg',props);
+svgNamed.Svg=SvgShim;
+const svgNative={...svgNamed,default:SvgShim};
+function plainIcons(){const file='../src/academicIcons.tsx',result=compile(file),exports={};vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='react'?{...React,default:React}:name==='react-native-svg'?svgNative:{});return exports}
 function loadComponent(feedback,share,clipboard){
  const file='../src/NativeAcademicAnswerActions.tsx',result=compile(file),errors=(result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
  assert.deepEqual(errors,[],file);
  const exports={},helper=loadHelper();
  const native={Pressable:'Pressable',Share:{share},StyleSheet:{create:x=>x},Text:'Text',View:'View'};
- vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='expo-clipboard'?{setStringAsync:clipboard||(()=>Promise.resolve())}:name==='./academicApi'?{feedback}:name==='./academicAnswerActions'?helper:{});
+ vm.compileFunction(result.outputText,['exports','require'])(exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='expo-clipboard'?{setStringAsync:clipboard||(()=>Promise.resolve())}:name==='./academicApi'?{feedback}:name==='./academicAnswerActions'?helper:name==='./academicIcons'?plainIcons():name==='react-native-svg'?svgNative:{});
  return exports.default;
 }
 const nodeText=node=>typeof node==='string'?node:!node?'':(node.children||[]).map(nodeText).join('');

@@ -5663,6 +5663,49 @@ def study_ai_ask(
     return _run_owned_study_request(request,course_id,background_tasks,message,user=get_current_user(request))
 
 
+def _smalltalk_exchange(user, course_id, clean_message, reply, *, run_id):
+    """Kısa sohbet hızlı yolunun kalıcı kaydı: soru+yanıt çiftini sohbete yazar,
+    varsa kuyruktaki çalışmayı aynı işlem içinde 'Tamamlandı' yapar ve yanıtı
+    döndürür. Kaynak kanıtı yoktur (kaynak iddiası taşımayan bir selamlamadır);
+    quiz/öğrenme durumu güncellenmez; beğeni ve geri bildirim normal mesaj gibi
+    çalışır."""
+    with Session(engine, expire_on_commit=False) as save_session:
+        live_course = save_session.exec(select(StudyCourse).where(
+            StudyCourse.id == course_id, StudyCourse.owner_user_id == user.id,
+        ).with_for_update()).first()
+        live_user = save_session.get(User, user.id)
+        if live_course is None or not live_user or not live_user.is_active:
+            return JSONResponse({"ok": False, "error": "Ders artık mevcut değil veya erişim değişti."}, status_code=409)
+        save_session.add(StudyChatMessage(
+            course_id=course_id,
+            owner_user_id=user.id,
+            role="USER",
+            content=clean_message,
+            source_ids_json="[]",
+            source_evidence_json="[]",
+            mode="SMALLTALK",
+        ))
+        assistant_message = StudyChatMessage(
+            course_id=course_id,
+            owner_user_id=user.id,
+            role="ASSISTANT",
+            content=reply,
+            source_ids_json="[]",
+            source_evidence_json="[]",
+            mode="SMALLTALK",
+        )
+        save_session.add(assistant_message)
+        live_course.updated_at = _utcnow_naive()
+        save_session.add(live_course)
+        save_session.flush()
+        if run_id:
+            from app.academic_study_runs import complete_in_transaction
+            complete_in_transaction(save_session, run_id=run_id, owner=user.id,
+                                    course_id=course_id, message_id=assistant_message.id)
+        save_session.commit()
+    return JSONResponse({"ok": True, "answer": reply})
+
+
 def _run_owned_study_request(request,course_id,background_tasks,message,*,user):
     if not user:
         return JSONResponse({"ok": False, "error": "Oturumunuz sona ermiş."}, status_code=401)
@@ -5696,6 +5739,18 @@ def _run_owned_study_request(request,course_id,background_tasks,message,*,user):
                 .where(StudyMaterial.owner_user_id == user.id)
                 .order_by(StudyMaterial.created_at.asc())
             ).all()
+            # === V51 SMALLTALK FAST PATH BEGIN ===
+            # 'selam' gibi kısa sohbet mesajları kaynak taraması gerektirmez: ne
+            # yorumlama (Gemini), ne gömme, ne tarama, ne uzun üretim. Yanıt
+            # anında hazırlanır; aşama etiketi de 'Yanıt hazırlanıyor'dur.
+            from app.academic_smalltalk import smalltalk_reply
+            _smalltalk = smalltalk_reply(clean_message, has_notes=bool(materials))
+            if _smalltalk is not None:
+                trace_event("ask.smalltalk", course_id=course_id,
+                            elapsed_ms=round((_study_trace_time.perf_counter() - _ask_trace_started) * 1000, 1))
+                return _smalltalk_exchange(user, course_id, clean_message, _smalltalk,
+                                           run_id=getattr(request.state, 'academic_run_id', None))
+            # === V51 SMALLTALK FAST PATH END ===
             if not materials:
                 return JSONResponse({
                     "ok": False,

@@ -5,7 +5,12 @@ function api(request=async()=>({})){const exports={};vm.runInNewContext(compile(
 const text=n=>typeof n==='string'?n:!n?'':(n.children||[]).map(text).join('');
 const button=(t,label)=>t.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)===label));
 function composerComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicComposer.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:native});return exports.default;}
-function actionsComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicAnswerActions.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='./academicApi'?{feedback:async()=>({ok:true,vote:'none'})}:n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):{}});return exports.default}
+const svgNamed={Path:'Path',Rect:'Rect',Line:'Line',Polyline:'Polyline',Circle:'Circle'};
+const SvgShim=props=>React.createElement('Svg',props);
+svgNamed.Svg=SvgShim;
+const svgNative={...svgNamed,default:SvgShim};
+function iconsModule(){return plainModule('../src/academicIcons.tsx',{react:{...React,default:React},'react-native-svg':svgNative})}
+function actionsComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicAnswerActions.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='./academicApi'?{feedback:async()=>({ok:true,vote:'none'})}:n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./academicIcons'?iconsModule():n==='react-native-svg'?svgNative:{}});return exports.default}
 function plainModule(file,requireMap={}){const exports={};vm.compileFunction(compile(file),['exports','require'])(exports,name=>requireMap[name]||{});return exports}
 function answerTextComponent(native){return plainModule('../src/NativeAnswerText.tsx',{react:{...React,default:React},'react-native':native}).default}
 const running={id:12,status:'RUNNING',stage:'Synthetic generation',question:'Synthetic question'};
@@ -100,7 +105,7 @@ function ui(overrides={},saved=null,timerApi={},hashFile=async()=>({size:100,con
 const materialsWorkspace=()=>({course:{id:3,title:'Synthetic course'},materials:[{id:7,name:'Orto.pdf',mime:'application/pdf',size:2048,index_status:'ready',url:'/api/mobile/v1/academic/courses/3/materials/7/file'}],max_file_bytes:157286400,max_upload_count:12,next_before:null});
  const endpoint={...a,library:async()=>({items:[{id:3,title:'Synthetic course'}],next_before:null}),courseCreateReceipt:async()=>null,uploadReceipt:async()=>null,createCourse:async(_t,title,description,request_key)=>{courseCalls.push({title,description,request_key});return{course:{id:4,title,description},materials:[],max_file_bytes:157286400,max_upload_count:12,next_before:null}},workspace:async()=>materialsWorkspace(),timeline:async()=>({items:[],next_before:null}),quizzes:async()=>({quizzes:[]}),indexStatus:async()=>({ready:true,state:'ready',total:1,completed:1,files:[]}),learning:async()=>({learning:{practiced_facts:0,due_count:0,correct:0,wrong:0,weak_count:0,review:[]}}),activeRun:async()=>null,receipt:async()=>null,createRun:async(_t,_c,intent)=>{calls.push(intent);return running},...overrides};
  const secure={getItemAsync:async k=>storage.get(k)||null,setItemAsync:async(k,v)=>storage.set(k,v),deleteItemAsync:async k=>storage.delete(k)};
- vm.runInNewContext(compile('../src/NativeAcademic.tsx'),{exports,setTimeout:timerApi.setTimeout||setTimeout,clearTimeout:timerApi.clearTimeout||clearTimeout,AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='expo-secure-store'?secure:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='expo-crypto'?{randomUUID:()=> '00000000-0000-4000-8000-000000000001'}:n==='./socialDraft'?{chunkedDraftStore:()=>secure}:n==='./academicApi'?endpoint:n==='./NativeAcademicComposer'?{default:composerComponent(native)}:n==='./NativeAcademicAnswerActions'?{default:actionsComponent(native)}:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true})}:n==='./nativeAcademicFiles'?{uploadAcademic:async(...args)=>{uploads.push(args)},removeAcademicCacheFile:async uri=>{removed.push(uri);return true}}:n==='./academicFileHash'?{hashAcademicCacheFile:hashFile}:n==='./academicUploadQueue'?plainModule('../src/academicUploadQueue.ts',{'./academicApi':a}):n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./useSessionRenderKey'?require('./helpers/useSessionRenderKeyModule.cjs'):n==='./NativeAnswerText'?{default:answerTextComponent(native)}:{default:'NativeAcademicFile'}});return{Component:exports.default,calls,courseCalls,removed,uploads,storage,endpoint};}
+ vm.runInNewContext(compile('../src/NativeAcademic.tsx'),{exports,setTimeout:timerApi.setTimeout||setTimeout,clearTimeout:timerApi.clearTimeout||clearTimeout,AbortController,Error,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='expo-secure-store'?secure:n==='expo-clipboard'?{setStringAsync:async()=>{}}:n==='expo-crypto'?{randomUUID:()=> '00000000-0000-4000-8000-000000000001'}:n==='./socialDraft'?{chunkedDraftStore:()=>secure}:n==='./academicApi'?endpoint:n==='./NativeAcademicComposer'?{default:composerComponent(native)}:n==='./NativeAcademicAnswerActions'?{default:actionsComponent(native)}:n==='./academicIcons'?iconsModule():n==='react-native-svg'?svgNative:n==='expo-document-picker'?{getDocumentAsync:async()=>({canceled:true})}:n==='./nativeAcademicFiles'?{uploadAcademic:async(...args)=>{uploads.push(args)},removeAcademicCacheFile:async uri=>{removed.push(uri);return true}}:n==='./academicFileHash'?{hashAcademicCacheFile:hashFile}:n==='./academicUploadQueue'?plainModule('../src/academicUploadQueue.ts',{'./academicApi':a}):n==='./academicAnswerActions'?plainModule('../src/academicAnswerActions.ts'):n==='./useSessionRenderKey'?require('./helpers/useSessionRenderKeyModule.cjs'):n==='./NativeAnswerText'?{default:answerTextComponent(native)}:{default:'NativeAcademicFile'}});return{Component:exports.default,calls,courseCalls,removed,uploads,storage,endpoint};}
 async function openLibrary(h){let tree;await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1})));return tree}
 async function open(h){const tree=await openLibrary(h);const course=tree.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)==='Synthetic course'));await renderer.act(async()=>course.props.onPress());return tree}
 // Web ⋮ menüsü artık sekme çubuğunun sağındadır; ekran dışı eylemler oradan açılır.
@@ -632,16 +637,24 @@ test('V50: geçici timeline hatası eski mesajları ekrandan silmez',async()=>{
  }finally{await renderer.act(async()=>tree.unmount())}
 });
 
-test('V50: yanıt aksiyonları mesajın altında yatay küçük düğme satırıdır',async()=>{
+test('V51: yanıt aksiyonları mesajın altında çıplak outline ikon satırıdır (TikTok/asistan tarzı)',async()=>{
  const h=ui({timeline:async()=>({items:[{id:300,role:'ASSISTANT',content:'Synthetic row answer',created_at:'2026-11-19T10:00:00Z',quiz:null,sources:[]}],next_before:null})});
  const tree=await open(h);
  try{
   const like=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Beğen');
   assert.ok(like,'beğen düğmesi var');
   for(const label of ['Beğen','Beğenme','Kopyala','Yanıtı paylaş'])assert.ok(tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel===label),label+' var');
-  const row=tree.root.findAllByType('View').find(v=>v.props.style&&v.props.style.flexDirection==='row'&&v.props.style.marginTop===6);
+  const row=tree.root.findAllByType('View').find(v=>v.props.style&&v.props.style.flexDirection==='row'&&v.props.style.marginTop===6&&v.props.style.gap===14);
   assert.ok(row,'aksiyon satırı yataydır ve balonun altındadır (dikey ray yok)');
-  assert.equal(like.props.style[0].width,30,'düğmeler küçüktür (TikTok/asistan tarzı)');
+  // Emoji değil, ince çizgili SVG ikon: 20 px çizim, dolgu yok, TikTok/asistan görünümü.
+  const svg=like.findAllByType('Svg')[0];
+  assert.ok(svg,'beğen düğmesi SVG outline ikon çizer');
+  assert.equal(svg.props.width,20,'ikon küçüktür');
+  assert.equal(svg.props.strokeWidth,1.7,'ince çizgi (outline) tarzı');
+  assert.equal(svg.props.fill,'none',' seçili olmayan ikon dolgusuzdur');
+  assert.ok(like.findAllByType('Path').length>=1,'başparmak çizimi path ile üretilir');
+  // Renkli emoji kalmadı: düğmenin kendi çocuğunda Text yok.
+  assert.equal(like.findAllByType('Text').length,0,'emoji metni kalmadı');
  }finally{await renderer.act(async()=>tree.unmount())}
 });
 

@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import {Pressable,Share,StyleSheet,Text,View} from 'react-native';
 import {feedback,type AcademicVote} from './academicApi';
 import {normalizeAcademicVote,toggleAcademicVote} from './academicAnswerActions';
+import {CopyIcon,ShareIcon,ThumbDownIcon,ThumbUpIcon} from './academicIcons';
 
 type Props={
  token:string;
@@ -14,13 +15,13 @@ type Props={
  onVote:(vote:AcademicVote)=>void;
 };
 
-// TikTok yorum satırı ve asistan sohbetleri gibi: aksiyonlar mesajın ALTINDA
-// küçük yuvarlak düğmeler halinde tek yatay sırada durur (beğen 👍, beğenme 👎,
-// kopyala, paylaş). Düz metin, quiz kartı ve PDF yanıtlarında yerleşim aynıdır;
-// balonun yanında dikey sütun yok. Etiketler yalnızca erişilebilirlik içindir.
-function ActionButton({label,emoji,onPress,active=false,disabled=false}:{label:string;emoji:string;onPress:()=>void;active?:boolean;disabled?:boolean}){
- return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} hitSlop={4} style={[s.btn,active&&s.btnActive]}>
-  <Text style={s.emoji}>{emoji}</Text>
+// TikTok yorum satırı ve asistan sohbetleri gibi: aksiyonlar mesajın ALTINDA,
+// çıplak (arka plansız) ince çizgili küçük ikonlar halinde tek yatay sırada.
+// Beğen/beğenme, kopyala, paylaş. Seçili beğeni lacivert dolguya geçer.
+// Etiketler yalnızca erişilebilirlik içindir; ekranda metin etiketi yoktur.
+function ActionButton({label,onPress,Icon,active=false,disabled=false}:{label:string;onPress:()=>void;Icon:React.ComponentType<{size?:number;color?:string;active?:boolean}>;active?:boolean;disabled?:boolean}){
+ return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} hitSlop={8} style={[s.btn,disabled&&s.btnDisabled]}>
+  <Icon size={20} color={active?'#102A43':'#8A94A6'} active={active}/>
  </Pressable>
 }
 
@@ -63,18 +64,17 @@ export default function NativeAcademicAnswerActions({token,course,messageId,cont
 
  const likeActive=current==='like',dislikeActive=current==='dislike';
  return <View style={s.row}>
-  <ActionButton label="Beğen" emoji="👍" onPress={()=>void rate('like')} active={likeActive} disabled={disabled||saving}/>
-  <ActionButton label="Beğenme" emoji="👎" onPress={()=>void rate('dislike')} active={dislikeActive} disabled={disabled||saving}/>
-  <ActionButton label="Kopyala" emoji="📋" onPress={()=>void copy()} disabled={disabled||!content.trim()}/>
-  <ActionButton label="Yanıtı paylaş" emoji="📤" onPress={()=>void share()} disabled={disabled||!content.trim()}/>
+  <ActionButton label="Beğen" onPress={()=>void rate('like')} Icon={ThumbUpIcon} active={likeActive} disabled={disabled||saving}/>
+  <ActionButton label="Beğenme" onPress={()=>void rate('dislike')} Icon={ThumbDownIcon} active={dislikeActive} disabled={disabled||saving}/>
+  <ActionButton label="Kopyala" onPress={()=>void copy()} Icon={CopyIcon} disabled={disabled||!content.trim()}/>
+  <ActionButton label="Yanıtı paylaş" onPress={()=>void share()} Icon={ShareIcon} disabled={disabled||!content.trim()}/>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>}
  </View>
 }
 
 const s=StyleSheet.create({
- row:{flexDirection:'row',alignItems:'center',gap:8,marginTop:6,marginLeft:2},
- btn:{width:30,height:30,borderRadius:15,backgroundColor:'#EEF2F7',alignItems:'center',justifyContent:'center'},
- btnActive:{backgroundColor:'#102A43'},
- emoji:{fontSize:13,lineHeight:16},
+ row:{flexDirection:'row',alignItems:'center',gap:14,marginTop:6,marginLeft:2},
+ btn:{minWidth:28,minHeight:28,alignItems:'center',justifyContent:'center'},
+ btnDisabled:{opacity:.4},
  notice:{fontSize:10.5,lineHeight:14,color:'#68717E',marginLeft:2}
 });
