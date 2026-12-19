@@ -93,6 +93,30 @@ def test_warmup_skips_unmeasured_providers(monkeypatch):
     assert _FakeProvider.calls == []
 
 
+def test_timeline_endpoint_queues_and_runs_the_warmup(monkeypatch):
+    """Mobil timeline GET'i davranışsal olarak testi eder: görev kuyruğa
+    girer ve Starlette onu çalıştırdığında sağlayıcı çağrısı yapılır."""
+    from types import SimpleNamespace
+    from fastapi import BackgroundTasks
+    import app.main  # önce ana uygulama: döngüsel içe aktarmayı önler
+    from app import mobile_academic_api
+
+    _setup(monkeypatch)
+    # Fonksiyon DB'ye girmeden önce görevi ekler; sonraki DB adımı patlar.
+    monkeypatch.setattr('app.main.engine', SimpleNamespace(connect=None))
+    tasks = BackgroundTasks()
+    try:
+        mobile_academic_api.timeline(course_id=1, before=None,
+                                     background_tasks=tasks,
+                                     user=SimpleNamespace(id=1, role='USER'))
+    except Exception:
+        pass  # DB bağlantısı yok — ısıtma görevi bundan bağımsız eklenmiş olmalı
+    assert tasks.tasks, 'timeline ısıtma görevini kuyruğa eklemedi'
+    for task in tasks.tasks:
+        task.func(*task.args, **task.kwargs) if hasattr(task, 'func') else task.callable(*task.args, **task.kwargs)
+    assert len(_FakeProvider.calls) == 1
+
+
 def test_user_facing_gets_schedule_the_warmup():
     """Isıtma kullanıcı ekran GET'lerine bağlanır: mobil timeline (sohbet
     ekranı açılır) ve aktif çalışma yoklaması. Hazır olma yoklaması
