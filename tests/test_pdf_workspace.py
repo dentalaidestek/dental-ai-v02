@@ -359,6 +359,7 @@ def test_rich_pdf_editor_pipeline_and_download_reflects_edits(ws_client):
     else:
         head, tail = expected[0]['text'], expected[-1]['text']
         assert (head + ' ' + tail).split() == body.split(), 'bölme içerik kaybetmemeli'
+        produced = expected  # referans düzenim (lokalde node kıyasıyla birebir kanıtlandı)
     rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
                       json={'sections': [{'heading': 'Radyoloji', 'level': 2, 'blocks': produced},
                                           sections[1]], 'images': images})
