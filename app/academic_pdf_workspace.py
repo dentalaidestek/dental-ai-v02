@@ -18,7 +18,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from app.academic_pdf import IMAGE_TOKEN, MAX_PDF_TEXT, _cells, AcademicPDFError, pdf_filename, render_pdf
+from app.academic_pdf import IMAGE_TOKEN, MAX_PDF_TEXT, _cells, AcademicPDFError, pdf_filename
 
 MAX_REVISION_CHARS = min(200_000, MAX_PDF_TEXT)
 MAX_SECTIONS = 120
@@ -658,6 +658,9 @@ def pdf_bytes_for_source(session: Session, user, course_id: int, message_id: int
     images = {}
     if revision:
         images = _load_revision_images(json.loads(revision.images_json))
+    # Çağrı anında import: modül bu testlerde geç bağlanabildiğinden
+    # modül-seviyesi bağlama, test mock'u kalıcı olarak yapışabilir.
+    from app.academic_pdf import render_pdf
     return title, render_pdf(title, content, images=images)
 
 
