@@ -200,48 +200,119 @@ def _load_revision_images(stored):
     return images
 
 
-def _is_heading(line):
-    """Standalone short line without sentence punctuation reads as a heading."""
-    if len(line) > 90 or len(line.split()) > 12:
-        return False
-    if line.endswith(('.', '?', '!', ',', ';', ':', ')')) or '|' in line:
-        return False
-    if re.fullmatch(r'[^a-zA-ZğüşıöçĞÜŞİÖÇ0-9]*', line):
-        return False
-    if re.match(r'^[-*•]\s+', line):
-        return False
-    if re.fullmatch(r'\d+(?:\.\d+)*\.?', line):
-        return False
-    return True
+def _page_measured_lines(page):
+    """Group a PDF page's text runs into visual lines with their font size.
+
+    Returns top-to-bottom [(font_size, text)]. Table cells and paragraph lines
+    that share the body size are merged later, so a table never explodes into
+    per-cell/per-word blocks in the editor.
+    """
+    pieces = []
+
+    def visitor(text, cm, tm, font_dict, font_size):
+        cleaned = ' '.join((text or '').split())
+        if not cleaned:
+            return
+        try:
+            # Page position = text matrix mapped through the current transform;
+            # tm alone is text-space and NOT comparable across text objects.
+            pieces.append((round(float(cm[5]) + float(tm[5]), 1), float(cm[4]) + float(tm[4]),
+                           float(font_size or 0), cleaned))
+        except (TypeError, ValueError, IndexError):
+            return
+
+    page.extract_text(visitor_text=visitor)
+    lines = {}
+    for y, x, size, text in pieces:
+        anchor = next((known for known in lines if abs(known - y) <= 2.5), None)
+        if anchor is None:
+            anchor = y
+            lines[anchor] = []
+        lines[anchor].append((x, size, text))
+    measured = []
+    for y in sorted(lines, reverse=True):
+        parts = sorted(lines[y])
+        text = ' '.join(part[2] for part in parts).strip()
+        size = max(part[1] for part in parts)
+        if text:
+            measured.append((size, text))
+    return measured
 
 
-def _lines_to_sections(lines):
-    """Rebuild heading/paragraph structure from plain PDF-extracted lines."""
+def _sentence_chunks(text, limit=1400):
+    """Split merged body text into editor-friendly sentence-boundary blocks."""
+    parts = re.split(r'(?<=[.!?])\s+', text.strip())
+    chunks, buffer = [], ''
+    for part in parts:
+        candidate = (buffer + ' ' + part).strip() if buffer else part
+        if len(candidate) > limit and buffer:
+            chunks.append(buffer)
+            buffer = part
+        else:
+            buffer = candidate
+        while len(buffer) > MAX_BLOCK_CHARS:
+            chunks.append(buffer[:MAX_BLOCK_CHARS])
+            buffer = buffer[MAX_BLOCK_CHARS:].lstrip()
+    if buffer:
+        chunks.append(buffer)
+    return chunks
+
+
+def _measured_lines_to_sections(measured):
+    """Headings are the lines drawn noticeably larger than the median body size.
+
+    Consecutive same-size large lines merge into one heading; body-size lines
+    (paragraphs AND table cells) merge into sentence-chunked blocks. This keeps
+    the structure faithful without splitting words, cell headers or page refs
+    into their own blocks.
+    """
+    sizes = sorted(size for size, _ in measured if size > 0)
+    body = sizes[len(sizes) // 2] if sizes else 0.0
     sections = [{'heading': None, 'level': 0, 'blocks': []}]
     current = sections[0]
-    buffer = []
+    body_buffer, heading_buffer, heading_size = [], [], 0.0
 
-    def flush():
-        nonlocal buffer
-        if not buffer:
+    def flush_body():
+        nonlocal body_buffer
+        if not body_buffer:
             return
-        text = ' '.join(buffer).strip()
-        buffer = []
-        while text:
-            current['blocks'].append({'kind': 'body', 'text': text[:MAX_BLOCK_CHARS]})
-            text = text[MAX_BLOCK_CHARS:].lstrip()
+        text = ' '.join(item[1] for item in body_buffer).strip()
+        body_buffer = []
+        for chunk in _sentence_chunks(text):
+            current['blocks'].append({'kind': 'body', 'text': chunk})
 
-    for index, line in enumerate(lines):
-        following = lines[index + 1] if index + 1 < len(lines) else ''
-        if _is_heading(line):
-            flush()
-            current = {'heading': line[:200], 'level': 2, 'blocks': []}
-            sections.append(current)
+    def flush_heading():
+        nonlocal heading_buffer, heading_size, current
+        if not heading_buffer:
+            return
+        flush_body()
+        heading = ' '.join(item[1] for item in heading_buffer).strip()[:200]
+        heading_buffer = []
+        current = {'heading': heading, 'level': 2, 'blocks': []}
+        sections.append(current)
+
+    for size, text in measured:
+        if _FOOTER_LINE.fullmatch(text):
             continue
-        buffer.append(line)
-        if line.endswith(('.', '!', '?')) and (not following or following[0].isupper() or _is_heading(following)):
-            flush()
-    flush()
+        letters = [ch for ch in text if ch.isalpha()]
+        upper_ratio = (sum(ch.isupper() for ch in letters) / len(letters)) if letters else 0.0
+        colon_ok = text.endswith(':') and len(text) <= 60 and upper_ratio > 0.6
+        is_heading = size > 0 and size > body + 0.6 and len(text) <= 120 and (
+            colon_ok or not text.endswith(('.', ',', ';', ':')))
+        if is_heading:
+            if heading_buffer and abs(size - heading_size) <= 0.4:
+                heading_buffer.append((size, text))
+            else:
+                flush_heading()
+                heading_buffer, heading_size = [(size, text)], size
+            continue
+        if heading_buffer:
+            flush_heading()
+        body_buffer.append((size, text))
+        if len(body_buffer) >= 4000:
+            flush_body()
+    flush_heading()
+    flush_body()
     return [section for section in sections if section['heading'] is not None or section['blocks']]
 
 
@@ -253,28 +324,28 @@ _FOOTER_LINE = re.compile(r'^(?:Dental AI Akademik(?:\s+\d{1,4})?|\d{1,4}|Sayfa\
 def remote_sections(content, owner, course_id):
     """Editable text extracted from stored remote PDF bytes (Claude-rendered).
 
-    The remote recipe keeps only the rendered PDF, so structure is rebuilt from
-    the extracted text; headings are heuristic and the original answer text is
-    not modified anywhere.
+    Structure is rebuilt from rendered font sizes: headings are the lines drawn
+    larger than the median body size; table cells merge into the surrounding
+    body so the editor shows whole paragraphs, never per-word fragments. The
+    original answer text and the stored bytes are not modified anywhere.
     """
     from app.academic_remote_pdf import manifest, read
     from pypdf import PdfReader
     data = manifest(content, owner=owner, course=course_id)
-    lines = []
+    measured = []
     for part in range(len(data['files'])):
         raw = read(content, owner=owner, course=course_id, part=part)
         reader = PdfReader(BytesIO(raw))
         if len(reader.pages) > REMOTE_EXTRACTION_MAX_PAGES:
             raise AcademicPdfWorkspaceError('Belge sayfa sınırını aşıyor; bu PDF düzenlenemiyor.')
         for page in reader.pages:
-            for line in (page.extract_text() or '').splitlines():
-                line = ' '.join(line.split())
-                if not line or _FOOTER_LINE.fullmatch(line):
+            for size, text in _page_measured_lines(page):
+                if not text or _FOOTER_LINE.fullmatch(text):
                     continue
-                lines.append(line)
-                if len(lines) >= REMOTE_EXTRACTION_MAX_LINES:
+                measured.append((size, text))
+                if len(measured) >= REMOTE_EXTRACTION_MAX_LINES:
                     raise AcademicPdfWorkspaceError('Belge metni sınırı aşıyor; bu PDF düzenlenemiyor.')
-    return _lines_to_sections(lines)
+    return _measured_lines_to_sections(measured)
 
 
 def load_workspace(session: Session, user, course_id: int, message_id: int):

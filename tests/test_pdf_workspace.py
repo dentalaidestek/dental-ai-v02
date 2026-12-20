@@ -183,3 +183,47 @@ def test_remote_pdf_becomes_editable_and_revised_download(ws_client):
     assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
     text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
     assert 'Düzenlenmiş sonuç metni.' in text and 'Var olan sonuç metni.' not in text
+
+
+def test_remote_extraction_merges_table_cells(ws_client):
+    """Tablo hücreleri tek gövde bloğunda birleşir; hücre başlıkları asla
+    ayrı başlık/blok olarak patlamaz (V52'deki parça parça blok hatası)."""
+    main, client, engine, enqueued = ws_client
+    import uuid
+    from app.academic_pdf import render_pdf
+    from app.academic_remote_pdf import PREFIX, digest
+    from app.object_storage import _local_path
+    markdown = ('## Odontojenik Kistler\n'
+        'Radiküler kist en sık görülen odontojenik kök kistidir ve tedavisi enükleasyondur.\n\n'
+        '| Kist | Yaş | Yerleşim |\n| --- | --- | --- |\n'
+        '| Radiküler kist | 30-50 | Maksilla anterior bölge |\n'
+        '| Folliküler kist | 20-40 | Mandibula göç yolu |\n\n'
+        'Ayrıcı tanıda odontojenik keratokist radyolojik olarak karışabilir.\n')
+    original = render_pdf('Radyoloji', markdown)
+    token = uuid.uuid4().hex
+    destination = _local_path(f'uploads/academic-pdf/1/1/{token}.pdf')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(original)
+    content = PREFIX + json.dumps({'owner': 1, 'course': 1, 'files': [
+        {'token': token, 'name': 'Radyoloji.pdf', 'digest': digest(original),
+         'size': len(original), 'pages': 1}], 'sources': []}, ensure_ascii=False)
+    with Session(engine) as session:
+        message = session.get(main.StudyChatMessage, 1)
+        message.content = content
+        session.add(message)
+        session.commit()
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    assert data['editable'] is True
+    headings = [section['heading'] for section in data['sections']]
+    assert 'Odontojenik Kistler' in headings
+    # Tablo başlık hücreleri asla başlık olmaz
+    assert all('Yaş' not in (h or '') and 'Yerleşim' not in (h or '') and 'Kist |' not in (h or '')
+               for h in headings)
+    blocks = [str(block.get('text', '')) for section in data['sections'] for block in section['blocks']]
+    # Hücreler birleşik: satırdaki değerler tek blokta yan yana
+    assert any('Radiküler' in t and 'Maksilla' in t for t in blocks)
+    assert any('Folliküler' in t and 'Mandibula' in t for t in blocks)
+    # Tek hücre parçası blok olmaz
+    assert not any(t.strip() in {'Yaş', 'Yerleşim', 'Radiküler kist', 'Folliküler kist', '30-50'} for t in blocks)
+    # Blok sayısı küçük kalır (kelime kelime bölünme yok)
+    assert len(blocks) <= 6
