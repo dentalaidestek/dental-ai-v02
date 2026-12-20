@@ -359,7 +359,12 @@ def timeline(course_id:int,before:int|None=Query(None,ge=1),background_tasks:Bac
                     if question['result'] is not None:question.update(rationale=original['rationale'],source=original['source'])
             pdf=str(row.mode).endswith('_PDF');sources=evidence.get('sources',[]) if isinstance(evidence,dict) else evidence if isinstance(evidence,list) else []
             sources=[{k:v for k,v in source.items() if k in {'material_id','page','page_start','page_end','display_name','title','filename','quote','label','url'}} for source in sources if isinstance(source,dict)] if isinstance(sources,list) else []
-            items.append({'id':row.id,'role':row.role,'content':'' if is_quiz or pdf else 'Kaynaklar değiştiği için bu soru seti yeniden doğrulanmalı.' if stale else row.content,'created_at':row.created_at,'quiz':public,'quiz_stale':stale,'artifact':pdf_artifact(course_id,row.id,c.title,content=row.content) if pdf else None,'sources':sources,'vote':evidence.get('user_feedback') if isinstance(evidence,dict) else None})
+            items.append({'id':row.id,'role':row.role,'content':'' if is_quiz or pdf else 'Kaynaklar değiştiği için bu soru seti yeniden doğrulanmalı.' if stale else row.content,'created_at':row.created_at,'quiz':public,'quiz_stale':stale,'artifact':pdf_artifact(course_id,row.id,c.title,content=row.content) if pdf else None,'sources':sources,'vote':evidence.get('user_feedback') if isinstance(evidence,dict) else None,
+                # Sonuçlanmayan çalışmanın kalıcı işaret satırı: istemci bunu
+                # sorunun altında kompakt 'tamamlanamadı' satırı olarak çizer.
+                # kind yalnız ASSISTANT satırında: USER balonu normal soru balonu
+                # olarak kalır, eşleşen çiftin işareti karışmaz.
+                'kind':{'STUDY_FAILED':'failure','STUDY_CANCELLED':'cancelled','STUDY_INTERRUPTED':'interrupted'}.get(str(row.mode)) if row.role=='ASSISTANT' else None})
         return {'items':items,'next_before':rows[0].id if more else None}
 
 @router.get('/academic/courses/{course_id}/messages/{message_id}/pdf')

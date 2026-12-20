@@ -102,6 +102,8 @@ def _render(title, answer, images=None):
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, Image as PDFImage
     _fonts()
+    # Renkler sohbetteki görünümle birebir aynıdır (NativeAnswerText): tablo
+    # başlık zemini #EDF3FA, kenarlar #DCE3EB, başlıklar #102033, metin #14243B.
     styles = {
         'body': ParagraphStyle('body', fontName='DentalSans', fontSize=10, leading=15, spaceAfter=7,
                                splitLongWords=True, alignment=TA_LEFT, textColor=colors.HexColor('#243B53')),
@@ -150,8 +152,8 @@ def _render(title, answer, images=None):
                               for cell in row] for row_index, row in enumerate(rows)]
                     table = LongTable(cells, colWidths=widths, repeatRows=1, splitByRow=1, splitInRow=1)
                     table.setStyle(TableStyle([
-                        ('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e8edf4')),
-                        ('GRID',(0,0),(-1,-1),.4,colors.HexColor('#b6c2cf')),
+                        ('BACKGROUND',(0,0),(-1,0),colors.HexColor('#EDF3FA')),
+                        ('GRID',(0,0),(-1,-1),.4,colors.HexColor('#DCE3EB')),
                         ('VALIGN',(0,0),(-1,-1),'TOP'),
                         ('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),
                         ('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7),

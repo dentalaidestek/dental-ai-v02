@@ -164,25 +164,33 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
  // balon ekranda tutulur — soru/yanıt bir anlığına kaybolup geri gelmez.
  useEffect(()=>{if(!settling)return;const timer=setTimeout(()=>setSettling(false),1500);return()=>clearTimeout(timer)},[settling]);
  useEffect(()=>{if(settling)setSettling(false)},[messages]);
- // Web paritesi: yeni mesaj geldiğinde ve sekmeye girildiğinde en sona in.
- useEffect(()=>{if(messages.length>msgCount.current){msgCount.current=messages.length;scrollChatEnd()}},[messages,scrollChatEnd]);
- useEffect(()=>{if(view!=='chat'&&view!=='quiz')return;const timer=setTimeout(()=>{const list=view==='chat'?chatRef.current:quizRef.current;if(list)try{list.scrollToEnd({animated:false})}catch{}},60);return()=>clearTimeout(timer)},[view,scrollChatEnd]);
+ // Otomatik sona iniş (ChatGPT tarzı): kullanıcı sona yakınsa yeni içerik
+ // geldikçe aşağı in; yukarı kaydırıp geçmişi okuyorsa aşağı çekilmez. Sohbet
+ // sekmesine girildiğinde ve kullanıcı mesaj gönderdiğinde hep sona yapış.
+ // İçerik yerleşmeden scrollToEnd sessizce etkisiz kalır; bu yüzden asıl
+ // güvenilir tetikleyici onContentSizeChange'dir, gecikmeli denemeler yedektir.
  // Kaynaksız ders doğrudan kaynak sekmesiyle açılır (web ders sayfası ilkesi); sekmeler hep sabittir.
  useEffect(()=>{if(picked.current||!data)return;picked.current=true;if(!data.materials.length&&!runRef.current&&!intent)setView(v=>v==='chat'?'sources':v)},[data]);
  // Dikkat gerektiren yükleme durumu kaynak sekmesine yönlenir.
  useEffect(()=>{if(uploadUnknown&&view!=='sources')setView('sources')},[uploadUnknown]);
  function accept(r:A.Run|null){runVersion.current+=1;runRef.current=r;if(alive.current){setRun(r);if(r&&r.status==='DONE')setSettling(true)}}
- // DONE işaretlenen çalışmanın sorusu ve yanıtı TEK commit'te sohbete iner:
- // timeline (ve quizler) ÖNCE çekilir, ancak sonra run kabul edilir. Böylece
- // soru balonu kaybolup biraz sonra soru+yanıt birlikte geri gelmez; kullanıcı
- // mesajı ekranda sürekli kalır. Timeline alınamazsa settling balonu kısmi
- // yanıtı tutmaya devam eder.
+ // DONE ve sonuçlanamayan (FAILED/INTERRUPTED/CANCELLED) çalışmanın sorusu ve
+ // kısa sonuç satırı TEK commit'te sohbete iner ve KALICI olur: timeline (ve
+ // quizler) ÖNCE çekilir, ancak sonra run kabul edilir. Böylece soru balonu
+ // kaybolup biraz sonra birlikte geri gelmez; başarısız deneme kronolojik
+ // yerinde kalır — yeni mesajlar üstüne gelince yukarıda durur, sohbete her
+ // girişte listenin sonuna sabitlenmez.
+ const landedFailures=useRef<Set<number>>(new Set());
+ function failureLanded(r:A.Run){return landedFailures.current.has(r.id)||messages.some((m,n)=>!!m.kind&&n>0&&messages[n-1].role==='USER'&&messages[n-1].content===r.question)}
  async function landRun(result:A.Run|null){
-  if(!result||result.status!=='DONE'){accept(result);return}
+  if(!result||!['DONE','FAILED','INTERRUPTED','CANCELLED'].includes(result.status)){accept(result);return}
   let landed=false;
   try{
    const [t,q]=await Promise.all([A.timeline(token,course.id),A.quizzes(token,course.id)]);
-   if(alive.current){setMessages(t.items);setOlder(t.next_before);setQuizzes(q.quizzes);landed=true}
+   if(alive.current){setMessages(t.items);setOlder(t.next_before);setQuizzes(q.quizzes);landed=true;
+    // Çift timeline'da gerçekten varsa "inmiş" sayılır; eski sunucu/eksik veride
+    // failBar ve footer yedek olarak görünmeye devam eder.
+    if(result.status!=='DONE'&&t.items.some((m,n)=>!!m.kind&&n>0&&t.items[n-1].role==='USER'&&t.items[n-1].content===result.question))landedFailures.current.add(result.id)}
   }catch{}
   accept(result);
   if(landed&&alive.current)setSettling(false);
@@ -201,7 +209,15 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
   if(alive.current){setError([...blocking,...advisory].join('\n'));setBroken(blocking.length>0)}
   if(blocking.length)throw Error(blocking.join('\n'));
  }
- async function restore(){const raw=await store.getItemAsync(key);if(raw){const saved=A.parseIntent(raw,userId,course.id);if(alive.current){setIntent(saved);setQuestion(saved.message)}const r=await A.receipt(token,course.id,saved.request_key);if(r&&['FAILED','INTERRUPTED','CANCELLED'].includes(r.status)){/* Uygulama kapalıyken başarısız olan çalışma ekrana hayalet "tamamlayamadı" balonu olarak geri gelmesin; kullanıcı mesajı zaten geçmişte durur, isteyen yeniden sorar. */await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}else{accept(r);if(r){await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}}}else accept(await A.activeRun(token,course.id));}
+ async function restore(){const raw=await store.getItemAsync(key);let r:A.Run|null=null;
+  if(raw){const saved=A.parseIntent(raw,userId,course.id);if(alive.current){setIntent(saved);setQuestion(saved.message)}r=await A.receipt(token,course.id,saved.request_key);
+   if(r){await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}}
+  // Sonuçlanmış (DONE/FAILED/INTERRUPTED/CANCELLED) çalışmanın sorusu ve kısa
+  // sonuç satırı zaman çizelgesinde kronolojik yerindedir; canlı izleme yalnız
+  // sürmekte olan çalışma için yapılır. Başarısız çalışma böylece sohbete her
+  // girişte listenin sonuna sabitlenip geri gelmez.
+  const active=r&&(r.status==='QUEUED'||r.status==='RUNNING')?r:await A.activeRun(token,course.id);
+  accept(active&&['QUEUED','RUNNING'].includes(active.status)?active:null);}
  async function persistUploadQueue(items:A.UploadIntent[]){
   if(items.length){
    const queue=createAcademicUploadQueue(userId,course.id,items);
@@ -385,18 +401,27 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
    {older&&<Button label="Önceki Çalışmalar" disabled={busy} onPress={()=>void perform(async()=>{const next=await A.timeline(token,course.id,older);if(alive.current){setMessages(old=>[...next.items.filter(m=>!old.some(o=>o.id===m.id)),...old]);setOlder(next.next_before)}})}/>}
    {intentCard}
   </>}
-  renderItem={({item})=>{const q=item.quiz&&(quizzes.find(x=>x.message_id===item.id)||item.quiz);return <MessageBubble m={item} quiz={q} token={token} courseId={course.id} disabled={disabled} answeringKey={answering&&answering.startsWith(item.id+':')?answering:null} onAnswer={handleAnswer} onVote={handleVote} onSourceAdded={onPdfSourceAdded}/>}}
+  renderItem={({item,index:position})=>{
+   // Sonuçlanamayan çalışmanın kalıcı işaret satırı: soru balonunun hemen
+   // altında, kronolojik yerinde — kompakt satır + yeniden dene düğmesi.
+   if(item.kind&&item.role==='ASSISTANT'){let question='';for(let n=position-1;n>=0;n--){if(messages[n].role==='USER'){question=messages[n].content;break}}
+    return <View style={s.replayRow}>
+     <Text style={s.passiveLine}>{item.content||'Akademik AI bu işlemi tamamlayamadı.'}</Text>
+     {!!question&&<Pressable accessibilityRole="button" accessibilityLabel="Yeniden dene" accessibilityHint="Aynı soruyu yeniden gönderir." accessibilityState={{disabled:disabled||!index?.ready||!!intent}} disabled={disabled||!index?.ready||!!intent} onPress={()=>void start(question)} style={s.replayBtn}><RefreshIcon size={18} color={disabled||!index?.ready||!!intent?'#B6C0CC':'#1769AA'}/></Pressable>}
+    </View>}
+   const q=item.quiz&&(quizzes.find(x=>x.message_id===item.id)||item.quiz);
+   return <MessageBubble m={item} quiz={q} token={token} courseId={course.id} disabled={disabled} answeringKey={answering&&answering.startsWith(item.id+':')?answering:null} onAnswer={handleAnswer} onVote={handleVote} onSourceAdded={onPdfSourceAdded}/>}}
   ListFooterComponent={<>
    {runBusy&&run&&<><View style={[s.bubble,s.userBubble]}><Text style={[s.bubbleRole,s.bubbleRoleUser]}>Sen</Text><Text style={s.userText}>{run.question}</Text></View><View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><Text style={s.passiveLine}>{runTitle||'Yanıt hazırlanıyor...'}</Text>{!!run.partial&&<NativeAnswerText value={run.partial}/>}<Text style={s.passiveLine}>İşlem devam ediyor…</Text></View></>}
    {settling&&run&&!runBusy&&<View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><Text style={s.passiveLine}>{runTitle||'Tamamlandı'}</Text>{!!run.partial&&<NativeAnswerText value={run.partial}/>}</View>}
-   {run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&
+   {run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&!failureLanded(run)&&
     <View style={[s.bubble,s.userBubble]}><Text style={[s.bubbleRole,s.bubbleRoleUser]}>Sen</Text><Text style={s.userText}>{run.question}</Text></View>}
-   {!!run?.partial&&run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&<View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><NativeAnswerText value={run.partial}/></View>}
+   {!!run?.partial&&run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&!failureLanded(run)&&<View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><NativeAnswerText value={run.partial}/></View>}
   </>}
  />;
  // Başarısız çalışma göstergesi: listenin içinde değil, kompozörün TAM ÜSTÜNDE
  // sabit kırmızı çubuk — kullanıcının isteğiyle her zaman en altta durur.
- const failBar=(run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status))?<View style={s.failBar} accessibilityRole="alert">
+ const failBar=(run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&!failureLanded(run))?<View style={s.failBar} accessibilityRole="alert">
   <Text style={s.failText}>{run.status==='CANCELLED'?'İşlem durduruldu.':'Akademik AI bu işlemi tamamlayamadı.'}</Text>
   <Pressable accessibilityRole="button" accessibilityLabel="Yeniden dene" accessibilityHint="Aynı soruyu yeniden gönderir." accessibilityState={{disabled:disabled||!index?.ready||!!intent}} disabled={disabled||!index?.ready||!!intent} onPress={()=>void start(run.question)} style={s.replayBtn}><RefreshIcon size={20} color={disabled||!index?.ready||!!intent?'#B6C0CC':'#B42318'}/></Pressable>
  </View>:null;

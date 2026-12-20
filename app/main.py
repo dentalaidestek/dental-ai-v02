@@ -6087,8 +6087,11 @@ def study_run_active(request:Request,course_id:int,background_tasks:BackgroundTa
     if not user:return JSONResponse({'ok':False},status_code=401)
     with Session(engine) as session:
         if not _owned_study_course(session,user,course_id):return JSONResponse({'ok':False},status_code=404)
+        # Sadece sürmekte olan çalışma döner: sonuçlanan (FAILED/INTERRUPTED/
+        # CANCELLED) çalışma artık zaman çizelgesinde kronolojik yerinde durur
+        # ve sohbete her girişte listenin sonuna sabitlenmez.
         row=session.exec(select(StudyRun).where(StudyRun.owner_user_id==user.id,StudyRun.course_id==course_id,
-            StudyRun.status.in_(['QUEUED','RUNNING','INTERRUPTED']))
+            StudyRun.status.in_(['QUEUED','RUNNING']))
             .order_by(StudyRun.id.desc()).limit(1)).first()
         result=payload(session,row) if row else None
     if row and row.status=='QUEUED':background_tasks.add_task(wake,engine)

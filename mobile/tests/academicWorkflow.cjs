@@ -172,8 +172,14 @@ test('native Academic polling is foreground-only, idle-free and slower than acti
 
 
 test('interrupted Academic run shows its safe checkpoint and retries only after an explicit action',async()=>{
+ // Yeni akış: INTERRUPTED çalışma artık runs/active'tan dönmez; soru + kaydedilmiş
+ // kısmi yanıt + kısa sonuç satırı zaman çizelgesinden kronolojik yerinde gelir.
  const interrupted={...running,status:'INTERRUPTED',partial:'Synthetic safe checkpoint',error:'Synthetic interruption'};
- const h=ui({activeRun:async()=>interrupted,runStatus:async()=>interrupted}),tree=await open(h);
+ const h=ui({activeRun:async()=>null,timeline:async()=>({items:[
+  {id:21,role:'USER',content:interrupted.question,created_at:'2030-01-01',sources:[]},
+  {id:22,role:'ASSISTANT',content:'Synthetic safe checkpoint',created_at:'2030-01-01',sources:[]},
+  {id:23,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-01',kind:'interrupted',sources:[]}
+ ],next_before:null})}),tree=await open(h);
  assert.ok(text(tree.toJSON()).includes('Synthetic safe checkpoint'));
  assert.ok(text(tree.toJSON()).includes('Akademik AI bu işlemi tamamlayamadı.'),'hata kullanıcı mesajının altında küçük pasif satırla açıklanır');
  const retry=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Yeniden dene');
@@ -182,6 +188,29 @@ test('interrupted Academic run shows its safe checkpoint and retries only after 
  await renderer.act(async()=>{retry.props.onPress();await new Promise(r=>setImmediate(r))});
  assert.equal(h.calls.length,1);
  assert.equal(h.calls[0].message,interrupted.question);
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('failed Academic exchange keeps its chronological place when newer messages follow',async()=>{
+ // Kullanıcının istediği ChatGPT davranışı: hata mesajı sorunun ALTINDA ve
+ // kalıcıdır; sonraki mesajlar üstüne geldikçe yukarıda kalır, en sonda
+ // sabitlenmez ve failBar yeniden görünmez.
+ const failed={...running,status:'FAILED',error:'Synthetic failure'};
+ const h=ui({activeRun:async()=>null,timeline:async()=>({items:[
+  {id:31,role:'USER',content:failed.question,created_at:'2030-01-01',sources:[]},
+  {id:32,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-01',kind:'failure',sources:[]},
+  {id:33,role:'USER',content:'Synthetic follow-up question',created_at:'2030-01-02',sources:[]},
+  {id:34,role:'ASSISTANT',content:'Synthetic follow-up answer',created_at:'2030-01-02',sources:[]}
+ ],next_before:null})}),tree=await open(h);
+ const body=text(tree.toJSON());
+ assert.ok(body.includes('Akademik AI bu işlemi tamamlayamadı.'));
+ assert.ok(body.includes('Synthetic follow-up answer'),'yeni mesajlar hata satırının üstünde sıralanır');
+ assert.ok(body.indexOf('Akademik AI bu işlemi tamamlayamadı.')<body.indexOf('Synthetic follow-up answer'),'hata kronolojik yerinde, yeni yanıttan ÖNCE kalır');
+ assert.ok(!tree.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Bu işlemi durdur'),'sonuçlanmış çalışma için durdur düğmesi olmaz');
+ const retry=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Yeniden dene');
+ assert.ok(retry,'kronolojik konumdaki hata satırından yeniden denenebilir');
+ await renderer.act(async()=>{retry.props.onPress();await new Promise(r=>setImmediate(r))});
+ assert.equal(h.calls[0].message,failed.question,'yeniden dene aynı soruyu gönderir');
  await renderer.act(async()=>tree.unmount());
 });
 

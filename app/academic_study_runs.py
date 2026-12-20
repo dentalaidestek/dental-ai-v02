@@ -68,6 +68,56 @@ def claim(engine):
         session.add(row);session.commit();return row
 
 
+# Sonuçlanmayan çalışmanın kullanıcıya gösterdiği kısa metin. Aynı metin zaman
+# çizelgesindeki kalıcı işaret satırına da yazılır: web arayüzü işareti balon
+# olarak gösterdiğinden iki taraf birebir aynı cümleyi görür.
+TERMINAL_NOTICE_MODES={
+    'STUDY_FAILED':'Akademik AI bu işlemi tamamlayamadı.',
+    'STUDY_CANCELLED':'İşlem durduruldu.',
+    'STUDY_INTERRUPTED':'Akademik AI bu işlemi tamamlayamadı.',
+}
+
+
+def _notice_in_transaction(session,*,run,mode):
+    """Sonuçlanmayan çalışmayı sohbete KALICI olarak kaydet.
+
+    Soru ve kısa sonuç satırı, çalışmayı bitiren durum güncellemesiyle AYNI
+    commit'te sıradan sohbet satırları olarak yazılır. Böylece başarısız deneme
+    kronolojik yerinde kalır (ChatGPT gibi): yeni mesajlar üstüne gelince
+    yukarıda durur ve sohbete her girişte listenin sonuna sabitlenmez.
+    """
+    if not run.question or not run.question.strip() or run.assistant_message_id is not None:
+        return
+    current=state(session,run.owner_user_id,run.course_id)
+    if not current or current.epoch!=run.epoch:
+        # Sohbet bu çalışma sürerken sıfırlandı; yeni satır yazmak yanlış olur.
+        return
+    from app import main
+    question=run.question.strip()[:8000]
+    session.add(main.StudyChatMessage(course_id=run.course_id,owner_user_id=run.owner_user_id,
+        role='USER',content=question,mode=mode))
+    # Yarıda kesilen çalışmanın kaydedilmiş kısmi yanıtı ('güvenli kontrol
+    # noktası') normal bir yanıt balonu olarak korunur; kısa sonuç satırı onun
+    # altına iner. İptal edilen çalışmanın kısmisi temizlenmiş olur.
+    partial=(run.partial_text or '').strip()
+    if partial:
+        session.add(main.StudyChatMessage(course_id=run.course_id,owner_user_id=run.owner_user_id,
+            role='ASSISTANT',content=partial[:8000],mode=mode+'_PARTIAL'))
+    session.add(main.StudyChatMessage(course_id=run.course_id,owner_user_id=run.owner_user_id,
+        role='ASSISTANT',content=TERMINAL_NOTICE_MODES[mode],mode=mode))
+
+
+def fail_in_transaction(session,*,run_id,owner,course,question,error):
+    """Run'ı FAILED işaretle ve soruyu + kısa sonuç satırını aynı commit'te yaz."""
+    row=session.exec(select(StudyRun).where(StudyRun.id==run_id,StudyRun.owner_user_id==owner,
+        StudyRun.course_id==course).with_for_update()).first()
+    if row is None or row.status!='RUNNING':
+        return
+    row.status='FAILED';row.error=error;row.stage='Tamamlanamadı';row.updated_at=now()
+    session.add(row)
+    _notice_in_transaction(session,run=row,mode='STUDY_FAILED')
+
+
 def complete_in_transaction(session,*,run_id,owner,course,message_id):
     row=session.exec(select(StudyRun).where(StudyRun.id==run_id,StudyRun.owner_user_id==owner,
         StudyRun.course_id==course).with_for_update()).first()
@@ -157,17 +207,15 @@ def _drain(engine):
                     asyncio.run(background())
             payload=json.loads(response.body)
             with Session(engine) as session:
-                row=session.get(StudyRun,run.id)
-                if row is not None and row.status=='RUNNING':
-                    row.status='FAILED';row.error=payload.get('error','Çalışma tamamlanamadı. Yeniden deneyebilirsin.')
-                    row.stage='Tamamlanamadı';row.updated_at=now();session.add(row);session.commit()
+                fail_in_transaction(session,run_id=run.id,owner=run.owner_user_id,course=run.course_id,
+                    question=run.question,error=payload.get('error','Çalışma tamamlanamadı. Yeniden deneyebilirsin.'))
+                session.commit()
         except Exception:
             # Do not store provider/user exception text or restart a paid call.
             with Session(engine) as session:
-                row=session.get(StudyRun,run.id)
-                if row is not None and row.status=='RUNNING':
-                    row.status='FAILED';row.error='Çalışma tamamlanamadı. Önceki kayıtların korunuyor.'
-                    row.updated_at=now();session.add(row);session.commit()
+                fail_in_transaction(session,run_id=run.id,owner=run.owner_user_id,course=run.course_id,
+                    question=run.question,error='Çalışma tamamlanamadı. Önceki kayıtların korunuyor.')
+                session.commit()
 
 
 def wake(engine):
@@ -190,9 +238,13 @@ def wake(engine):
 def recover(engine):
     # Interrupted work is visible and needs an explicit retry, never silently billed again.
     with Session(engine) as session:
-        session.execute(update(StudyRun).where(StudyRun.status=='RUNNING',
-            StudyRun.updated_at<now()-timedelta(minutes=15)).values(status='INTERRUPTED',
-            error='Sunucu yeniden başladı. Çalışma otomatik tekrarlanmadı; kaydedilmiş ilerleme korunuyor.',stage='Kesildi — ilerleme korundu'))
+        rows=session.exec(select(StudyRun).where(StudyRun.status=='RUNNING',
+            StudyRun.updated_at<now()-timedelta(minutes=15))).all()
+        for row in rows:
+            row.status='INTERRUPTED';row.stage='Kesildi — ilerleme korundu'
+            row.error='Sunucu yeniden başladı. Çalışma otomatik tekrarlanmadı; kaydedilmiş ilerleme korunuyor.'
+            row.updated_at=now();session.add(row)
+            _notice_in_transaction(session,run=row,mode='STUDY_INTERRUPTED')
         session.commit()
     wake(engine)
 
@@ -203,10 +255,13 @@ def cancel_run(session, *, run_id, owner, course):
     row=session.exec(select(StudyRun).where(StudyRun.id==run_id,
         StudyRun.owner_user_id==owner,StudyRun.course_id==course).with_for_update()).first()
     if row is None:return None
-    if row.status in ('QUEUED','RUNNING','INTERRUPTED'):
+    if row.status in ('QUEUED','RUNNING'):
         row.status='CANCELLED';row.stage='Kullanıcı tarafından iptal edildi'
         row.error='Bu çalışma iptal edildi.';row.partial_text='';row.updated_at=now()
         session.add(row)
+        # Kullanıcı iptali sohbete kalıcı 'İşlem durduruldu' satırı olarak iner;
+        # INTERRUPTED iptal edilirse yarıda kesildi satırı zaten yazılmıştır.
+        _notice_in_transaction(session,run=row,mode='STUDY_CANCELLED')
     return row
 
 
@@ -223,7 +278,9 @@ def payload(session,row):
     if row.status=='RUNNING' and row.updated_at<now()-timedelta(minutes=15):
         row.status='INTERRUPTED';row.stage='Kesildi — ilerleme korundu'
         row.error='Çalışma kesildi. Kaydedilmiş ilerleme korunuyor; otomatik tekrarlanmadı.'
-        session.add(row);session.commit()
+        session.add(row)
+        _notice_in_transaction(session,run=row,mode='STUDY_INTERRUPTED')
+        session.commit()
     result={'id':row.id,'status':row.status,'stage':row.stage,'question':row.question,
         'partial':row.partial_text,'error':row.error}
     if row.status=='DONE':
