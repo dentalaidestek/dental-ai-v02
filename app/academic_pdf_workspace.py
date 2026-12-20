@@ -97,6 +97,122 @@ def parse_sections(content):
             if section['heading'] is not None or section['blocks']]
 
 
+_SOURCES_HEADING = 'kaynaklar'
+_CIT_PDF = re.compile(r'[\wÇĞİÖŞÜçğıöşü@._\- ]{1,120}?\.pdf', re.I)
+_CIT_PAGE = re.compile(r's\.\s*(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?')
+_PAGE_TRAIL = re.compile(r'\s*[—–-]\s*[^.\n]{0,90}?özet\w*\s*Sayfa\s*\d{1,4}\s*$', re.I)
+# Kaynak span'i: opsiyonel 'Kaynak:' öneki + .pdf ile biten ad (1-7 kelime) +
+# ardışık sayfa referansları ('s. 302 (patogenez); s. 303' gibi).
+_CIT_SPAN = re.compile(
+    r'(?:\b[kK]aynak(?:lar)?\s*[:\-]?\s*)?'
+    r'(?:[\wÇĞİÖŞÜçğıöşü@._\-]+(?:\s+[\wÇĞİÖŞÜçğıöşü@._\-]+){0,6}\.pdf'
+    r'|[\wÇĞİÖŞÜçğıöşü@._\-]+\.pdf)'
+    r'(?:\s*[,;]\s*(?:s\.\s*)?\d{1,4}(?:\s*[-–]\s*\d{1,4})?(?![\w-])(?:\s*\([^)\n]{0,80}\))?)*',
+    re.I)
+
+
+def _collect_citation_pages(span, collected):
+    name = _CIT_PDF.search(span)
+    if not name:
+        return
+    key = name.group(0).strip(' ,;:')
+    pages = collected.setdefault(key, set())
+    # Adın sonrasındaki tüm sayfa numaraları ('s. 3-4; 37, 39' biçimleri) span'e
+    # sayfa grubu olarak girdiği için güvenle toplanır.
+    for match in re.finditer(r'(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?', span[name.end():]):
+        first, last = match.group(1), match.group(2)
+        if last:
+            pages.update(range(int(first), int(last) + 1))
+        else:
+            pages.add(int(first))
+
+
+def _strip_citation_spans(text, collected):
+    """Sayfa referansı taşıyan (veya 'Kaynak:' ile başlayan) kaynak span'lerini
+    metinden ayıklar; toplama için collected'a yazar. Sayfa referansı olmayan
+    sıradan .pdf geçen cümlelere dokunmaz."""
+    pieces, pos, changed = [], 0, False
+    for match in _CIT_SPAN.finditer(text):
+        span = match.group(0)
+        if not (_CIT_PAGE.search(span) or span.strip().lower().startswith('kaynak')):
+            continue
+        _collect_citation_pages(span, collected)
+        pieces.append(text[pos:match.start()])
+        pos = match.end()
+        changed = True
+    if not changed:
+        return None
+    pieces.append(text[pos:])
+    text = ' '.join(''.join(pieces).split())
+    text = re.sub(r'\s+([.,;:])', r'\1', text)
+    text = re.sub(r'([.,;:])\s*\1+', r'\1', text)
+    return re.sub(r'^[.,;:]\s*', '', text).strip()
+
+
+def _compress_pages(pages):
+    values = sorted(pages)
+    result, index = [], 0
+    while index < len(values):
+        start = index
+        while index + 1 < len(values) and values[index + 1] == values[index] + 1:
+            index += 1
+        result.append(str(values[start]) if index == start else f'{values[start]}-{values[index]}')
+        index += 1
+    return result
+
+
+def clean_sections(sections):
+    """Satır içi kaynak cümlelerini gövdeden ayıklar ve sayfa referanslarını
+    belgenin SONUNA tek 'Kaynaklar' bölümü olarak yazar: aynı PDF tek satırda,
+    sayfaları birleştirilmiş listelenir; adlar ve sayfa numaraları gövde
+    metnine sızmaz. 'Kaynaklar' başlıklı bölüm kullanıcı denetimine bırakılır
+    (içeriği temizlenmez, yeniden eklenmez) — işlem idempotenttir."""
+    collected = {}
+    has_sources_section = any(str(sec.get('heading') or '').strip().casefold() == _SOURCES_HEADING
+                              for sec in sections)
+    cleaned = []
+    for section in sections:
+        heading = str(section.get('heading') or '').strip()
+        if heading.casefold() == _SOURCES_HEADING:
+            cleaned.append(section)
+            continue
+        blocks = []
+        for block in section['blocks']:
+            if block['kind'] not in ('body', 'bullet'):
+                blocks.append(dict(block))
+                continue
+            text = _PAGE_TRAIL.sub('', str(block.get('text', ''))).strip()
+            if _CIT_PDF.search(text):
+                stripped = _strip_citation_spans(text, collected)
+                if stripped is None:
+                    blocks.append({**block, 'text': text})
+                    continue
+                if not stripped:
+                    continue
+                text = stripped
+            blocks.append({**block, 'text': text})
+        cleaned.append({**section, 'heading': section.get('heading'), 'blocks': blocks})
+    if collected and not has_sources_section:
+        lines = []
+        for name in sorted(collected):
+            refs = _compress_pages(collected[name])
+            lines.append(name + (' — s. ' + ', '.join(refs) if refs else ''))
+        cleaned.append({'heading': 'Kaynaklar', 'level': 2,
+                        'blocks': [{'kind': 'bullet', 'text': line} for line in lines]})
+    return cleaned
+
+
+def _table_is_placeholder(text):
+    """Boş veya şablon tablo: hücresiz, tamamen boş ya da yalnız
+    Başlık/hücre yer tutucularından oluşan tablo kaydedilemez."""
+    rows = [_cells(line) for line in str(text).splitlines() if line.strip()]
+    data = [row for row in rows if not all(re.fullmatch(r':?-{3,}:?', cell) for cell in row)]
+    cells = [cell.strip().casefold() for row in data for cell in row]
+    if not cells or all(not cell for cell in cells):
+        return True
+    return len(data) >= 2 and all(cell in {'başlık', 'hücre'} for cell in cells)
+
+
 def assemble_content(sections):
     out = []
     for section in sections:
@@ -118,18 +234,48 @@ def _section_words(section):
                if block['kind'] in ('body', 'bullet'))
 
 
-STRUCTURE_MARKER = '<!-- dai-pdf-structure:v2 -->'
+STRUCTURE_MARKER = '<!-- dai-pdf-structure:v3 -->'
+_LEGACY_STRUCTURE_MARKER = '<!-- dai-pdf-structure:v2 -->'
 
 
 def structure_current(content):
     """True when revision content was written by the current block editor.
 
-    Revisions saved before the V53 font-based extraction carry the per-line
-    garbage blocks; they are ignored for editing/rendering so the editor
-    re-extracts a clean structure from the original PDF instead of freezing
-    the broken one. The row itself stays and is overwritten on next save.
+    V53-V54 döneminin font tabanlı ekstraksiyonu tablo hücrelerini gövde
+    metnine eritir ve aynı-Y satırlarını birleştirirdi; o çağın v2 marker'lı
+    revizyonları artık geçerli yapı sayılmaz. v2 içeriği yine de temiz
+    olabilir (V55+ parse yolu): _revision_usable içerik temizse revizyonu
+    devralır, çöpse orijinal içerikten taze yapı çıkarır.
     """
     return isinstance(content, str) and content.lstrip().startswith(STRUCTURE_MARKER)
+
+
+def structure_legacy(content):
+    return isinstance(content, str) and content.lstrip().startswith(_LEGACY_STRUCTURE_MARKER)
+
+
+def markerless_content(content):
+    text = str(content or '').lstrip()
+    for marker in (STRUCTURE_MARKER, _LEGACY_STRUCTURE_MARKER):
+        if text.startswith(marker):
+            return text[len(marker):].lstrip('\n')
+    return text
+
+
+def _revision_usable(revision):
+    """v3 her zaman; v2 yalnızca içeriği tablo/madde yapısı taşıyorsa (parse
+    dönemi). Font-dönemi çöpü (tablosuz, maddesiz erimiş metin) devralınmaz."""
+    if revision is None or structure_current(revision.content):
+        return revision is not None
+    if not structure_legacy(revision.content):
+        return False
+    try:
+        sections = parse_sections(markerless_content(revision.content))
+    except Exception:
+        return False
+    tables = sum(1 for sec in sections for block in sec['blocks'] if block['kind'] == 'table')
+    bullets = sum(1 for sec in sections for block in sec['blocks'] if block['kind'] == 'bullet')
+    return bool(tables) or bullets >= 3
 
 
 def _validate_sections(sections):
@@ -151,6 +297,8 @@ def _validate_sections(sections):
                 if not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', str(block.get('token', ''))):
                     raise AcademicPdfWorkspaceError('Görsel anahtarı doğrulanamadı.')
                 continue
+            if block['kind'] == 'table' and _table_is_placeholder(block.get('text', '')):
+                raise AcademicPdfWorkspaceError('Boş tablo kaydedilemez; hücreleri doldurun veya tabloyu silin.')
             text = block.get('text')
             limit = MAX_TABLE_CHARS if block['kind'] == 'table' else MAX_BLOCK_CHARS
             if not isinstance(text, str) or len(text) > limit or '\x00' in text:
@@ -378,10 +526,10 @@ def load_workspace(session: Session, user, course_id: int, message_id: int):
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
-    if revision is not None and not structure_current(revision.content):
-        # V52 öncesi/eski yapı revizyonu: satır bazlı çöp blokları donduruyordu.
-        # Yok say ki editör orijinal PDF'den taze yapı çıkarsın; sonraki
-        # kaydetme/detaylandırma bu satırın üzerine yazar.
+    if revision is not None and not _revision_usable(revision):
+        # Font-dönemi (v2) çöp revizyonu: tablolar metne erimiş, satırlar iç
+        # içe. Yok say ki editör orijinal içerikten taze yapı çıkarsın; sonraki
+        # kaydetme bu satırın üzerine yazar. Temiz v2 (parse dönemi) devralınır.
         revision = None
     stored_images = json.loads(revision.images_json) if revision else []
     content = revision.content if revision else message.content
@@ -411,7 +559,7 @@ def load_workspace(session: Session, user, course_id: int, message_id: int):
             editable = False
             sections = []
     elif editable:
-        sections = parse_sections(content.replace(STRUCTURE_MARKER, '').lstrip())
+        sections = clean_sections(parse_sections(markerless_content(content)))
     used_tokens = {block['token'] for section in sections for block in section['blocks']
                    if block['kind'] == 'image'} if editable else set()
     stored_images = [entry for entry in stored_images if entry.get('token') in used_tokens] if editable else []
@@ -438,8 +586,8 @@ def save_revision(session: Session, user, course_id: int, message_id: int, paylo
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
-    if revision is not None and not structure_current(revision.content):
-        # Eski yapı revizyonunu temele alma; satırı sil ki aynı anahtarla
+    if revision is not None and not _revision_usable(revision):
+        # Çöp eski yapı revizyonunu temele alma; satırı sil ki aynı anahtarla
         # marker'lı yeni satır çakışmasın ve load taze içeriği görsün.
         session.delete(revision)
         session.flush()
@@ -463,6 +611,7 @@ def save_revision(session: Session, user, course_id: int, message_id: int, paylo
             sections = remote_sections(content, user.id, course_id)
         except Exception:
             raise AcademicPdfWorkspaceError('PDF içeriği okunamadı; düzenleme kaydedilemedi.')
+    sections = clean_sections(sections)
     content = _validate_sections(sections)
     used_tokens = {block['token'] for section in sections for block in section['blocks']
                    if block['kind'] == 'image'}
@@ -647,8 +796,8 @@ def pdf_bytes_for_source(session: Session, user, course_id: int, message_id: int
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
-    if revision is not None and not structure_current(revision.content):
-        revision = None  # eski yapı revizyonu kaynak PDF'e de yansımasın
+    if revision is not None and not _revision_usable(revision):
+        revision = None  # çöp eski yapı revizyonu kaynak PDF'e de yansımasın
     title = course.title
     content = revision.content if revision else message.content
     from app.academic_remote_pdf import is_remote, manifest, read, check_dependencies
