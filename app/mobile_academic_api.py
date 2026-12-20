@@ -368,6 +368,68 @@ async def answer_pdf(course_id:int,message_id:int,part:int=Query(0,ge=0),token:s
     response,_=await _call(web.study_answer_pdf,token,course_id,message_id,part,method='GET');response.headers.update(HEADERS);return response
 
 
+class PdfBlockIn(BaseModel):
+    kind:str=Field(pattern='^(body|bullet|table|image)$')
+    text:str=Field(default='',max_length=24000)
+    token:str=Field(default='',max_length=64)
+
+class PdfSectionIn(BaseModel):
+    heading:str|None=Field(default=None,max_length=200)
+    level:int=Field(default=2,ge=1,le=6)
+    blocks:list[PdfBlockIn]=Field(default_factory=list,max_length=200)
+
+class PdfImageIn(BaseModel):
+    token:str=Field(max_length=64)
+    mime:str=Field(max_length=40)
+    data_b64:str=Field(max_length=6000000)
+
+class PdfRevisionIn(BaseModel):
+    sections:list[PdfSectionIn]=Field(max_length=120)
+    images:list[PdfImageIn]=Field(default_factory=list,max_length=8)
+
+class PdfElaborateIn(BaseModel):
+    notes:str|None=Field(default=None,max_length=500)
+
+def _pdf_workspace(call):
+    from app.academic_pdf_workspace import AcademicPdfWorkspaceError
+    try:return call()
+    except AcademicPdfWorkspaceError as exc:raise HTTPException(400,str(exc))
+
+@router.get('/academic/courses/{course_id}/messages/{message_id}/pdf/structure')
+async def pdf_structure(course_id:int,message_id:int,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
+    from app import main as web
+    from app.academic_pdf_workspace import load_workspace
+    def work():
+        with Session(web.engine,expire_on_commit=False) as session:return load_workspace(session,user,course_id,message_id)
+    return await run_in_threadpool(lambda:_pdf_workspace(work))
+
+@router.post('/academic/courses/{course_id}/messages/{message_id}/pdf/revision')
+async def pdf_revision(course_id:int,message_id:int,payload:PdfRevisionIn,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
+    from app import main as web
+    from app.academic_pdf_workspace import save_revision
+    body=payload.model_dump()
+    def work():
+        with Session(web.engine,expire_on_commit=False) as session:return save_revision(session,user,course_id,message_id,body)
+    return await run_in_threadpool(lambda:_pdf_workspace(work))
+
+@router.post('/academic/courses/{course_id}/messages/{message_id}/pdf/elaborate')
+async def pdf_elaborate(course_id:int,message_id:int,payload:PdfElaborateIn,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
+    from app import main as web
+    from app.academic_pdf_workspace import elaborate_pdf
+    notes=payload.notes or ''
+    def work():
+        with Session(web.engine,expire_on_commit=False) as session:return elaborate_pdf(session,user,course_id,message_id,notes)
+    return await run_in_threadpool(lambda:_pdf_workspace(work))
+
+@router.post('/academic/courses/{course_id}/messages/{message_id}/pdf/to-source')
+async def pdf_to_source(course_id:int,message_id:int,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
+    from app import main as web
+    from app.academic_pdf_workspace import register_pdf_as_source
+    def work():
+        with Session(web.engine,expire_on_commit=False) as session:return register_pdf_as_source(session,user,course_id,message_id)
+    return await run_in_threadpool(lambda:_pdf_workspace(work))
+
+
 @router.get('/academic/courses/{course_id}/learning')
 async def learning(course_id:int,token:str=Depends(_mobile_access_token),user=Depends(_account_user)):
     from app import main as web

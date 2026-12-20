@@ -1,0 +1,477 @@
+"""Owned generated-PDF workspace: structure, bounded revision, AI elaboration, source registration.
+
+The generated PDF is a deterministic render of the message content, so this
+module edits structured text blocks and image tokens, never raw PDF bytes.
+Revisions live in their own rows; the original answer content stays untouched.
+Every entry point re-checks ownership and course fences.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import threading
+import uuid
+from datetime import datetime, timedelta, timezone
+from io import BytesIO
+from pathlib import Path
+
+from sqlmodel import Session, select
+
+from app.academic_pdf import IMAGE_TOKEN, MAX_PDF_TEXT, _cells, AcademicPDFError, pdf_filename, render_pdf
+
+MAX_REVISION_CHARS = min(200_000, MAX_PDF_TEXT)
+MAX_SECTIONS = 120
+MAX_BLOCKS_PER_SECTION = 200
+MAX_BLOCK_CHARS = 6_000
+MAX_TABLE_CHARS = 24_000
+MAX_IMAGES = 8
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 1600
+ALLOWED_IMAGE_MIMES = {'image/jpeg', 'image/png', 'image/webp'}
+ELABORATE_MAX_SECTIONS = 6
+ELABORATE_MIN_WORDS = 90
+ELABORATE_MAX_PARAGRAPHS = 24
+ELABORATE_MIN_PARAGRAPH_CHARS = 80
+ELABORATE_MAX_PARAGRAPH_CHARS = 2_000
+ELABORATE_NOTES_CHARS = 500
+_elaborate_slots = threading.BoundedSemaphore(1)
+
+ELABORATE_SYSTEM = (
+    'Sen Türkçe yazan diş hekimliği akademik içerik uzmanısın. Verilen ders belgesinin '
+    'yetersiz veya eksik başlıklarını, mevcut anlatımı ASLA değiştirmeden veya silmeden '
+    'yalnızca ekleyerek zenginleştirirsin. Eklemeler verilen başlığın konusuyla sınırlıdır; '
+    'başka başlığın konusuna girmez. Aynı bilgiyi tekrarlamazsın. Tanım, sınıflandırma, '
+    'klinik bulgu, tedavi yaklaşımı gibi tam cümlelerden kurulu, sınavda işe yarayan '
+    'akademik paragraflar yazarsın. Yalnızca istenen JSON çıktısını döndürürsün.'
+)
+
+ELABORATE_SCHEMA = {'type': 'object', 'properties': {'additions': {
+    'type': 'array', 'items': {'type': 'object', 'properties': {
+        'index': {'type': 'integer'}, 'paragraphs': {'type': 'array', 'items': {'type': 'string'}}},
+        'required': ['index', 'paragraphs'], 'additionalProperties': False}}},
+    'required': ['additions'], 'additionalProperties': False}
+
+
+class AcademicPdfWorkspaceError(ValueError):
+    pass
+
+
+def parse_sections(content):
+    """Mirror academic_pdf._render line classification so edits re-render identically."""
+    sections = [{'heading': None, 'level': 0, 'blocks': []}]
+    lines = (content or '').splitlines()
+    index = 0
+    while index < len(lines):
+        line = lines[index].strip()
+        if index + 1 < len(lines) and '|' in line:
+            separators = _cells(lines[index + 1])
+            header = _cells(line)
+            if len(header) > 1 and len(header) == len(separators) and all(
+                    re.fullmatch(r':?-{3,}:?', cell) for cell in separators):
+                rows = [header]
+                index += 2
+                while index < len(lines) and lines[index].strip() and '|' in lines[index] \
+                        and len(_cells(lines[index])) == len(header):
+                    rows.append(_cells(lines[index]))
+                    index += 1
+                sections[-1]['blocks'].append(
+                    {'kind': 'table', 'text': '\n'.join('|'.join(row) for row in rows)})
+                continue
+        index += 1
+        if not line or line.startswith('```') or re.fullmatch(r'[-_]{3,}', line):
+            continue
+        heading = re.match(r'^(#{1,6})\s+(.*)$', line)
+        if heading:
+            sections.append({'heading': heading.group(2).strip()[:200],
+                             'level': len(heading.group(1)), 'blocks': []})
+            continue
+        token = IMAGE_TOKEN.fullmatch(line)
+        if token:
+            sections[-1]['blocks'].append({'kind': 'image', 'token': token.group(1)})
+            continue
+        bullet = re.match(r'^[-*•]\s+(.*)$', line)
+        sections[-1]['blocks'].append(
+            {'kind': 'bullet', 'text': bullet.group(1)} if bullet else {'kind': 'body', 'text': line})
+    return [section for section in sections
+            if section['heading'] is not None or section['blocks']]
+
+
+def assemble_content(sections):
+    out = []
+    for section in sections:
+        if section.get('heading'):
+            out.append('#' * max(1, min(6, int(section.get('level') or 2))) + ' ' + str(section['heading']))
+        for block in section['blocks']:
+            if block['kind'] == 'bullet':
+                out.append('- ' + str(block['text']))
+            elif block['kind'] == 'image':
+                out.append('[[DAI-IMG:' + str(block['token']) + ']]')
+            else:
+                out.append(str(block['text']))
+        out.append('')
+    return '\n'.join(out).strip() + '\n'
+
+
+def _section_words(section):
+    return sum(len(str(block.get('text', '')).split()) for block in section['blocks']
+               if block['kind'] in ('body', 'bullet'))
+
+
+def _validate_sections(sections):
+    if not isinstance(sections, list) or not 1 <= len(sections) <= MAX_SECTIONS:
+        raise AcademicPdfWorkspaceError('Belge bölüm sayısı sınır dışında.')
+    for section in sections:
+        if not isinstance(section, dict) or set(section) - {'heading', 'level', 'blocks'}:
+            raise AcademicPdfWorkspaceError('Belge bölümü doğrulanamadı.')
+        heading = section.get('heading')
+        if heading is not None and (not isinstance(heading, str) or len(heading) > 200):
+            raise AcademicPdfWorkspaceError('Başlık sınır dışında.')
+        blocks = section.get('blocks')
+        if not isinstance(blocks, list) or len(blocks) > MAX_BLOCKS_PER_SECTION:
+            raise AcademicPdfWorkspaceError('Bölüm blok sayısı sınır dışında.')
+        for block in blocks:
+            if not isinstance(block, dict) or block.get('kind') not in ('body', 'bullet', 'table', 'image'):
+                raise AcademicPdfWorkspaceError('Belge bloğu doğrulanamadı.')
+            if block['kind'] == 'image':
+                if not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', str(block.get('token', ''))):
+                    raise AcademicPdfWorkspaceError('Görsel anahtarı doğrulanamadı.')
+                continue
+            text = block.get('text')
+            limit = MAX_TABLE_CHARS if block['kind'] == 'table' else MAX_BLOCK_CHARS
+            if not isinstance(text, str) or len(text) > limit or '\x00' in text:
+                raise AcademicPdfWorkspaceError('Metin bloğu sınır dışında.')
+    content = assemble_content(sections)
+    if len(content) > MAX_REVISION_CHARS:
+        raise AcademicPdfWorkspaceError('Düzenlenmiş belge çok uzun.')
+    return content
+
+
+def _decode_image(data_b64, mime):
+    import base64
+    try:
+        raw = base64.b64decode(str(data_b64), validate=True)
+    except Exception:
+        raise AcademicPdfWorkspaceError('Görsel verisi çözümlenemedi.')
+    if not raw or len(raw) > 4 * MAX_IMAGE_BYTES:
+        raise AcademicPdfWorkspaceError('Görsel boyutu sınır dışında.')
+    from PIL import Image
+    try:
+        image = Image.open(BytesIO(raw))
+        image.load()
+    except Exception:
+        raise AcademicPdfWorkspaceError('Görsel dosyası okunamadı.')
+    if image.mode not in ('RGB', 'L'):
+        image = image.convert('RGB')
+    if max(image.size) > MAX_IMAGE_DIMENSION:
+        image.thumbnail((MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION))
+    output = BytesIO()
+    image.save(output, format='JPEG', quality=85)
+    data = output.getvalue()
+    if len(data) > MAX_IMAGE_BYTES:
+        raise AcademicPdfWorkspaceError('Görsel boyutu sınır dışında.')
+    return data
+
+
+def _revision_images_path(user_id):
+    from app import main as web
+    return web.UPLOAD_DIR / 'study' / 'pdf-images' / f'user_{user_id}'
+
+
+def _store_image(user_id, message_id, token, data):
+    from app import main as web
+    directory = _revision_images_path(user_id)
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / f'msg{message_id}_{token}.jpg'
+    destination.write_bytes(data)
+    web.storage_persist_file(destination, content_type='image/jpeg')
+    return {'token': token, 'path': str(destination), 'mime': 'image/jpeg', 'size': len(data)}
+
+
+def _load_revision_images(stored):
+    from app import main as web
+    images = {}
+    for entry in stored:
+        try:
+            local = web.storage_ensure_local(Path(entry['path']))
+            images[entry['token']] = local.read_bytes()
+        except Exception:
+            continue
+    return images
+
+
+def load_workspace(session: Session, user, course_id: int, message_id: int):
+    from app import main as web
+    course = web._owned_study_course(session, user, course_id)
+    if not course:
+        raise AcademicPdfWorkspaceError('Ders bulunamadı veya erişim yetkiniz yok.')
+    message = session.exec(select(web.StudyChatMessage).where(
+        web.StudyChatMessage.id == message_id, web.StudyChatMessage.course_id == course_id,
+        web.StudyChatMessage.owner_user_id == user.id, web.StudyChatMessage.role == 'ASSISTANT',
+    )).first()
+    if not message or not message.mode.endswith('_PDF'):
+        raise AcademicPdfWorkspaceError('PDF bulunamadı veya erişim yetkiniz yok.')
+    revision = session.exec(select(web.AcademicPdfRevision).where(
+        web.AcademicPdfRevision.owner_user_id == user.id,
+        web.AcademicPdfRevision.course_id == course_id,
+        web.AcademicPdfRevision.message_id == message_id,
+    )).first()
+    stored_images = json.loads(revision.images_json) if revision else []
+    content = revision.content if revision else message.content
+    editable = True
+    try:
+        from app.academic_remote_pdf import is_remote
+        from app.academic_pdf_tools import is_recipe
+        if is_remote(content) or is_recipe(content):
+            editable = False
+    except Exception:
+        editable = False
+    sections = parse_sections(content) if editable else []
+    used_tokens = {block['token'] for section in sections for block in section['blocks']
+                   if block['kind'] == 'image'} if editable else set()
+    stored_images = [entry for entry in stored_images if entry.get('token') in used_tokens] if editable else []
+    return {'course_id': course_id, 'message_id': message_id, 'course_title': course.title,
+            'editable': editable, 'has_revision': revision is not None,
+            'updated_at': revision.updated_at if revision else None,
+            'sections': sections, 'images': stored_images}
+
+
+def save_revision(session: Session, user, course_id: int, message_id: int, payload):
+    from datetime import datetime as _dt
+    from app import main as web
+    course = web._owned_study_course(session, user, course_id)
+    if not course:
+        raise AcademicPdfWorkspaceError('Ders bulunamadı veya erişim yetkiniz yok.')
+    message = session.exec(select(web.StudyChatMessage).where(
+        web.StudyChatMessage.id == message_id, web.StudyChatMessage.course_id == course_id,
+        web.StudyChatMessage.owner_user_id == user.id, web.StudyChatMessage.role == 'ASSISTANT',
+    )).first()
+    if not message or not message.mode.endswith('_PDF'):
+        raise AcademicPdfWorkspaceError('PDF bulunamadı veya erişim yetkiniz yok.')
+    revision = session.exec(select(web.AcademicPdfRevision).where(
+        web.AcademicPdfRevision.owner_user_id == user.id,
+        web.AcademicPdfRevision.course_id == course_id,
+        web.AcademicPdfRevision.message_id == message_id,
+    )).first()
+    stored_images = json.loads(revision.images_json) if revision else []
+    content = revision.content if revision else message.content
+    try:
+        from app.academic_remote_pdf import is_remote
+        from app.academic_pdf_tools import is_recipe
+        if is_remote(content) or is_recipe(content):
+            raise AcademicPdfWorkspaceError('Bu PDF türü düzenlenemiyor; yalnızca AI üretimi belgeler düzenlenebilir.')
+    except AcademicPdfWorkspaceError:
+        raise
+    except Exception:
+        pass
+    sections = payload.get('sections')
+    content = _validate_sections(sections)
+    used_tokens = {block['token'] for section in sections for block in section['blocks']
+                   if block['kind'] == 'image'}
+    existing = {entry['token']: entry for entry in stored_images}
+    new_images = payload.get('images') or []
+    if not isinstance(new_images, list) or len(new_images) > MAX_IMAGES:
+        raise AcademicPdfWorkspaceError('Görsel sayısı sınır dışında.')
+    fresh = dict(existing)
+    for entry in new_images:
+        token = str(entry.get('token', ''))
+        if not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', token) or token in fresh:
+            raise AcademicPdfWorkspaceError('Görsel anahtarı geçersiz veya zaten kullanılıyor.')
+        if entry.get('mime') not in ALLOWED_IMAGE_MIMES:
+            raise AcademicPdfWorkspaceError('Görsel türü desteklenmiyor.')
+        data = _decode_image(entry.get('data_b64'), entry['mime'])
+        fresh[token] = _store_image(user.id, message_id, token, data)
+    missing = used_tokens - set(fresh)
+    if missing:
+        raise AcademicPdfWorkspaceError('Tanımsız görsel anahtarı kullanıldı.')
+    kept = [entry for token, entry in fresh.items() if token in used_tokens]
+    orphan = [entry for token, entry in existing.items() if token not in used_tokens]
+    now = _dt.utcnow().replace(tzinfo=None)
+    if revision is None:
+        revision = web.AcademicPdfRevision(owner_user_id=user.id, course_id=course_id,
+                                           message_id=message_id, content=content,
+                                           images_json=json.dumps(kept), created_at=now, updated_at=now)
+        session.add(revision)
+    else:
+        revision.content = content
+        revision.images_json = json.dumps(kept)
+        revision.updated_at = now
+        session.add(revision)
+    session.commit()
+    for entry in orphan:
+        try:
+            web.storage_delete(Path(entry['path']))
+        except Exception:
+            pass
+    return load_workspace(session, user, course_id, message_id)
+
+
+def _elaborate_call(prompt):
+    from app import main as web
+    from copy import copy
+    from app.study_provider import GeminiStudyProvider, StudyProviderError, get_provider, target_available
+    from app.academic_provider_config import academic_target
+    target = academic_target('planner')
+    model = target.model
+    provider = GeminiStudyProvider() if target.provider == 'gemini' else copy(get_provider(target.provider))
+    if not provider.api_key or not target_available(target):
+        raise AcademicPdfWorkspaceError('Detaylandırma sağlayıcısı şu anda kullanılamıyor. Lütfen tekrar deneyin.')
+    try:
+        provider.timeout = max(10, min(int(web.os.getenv('STUDY_ACADEMIC_PLANNER_TIMEOUT_SECONDS', '75')), 75))
+    except ValueError:
+        provider.timeout = 75
+    provider.max_attempts = 1
+    provider.capacity_retry = True
+    provider.response_schema = ELABORATE_SCHEMA
+    provider.cache_static_system = True
+    try:
+        return provider.generate(model=model, system_prompt=ELABORATE_SYSTEM, history=[],
+                                 prompt=prompt, temperature=0, max_output_tokens=4096)
+    except StudyProviderError:
+        raise AcademicPdfWorkspaceError('Detaylandırma tamamlanamadı. Lütfen tekrar deneyin.')
+
+
+def elaborate_pdf(session: Session, user, course_id: int, message_id: int, notes: str):
+    from app import main as web
+    workspace = load_workspace(session, user, course_id, message_id)
+    if not workspace['editable']:
+        raise AcademicPdfWorkspaceError('Bu PDF türü detaylandırılamıyor; yalnızca AI üretimi belgeler genişletilebilir.')
+    sections = workspace['sections']
+    candidates = [index for index, section in enumerate(sections)
+                  if section['blocks'] and _section_words(section) < ELABORATE_MIN_WORDS]
+    if not candidates:
+        return {**workspace, 'expanded': 0, 'message': 'Belgenin tüm bölümleri yeterli uzunlukta; ekleme gerekmedi.'}
+    candidates = candidates[:ELABORATE_MAX_SECTIONS]
+    clean_notes = ' '.join(str(notes or '').split())[:ELABORATE_NOTES_CHARS]
+    listing = json.dumps([{'index': index, 'heading': sections[index]['heading'],
+                           'current_text': ' '.join(str(block.get('text', '')) for block in sections[index]['blocks']
+                                                    if block['kind'] in ('body', 'bullet'))[:1200]}
+                          for index in candidates], ensure_ascii=False)
+    prompt = (f'Ders başlığı: {workspace["course_title"]}\n'
+              + (f'Öğrencinin vurgusu: {clean_notes}\n' if clean_notes else '')
+              + f'Zenginleştirilecek bölümler (yalnız bu indexlere ekleme yap): {listing}\n'
+              'Her bölüm için mevcut anlatıyı değiştirmeden 1-3 yeni akademik paragraf yaz. '
+              'JSON: {"additions":[{"index":<int>,"paragraphs":["<paragraf>", ...]}]}')
+    if not _elaborate_slots.acquire(timeout=5):
+        raise AcademicPdfWorkspaceError('Detaylandırma şu anda başka bir istekle meşgul. Lütfen tekrar deneyin.')
+    try:
+        raw = _elaborate_call(prompt)
+    finally:
+        _elaborate_slots.release()
+    try:
+        additions = json.loads(raw).get('additions') or []
+    except Exception:
+        raise AcademicPdfWorkspaceError('Detaylandırma yanıtı doğrulanamadı. Lütfen tekrar deneyin.')
+    allowed = set(candidates)
+    seen_paragraphs = set()
+    applied = 0
+    for entry in additions[:ELABORATE_MAX_SECTIONS]:
+        if not isinstance(entry, dict) or entry.get('index') not in allowed:
+            continue
+        paragraphs = entry.get('paragraphs')
+        if not isinstance(paragraphs, list):
+            continue
+        texts = []
+        for paragraph in paragraphs[:6]:
+            if not isinstance(paragraph, str):
+                continue
+            text = ' '.join(paragraph.split())
+            if not ELABORATE_MIN_PARAGRAPH_CHARS <= len(text) <= ELABORATE_MAX_PARAGRAPH_CHARS:
+                continue
+            if text.casefold() in seen_paragraphs:
+                continue
+            seen_paragraphs.add(text.casefold())
+            texts.append(text)
+        if not texts or applied + len(texts) > ELABORATE_MAX_PARAGRAPHS:
+            continue
+        section = sections[entry['index']]
+        last_editable = max((position for position, block in enumerate(section['blocks'])
+                             if block['kind'] in ('body', 'bullet')), default=len(section['blocks']))
+        section['blocks'][last_editable:last_editable] = [
+            {'kind': 'body', 'text': text} for text in texts]
+        applied += len(texts)
+    if not applied:
+        raise AcademicPdfWorkspaceError('Detaylandırma uygun içerik üretemedi. Lütfen tekrar deneyin.')
+    payload = {'sections': sections, 'images': [], 'notes': None}
+    result = save_revision(session, user, course_id, message_id, payload)
+    return {**result, 'expanded': applied}
+
+
+def pdf_bytes_for_source(session: Session, user, course_id: int, message_id: int, part: int = 0):
+    """Render the owned PDF bytes (revision first), mirroring the download route."""
+    from app import main as web
+    course = web._owned_study_course(session, user, course_id)
+    if not course:
+        raise AcademicPdfWorkspaceError('Ders bulunamadı veya erişim yetkiniz yok.')
+    message = session.exec(select(web.StudyChatMessage).where(
+        web.StudyChatMessage.id == message_id, web.StudyChatMessage.course_id == course_id,
+        web.StudyChatMessage.owner_user_id == user.id, web.StudyChatMessage.role == 'ASSISTANT',
+    )).first()
+    if not message or not message.mode.endswith('_PDF'):
+        raise AcademicPdfWorkspaceError('PDF bulunamadı veya erişim yetkiniz yok.')
+    revision = session.exec(select(web.AcademicPdfRevision).where(
+        web.AcademicPdfRevision.owner_user_id == user.id,
+        web.AcademicPdfRevision.course_id == course_id,
+        web.AcademicPdfRevision.message_id == message_id,
+    )).first()
+    title = course.title
+    content = revision.content if revision else message.content
+    from app.academic_remote_pdf import is_remote, manifest, read, check_dependencies
+    from app.academic_pdf_tools import is_recipe, render_owned_recipe, recipe_data
+    if is_remote(content):
+        files = manifest(content, user.id, course_id)['files']
+        if not 0 <= part < len(files):
+            raise AcademicPdfWorkspaceError('PDF çıktısı bulunamadı.')
+        title = files[part]['name']
+        check_dependencies(session, content, owner=user.id, course=course_id,
+                           message_model=web.StudyChatMessage, material_model=web.StudyMaterial)
+        return title, read(content, owner=user.id, course=course_id, part=part)
+    if is_recipe(content):
+        outputs = recipe_data(content)['outputs']
+        if not 0 <= part < len(outputs):
+            raise AcademicPdfWorkspaceError('PDF çıktısı bulunamadı.')
+        title = outputs[part]['name']
+        return title, render_owned_recipe(session, message_model=web.StudyChatMessage,
+            material_model=web.StudyMaterial, owner_user_id=user.id, course_id=course_id,
+            content=content, part=part, title=title)
+    if part:
+        raise AcademicPdfWorkspaceError('PDF çıktısı bulunamadı.')
+    images = {}
+    if revision:
+        images = _load_revision_images(json.loads(revision.images_json))
+    return title, render_pdf(title, content, images=images)
+
+
+def register_pdf_as_source(session: Session, user, course_id: int, message_id: int, part: int = 0):
+    from app import main as web
+    course = web._owned_study_course(session, user, course_id)
+    if not course:
+        raise AcademicPdfWorkspaceError('Ders bulunamadı veya erişim yetkiniz yok.')
+    title, data = pdf_bytes_for_source(session, user, course_id, message_id, part)
+    if not data or len(data) > 8 * 1024 * 1024 or not data.startswith(b'%PDF'):
+        raise AcademicPdfWorkspaceError('PDF çıktısı doğrulanamadı.')
+    filename = pdf_filename(title)
+    stored_name = f'study_{course_id}_{uuid.uuid4().hex}.pdf'
+    directory = web.UPLOAD_DIR / 'study' / f'user_{user.id}' / f'course_{course_id}'
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / stored_name
+    destination.write_bytes(data)
+    if not web._study_file_has_valid_signature(destination, '.pdf'):
+        raise AcademicPdfWorkspaceError('PDF çıktısı doğrulanamadı.')
+    web.storage_persist_file(destination, content_type='application/pdf')
+    material = web.StudyMaterial(
+        course_id=course_id, owner_user_id=user.id, original_filename=filename,
+        display_name=filename, stored_filename=stored_name, file_path=str(destination),
+        material_type='PDF', mime_type='application/pdf', size_bytes=len(data))
+    session.add(material)
+    session.flush()
+    web.enqueue_material_v2(session, material)
+    if web.legacy_indexing_required():
+        web.work_jobs.enqueue(session, kind='LEGACY_INDEX', resource_type='COURSE', resource_id=course_id)
+    course.updated_at = web._utcnow_naive()
+    session.add(course)
+    session.commit()
+    return {'id': material.id, 'name': material.display_name, 'mime': material.mime_type,
+            'size': material.size_bytes, 'index_status': material.index_status,
+            'created_at': material.created_at,
+            'url': f'/api/mobile/v1/academic/courses/{course_id}/materials/{material.id}/file'}

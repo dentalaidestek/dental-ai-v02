@@ -185,3 +185,42 @@ export type Learning={practiced_facts:number;due_count:number;correct:number;wro
 export const learning=async(t:string,c:number)=>validateLearning(await request<unknown>(coursePath(c)+'/learning',t));
 export const clearHistory=(t:string,c:number)=>write<{ok:boolean}>(t,coursePath(c)+'/timeline','DELETE');
 export const sourcePage=async(t:string,c:number,m:number,page:number):Promise<SourcePage>=>{const requested=id(page);return validateSourcePage(await request<unknown>(coursePath(c)+`/materials/${id(m)}/pages/${requested}/text`,t),requested)};
+
+export type PdfBlock={kind:'body'|'bullet'|'table'|'image';text:string;token:string};
+export type PdfSection={heading:string|null;level:number;blocks:PdfBlock[]};
+export type PdfImageMeta={token:string;path:string;mime:string;size:number};
+export type PdfStructure={course_id:number;message_id:number;course_title:string;editable:boolean;has_revision:boolean;updated_at:string|null;sections:PdfSection[];images:PdfImageMeta[]};
+export type PdfElaboration=PdfStructure&{expanded:number;message?:string};
+export type PdfSourceMaterial={id:number;name:string;mime:string;size:number;index_status:string;url:string};
+
+function validatePdfStructure(v:unknown):PdfStructure{
+ if(!isRecord(v)||!safeId(v.course_id)||!safeId(v.message_id)||typeof v.editable!=='boolean'||typeof v.has_revision!=='boolean'||!(v.updated_at===null||typeof v.updated_at==='string')||!Array.isArray(v.sections)||v.sections.length>120)throw Error('PDF yapısı doğrulanamadı.');
+ const sections=v.sections.map((section:unknown):PdfSection=>{
+  if(!isRecord(section)||(section.heading!==null&&(typeof section.heading!=='string'||section.heading.length>200))||typeof section.level!=='number'||section.level<1||section.level>6||!Array.isArray(section.blocks)||section.blocks.length>200)throw Error('PDF bölümü doğrulanamadı.');
+  return {heading:section.heading,level:section.level,blocks:section.blocks.map((block:unknown):PdfBlock=>{
+   if(!isRecord(block)||!['body','bullet','table','image'].includes(String(block.kind)))throw Error('PDF bloğu doğrulanamadı.');
+   if(block.kind==='image'){if(!/^[A-Za-z0-9_-]{8,64}$/.test(String(block.token)))throw Error('PDF görsel anahtarı doğrulanamadı.');return {kind:'image',text:'',token:String(block.token)};}
+   const text=typeof block.text==='string'?block.text:'';
+   if(text.length>24000)throw Error('PDF metni sınır dışında.');
+   return {kind:String(block.kind) as 'body'|'bullet'|'table',text,token:''};
+  })};
+ });
+ const images=(Array.isArray(v.images)?v.images:[]).filter((image:unknown):image is Record<string,unknown>=>isRecord(image)&&typeof image.token==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(image.token)&&typeof image.path==='string'&&image.path.length<400&&typeof image.mime==='string'&&Number.isSafeInteger(image.size)).map(image=>({token:String(image.token),path:String(image.path),mime:String(image.mime),size:Number(image.size)}));
+ if(images.length>8)throw Error('PDF görsel listesi doğrulanamadı.');
+ return {course_id:v.course_id,message_id:v.message_id,course_title:typeof v.course_title==='string'?v.course_title:'',editable:v.editable,has_revision:v.has_revision,updated_at:v.updated_at,sections,images};
+}
+
+export const pdfStructure=async(t:string,c:number,m:number):Promise<PdfStructure>=>validatePdfStructure(await request<unknown>(coursePath(c)+`/messages/${id(m)}/pdf/structure`,t));
+export const savePdfRevision=async(t:string,c:number,m:number,sections:PdfSection[],images:Array<{token:string;mime:string;data_b64:string}>):Promise<PdfStructure>=>validatePdfStructure(await write<unknown>(t,coursePath(c)+`/messages/${id(m)}/pdf/revision`,'POST',{sections,images}));
+export const elaboratePdf=async(t:string,c:number,m:number,notes:string):Promise<PdfElaboration>=>{
+ const v=await write<unknown>(t,coursePath(c)+`/messages/${id(m)}/pdf/elaborate`,'POST',{notes});
+ const structure=validatePdfStructure(v);
+ if(!Number.isSafeInteger((v as Record<string,unknown>).expanded))throw Error('Detaylandırma sonucu doğrulanamadı.');
+ const message=(v as Record<string,unknown>).message;
+ return {...structure,expanded:Number((v as Record<string,unknown>).expanded),message:typeof message==='string'&&boundedText(message,300,false)?message:undefined};
+};
+export const pdfToSource=async(t:string,c:number,m:number):Promise<PdfSourceMaterial>=>{
+ const v=await write<unknown>(t,coursePath(c)+`/messages/${id(m)}/pdf/to-source`,'POST',{});
+ if(!isRecord(v)||!safeId(v.id)||!boundedText(v.name,240,false)||!boundedText(v.mime,120,false)||typeof v.url!=='string'||!v.url.includes('/materials/'))throw Error('Kaynak kaydı doğrulanamadı.');
+ return {id:v.id,name:v.name,mime:v.mime,size:Number(v.size),index_status:String(v.index_status),url:v.url};
+};
