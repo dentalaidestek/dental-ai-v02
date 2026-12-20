@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Image,Keyboard,Modal,Platform,Pressable,ScrollView,Text,View} from 'react-native';
+import {ActivityIndicator,Alert,Image,Modal,Platform,Pressable,ScrollView,Text,View} from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import {StorageAccessFramework} from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -95,7 +95,7 @@ export default function NativeAcademicFile({token,course,path,name,mime='applica
  if(workspace)actions.push({label:'PDF Düzenle',hint:'Metin ekle/sil, görsel ekle, kaydet',onPress:()=>void openEditor()});
  if(workspace)actions.push({label:'PDF Detaylandır',hint:'Eksik konuları başlığının altına ekler; mevcut içerik korunur',onPress:()=>void elaborate()});
  return <View><Pressable accessibilityRole="button" onPress={()=>setOpen(true)} style={{paddingVertical:12}}><Text style={{color:'#1769AA',fontWeight:'700'}}>Dosyayı aç · {name}</Text></Pressable>
- <Modal visible={open} onShow={()=>{Keyboard.dismiss()}} onRequestClose={()=>{if(screen==='editor'){if(editorBackRef.current)editorBackRef.current();else setScreen('actions');return}setOpen(false)}}>
+ <Modal visible={open} onRequestClose={()=>{if(screen==='editor'){if(editorBackRef.current)editorBackRef.current();else setScreen('actions');return}setOpen(false)}}>
   <View style={{flex:1,padding:22,paddingTop:50,gap:14,backgroundColor:'#FFFFFF'}}>
    <Text style={{fontWeight:'800',fontSize:18}} numberOfLines={2}>{name}</Text>
    {busy&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator/><Text>{busyText||'İşleniyor…'}</Text></View>}

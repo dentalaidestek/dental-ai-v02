@@ -41,6 +41,9 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   const next=sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.map((block,bIndex)=>bIndex!==blockIndex?block:{...block,text})});
   mutate(next);
  }
+ function updateSectionHeading(sectionIndex:number,text:string){
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,heading:text}));
+ }
  function removeBlock(sectionIndex:number,blockIndex:number){
   mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.filter((_,bIndex)=>bIndex!==blockIndex)}));
  }
@@ -81,6 +84,10 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   ]);
  }
  return <View style={{flex:1}}>
+  {/* IME sabitleyici: editör açılır açılmaz Modal penceresi klavye odağını
+      alır; böylece alttaki sohbet kutusu asla tuş alamaz (V52 şikâyeti). */}
+  <TextInput value={''} onChangeText={()=>{}} autoFocus style={{position:'absolute',top:0,left:0,height:1,width:1,opacity:0.01}}
+   accessibilityLabel="Editör klavye kilidi" importantForAutofill="no" autoCorrect={false} spellCheck={false}/>
   <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:6}}>
    <Pressable accessibilityRole="button" onPress={()=>backRef.current?.()} style={{paddingVertical:8,paddingHorizontal:12}}><Text style={{color:'#5B7186',fontWeight:'700'}}>← Geri</Text></Pressable>
    <View style={{flex:1}}/>
@@ -93,7 +100,9 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40,gap:10}}>
    {structure.editable===false&&<Text style={{color:'#B3261E'}}>Bu PDF türü düzenlenemiyor; yalnızca AI üretimi belgeler düzenlenebilir.</Text>}
    {sections.map((section,index)=><View key={index} style={{borderRadius:12,backgroundColor:'#F6F8FB',padding:12,gap:8}}>
-    <Text style={{fontWeight:'800',color:'#12314E',fontSize:14}}>{section.heading||'(Giriş)'}</Text>
+    <TextInput value={section.heading||''} onChangeText={text=>updateSectionHeading(index,text)} multiline
+     accessibilityLabel={(section.heading||'Bölüm')+' başlığını düzenle'}
+     style={{fontWeight:'800',color:'#12314E',fontSize:14,minHeight:22,paddingVertical:2}}/>
     {section.blocks.map((block,bIndex)=>{
      if(block.kind==='image'){
       const pendingImage=pending[block.token];

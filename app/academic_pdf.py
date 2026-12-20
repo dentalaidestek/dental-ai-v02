@@ -104,13 +104,22 @@ def _render(title, answer, images=None):
     _fonts()
     styles = {
         'body': ParagraphStyle('body', fontName='DentalSans', fontSize=10, leading=15, spaceAfter=7,
-                               splitLongWords=True, alignment=TA_LEFT),
-        'heading': ParagraphStyle('heading', fontName='DentalSans-Bold', fontSize=13, leading=18,
-                                  spaceBefore=12, spaceAfter=8, keepWithNext=True),
-        'title': ParagraphStyle('title', fontName='DentalSans-Bold', fontSize=20, leading=27, spaceAfter=18),
-        'cell': ParagraphStyle('cell', fontName='DentalSans', fontSize=8.5, leading=12, splitLongWords=True),
+                               splitLongWords=True, alignment=TA_LEFT, textColor=colors.HexColor('#243B53')),
+        'h1': ParagraphStyle('h1', fontName='DentalSans-Bold', fontSize=15.5, leading=21, spaceBefore=14,
+                             spaceAfter=9, keepWithNext=True, textColor=colors.HexColor('#12314E')),
+        'heading': ParagraphStyle('heading', fontName='DentalSans-Bold', fontSize=12.5, leading=17, spaceBefore=12,
+                                  spaceAfter=8, keepWithNext=True, textColor=colors.HexColor('#1769AA')),
+        'h3': ParagraphStyle('h3', fontName='DentalSans-Bold', fontSize=11, leading=15, spaceBefore=10,
+                             spaceAfter=6, keepWithNext=True, textColor=colors.HexColor('#12314E')),
+        'title': ParagraphStyle('title', fontName='DentalSans-Bold', fontSize=20, leading=27, spaceAfter=18,
+                                textColor=colors.HexColor('#12314E')),
+        'cell': ParagraphStyle('cell', fontName='DentalSans', fontSize=8.5, leading=12, splitLongWords=True,
+                               textColor=colors.HexColor('#243B53')),
+        'cellhead': ParagraphStyle('cellhead', fontName='DentalSans-Bold', fontSize=8.5, leading=12,
+                                   textColor=colors.HexColor('#12314E')),
         'bullet': ParagraphStyle('bullet', fontName='DentalSans', fontSize=10, leading=15, spaceAfter=6,
-                                leftIndent=13, bulletIndent=1, bulletFontName='DentalSans'),
+                                 leftIndent=13, bulletIndent=1, bulletFontName='DentalSans',
+                                 textColor=colors.HexColor('#243B53'), bulletColor=colors.HexColor('#1769AA')),
     }
     output = BytesIO()
     document = SimpleDocTemplate(output, pagesize=A4, rightMargin=38, leftMargin=38,
@@ -137,7 +146,8 @@ def _render(title, answer, images=None):
                 if len(header) <= 8:
                     width = A4[0]-76
                     widths = [width*.28, width*.72] if len(header) == 2 else [width/len(header)]*len(header)
-                    cells = [[Paragraph(_inline(cell), styles['cell']) for cell in row] for row in rows]
+                    cells = [[Paragraph(_inline(cell), styles['cellhead'] if row_index == 0 else styles['cell'])
+                              for cell in row] for row_index, row in enumerate(rows)]
                     table = LongTable(cells, colWidths=widths, repeatRows=1, splitByRow=1, splitInRow=1)
                     table.setStyle(TableStyle([
                         ('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e8edf4')),
@@ -177,8 +187,12 @@ def _render(title, answer, images=None):
                 temp_paths.append(handle.name)
                 story.extend([PDFImage(handle.name, width=width, height=height), Spacer(1, 10)])
             continue
+        elif line.startswith('<!--') or line == '-->':
+            continue  # yapı sürüm işareti gibi yorum satırları PDF'e taşınmaz
         elif re.match(r'^#{1,6}\s+',line):
-            story.append(Paragraph(_inline(re.sub(r'^#{1,6}\s+','',line)),styles['heading']))
+            level = len(re.match(r'^(#{1,6})\s+',line).group(1))
+            style = 'h1' if level == 1 else ('h3' if level >= 4 else 'heading')
+            story.append(Paragraph(_inline(re.sub(r'^#{1,6}\s+','',line)),styles[style]))
         elif re.match(r'^[-*•]\s+',line):
             story.append(Paragraph(_inline(re.sub(r'^[-*•]\s+','',line)),styles['bullet'],bulletText='•'))
         else:

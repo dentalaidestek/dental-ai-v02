@@ -118,6 +118,20 @@ def _section_words(section):
                if block['kind'] in ('body', 'bullet'))
 
 
+STRUCTURE_MARKER = '<!-- dai-pdf-structure:v2 -->'
+
+
+def structure_current(content):
+    """True when revision content was written by the current block editor.
+
+    Revisions saved before the V53 font-based extraction carry the per-line
+    garbage blocks; they are ignored for editing/rendering so the editor
+    re-extracts a clean structure from the original PDF instead of freezing
+    the broken one. The row itself stays and is overwritten on next save.
+    """
+    return isinstance(content, str) and content.lstrip().startswith(STRUCTURE_MARKER)
+
+
 def _validate_sections(sections):
     if not isinstance(sections, list) or not 1 <= len(sections) <= MAX_SECTIONS:
         raise AcademicPdfWorkspaceError('Belge bölüm sayısı sınır dışında.')
@@ -144,7 +158,7 @@ def _validate_sections(sections):
     content = assemble_content(sections)
     if len(content) > MAX_REVISION_CHARS:
         raise AcademicPdfWorkspaceError('Düzenlenmiş belge çok uzun.')
-    return content
+    return STRUCTURE_MARKER + '\n' + content
 
 
 def _decode_image(data_b64, mime):
@@ -364,6 +378,11 @@ def load_workspace(session: Session, user, course_id: int, message_id: int):
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
+    if revision is not None and not structure_current(revision.content):
+        # V52 öncesi/eski yapı revizyonu: satır bazlı çöp blokları donduruyordu.
+        # Yok say ki editör orijinal PDF'den taze yapı çıkarsın; sonraki
+        # kaydetme/detaylandırma bu satırın üzerine yazar.
+        revision = None
     stored_images = json.loads(revision.images_json) if revision else []
     content = revision.content if revision else message.content
     editable = True
@@ -392,7 +411,7 @@ def load_workspace(session: Session, user, course_id: int, message_id: int):
             editable = False
             sections = []
     elif editable:
-        sections = parse_sections(content)
+        sections = parse_sections(content.replace(STRUCTURE_MARKER, '').lstrip())
     used_tokens = {block['token'] for section in sections for block in section['blocks']
                    if block['kind'] == 'image'} if editable else set()
     stored_images = [entry for entry in stored_images if entry.get('token') in used_tokens] if editable else []
@@ -419,6 +438,12 @@ def save_revision(session: Session, user, course_id: int, message_id: int, paylo
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
+    if revision is not None and not structure_current(revision.content):
+        # Eski yapı revizyonunu temele alma; satırı sil ki aynı anahtarla
+        # marker'lı yeni satır çakışmasın ve load taze içeriği görsün.
+        session.delete(revision)
+        session.flush()
+        revision = None
     stored_images = json.loads(revision.images_json) if revision else []
     content = revision.content if revision else message.content
     remote = False
@@ -500,8 +525,27 @@ def _elaborate_call(prompt):
     try:
         return provider.generate(model=model, system_prompt=ELABORATE_SYSTEM, history=[],
                                  prompt=prompt, temperature=0, max_output_tokens=4096)
-    except StudyProviderError:
+    except StudyProviderError as exc:
+        if target.provider != 'gemini' and _quota_failure(exc):
+            # Anthropic kotası dolduğunda yapılandırılmış Gemini yedeği dener;
+            # o da yoksa kota mesajıyla biter.
+            alt = GeminiStudyProvider()
+            if alt.api_key:
+                try:
+                    return alt.generate(model=GeminiStudyProvider.DEFAULT_MODEL if hasattr(GeminiStudyProvider, 'DEFAULT_MODEL') else model,
+                                        system_prompt=ELABORATE_SYSTEM, history=[],
+                                        prompt=prompt, temperature=0, max_output_tokens=4096)
+                except StudyProviderError:
+                    pass
+        if _quota_failure(exc):
+            raise AcademicPdfWorkspaceError('Yapay zekâ kredisi doldu; detaylandırma şimdilik yapılamıyor. Kredi yüklendikten sonra tekrar dene.')
         raise AcademicPdfWorkspaceError('Detaylandırma tamamlanamadı. Lütfen tekrar deneyin.')
+
+
+def _quota_failure(exc):
+    """Provider kota/kredi/billing hataları (Anthropic 400 reason=billing vb.)."""
+    text = ' '.join([str(getattr(exc, 'reason', '')), str(getattr(exc, 'failure', '')), str(exc)]).casefold()
+    return any(word in text for word in ('billing', 'credit', 'quota', 'exceeded', 'insufficient'))
 
 
 def elaborate_pdf(session: Session, user, course_id: int, message_id: int, notes: str):
@@ -587,6 +631,8 @@ def pdf_bytes_for_source(session: Session, user, course_id: int, message_id: int
         web.AcademicPdfRevision.course_id == course_id,
         web.AcademicPdfRevision.message_id == message_id,
     )).first()
+    if revision is not None and not structure_current(revision.content):
+        revision = None  # eski yapı revizyonu kaynak PDF'e de yansımasın
     title = course.title
     content = revision.content if revision else message.content
     from app.academic_remote_pdf import is_remote, manifest, read, check_dependencies

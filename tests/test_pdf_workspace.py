@@ -227,3 +227,48 @@ def test_remote_extraction_merges_table_cells(ws_client):
     assert not any(t.strip() in {'Yaş', 'Yerleşim', 'Radiküler kist', 'Folliküler kist', '30-50'} for t in blocks)
     # Blok sayısı küçük kalır (kelime kelime bölünme yok)
     assert len(blocks) <= 6
+
+
+def test_legacy_revision_ignored_and_fresh_extraction_used(ws_client):
+    """V52 esnasında kaydedilen işaretsiz (satır bazlı çöp) revizyon artık
+    editörü ve indirmeyi dondurmaz; orijinal PDF'den taze yapı çıkar."""
+    main, client, engine, enqueued = ws_client
+    import uuid
+    from app.academic_pdf import render_pdf
+    from app.academic_remote_pdf import PREFIX, digest
+    from app.object_storage import _local_path
+    from app import main as web
+    markdown = ('## Giriş\n'
+        'Odontojenik kistler radyografide radyolüsen lezyonlar olarak görünür ve diş hekimliğinde en sık karşılaşılan kistik lezyon grubunu oluşturur.\n'
+        'Radiküler kist kök ucunda inflamatuara bağlı olarak gelişir; tedavisinde kök kanal tedavisi veya çekim sonrası enükleasyon önerilir.\n\n'
+        '| Kist | Yaş | Yerleşim |\n| --- | --- | --- |\n| Radiküler | 30-50 | Maksilla anterior |\n\n'
+        'Ayırıcı tanıda odontojenik keratokist ve folliküler kist radyolojik olarak dikkatle değerlendirilmelidir.')
+    original = render_pdf('Radyoloji', markdown)
+    token = uuid.uuid4().hex
+    destination = _local_path(f'uploads/academic-pdf/1/1/{token}.pdf')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(original)
+    content = PREFIX + json.dumps({'owner': 1, 'course': 1, 'files': [
+        {'token': token, 'name': 'Radyoloji.pdf', 'digest': digest(original),
+         'size': len(original), 'pages': 1}], 'sources': []}, ensure_ascii=False)
+    with Session(engine) as session:
+        message = session.get(main.StudyChatMessage, 1)
+        message.content = content
+        session.add(message)
+        # v52 usulü işaretsiz "çöp" revizyon satırı
+        session.add(web.AcademicPdfRevision(owner_user_id=1, course_id=1, message_id=1,
+            content='## s. 126\n\nak\n\nTipleri\n', images_json='[]'))
+        session.commit()
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    headings = [section['heading'] for section in data['sections']]
+    assert 'Giriş' in headings and 's. 126' not in headings  # çöp yapı geri gelmez
+    assert data['has_revision'] is False
+    # İndirme de taze orijinali servis eder
+    pdf_response = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf_response.status_code == 200 and pdf_response.content[:5] == b'%PDF-'
+    # Yeni kaydetme marker'lı olur ve yapı artık onun üzerine kurulur
+    saved = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                        json={'sections': data['sections'], 'images': []}).json()
+    assert saved['has_revision'] is True
+    again = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    assert [s['heading'] for s in again['sections']] == [s['heading'] for s in data['sections']]
