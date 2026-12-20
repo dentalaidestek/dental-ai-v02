@@ -473,11 +473,27 @@ def save_revision(session: Session, user, course_id: int, message_id: int, paylo
     fresh = dict(existing)
     for entry in new_images:
         token = str(entry.get('token', ''))
-        if not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', token) or token in fresh:
+        if not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', token):
             raise AcademicPdfWorkspaceError('Görsel anahtarı geçersiz veya zaten kullanılıyor.')
         if entry.get('mime') not in ALLOWED_IMAGE_MIMES:
             raise AcademicPdfWorkspaceError('Görsel türü desteklenmiyor.')
         data = _decode_image(entry.get('data_b64'), entry['mime'])
+        if token in fresh:
+            # Aynı anahtarla birebir aynı görseli yeniden göndermek idempotent
+            # kabul edilir (kaydedilmiş baytlar eşleşiyorsa sessizce atlanır);
+            # farklı içerik gerçek çakışmadır ve reddedilir.
+            import hashlib as _hashlib
+            same = False
+            stored_path = fresh[token].get('path')
+            if stored_path:
+                try:
+                    local = web.storage_ensure_local(Path(stored_path))
+                    same = _hashlib.sha256(local.read_bytes()).hexdigest() == _hashlib.sha256(data).hexdigest()
+                except Exception:
+                    same = False
+            if not same:
+                raise AcademicPdfWorkspaceError('Görsel anahtarı geçersiz veya zaten kullanılıyor.')
+            continue
         fresh[token] = _store_image(user.id, message_id, token, data)
     missing = used_tokens - set(fresh)
     if missing:

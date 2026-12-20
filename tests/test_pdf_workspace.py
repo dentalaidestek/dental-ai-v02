@@ -1,5 +1,6 @@
 """Generated-PDF workspace: structure, revision, elaboration, source registration."""
 import base64
+import os
 import io
 import json
 from datetime import timedelta
@@ -293,3 +294,79 @@ def test_elaborate_additions_land_in_download_pdf(ws_client, monkeypatch):
     assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
     text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
     assert 'manyetik rezonans' in text and 'Kısa açıklama.' in text
+
+
+def _tiny_png_b64():
+    from PIL import Image as PILImage
+    buf = io.BytesIO()
+    PILImage.new('RGB', (40, 24), (18, 42, 67)).save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def test_rich_pdf_editor_pipeline_and_download_reflects_edits(ws_client):
+    """Tablo + görsel + altbaşlık içeren belge: editör yapısı doğru mu,
+    benim referans düzenim editör işlemleriyle birebir aynı mı ve Kaydet
+    sonrası PDF aç YENİ içerik mi veriyor?"""
+    import os, subprocess
+    main, client, engine, enqueued = ws_client
+    body = ('Periodontal doku kaybı değerlendirmesinde klinik ve radyografik '
+            'bulgular birlikte ele alınmalıdır. Radyografik incelemede lamina '
+            'dura sürekliliği aranır.')
+    sections = [
+        {'heading': 'Radyoloji', 'level': 2, 'blocks': [
+            {'kind': 'body', 'text': body},
+            {'kind': 'table', 'text': '| Görüntüleme | Bulgu |\n| --- | --- |\n| MRI | Yüksek sinyal |\n| BT | Hipoattenuasyon |'},
+        ]},
+        {'heading': 'Klinik Notlar', 'level': 3, 'blocks': [
+            {'kind': 'body', 'text': 'Alt başlık altındaki klinik açıklama metni.'},
+            {'kind': 'image', 'text': '', 'token': 'imgrich0000001'},
+        ]},
+    ]
+    images = [{'token': 'imgrich0000001', 'mime': 'image/png', 'data_b64': _tiny_png_b64()}]
+    saved = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                        json={'sections': sections, 'images': images})
+    assert saved.status_code == 200, saved.text
+    structure = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    kinds = {si: [b['kind'] for b in s['blocks']] for si, s in enumerate(structure['sections'])}
+    assert kinds[0] == ['body', 'table'] and kinds[1] == ['body', 'image']
+    assert structure['sections'][1]['heading'] == 'Klinik Notlar'
+    assert int(structure['sections'][1].get('level') or 2) == 3
+    first_end = body.index('. ') + 2
+    expected = [
+        {'kind': 'body', 'text': body[:first_end].strip()},
+        {'kind': 'table', 'text': sections[0]['blocks'][1]['text']},
+        {'kind': 'body', 'text': body[first_end:].strip()},
+    ]
+    ops_js = '/tmp/pops/pdfEditorOps.js'
+    if not os.path.exists(ops_js):
+        subprocess.run(['npx', 'tsc', 'src/pdfEditorOps.ts', '--outDir', '/tmp/pops',
+                        '--module', 'commonjs', '--target', 'es2019', '--skipLibCheck'],
+                       cwd='mobile', check=True, capture_output=True, text=True, timeout=180)
+    node_code = ("const {splitBlocks,moveBlocks}=require('" + ops_js + "');"
+                 "const blocks=" + json.dumps(sections[0]['blocks']) + ";"
+                 "const s1=splitBlocks(blocks,0," + str(first_end) + ");"
+                 "const s2=moveBlocks(s1,2,-1);"
+                 "console.log(JSON.stringify(s2));")
+    produced = json.loads(subprocess.run(['node', '-e', node_code], capture_output=True,
+                                         text=True, timeout=30, check=True).stdout)
+    produced = [{'kind': b['kind'], 'text': b['text']} for b in produced]
+    assert produced == expected, ('editör işlemleri referans düzenimle eşleşmedi', produced, expected)
+    rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                      json={'sections': [{'heading': 'Radyoloji', 'level': 2, 'blocks': produced},
+                                          sections[1]], 'images': images})
+    assert rev.status_code == 200, rev.text
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+    reader = PdfReader(io.BytesIO(pdf.content))
+    text = '\n'.join(page.extract_text() for page in reader.pages)
+    assert 'ele alınmalıdır.' in text and 'Radyografik incelemede lamina' in text
+    assert 'Yüksek sinyal' in text and 'Hipoattenuasyon' in text
+    assert 'Alt başlık altındaki klinik açıklama metni.' in text
+    has_image = any('/XObject' in (page.get('/Resources') or {}) and any(
+        obj.get_object().get('/Subtype') == '/Image'
+        for obj in (page['/Resources']['/XObject'].get_object() or {}).values())
+        for page in reader.pages)
+    assert has_image, 'görsel PDF içinde render edilmedi'
+    again = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    text2 = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(again.content)).pages)
+    assert text2 == text

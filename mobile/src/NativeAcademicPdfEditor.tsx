@@ -3,6 +3,7 @@ import {ActivityIndicator,Alert,Image,Pressable,ScrollView,Text,TextInput,View} 
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import {savePdfRevision,elaboratePdf,PdfSection,PdfBlock,PdfStructure} from './academicApi';
+import {splitBlocks,mergeWithNextBlocks,moveBlocks} from './pdfEditorOps';
 
 // AI üretimi PDF'in düzenleyicisi: bölüm başlıkları sabit kalır; bloklar
 // düzenlenebilir/silinebilir/yeni eklenebilir; bölüme görsel eklenebilir.
@@ -56,30 +57,28 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
  function addTable(sectionIndex:number){
   mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:[...section.blocks,{kind:'table',text:'| Başlık | Başlık |\n| --- | --- |\n| hücre | hücre |'} as PdfBlock]}));
  }
- // Acrobat benzeri blok işlemleri: imleçten böl, sonraki blokla birleştir,
- // sırasını değiştir. Görsel bloklar taşınabilir ama bölme/birleştirmeye girmez.
+ // Acrobat benzeri blok işlemleri: saf fonksiyonlar (pdfEditorOps.ts) üzerinden
+ // uygulanır ve birim test edilir. Görsel bloklar taşınabilir ama bölme ve
+ // birleştirmeye girmez.
  function splitBlock(sectionIndex:number,blockIndex:number){
-  const block=sections[sectionIndex]?.blocks[blockIndex];
-  if(!block||block.kind==='image')return;
-  const text=block.text||'';
-  const stored=caret&&caret.section===sectionIndex&&caret.block===blockIndex?caret.start:-1;
-  const at=stored>=1&&stored<text.length?stored:Math.max(1,Math.round(text.length/2));
-  const head=text.slice(0,at).trimEnd(),tail=text.slice(at).trimStart();
-  if(!head||!tail){setError('Bölmek için metnin ortasına veya arasına dokunup imleci koy.');return}
-  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.flatMap((b,bIndex)=>bIndex!==blockIndex?[{...b} as PdfBlock]:[{...block,text:head} as PdfBlock,{...block,text:tail} as PdfBlock])}));
+  const blocks=sections[sectionIndex]?.blocks||[];
+  const stored=caret&&caret.section===sectionIndex&&caret.block===blockIndex?caret.start:null;
+  const next=splitBlocks(blocks,blockIndex,stored);
+  if(!next){setError('Bölmek için metnin ortasına veya arasına dokunup imleci koy.');return}
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:next}));
   setCaret(null);
  }
  function mergeWithNext(sectionIndex:number,blockIndex:number){
   const blocks=sections[sectionIndex]?.blocks||[];
-  const current=blocks[blockIndex],next=blocks[blockIndex+1];
-  if(!current||!next||current.kind==='image'||next.kind==='image'){setError('Birleştirme için yan yana iki metin bloğu gerekli.');return}
-  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.flatMap((b,bIndex)=>bIndex===blockIndex?[{...b,text:(b.text?b.text.trimEnd():'')+'\n'+(next.text||'')} as PdfBlock]:bIndex===blockIndex+1?[]:[{...b} as PdfBlock])}));
+  const next=mergeWithNextBlocks(blocks,blockIndex);
+  if(!next){setError('Birleştirme için yan yana iki metin bloğu gerekli.');return}
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:next}));
  }
  function moveBlock(sectionIndex:number,blockIndex:number,direction:-1|1){
   const blocks=sections[sectionIndex]?.blocks||[];
-  const target=blockIndex+direction;
-  if(target<0||target>=blocks.length)return;
-  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.map((b,bIndex)=>bIndex===blockIndex?blocks[target]:bIndex===target?b:b)}));
+  const next=moveBlocks(blocks,blockIndex,direction);
+  if(!next)return;
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:next}));
  }
  function addImage(sectionIndex:number){
   void (async()=>{
@@ -115,10 +114,10 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   ]);
  }
  return <View style={{flex:1}}>
-  {/* IME sabitleyici: editör açılır açılmaz Modal penceresi klavye odağını
-      alır; böylece alttaki sohbet kutusu asla tuş alamaz (V52 şikâyeti). */}
-  <TextInput value={''} onChangeText={()=>{}} autoFocus style={{position:'absolute',top:0,left:0,height:1,width:1,opacity:0.01}}
-   accessibilityLabel="Editör klavye kilidi" importantForAutofill="no" autoCorrect={false} spellCheck={false}/>
+  {/* Not: V54'teki 1px autoFocus IME sabitleyici KALDIRILDI — Android'de
+      Modal penceresinden ana pencereye odak sızıntısının (kelime düzenlerken
+      sohbet kutusunun açılması) birincil şüphelisi oydu. Artık dokunulan blok
+      kendi odağını alır; Modal donanım hızlandırmalı pencerede açılır. */}
   <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:6}}>
    <Pressable accessibilityRole="button" onPress={()=>backRef.current?.()} style={{paddingVertical:8,paddingHorizontal:12}}><Text style={{color:'#5B7186',fontWeight:'700'}}>← Geri</Text></Pressable>
    <View style={{flex:1}}/>
@@ -128,7 +127,7 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   </View>
   {elaborating&&<View style={{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:6}}><ActivityIndicator/><Text>Detaylandırılıyor… (30-60 sn)</Text></View>}
   {!!error&&<Text accessibilityRole="alert" style={{color:'#B3261E'}}>{error}</Text>}
-  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40,gap:10}}>
+  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" contentContainerStyle={{paddingBottom:40,gap:10}}>
    {structure.editable===false&&<Text style={{color:'#B3261E'}}>Bu PDF türü düzenlenemiyor; yalnızca AI üretimi belgeler düzenlenebilir.</Text>}
    {sections.map((section,index)=><View key={index} style={{borderRadius:12,backgroundColor:'#F6F8FB',padding:12,gap:8}}>
     <TextInput value={section.heading||''} onChangeText={text=>updateSectionHeading(index,text)} multiline
