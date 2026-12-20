@@ -142,11 +142,21 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
  const chatRef=useRef<FlatList<A.Message>|null>(null),quizRef=useRef<FlatList<A.Quiz>|null>(null),msgCount=useRef(0),quizCount=useRef(0),answeringRef=useRef<string|null>(null);
  function setAnsweringKey(key:string|null){answeringRef.current=key;setAnswering(key)}
  const scrollChatEnd=useCallback(()=>{const list=chatRef.current;if(list)try{list.scrollToEnd({animated:false})}catch{}},[]);
- // Sohbet açılışında içerik ölçülür ölçülmez en sona in; kullanıcı aşağıda
- // değilse (eski mesajları okurken) ekranda kalır, yukarı çekilmez.
- const chatAtBottom=useRef(true),chatHeight=useRef(0);
- function onChatContentSize(_w:number,h:number){const first=chatHeight.current===0;chatHeight.current=h;if(first||chatAtBottom.current)scrollChatEnd()}
- function onChatScroll(e:{nativeEvent:{contentOffset:{y:number};layoutMeasurement:{height:number};contentSize:{height:number}}}){const {contentOffset:{y},layoutMeasurement:{height:vh},contentSize:{height:ch}}=e.nativeEvent;chatAtBottom.current=y+vh>=ch-120}
+ // Sohbet açılışında içerik ölçülür ölçülmez en sona in. İlk yerleşim sırasında
+ // kaydırma komutu yerleşimle yarışabildiği için kısa gecikmelerle tekrar
+ // gönderilir (chatAuto penceresi); kullanıcı aşağıdaysa konumu korunur.
+ const chatAtBottom=useRef(true),chatHeight=useRef(0),chatAuto=useRef(false);
+ function onChatContentSize(_w:number,h:number){
+  const first=chatHeight.current===0;chatHeight.current=h;
+  if(!first&&!chatAtBottom.current&&!chatAuto.current)return;
+  if(first&&!chatAuto.current){
+   chatAuto.current=true;scrollChatEnd();
+   setTimeout(()=>{if(alive.current)scrollChatEnd()},150);
+   setTimeout(()=>{if(alive.current)scrollChatEnd()},450);
+   setTimeout(()=>{chatAuto.current=false},650);
+  }else scrollChatEnd();
+ }
+ function onChatScroll(e:{nativeEvent:{contentOffset:{y:number};layoutMeasurement:{height:number};contentSize:{height:number}}}){if(chatAuto.current)return;const {contentOffset:{y},layoutMeasurement:{height:vh},contentSize:{height:ch}}=e.nativeEvent;chatAtBottom.current=y+vh>=ch-120}
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),4200);return()=>clearTimeout(timer)},[notice]);
  useEffect(()=>{if(!menuOpen){setMenuRow(null);setMenuText(false)}},[menuOpen]);
  // Bitti (DONE) işaretlenen çalışmanın yanıtı sohbete yerleşene kadar bekleyen

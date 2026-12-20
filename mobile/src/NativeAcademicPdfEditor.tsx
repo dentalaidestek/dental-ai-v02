@@ -90,7 +90,7 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
   </View>
   {elaborating&&<View style={{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:6}}><ActivityIndicator/><Text>Detaylandırılıyor… (30-60 sn)</Text></View>}
   {!!error&&<Text accessibilityRole="alert" style={{color:'#B3261E'}}>{error}</Text>}
-  <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:40,gap:10}}>
+  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40,gap:10}}>
    {structure.editable===false&&<Text style={{color:'#B3261E'}}>Bu PDF türü düzenlenemiyor; yalnızca AI üretimi belgeler düzenlenebilir.</Text>}
    {sections.map((section,index)=><View key={index} style={{borderRadius:12,backgroundColor:'#F6F8FB',padding:12,gap:8}}>
     <Text style={{fontWeight:'800',color:'#12314E',fontSize:14}}>{section.heading||'(Giriş)'}</Text>

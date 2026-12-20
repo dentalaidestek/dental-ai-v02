@@ -265,6 +265,14 @@ or authoritative Markdown source to retain every heading, question, option and t
 For a requested expansion, explain each requested topic using the supplied source
 content; a heading inventory alone is not a detailed lesson. For slide-like output,
 organize readable topic pages rather than placing the entire lesson in one table.
+Honor the user's explicit length and layout demands in the request as hard
+requirements: when the request sets a minimum page count or asks for a long,
+detailed document, expand EVERY topic with detailed explanatory paragraphs drawn
+from the supplied sources until the requested size is reached, using as many
+creation turns as needed. Use tables only for genuinely tabular comparisons;
+never compress the whole lesson into tables, and never deliver a short summary
+when a longer document was requested. These content requirements outrank the
+efficiency rules above, which govern tool output, not document size.
 Recognize overlapping source documents and consolidate repeated explanations while
 retaining source attribution, unless the user explicitly wants separate treatments.
 Apply requested heading colors, emphasis, trap-point highlights and layout changes.
