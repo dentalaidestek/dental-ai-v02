@@ -5529,6 +5529,9 @@ def study_answer_pdf(request: Request, course_id: int, message_id: int, part: in
                 AcademicPdfRevision.course_id == course_id,
                 AcademicPdfRevision.message_id == message_id,
             )).first()
+            from app.academic_pdf_workspace import structure_current as _pdf_structure_current
+            if revision and not _pdf_structure_current(revision.content):
+                revision = None  # eski yapı revizyonu indirmede de kullanılmaz
             if revision:
                 content = revision.content
                 for entry in json.loads(revision.images_json or '[]'):
@@ -5590,7 +5593,16 @@ def _prepare_study_pdf(course_title, answer, understanding, retrieval):
             content=generate(**context,instructions=understanding.plan.resolved_query if understanding.plan else '',
                 session_factory=factory,markdown=answer,preserve_quiz=getattr(retrieval,'generated_quiz',None))
         except Exception as exc:
-            raise StudyAIError('Claude PDF dosyasını tamamlayamadı; eksik dosya kaydedilmedi.') from exc
+            # Sağlayıcı kotası/erişimi dolduğunda kullanıcı PDF'siz kalmasın:
+            # cevap metni yerel STİLİZ renderer ile doğrulanır ve düz akar
+            # (manifest yazılmaz; GET pdf yerel render eder, düzenlenebilir kalır).
+            logger.warning('Academic remote PDF generation failed type=%s; styled local fallback', type(exc).__name__)
+            try:
+                render_pdf(course_title, answer)
+            except Exception as render_exc:
+                raise StudyAIError('Claude PDF dosyasını tamamlayamadı; eksik dosya kaydedilmedi.') from render_exc
+            retrieval.study_task['remote_pdf_fallback']=True
+            return True
         retrieval.study_task.update(remote_pdf_manifest=content,pdf_tool_validated=True)
         return True
     from app.academic_pdf_tools import is_recipe
