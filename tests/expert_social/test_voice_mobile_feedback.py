@@ -42,7 +42,9 @@ def voice_feedback_app(browser_app, monkeypatch):
 def start_review(page, base):
     page.goto(base + '/voice-exams/1/session')
     page.locator('[data-voice-consent]').check()
-    page.get_by_text('Alternatif: ses dosyası, bölüm kaydı veya metin', exact=True).click()
+    # efdf706b: ses dosyası ekleme akışı kaldırıldı; panel metni
+    # 'Alternatif: metin' olarak sadeleşti (APK freshness kontratıyla aynı).
+    page.get_by_text('Alternatif: metin', exact=True).click()
     page.locator('[data-voice-transcript]').fill(
         'Sentetik yazılım testi. Soğuk suyla kısa süreli ağrı. '
         'Hekim: Yarın 11.00 gelebilir misiniz? Hasta: Evet gelebilirim.')
