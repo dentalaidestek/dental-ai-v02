@@ -136,7 +136,13 @@ def test_failed_work_is_not_automatically_rebilled(course_env,monkeypatch):
     runs._drain(engine);runs._drain(engine)
     assert len(calls)==1
     assert client.get(f'/notes/courses/6/ai/runs/{ident}').json()['run']['status']=='FAILED'
-    with Session(engine) as session:assert not session.exec(select(main.StudyChatMessage)).all()
+    # V58+ kalıcılık sözleşmesi: başarısız deneme kronolojik yerinde kalır —
+    # soru + kısa sonuç satırı (yeniden faturalama olmadan) sohbete iner.
+    with Session(engine) as session:
+        messages=session.exec(select(main.StudyChatMessage)).all()
+        assert [(m.role,m.mode) for m in messages]==[('USER','STUDY_FAILED'),('ASSISTANT','STUDY_FAILED')]
+        assert messages[0].content=='Risk'
+        assert messages[1].content=='Akademik AI bu işlemi tamamlayamadı.'
 
 
 def test_chat_clear_prevents_inflight_work_from_resurrecting_messages(course_env,monkeypatch):
@@ -419,8 +425,13 @@ def test_cancel_endpoint_stops_queued_academic_work_without_provider_call(course
     runs._drain(engine)
     assert calls==[]
     assert client.get(f'/notes/courses/6/ai/runs/{ident}').json()['run']['status']=='CANCELLED'
+    # V58+ kalıcılık sözleşmesi: iptal edilen çalışmanın sorusu ve 'İşlem
+    # durduruldu.' satırı kronolojik yerinde kalır; sağlayıcı çağrılmaz.
     with Session(engine) as session:
-        assert not session.exec(select(main.StudyChatMessage)).all()
+        messages=session.exec(select(main.StudyChatMessage)).all()
+        assert [(m.role,m.mode) for m in messages]==[('USER','STUDY_CANCELLED'),('ASSISTANT','STUDY_CANCELLED')]
+        assert messages[0].content=='Risk nedir?'
+        assert messages[1].content=='İşlem durduruldu.'
 
 
 def test_cancelled_generation_closes_provider_iterator(monkeypatch):
