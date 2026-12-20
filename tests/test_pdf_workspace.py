@@ -379,3 +379,108 @@ def test_rich_pdf_editor_pipeline_and_download_reflects_edits(ws_client):
     again = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
     text2 = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(again.content)).pages)
     assert text2 == text
+
+
+def _insert_legacy_revision(main, engine, content):
+    with Session(engine) as session:
+        revision = main.AcademicPdfRevision(owner_user_id=1, course_id=1, message_id=1,
+            content=content, images_json='[]',
+            created_at=main._utcnow_naive(), updated_at=main._utcnow_naive())
+        session.add(revision)
+        session.commit()
+
+
+FONT_GARBAGE = ('<!-- dai-pdf-structure:v2 -->\n'
+                'Giriş paragrafı. ## Risk Kısa açıklama. ## Sonuç Var olan sonuç metni.')
+
+
+def test_font_era_revision_invalidated_structure_restored(ws_client):
+    """V53-V54 font ekstraksiyonu tabloları metne eritir, satırları iç içe
+    geçirir. Bu çöp revizyon devralınmaz; yapı orijinal içerikten taze çıkar."""
+    main, client, engine, enqueued = ws_client
+    _insert_legacy_revision(main, engine, FONT_GARBAGE)
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    assert data['editable'] is True
+    assert [section['heading'] for section in data['sections']] == ['Radyoloji', 'Risk', 'Sonuç']
+    assert data['sections'][0]['blocks'][0]['text'] == 'Giriş paragrafı.'
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'Var olan sonuç metni.' in text and 'Kısa açıklama.' in text
+
+
+def test_clean_legacy_revision_inherited(ws_client):
+    """Parse dönemi v2 revizyonu (tablo yapıyorsa) temizdir: kullanıcı
+    düzenlemeleri korunur, sıfırdan çıkarma YOK."""
+    main, client, engine, enqueued = ws_client
+    legacy = ('<!-- dai-pdf-structure:v2 -->\n# Radyoloji\n'
+              '| Parametre | Değer |\n| --- | --- |\n| MRI | Yüksek sinyal |\n'
+              'Düzenlenmiş gövde metni.\n')
+    _insert_legacy_revision(main, engine, legacy)
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    assert data['has_revision'] is True
+    assert data['sections'][0]['blocks'][0]['kind'] == 'table'
+    assert data['sections'][0]['blocks'][-1]['text'] == 'Düzenlenmiş gövde metni.'
+
+
+def test_inline_citations_move_to_single_sources_section(ws_client):
+    """Kaynak cümleleri gövdeden ayıklanır; PDF adı + sayfalar belge sonunda
+    TEK 'Kaynaklar' bölümünde, aynı PDF tek satırda listelenir."""
+    main, client, engine, enqueued = ws_client
+    with Session(engine) as session:
+        row = session.get(main.StudyChatMessage, 1)
+        row.content = ('# Radyoloji\nGiriş cümlesi. Kaynak: Radyoloji_Calisma_Dokumani.pdf, '
+                       's. 3-4; 01-Ceneler.pdf, s. 37, 39. Devam eden normal cümle.\n\n'
+                       '## Risk\nKısa açıklama. — Radyoloji — sınav hazırlık özeti Sayfa 7\n')
+        session.add(row)
+        session.commit()
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    giris = data['sections'][0]['blocks'][0]['text']
+    assert 'Kaynak:' not in giris and 'Giriş cümlesi.' in giris and 'Devam eden normal cümle.' in giris
+    risk = data['sections'][1]['blocks'][0]['text']
+    assert 'Sayfa 7' not in risk and 'Kısa açıklama.' in risk
+    heads = [section['heading'] for section in data['sections']]
+    assert heads[-1] == 'Kaynaklar' and heads.count('Kaynaklar') == 1
+    sources = data['sections'][-1]['blocks']
+    assert sources[0]['text'] == '01-Ceneler.pdf — s. 37, 39'
+    assert sources[1]['text'] == 'Radyoloji_Calisma_Dokumani.pdf — s. 3-4'
+    rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                      json={'sections': data['sections'], 'images': []})
+    assert rev.status_code == 200, rev.text
+    data2 = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    heads2 = [section['heading'] for section in data2['sections']]
+    assert heads2.count('Kaynaklar') == 1
+    assert data2['sections'][-1]['blocks'][0]['text'] == '01-Ceneler.pdf — s. 37, 39'
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'Kaynaklar' in text and '01-Ceneler.pdf — s. 37, 39' in text
+    assert 'Kaynak: Radyoloji_Calisma' not in text
+
+
+def test_placeholder_table_save_rejected(ws_client):
+    main, client, engine, enqueued = ws_client
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    sections = data['sections']
+    sections[0]['blocks'].append({'kind': 'table',
+        'text': '| Başlık | Başlık |\n| --- | --- |\n| hücre | hücre |'})
+    rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                      json={'sections': sections, 'images': []})
+    assert rev.status_code == 400 and 'Boş tablo' in rev.text
+    sections[0]['blocks'][-1]['text'] = '| Parametre | Değer |\n| --- | --- |\n| MRI | Yüksek sinyal |'
+    rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                      json={'sections': sections, 'images': []})
+    assert rev.status_code == 200, rev.text
+
+
+def test_unedited_save_renders_identically(ws_client):
+    """Düzenleme yapılmadan kaydet: PDF aynı kalır (sadece düzenlenen yerler
+    değişir sözünün temel garantisi)."""
+    main, client, engine, enqueued = ws_client
+    extract = lambda resp: '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(resp.content)).pages)
+    before = extract(client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf'))
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    rev = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                      json={'sections': data['sections'], 'images': []})
+    assert rev.status_code == 200, rev.text
+    after = extract(client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf'))
+    assert after == before
