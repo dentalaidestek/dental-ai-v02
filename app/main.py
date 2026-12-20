@@ -941,6 +941,18 @@ class StudyMaterial(SQLModel, table=True):
     deleted_at: Optional[datetime] = Field(default=None, index=True)
 
 
+class AcademicPdfRevision(SQLModel, table=True):
+    """Kullanıcının düzenlediği AI üretimi PDF sürümü; orijinal cevap içeriği dokunulmaz."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    owner_user_id: int = Field(index=True)
+    course_id: int = Field(index=True)
+    message_id: int = Field(index=True)
+    content: str
+    images_json: str = Field(default='[]')
+    created_at: datetime = Field(default_factory=_utcnow_naive, index=True)
+    updated_at: datetime = Field(default_factory=_utcnow_naive)
+
+
 class StudyChatMessage(SQLModel, table=True):
     """Ders bazlı çok turlu Akademik AI sohbet geçmişi."""
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -5508,6 +5520,22 @@ def study_answer_pdf(request: Request, course_id: int, message_id: int, part: in
         if not answer or not answer.mode.endswith('_PDF'):
             return HTMLResponse('PDF bulunamadı veya erişim yetkiniz yok.', status_code=404)
         title, content = course.title, answer.content
+        revision_images = {}
+        from app.academic_remote_pdf import is_remote as _pdf_is_remote
+        from app.academic_pdf_tools import is_recipe as _pdf_is_recipe
+        if not (_pdf_is_remote(content) or _pdf_is_recipe(content)):
+            revision = session.exec(select(AcademicPdfRevision).where(
+                AcademicPdfRevision.owner_user_id == user.id,
+                AcademicPdfRevision.course_id == course_id,
+                AcademicPdfRevision.message_id == message_id,
+            )).first()
+            if revision:
+                content = revision.content
+                for entry in json.loads(revision.images_json or '[]'):
+                    try:
+                        revision_images[entry['token']] = storage_ensure_local(Path(entry['path'])).read_bytes()
+                    except Exception:
+                        continue
     download_title = title
     try:
         from app.academic_remote_pdf import is_remote,manifest,read,check_dependencies
@@ -5533,7 +5561,7 @@ def study_answer_pdf(request: Request, course_id: int, message_id: int, part: in
         else:
             if part:
                 return HTMLResponse('PDF çıktısı bulunamadı.', status_code=404)
-            data = render_pdf(title, content)
+            data = render_pdf(title, content, images=revision_images)
     except Exception as exc:
         logger.warning('Academic PDF download failed type=%s', type(exc).__name__)
         return HTMLResponse('PDF şu anda hazırlanamadı. Lütfen tekrar deneyin.', status_code=503)

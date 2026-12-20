@@ -1,5 +1,6 @@
 """Private, source-answer PDFs. No vendor calls or external HTML resources."""
 import html
+import os
 from io import BytesIO
 from pathlib import Path
 import re
@@ -9,6 +10,8 @@ MAX_PDF_TEXT = 240_000
 _font_lock = threading.Lock()
 _render_slots = threading.BoundedSemaphore(2)
 _fonts_ready = False
+# Workspace image tokens live on their own line; images dict maps token → JPEG bytes.
+IMAGE_TOKEN = re.compile(r'^\[\[DAI-IMG:([A-Za-z0-9_-]{8,64})\]\]$')
 
 
 class AcademicPDFError(ValueError):
@@ -78,7 +81,7 @@ def _cells(line):
     return [item.strip().replace(r'\|', '|') for item in re.split(r'(?<!\\)\|', line)]
 
 
-def render_pdf(title, answer):
+def render_pdf(title, answer, images=None):
     if not isinstance(answer, str) or not answer.strip() or len(answer) > MAX_PDF_TEXT:
         raise AcademicPDFError('PDF içeriği oluşturulabilecek uzunluğu aşıyor veya boş.')
     answer = _clean(answer)
@@ -87,17 +90,17 @@ def render_pdf(title, answer):
     if not _render_slots.acquire(timeout=5):
         raise AcademicPDFError('PDF hazırlama kapasitesi şu anda dolu. Lütfen tekrar dene.')
     try:
-        return _render(title, answer)
+        return _render(title, answer, images)
     finally:
         _render_slots.release()
 
 
-def _render(title, answer):
+def _render(title, answer, images=None):
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, Image as PDFImage
     _fonts()
     styles = {
         'body': ParagraphStyle('body', fontName='DentalSans', fontSize=10, leading=15, spaceAfter=7,
@@ -115,6 +118,7 @@ def _render(title, answer):
     story = [Paragraph(_inline(str(title)[:200]), styles['title'])]
     lines = answer.splitlines()
     index = 0
+    temp_paths = []
     while index < len(lines):
         line = lines[index].strip()
         if index+1 < len(lines) and '|' in line:
@@ -155,6 +159,24 @@ def _render(title, answer):
             story.append(Spacer(1,5))
         elif line.startswith('```') or re.fullmatch(r'[-_]{3,}',line):
             continue
+        elif IMAGE_TOKEN.fullmatch(line):
+            data = (images or {}).get(IMAGE_TOKEN.fullmatch(line).group(1))
+            if data:
+                from PIL import Image as PILImage
+                import tempfile
+                image_width, image_height = PILImage.open(BytesIO(data)).size
+                width = A4[0]-76
+                height = width*image_height/max(1, image_width)
+                if height > 640:
+                    width, height = 640*width/height, 640
+                # ReportLab's Image flowable reads JPEG from a real file path
+                # reliably; the temp file is removed after the build below.
+                handle = tempfile.NamedTemporaryFile(suffix='.jpg', delete=False)
+                handle.write(data)
+                handle.close()
+                temp_paths.append(handle.name)
+                story.extend([PDFImage(handle.name, width=width, height=height), Spacer(1, 10)])
+            continue
         elif re.match(r'^#{1,6}\s+',line):
             story.append(Paragraph(_inline(re.sub(r'^#{1,6}\s+','',line)),styles['heading']))
         elif re.match(r'^[-*•]\s+',line):
@@ -187,6 +209,11 @@ def _render(title, answer):
         canvas.drawRightString(A4[0]-38,22,str(doc.page))
         canvas.restoreState()
     document.build(story,onFirstPage=footer,onLaterPages=footer)
+    for path in temp_paths:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
     data = output.getvalue()
     if not data.startswith(b'%PDF-') or len(data) > 8*1024*1024:
         raise AcademicPDFError('PDF dosyası hazırlanamadı.')

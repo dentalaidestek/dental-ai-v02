@@ -1,0 +1,143 @@
+"""Generated-PDF workspace: structure, revision, elaboration, source registration."""
+import base64
+import io
+import json
+from datetime import timedelta
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+from pypdf import PdfReader
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
+import pytest
+
+BODY = '# Radyoloji\nGiriş paragrafı.\n\n## Risk\nKısa açıklama.\n\n## Sonuç\nVar olan sonuç metni.\n'
+TOKEN = {1: 'tok1-' + 'A' * 28, 2: 'tok2-' + 'A' * 28}
+
+
+@pytest.fixture
+def ws_client(monkeypatch, tmp_path):
+    import app.main as main
+    import app.mobile_api as mobile_api
+    engine = create_engine('sqlite://', poolclass=StaticPool, connect_args={'check_same_thread': False})
+    SQLModel.metadata.create_all(engine)
+    monkeypatch.setattr(main, 'engine', engine)
+    monkeypatch.setattr(mobile_api, 'engine', engine)
+    monkeypatch.setattr(main, 'UPLOAD_DIR', tmp_path / 'uploads')
+    monkeypatch.setattr(main, 'storage_persist_file', lambda path, **kwargs: str(path))
+    monkeypatch.setattr(main, 'storage_ensure_local', lambda path: __import__('pathlib').Path(path))
+    monkeypatch.setattr(main, 'storage_delete', lambda *args: None)
+    enqueued = []
+    monkeypatch.setattr(main, 'enqueue_material_v2', lambda session, material, **kwargs: enqueued.append(material))
+    monkeypatch.setattr(main, 'legacy_indexing_required', lambda: False)
+    monkeypatch.setattr(main, 'work_jobs', SimpleNamespace(enqueue=lambda *args, **kwargs: enqueued.append('LEGACY')))
+    with Session(engine) as session:
+        for i in (1, 2):
+            session.add(main.User(id=i, username=f'ws-user-{i}', display_name='Synthetic', role='DOCTOR',
+                is_active=True, email_verified_at=main._utcnow_naive()))
+            session.add(main.SessionToken(token_hash=main.hash_session_token(TOKEN[i]), user_id=i,
+                expires_at=main._utcnow_naive() + timedelta(days=1)))
+        session.add(main.StudyCourse(id=1, owner_user_id=1, title='Radyoloji'))
+        session.add(main.StudyChatMessage(id=1, owner_user_id=1, course_id=1, role='ASSISTANT',
+            mode='RAG_V2_HYBRID_STREAM_PDF', content=BODY))
+        session.commit()
+    client = TestClient(main.app)
+    client.headers['Authorization'] = 'Bearer ' + TOKEN[1]
+    return main, client, engine, enqueued
+
+
+def _heading_index(data, heading):
+    return next(index for index, section in enumerate(data['sections']) if section['heading'] == heading)
+
+
+def test_structure_parses_sections_blocks_and_ownership(ws_client):
+    main, client, engine, enqueued = ws_client
+    response = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure')
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['editable'] is True and data['message_id'] == 1 and data['has_revision'] is False
+    assert [section['heading'] for section in data['sections']] == ['Radyoloji', 'Risk', 'Sonuç']
+    risk = data['sections'][_heading_index(data, 'Risk')]
+    assert risk['blocks'][0]['kind'] == 'body' and risk['blocks'][0]['text'] == 'Kısa açıklama.'
+    client.headers['Authorization'] = 'Bearer ' + TOKEN[2]
+    assert client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').status_code == 400
+
+
+def test_revision_download_and_to_source_use_edited_content(ws_client):
+    main, client, engine, enqueued = ws_client
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    sections = data['sections']
+    risk = sections[_heading_index(data, 'Risk')]
+    risk['blocks'][0]['text'] = 'Genişletilmiş risk açıklaması.'
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                           json={'sections': sections, 'images': []})
+    assert response.status_code == 200, response.text
+    assert response.json()['has_revision'] is True
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'Genişletilmiş risk açıklaması.' in text and 'Kısa açıklama.' not in text
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/to-source')
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload['mime'] == 'application/pdf' and payload['name'].endswith('.pdf')
+    with Session(engine) as session:
+        material = session.get(main.StudyMaterial, payload['id'])
+        assert material is not None and material.mime_type == 'application/pdf'
+    assert len(enqueued) == 1
+    stored = main.UPLOAD_DIR / 'study' / 'user_1' / 'course_1' / material.stored_filename
+    assert stored.read_bytes().startswith(b'%PDF-')
+
+
+def test_revision_with_image_embeds_into_pdf(ws_client):
+    main, client, engine, enqueued = ws_client
+    from PIL import Image
+    raw = io.BytesIO()
+    Image.new('RGB', (40, 30), 'red').save(raw, format='JPEG')
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    sections = data['sections']
+    sections[_heading_index(data, 'Risk')]['blocks'].append({'kind': 'image', 'text': '', 'token': 'imgabcdef12345678'})
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                           json={'sections': sections, 'images': [
+                               {'token': 'imgabcdef12345678', 'mime': 'image/jpeg',
+                                'data_b64': base64.b64encode(raw.getvalue()).decode()}]})
+    assert response.status_code == 200, response.text
+    assert response.json()['images'][0]['token'] == 'imgabcdef12345678'
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+
+
+def test_elaborate_inserts_under_matching_heading_and_preserves_original(ws_client, monkeypatch):
+    main, client, engine, enqueued = ws_client
+    import app.academic_pdf_workspace as workspace
+    addition = ('Risk faktörleri detaylı biçimde sıralanır: dişeti iltihabı, plak birikimi ve düzenli '
+                'bakım eksikliği klinik seyri belirler. Bu paragraf yapay zekâ tarafından üretilen ek '
+                'akademik açıklamadır ve yalnızca ilgili başlığın altına yerleşir.')
+    monkeypatch.setattr(workspace, '_elaborate_call', lambda prompt: json.dumps(
+        {'additions': [{'index': -1, 'paragraphs': [addition]}]}, ensure_ascii=False))
+    # index -1 placeholder is replaced below with the real Risk heading index.
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    risk_index = _heading_index(data, 'Risk')
+    monkeypatch.setattr(workspace, '_elaborate_call', lambda prompt: json.dumps(
+        {'additions': [{'index': risk_index, 'paragraphs': [addition]}]}, ensure_ascii=False))
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/elaborate', json={'notes': ''})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['expanded'] == 1 and result['has_revision'] is True
+    risk = result['sections'][_heading_index(result, 'Risk')]
+    joined = ' '.join(block['text'] for block in risk['blocks'])
+    assert 'Kısa açıklama.' in joined and 'yapay zekâ tarafından üretilen ek' in joined
+    sonuc = result['sections'][_heading_index(result, 'Sonuç')]
+    assert sonuc['blocks'][0]['text'] == 'Var olan sonuç metni.'
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'yapay zekâ tarafından üretilen ek' in text and 'Var olan sonuç metni.' in text
+
+
+def test_elaborate_rejects_out_of_scope_index(ws_client, monkeypatch):
+    main, client, engine, enqueued = ws_client
+    import app.academic_pdf_workspace as workspace
+    monkeypatch.setattr(workspace, '_elaborate_call', lambda prompt: json.dumps(
+        {'additions': [{'index': 99, 'paragraphs': ['x' * 120]}]}))
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/elaborate', json={'notes': ''})
+    assert response.status_code == 400

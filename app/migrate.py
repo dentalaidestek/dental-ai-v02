@@ -131,6 +131,26 @@ def _ensure_material_upload_receipt_table(engine):
             index.create(connection, checkfirst=True)
 
 
+def _ensure_academic_pdf_revision_table(engine):
+    """Create the additive Academic PDF revision table without changing schema revision.
+
+    AcademicPdfRevision (kullanıcının düzenlediği AI üretimi PDF sürümü) came after
+    the baseline ladder; existing Render/Neon databases never replay init_db(),
+    so ensure it through the same small, serialized compatibility path as the
+    material-upload receipt and Foto Fikir tables.
+    """
+    from app import main as main_module
+
+    table = main_module.AcademicPdfRevision.__table__
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048245)'))
+        table.create(connection, checkfirst=True)
+        for index in table.indexes:
+            index.create(connection, checkfirst=True)
+
+
 def _ensure_foto_fikir_job_table(engine):
     """Create the additive Foto Fikir job table without changing schema revision.
 
@@ -217,6 +237,7 @@ def require_schema(engine,*,require_study=False):
     _ensure_mobile_push_delivery_table(engine)
     _ensure_foto_fikir_job_table(engine)
     _ensure_material_upload_receipt_table(engine)
+    _ensure_academic_pdf_revision_table(engine)
     _ensure_expert_device_challenge_columns(engine)
     if require_study:
         inspector=inspect(engine)
@@ -1115,6 +1136,7 @@ def apply():
     # databases never replay init_db(), so ensure it regardless of revision
     # state (fresh databases already create it through init_db()).
     _ensure_material_upload_receipt_table(main.engine)
+    _ensure_academic_pdf_revision_table(main.engine)
 
 
 if __name__ == '__main__':
