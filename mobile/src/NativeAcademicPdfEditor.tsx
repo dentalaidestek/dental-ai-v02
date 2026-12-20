@@ -13,6 +13,9 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
  const [sections,setSections]=useState<PdfSection[]>(()=>JSON.parse(JSON.stringify(structure.sections)) as PdfSection[]);
  const [pending,setPending]=useState<Record<string,PendingImage>>({});
  const [dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[elaborating,setElaborating]=useState(false),[error,setError]=useState(''),alive=useRef(true);
+ // İmleç izleme: "İkiye Böl" dokunulan yerden ayırır (Acrobat akışı); seçim
+ // yoksa blok ortasından bölünür.
+ const [caret,setCaret]=useState<{section:number;block:number;start:number}|null>(null);
  const stateRef=useRef({sections,pending});stateRef.current={sections,pending};
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
  async function save(silent=false){
@@ -49,6 +52,34 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
  }
  function addBlock(sectionIndex:number,kind:'body'|'bullet'){
   mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:[...section.blocks,{kind,text:''} as PdfBlock]}));
+ }
+ function addTable(sectionIndex:number){
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:[...section.blocks,{kind:'table',text:'| Başlık | Başlık |\n| --- | --- |\n| hücre | hücre |'} as PdfBlock]}));
+ }
+ // Acrobat benzeri blok işlemleri: imleçten böl, sonraki blokla birleştir,
+ // sırasını değiştir. Görsel bloklar taşınabilir ama bölme/birleştirmeye girmez.
+ function splitBlock(sectionIndex:number,blockIndex:number){
+  const block=sections[sectionIndex]?.blocks[blockIndex];
+  if(!block||block.kind==='image')return;
+  const text=block.text||'';
+  const stored=caret&&caret.section===sectionIndex&&caret.block===blockIndex?caret.start:-1;
+  const at=stored>=1&&stored<text.length?stored:Math.max(1,Math.round(text.length/2));
+  const head=text.slice(0,at).trimEnd(),tail=text.slice(at).trimStart();
+  if(!head||!tail){setError('Bölmek için metnin ortasına veya arasına dokunup imleci koy.');return}
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.flatMap((b,bIndex)=>bIndex!==blockIndex?[{...b} as PdfBlock]:[{...block,text:head} as PdfBlock,{...block,text:tail} as PdfBlock])}));
+  setCaret(null);
+ }
+ function mergeWithNext(sectionIndex:number,blockIndex:number){
+  const blocks=sections[sectionIndex]?.blocks||[];
+  const current=blocks[blockIndex],next=blocks[blockIndex+1];
+  if(!current||!next||current.kind==='image'||next.kind==='image'){setError('Birleştirme için yan yana iki metin bloğu gerekli.');return}
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.flatMap((b,bIndex)=>bIndex===blockIndex?[{...b,text:(b.text?b.text.trimEnd():'')+'\n'+(next.text||'')} as PdfBlock]:bIndex===blockIndex+1?[]:[{...b} as PdfBlock])}));
+ }
+ function moveBlock(sectionIndex:number,blockIndex:number,direction:-1|1){
+  const blocks=sections[sectionIndex]?.blocks||[];
+  const target=blockIndex+direction;
+  if(target<0||target>=blocks.length)return;
+  mutate(sections.map((section,index)=>index!==sectionIndex?section:{...section,blocks:section.blocks.map((b,bIndex)=>bIndex===blockIndex?blocks[target]:bIndex===target?b:b)}));
  }
  function addImage(sectionIndex:number){
   void (async()=>{
@@ -114,15 +145,21 @@ export default function NativeAcademicPdfEditor({token,course,messageId,name,str
      }
      return <View key={bIndex} style={{gap:6}}>
       <TextInput accessibilityLabel={section.heading?section.heading+' metni':'Metin bloğu'} multiline value={block.text} onChangeText={text=>updateBlock(index,bIndex,text)}
+       onSelectionChange={e=>setCaret({section:index,block:bIndex,start:e.nativeEvent.selection.start})}
        style={{minHeight:block.kind==='table'?90:70,borderRadius:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#D8E1EA',padding:10,color:'#12314E',fontSize:13,textAlignVertical:'top'}}/>
-      <View style={{flexDirection:'row',gap:14}}>
-       <Pressable accessibilityRole="button" onPress={()=>removeBlock(index,bIndex)}><Text style={{color:'#B3261E',fontWeight:'700',fontSize:12}}>✕ Bloğu Sil</Text></Pressable>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
+       <Pressable accessibilityRole="button" accessibilityLabel="Bloğu ikiye böl" onPress={()=>splitBlock(index,bIndex)}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>✂ Böl</Text></Pressable>
+       <Pressable accessibilityRole="button" accessibilityLabel="Sonraki blokla birleştir" onPress={()=>mergeWithNext(index,bIndex)}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>⇥ Birleştir</Text></Pressable>
+       <Pressable accessibilityRole="button" accessibilityLabel="Bloğu yukarı taşı" disabled={bIndex===0} onPress={()=>moveBlock(index,bIndex,-1)} style={{opacity:bIndex===0?0.35:1}}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>⇧</Text></Pressable>
+       <Pressable accessibilityRole="button" accessibilityLabel="Bloğu aşağı taşı" disabled={bIndex===section.blocks.length-1} onPress={()=>moveBlock(index,bIndex,1)} style={{opacity:bIndex===section.blocks.length-1?0.35:1}}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>⇩</Text></Pressable>
+       <Pressable accessibilityRole="button" onPress={()=>removeBlock(index,bIndex)}><Text style={{color:'#B3261E',fontWeight:'700',fontSize:12}}>✕ Sil</Text></Pressable>
       </View>
      </View>;
     })}
-    <View style={{flexDirection:'row',gap:16,marginTop:2}}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,marginTop:2}}>
      <Pressable accessibilityRole="button" onPress={()=>addBlock(index,'body')}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>+ Paragraf ekle</Text></Pressable>
      <Pressable accessibilityRole="button" onPress={()=>addBlock(index,'bullet')}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>+ Madde ekle</Text></Pressable>
+     <Pressable accessibilityRole="button" onPress={()=>addTable(index)}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>+ Tablo ekle</Text></Pressable>
      <Pressable accessibilityRole="button" onPress={()=>addImage(index)} disabled={elaborating}><Text style={{color:'#1769AA',fontWeight:'700',fontSize:12}}>🖼 Görsel ekle</Text></Pressable>
     </View>
    </View>)}

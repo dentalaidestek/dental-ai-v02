@@ -272,3 +272,24 @@ def test_legacy_revision_ignored_and_fresh_extraction_used(ws_client):
     assert saved['has_revision'] is True
     again = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
     assert [s['heading'] for s in again['sections']] == [s['heading'] for s in data['sections']]
+
+
+def test_elaborate_additions_land_in_download_pdf(ws_client, monkeypatch):
+    """Detaylandırmada kaydedilen eklemeler PDF aç/indirmeye ANINDA yansır:
+    kullanıcı 'başarılı' mesajı gördüğünde PDF'te yeni paragraf OLMALI."""
+    main, client, engine, enqueued = ws_client
+    from app import academic_pdf_workspace as ws
+    added = ('Radyolojik değerlendirmede lezyonun konumu, sınırı ve komşu yapılarla ilişkisi '
+             'birlikte ele alınmalı; şüpheli olgularda kontrastlı manyetik rezonans görüntüleme '
+             'tanıyı netleştirir ve cerrahi planlamaya yol gösterir.')
+    def fake_call(prompt):
+        return json.dumps({'additions': [{'index': 1, 'paragraphs': [added]}]}, ensure_ascii=False)
+    monkeypatch.setattr(ws, '_elaborate_call', fake_call)
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/elaborate', json={})
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload['expanded'] == 1 and payload['has_revision'] is True
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'manyetik rezonans' in text and 'Kısa açıklama.' in text

@@ -101,6 +101,7 @@ export default function NativeAcademicFile({token,course,path,name,mime='applica
    {busy&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator/><Text>{busyText||'İşleniyor…'}</Text></View>}
    {!!error&&<><Text accessibilityRole="alert" style={{color:'#B3261E'}}>{error}</Text><Pressable onPress={()=>{setError('');void run(intent.current)}}><Text style={{color:'#1769AA',fontWeight:'700'}}>Tekrar Dene</Text></Pressable></>}
    {screen==='editor'&&structure?<NativeAcademicPdfEditor token={token} course={course} messageId={messageId!} name={name} structure={structure} onStructure={setStructure} onSaved={()=>setScreen('actions')} onBack={()=>setScreen('actions')} backRef={editorBackRef}/>:null}
+   {screen==='editor'&&!structure&&!busy&&<Text style={{color:'#5B7186'}}>Belge yapısı hazırlanıyor… "Geri" ile dönebilirsin.</Text>}
    {screen!=='editor'&&uri&&mime.startsWith('image/')&&<ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={{flexGrow:1}}><Image source={{uri}} resizeMode="contain" style={{width:'100%',height:450}}/></ScrollView>}
    {screen!=='editor'&&<View style={{gap:8,marginTop:6}}>
     {actions.map(action=><Pressable key={action.label} accessibilityRole="button" disabled={busy} onPress={action.onPress} style={{paddingVertical:12,paddingHorizontal:14,borderRadius:12,backgroundColor:action.primary?'#1769AA':'#F1F4F8',opacity:busy?0.5:1}}>
