@@ -73,7 +73,7 @@ def test_email_change_is_session_bound_and_revokes_access_after_confirmation(acc
     assert client.get('/api/mobile/v1/me').status_code==401
     with Session(engine) as s:assert s.get(main.User,1).email=='updated@example.test'
 
-def test_admin_email_cannot_change_and_profile_photo_is_private(account):
+def test_admin_email_cannot_change_and_profile_photo_follows_avatar_block_rules(account):
     client,engine,_=account
     with Session(engine) as s:
         user=s.get(main.User,1);user.role='ADMIN';user.email=main.ADMIN_FIXED_EMAIL;s.add(user);s.commit()
@@ -91,6 +91,11 @@ def test_admin_email_cannot_change_and_profile_photo_is_private(account):
     response=client.get(path)
     assert response.status_code==200 and response.headers['cache-control']=='private, no-store'
     client.headers['Authorization']='Bearer ' + _SESSION_TOKEN[2]
+    # V41 muhatap avatarı sözleşmesi: engellenmemiş bir karşı taraf fotoğrafı
+    # görebilir (native_expert_photo kuralı); engel varsa 404 döner.
+    assert client.get(path).status_code==200
+    with Session(engine) as s:
+        s.add(main.UserBlock(blocker_user_id=2, blocked_user_id=1));s.commit()
     assert client.get(path).status_code==404
 
 

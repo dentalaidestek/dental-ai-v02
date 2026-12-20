@@ -24,10 +24,14 @@ def test_live_v1_rag_does_not_read_building_v2_chunks():
 
 
 def test_v2_streaming_is_feature_gated_end_to_end():
+    # V34'ten beri istemci tarafı koşul yok: kapı sunucu rotasında uygulanır
+    # (devre dışıysa /ai/ask-stream 404 döner) ve kalıcı runs API'si ayrı
+    # yetkilendirilir. Şablonda yalnız durumu bildiren değişken kalır; eski
+    # istemci guard'ının geri dönmediğini de sabitliyoruz.
     assert "study_v2_streaming_enabled()" in MAIN
     assert "if not study_v2_streaming_enabled()" in MAIN
     assert "const v2Streaming" in NOTES_AI
-    assert "if (!v2Streaming)" in NOTES_AI
+    assert "if (!v2Streaming)" not in NOTES_AI
 
 
 def test_publish_requires_current_generation_and_live_lease():

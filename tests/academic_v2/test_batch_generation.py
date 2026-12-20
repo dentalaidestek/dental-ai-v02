@@ -288,6 +288,8 @@ def test_question_parallelism_respects_single_provider_slot(monkeypatch):
     monkeypatch.setenv('DENTAL_PROVIDER_MAX_INFLIGHT','1')
     assert _batch_workers()==1
     monkeypatch.setenv('DENTAL_PROVIDER_MAX_INFLIGHT','4')
+    assert _batch_workers()==3
+    monkeypatch.setenv('STUDY_SOURCE_BATCH_WORKERS','2')
     assert _batch_workers()==2
 
 
@@ -297,15 +299,15 @@ def test_source_pool_bounds_parallel_work_across_users(monkeypatch):
     import app.study_ai_v2 as module
     monkeypatch.setenv('STUDY_SOURCE_BATCH_WORKERS','2')
     monkeypatch.setenv('DENTAL_PROVIDER_MAX_INFLIGHT','4')
-    lock=threading.Lock(); two_active=threading.Event(); release=threading.Event()
+    lock=threading.Lock(); three_active=threading.Event(); release=threading.Event()
     active=0;peak=0;calls=0
     def extract(*args):
         nonlocal active,peak,calls
         with lock:
             active+=1;calls+=1;peak=max(peak,active)
-            if active==2:two_active.set()
+            if active==3:three_active.set()
         try:
-            assert release.wait(3)
+            assert release.wait(10)
             return 'Grounded section'
         finally:
             with lock:active-=1
@@ -314,11 +316,17 @@ def test_source_pool_bounds_parallel_work_across_users(monkeypatch):
         a=requests.submit(lambda:list(module._source_batch_outputs('A','20',[],parent('generate_questions',20),True)))
         b=requests.submit(lambda:list(module._source_batch_outputs('B','20',[],parent('generate_questions',20),True)))
         try:
-            assert two_active.wait(3)
-            with lock:assert peak==2
+            # Yarışsız sözleşme: 4 iş / 3 thread → üçü kesinlikle eşzamanlı koşar;
+            # üçüncü thread'in(start+GIL) gecikmesi 'assert' anına taşınmaz —
+            # aktiflik 3'e ULAŞINCA event set edilir, koşum orada bekler.
+            # (2 vCPU CI runner'da 'two_active' sonrası anlık assert peak==2
+            # görüp kırılıyordu: run 50535772833 shard 3, academic-v2 static-safety,
+            # semantic-ci 50527180756 — üçü aynı tek yarış.)
+            assert three_active.wait(10)
+            with lock:assert peak==3
         finally:release.set()
         assert len(a.result())==len(b.result())==2
-    assert calls==4 and peak==2
+    assert calls==4 and peak==3
 
 
 def test_slow_first_section_does_not_stop_later_section_work(monkeypatch):

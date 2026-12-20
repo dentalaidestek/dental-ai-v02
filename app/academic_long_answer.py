@@ -203,7 +203,11 @@ def stream_complete_structured_answer(provider, options, *, expected_count=None)
                     raise LongAnswerError('Soru adedi doğrulanamadı.')
                 yield json.dumps({'questions':saved},ensure_ascii=False)
                 return
-        elif attempt and saved:
+        elif attempt:
+            # Devam çağrısı hiç tam soru üretmediyse ilerleme yoktur: dürüst
+            # hata ver. (Eski koşul 'attempt and saved' yalnız korunmuş soru
+            # VARKEN koruyordu; saved boşken MAX_TOKENS + boş/tanınmayan
+            # devam sonsuz döngüydü — CI runner'ını öldüren kaynak tüketimi.)
             raise LongAnswerError('Soru setinin devamı ilerlemedi; eksik set kaydedilmedi.')
         if MAX_CONTINUATIONS is not None and attempt==MAX_CONTINUATIONS:
             raise LongAnswerError('Soru seti uzunluk sınırında tamamlanamadı; eksik set kaydedilmedi.')
