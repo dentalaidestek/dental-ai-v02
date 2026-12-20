@@ -1,8 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Image,Modal,Pressable,ScrollView,Text,View} from 'react-native';
+import {ActivityIndicator,Alert,Image,Modal,Platform,Pressable,ScrollView,Text,View} from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import {StorageAccessFramework} from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as IntentLauncher from 'expo-intent-launcher';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import {academicFilePath,pdfStructure,savePdfRevision,elaboratePdf,pdfToSource,PdfStructure} from './academicApi';
@@ -23,6 +24,14 @@ export default function NativeAcademicFile({token,course,path,name,mime='applica
   try{const base=name.replace(/\.pdf$/i,'');const safUri=await StorageAccessFramework.createFileAsync(permissions.directoryUri,base+'.pdf','application/pdf');const data=await FS.readAsStringAsync(fileUri,{encoding:FS.EncodingType.Base64});await FS.writeAsStringAsync(safUri,data,{encoding:FS.EncodingType.Base64});return ''}catch{return 'Dosya kaydedilemedi.'}
  }
  async function share(fileUri:string){if(!await Sharing.isAvailableAsync())throw Error('Bu cihazda dosya açma/paylaşma desteklenmiyor.');await Sharing.shareAsync(fileUri,{mimeType:mime,dialogTitle:name})}
+ // PDF Aç: dosyayı cihaz görüntüleyicide AÇAR (ACTION_VIEW); Android'in
+ // paylaşım sayfası değil. Paylaşım yalnızca "PDF Paylaş" eyleminde kullanılır.
+ async function openFile(fileUri:string){
+  if(Platform.OS!=='android'){await share(fileUri);return}
+  const contentUri=await FS.getContentUriAsync(fileUri);
+  try{await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{data:contentUri,type:mime,flags:1/* FLAG_GRANT_READ_URI_PERMISSION */})}
+  catch{throw Error('Bu dosyayı açacak bir uygulama bulunamadı. "PDF Paylaş" ile başka bir uygulamadan açabilirsin.')}
+ }
  async function download(){
   const safe=academicFilePath(course,path);if(!FS.cacheDirectory)throw Error('Dosya önbelleği kullanılamıyor.');
   const destination=FS.cacheDirectory+'dai-academic-'+Crypto.randomUUID()+(mime==='application/pdf'?'.pdf':'.img');
@@ -43,6 +52,7 @@ export default function NativeAcademicFile({token,course,path,name,mime='applica
    let target=uri;
    if(!target){await download();if(!alive.current)return;target=local.current}
    if(action==='download'){const message=await saveToDownloads(target);if(message)throw Error(message);Alert.alert('İndirildi',name+' seçtiğin klasöre kaydedildi.')}
+   else if(action==='open')await openFile(target);
    else await share(target);
   }catch(e){if(!uri&&local.current)await FS.deleteAsync(local.current,{idempotent:true}).catch(()=>{});if(alive.current)setError(e instanceof Error?e.message:'Dosya açılamadı.')}
   finally{task.current=null;lock.current=false;if(alive.current){setBusy(false);setBusyText('')}}
