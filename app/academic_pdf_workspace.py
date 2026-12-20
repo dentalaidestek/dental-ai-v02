@@ -200,6 +200,83 @@ def _load_revision_images(stored):
     return images
 
 
+def _is_heading(line):
+    """Standalone short line without sentence punctuation reads as a heading."""
+    if len(line) > 90 or len(line.split()) > 12:
+        return False
+    if line.endswith(('.', '?', '!', ',', ';', ':', ')')) or '|' in line:
+        return False
+    if re.fullmatch(r'[^a-zA-ZğüşıöçĞÜŞİÖÇ0-9]*', line):
+        return False
+    if re.match(r'^[-*•]\s+', line):
+        return False
+    if re.fullmatch(r'\d+(?:\.\d+)*\.?', line):
+        return False
+    return True
+
+
+def _lines_to_sections(lines):
+    """Rebuild heading/paragraph structure from plain PDF-extracted lines."""
+    sections = [{'heading': None, 'level': 0, 'blocks': []}]
+    current = sections[0]
+    buffer = []
+
+    def flush():
+        nonlocal buffer
+        if not buffer:
+            return
+        text = ' '.join(buffer).strip()
+        buffer = []
+        while text:
+            current['blocks'].append({'kind': 'body', 'text': text[:MAX_BLOCK_CHARS]})
+            text = text[MAX_BLOCK_CHARS:].lstrip()
+
+    for index, line in enumerate(lines):
+        following = lines[index + 1] if index + 1 < len(lines) else ''
+        if _is_heading(line):
+            flush()
+            current = {'heading': line[:200], 'level': 2, 'blocks': []}
+            sections.append(current)
+            continue
+        buffer.append(line)
+        if line.endswith(('.', '!', '?')) and (not following or following[0].isupper() or _is_heading(following)):
+            flush()
+    flush()
+    return [section for section in sections if section['heading'] is not None or section['blocks']]
+
+
+REMOTE_EXTRACTION_MAX_LINES = 4000
+REMOTE_EXTRACTION_MAX_PAGES = 200
+_FOOTER_LINE = re.compile(r'^(?:Dental AI Akademik(?:\s+\d{1,4})?|\d{1,4}|Sayfa\s+\d+(?:\s*/\s*\d+)?)$')
+
+
+def remote_sections(content, owner, course_id):
+    """Editable text extracted from stored remote PDF bytes (Claude-rendered).
+
+    The remote recipe keeps only the rendered PDF, so structure is rebuilt from
+    the extracted text; headings are heuristic and the original answer text is
+    not modified anywhere.
+    """
+    from app.academic_remote_pdf import manifest, read
+    from pypdf import PdfReader
+    data = manifest(content, owner=owner, course=course_id)
+    lines = []
+    for part in range(len(data['files'])):
+        raw = read(content, owner=owner, course=course_id, part=part)
+        reader = PdfReader(BytesIO(raw))
+        if len(reader.pages) > REMOTE_EXTRACTION_MAX_PAGES:
+            raise AcademicPdfWorkspaceError('Belge sayfa sınırını aşıyor; bu PDF düzenlenemiyor.')
+        for page in reader.pages:
+            for line in (page.extract_text() or '').splitlines():
+                line = ' '.join(line.split())
+                if not line or _FOOTER_LINE.fullmatch(line):
+                    continue
+                lines.append(line)
+                if len(lines) >= REMOTE_EXTRACTION_MAX_LINES:
+                    raise AcademicPdfWorkspaceError('Belge metni sınırı aşıyor; bu PDF düzenlenemiyor.')
+    return _lines_to_sections(lines)
+
+
 def load_workspace(session: Session, user, course_id: int, message_id: int):
     from app import main as web
     course = web._owned_study_course(session, user, course_id)
@@ -219,19 +296,37 @@ def load_workspace(session: Session, user, course_id: int, message_id: int):
     stored_images = json.loads(revision.images_json) if revision else []
     content = revision.content if revision else message.content
     editable = True
+    extracted = False
     try:
         from app.academic_remote_pdf import is_remote
         from app.academic_pdf_tools import is_recipe
-        if is_remote(content) or is_recipe(content):
+        if is_recipe(content):
             editable = False
+        elif is_remote(content):
+            extracted = True
     except Exception:
         editable = False
-    sections = parse_sections(content) if editable else []
+    sections = []
+    if editable and extracted:
+        try:
+            sections = remote_sections(content, user.id, course_id)
+            if not sections or sum(len(str(block.get('text', ''))) for section in sections
+                                   for block in section['blocks']) < 200:
+                editable = False
+                sections = []
+        except Exception as exc:
+            import logging
+            logging.getLogger('uvicorn.error.academic').warning(
+                'Academic PDF structure extraction failed type=%s', type(exc).__name__)
+            editable = False
+            sections = []
+    elif editable:
+        sections = parse_sections(content)
     used_tokens = {block['token'] for section in sections for block in section['blocks']
                    if block['kind'] == 'image'} if editable else set()
     stored_images = [entry for entry in stored_images if entry.get('token') in used_tokens] if editable else []
     return {'course_id': course_id, 'message_id': message_id, 'course_title': course.title,
-            'editable': editable, 'has_revision': revision is not None,
+            'editable': editable, 'extracted': extracted, 'has_revision': revision is not None,
             'updated_at': revision.updated_at if revision else None,
             'sections': sections, 'images': stored_images}
 
@@ -255,16 +350,23 @@ def save_revision(session: Session, user, course_id: int, message_id: int, paylo
     )).first()
     stored_images = json.loads(revision.images_json) if revision else []
     content = revision.content if revision else message.content
+    remote = False
     try:
         from app.academic_remote_pdf import is_remote
         from app.academic_pdf_tools import is_recipe
-        if is_remote(content) or is_recipe(content):
+        if is_recipe(content):
             raise AcademicPdfWorkspaceError('Bu PDF türü düzenlenemiyor; yalnızca AI üretimi belgeler düzenlenebilir.')
+        remote = is_remote(content)
     except AcademicPdfWorkspaceError:
         raise
     except Exception:
         pass
     sections = payload.get('sections')
+    if remote and (not isinstance(sections, list) or not sections):
+        try:
+            sections = remote_sections(content, user.id, course_id)
+        except Exception:
+            raise AcademicPdfWorkspaceError('PDF içeriği okunamadı; düzenleme kaydedilemedi.')
     content = _validate_sections(sections)
     used_tokens = {block['token'] for section in sections for block in section['blocks']
                    if block['kind'] == 'image'}

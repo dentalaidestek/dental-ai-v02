@@ -141,3 +141,45 @@ def test_elaborate_rejects_out_of_scope_index(ws_client, monkeypatch):
         {'additions': [{'index': 99, 'paragraphs': ['x' * 120]}]}))
     response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/elaborate', json={'notes': ''})
     assert response.status_code == 400
+
+
+def test_remote_pdf_becomes_editable_and_revised_download(ws_client):
+    """Claude sandbox'ta üretilen uzak PDF'ler de düzenlenebilir; revizyon
+    metin tabanlı yeniden render edilir, saklı baytlar değişmez."""
+    main, client, engine, enqueued = ws_client
+    import uuid
+    from app.academic_pdf import render_pdf
+    from app.academic_remote_pdf import PREFIX, digest
+    from app.object_storage import _local_path
+    original = render_pdf('Radyoloji Çalışma Dokümanı',
+        '## Risk\nKısa açıklama. Risk faktörleri plak birikimi ve düzenli bakım eksikliğiyle artar; '
+        'klinik seyir ve radyografik bulgular tanıyı destekler.\n\n## Sonuç\nVar olan sonuç metni. '
+        'Bu bölüm sınıflandırmayı ve tedavi yaklaşımını özetler; sınav soruları bu başlıklardan gelir.\n')
+    token = uuid.uuid4().hex
+    destination = _local_path(f'uploads/academic-pdf/1/1/{token}.pdf')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(original)
+    content = PREFIX + json.dumps({'owner': 1, 'course': 1, 'files': [
+        {'token': token, 'name': 'Radyoloji_Calisma_Dokumani.pdf', 'digest': digest(original),
+         'size': len(original), 'pages': 1}], 'sources': []}, ensure_ascii=False)
+    with Session(engine) as session:
+        message = session.get(main.StudyChatMessage, 1)
+        message.content = content
+        session.add(message)
+        session.commit()
+    data = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf/structure').json()
+    assert data['editable'] is True and data['extracted'] is True
+    assert 'Risk' in [section['heading'] for section in data['sections']]
+    assert any('Kısa açıklama.' in str(block.get('text', '')) for section in data['sections']
+               for block in section['blocks'])
+    sections = data['sections']
+    for section in sections:
+        if section['heading'] == 'Sonuç':
+            section['blocks'][0]['text'] = 'Düzenlenmiş sonuç metni.'
+    response = client.post('/api/mobile/v1/academic/courses/1/messages/1/pdf/revision',
+                           json={'sections': sections, 'images': []})
+    assert response.status_code == 200, response.text
+    pdf = client.get('/api/mobile/v1/academic/courses/1/messages/1/pdf')
+    assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF-')
+    text = '\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+    assert 'Düzenlenmiş sonuç metni.' in text and 'Var olan sonuç metni.' not in text

@@ -5523,7 +5523,7 @@ def study_answer_pdf(request: Request, course_id: int, message_id: int, part: in
         revision_images = {}
         from app.academic_remote_pdf import is_remote as _pdf_is_remote
         from app.academic_pdf_tools import is_recipe as _pdf_is_recipe
-        if not (_pdf_is_remote(content) or _pdf_is_recipe(content)):
+        if not _pdf_is_recipe(content):
             revision = session.exec(select(AcademicPdfRevision).where(
                 AcademicPdfRevision.owner_user_id == user.id,
                 AcademicPdfRevision.course_id == course_id,

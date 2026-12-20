@@ -47,13 +47,15 @@ function HeaderBar({onBack,children}:{onBack:()=>void;children:React.ReactNode})
 // Soru kartı (web quiz kartıyla aynı). Cevaplama sırasında yalnız ilgili soru
 // kilitlenir — global kilitleme/pull-refresh yok, şıkka dokunmak ağır gelmez.
 type QuizAnswerHandler=(quiz:A.Quiz,q:A.Question,choice:string)=>void;
-const QuizCard=React.memo(function QuizCard({quiz,disabled=false,answeringKey=null,onAnswer}:{quiz:A.Quiz;disabled?:boolean;answeringKey?:string|null;onAnswer:QuizAnswerHandler}){
- return <View style={s.panel}>{quiz.questions.map(q=>{const key=quiz.message_id+':'+q.number,answering=answeringKey===key;
+const QuizCard=React.memo(function QuizCard({quiz,disabled=false,answeringKey=null,onAnswer,flat=false}:{quiz:A.Quiz;disabled?:boolean;answeringKey?:string|null;onAnswer:QuizAnswerHandler;flat?:boolean}){
+ // flat: sohbet balonunun İÇİNDE tek gövde — panel çerçevesi ve şık kutuları
+ // yok; sınav sekmesinde kart görünümü korunur.
+ return <View style={flat?{gap:10}:s.panel}>{quiz.questions.map(q=>{const key=quiz.message_id+':'+q.number,answering=answeringKey===key;
  return <View key={q.number} style={{gap:10,marginBottom:22}}>
   <View style={s.row}><Text style={s.title}>Soru {q.number}</Text>{answering&&<ActivityIndicator size="small"/>}</View>
   <Text style={[s.body,{fontWeight:'700'}]}>{q.stem}</Text>
   <View style={{gap:8}}>{q.options.map((option,n)=>{const choice='ABCDE'[n],chosen=q.result?.selected===choice,reveal=!!q.result&&(chosen||choice===q.result.correct_choice);
-  return <Pressable key={choice} accessibilityRole="radio" accessibilityState={{checked:chosen,disabled:disabled||!!q.result||answering}} disabled={disabled||!!q.result||answering} onPress={()=>onAnswer(quiz,q,choice)} style={[s.optionRow,q.result&&choice===q.result.correct_choice&&s.quizCorrect,q.result&&chosen&&!q.result.correct&&s.quizWrong,chosen&&!q.result&&{borderColor:'#102A43'}]}><View style={[s.optionLetter,reveal&&s.optionLetterChosen]}><Text style={{fontWeight:'800',color:reveal?'#FFF':'#3A5570'}}>{choice}</Text></View><Text style={[s.body,{flex:1,fontSize:14}]}>{option}</Text></Pressable>})}</View>
+  return <Pressable key={choice} accessibilityRole="radio" accessibilityState={{checked:chosen,disabled:disabled||!!q.result||answering}} disabled={disabled||!!q.result||answering} onPress={()=>onAnswer(quiz,q,choice)} style={flat?[s.row,{alignItems:'flex-start',gap:10,paddingVertical:3}]:[s.optionRow,q.result&&choice===q.result.correct_choice&&s.quizCorrect,q.result&&chosen&&!q.result.correct&&s.quizWrong,chosen&&!q.result&&{borderColor:'#102A43'}]}><View style={flat?null:[s.optionLetter,reveal&&s.optionLetterChosen]}><Text style={flat?{fontWeight:'800',minWidth:18,color:reveal&&choice===q.result?.correct_choice?'#17653C':reveal&&chosen&&!q.result?.correct?'#A13E35':'#12314E'}:{fontWeight:'800',color:reveal?'#FFF':'#3A5570'}}>{choice}</Text></View><Text style={[s.body,{flex:1,fontSize:14},flat&&reveal&&choice===q.result?.correct_choice&&{color:'#17653C',fontWeight:'700'},flat&&reveal&&chosen&&!q.result?.correct&&{color:'#A13E35'}]}>{option}</Text></Pressable>})}</View>
   {q.result&&<><Text style={[s.title,{color:q.result.correct?'#17653C':'#A13E35'}]}>{q.result.correct?'Doğru. Cevap: '+q.result.correct_choice+'.':'Yanlış. Doğru cevap: '+q.result.correct_choice+'.'}</Text>{!!q.rationale&&<Text style={s.body}>{q.rationale}</Text>}{!!q.source&&<Text style={s.meta}>Kaynak: {q.source}</Text>}</>}
  </View>})}</View>
 });
@@ -65,7 +67,7 @@ const MessageBubble=React.memo(function MessageBubble({m,quiz,token,courseId,dis
  const bubble=<View style={[s.bubble,m.role==='USER'?s.userBubble:s.aiBubble]}>
   <Text style={[s.bubbleRole,m.role==='USER'&&s.bubbleRoleUser]}>{m.role==='USER'?'Sen':'Dental AI Akademik'}</Text>
   {!!m.content&&(m.role==='USER'?<Text style={s.userText}>{m.content}</Text>:<NativeAnswerText value={m.content}/>)}
-  {quiz&&<QuizCard quiz={quiz} disabled={disabled} answeringKey={answeringKey} onAnswer={onAnswer}/>}
+  {quiz&&<QuizCard quiz={quiz} flat disabled={disabled} answeringKey={answeringKey} onAnswer={onAnswer}/>}
   {m.artifact&&(m.artifact.files?.length?m.artifact.files:[m.artifact]).map((f,n)=><NativeAcademicFile key={m.id+':'+n} token={token} course={courseId} messageId={m.id} kind="artifact" onSourceAdded={onSourceAdded} path={f.url} name={f.name}/>)}
  </View>;
  if(m.role!=='ASSISTANT')return bubble;
@@ -140,6 +142,11 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
  const chatRef=useRef<FlatList<A.Message>|null>(null),quizRef=useRef<FlatList<A.Quiz>|null>(null),msgCount=useRef(0),quizCount=useRef(0),answeringRef=useRef<string|null>(null);
  function setAnsweringKey(key:string|null){answeringRef.current=key;setAnswering(key)}
  const scrollChatEnd=useCallback(()=>{const list=chatRef.current;if(list)try{list.scrollToEnd({animated:false})}catch{}},[]);
+ // Sohbet açılışında içerik ölçülür ölçülmez en sona in; kullanıcı aşağıda
+ // değilse (eski mesajları okurken) ekranda kalır, yukarı çekilmez.
+ const chatAtBottom=useRef(true),chatHeight=useRef(0);
+ function onChatContentSize(_w:number,h:number){const first=chatHeight.current===0;chatHeight.current=h;if(first||chatAtBottom.current)scrollChatEnd()}
+ function onChatScroll(e:{nativeEvent:{contentOffset:{y:number};layoutMeasurement:{height:number};contentSize:{height:number}}}){const {contentOffset:{y},layoutMeasurement:{height:vh},contentSize:{height:ch}}=e.nativeEvent;chatAtBottom.current=y+vh>=ch-120}
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),4200);return()=>clearTimeout(timer)},[notice]);
  useEffect(()=>{if(!menuOpen){setMenuRow(null);setMenuText(false)}},[menuOpen]);
  // Bitti (DONE) işaretlenen çalışmanın yanıtı sohbete yerleşene kadar bekleyen
@@ -183,7 +190,7 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
   if(alive.current){setError([...blocking,...advisory].join('\n'));setBroken(blocking.length>0)}
   if(blocking.length)throw Error(blocking.join('\n'));
  }
- async function restore(){const raw=await store.getItemAsync(key);if(raw){const saved=A.parseIntent(raw,userId,course.id);if(alive.current){setIntent(saved);setQuestion(saved.message)}const r=await A.receipt(token,course.id,saved.request_key);accept(r);if(r){await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}}else accept(await A.activeRun(token,course.id));}
+ async function restore(){const raw=await store.getItemAsync(key);if(raw){const saved=A.parseIntent(raw,userId,course.id);if(alive.current){setIntent(saved);setQuestion(saved.message)}const r=await A.receipt(token,course.id,saved.request_key);if(r&&['FAILED','INTERRUPTED','CANCELLED'].includes(r.status)){/* Uygulama kapalıyken başarısız olan çalışma ekrana hayalet "tamamlayamadı" balonu olarak geri gelmesin; kullanıcı mesajı zaten geçmişte durur, isteyen yeniden sorar. */await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}else{accept(r);if(r){await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}}}}else accept(await A.activeRun(token,course.id));}
  async function persistUploadQueue(items:A.UploadIntent[]){
   if(items.length){
    const queue=createAcademicUploadQueue(userId,course.id,items);
@@ -359,7 +366,7 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
   </View>
  :<View style={{gap:8,paddingVertical:16}}><Text style={s.title}>Önce bir not ekle</Text><Text style={s.meta}>Bu sohbet yalnızca bu derse yüklediğin PDF ve fotoğraflardan çalışır.</Text><Button label="Kaynak Yükle" primary disabled={busy||!data} onPress={()=>setView('sources')}/></View>):null;
  const intentCard=!!intent&&!run?<View style={s.panel}><Text style={s.error}>Bekleyen bir çalışma var; sonucu kontrol edilmeden yeni bir çalışma başlamaz.</Text><Text style={s.body}>{intent.message}</Text><Button label="Sonucu Kontrol Et ve Vazgeç" disabled={disabled||runBusy} onPress={()=>void perform(async()=>{const existing=await A.receipt(token,course.id,intent.request_key);if(existing){accept(existing);throw Error('Çalışma zaten kayıtlı; "Durumu Yenile" ile görebilirsin.')}await store.deleteItemAsync(key);if(alive.current){setIntent(null);setBroken(false)}})}/><Button label="Aynı Çalışmayı Sürdür" disabled={disabled||broken||runBusy} onPress={()=>void start(intent.message)}/></View>:null;
- const chatList=<FlatList ref={chatRef} style={{flex:1}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} data={messages} keyExtractor={m=>String(m.id)} refreshing={pulling} onRefresh={pullRefresh}
+ const chatList=<FlatList ref={chatRef} style={{flex:1}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} data={messages} keyExtractor={m=>String(m.id)} refreshing={pulling} onRefresh={pullRefresh} scrollEventThrottle={16} onContentSizeChange={onChatContentSize} onScroll={onChatScroll}
   ListHeaderComponent={<>
    {brokenPanel}
    {loadingPanel}
