@@ -5,7 +5,12 @@ from pathlib import Path
 def test_failed_and_interrupted_runs_do_not_erase_checkpoints():
     source = Path("app/academic_study_runs.py").read_text(encoding="utf-8")
     assert "row.stage='Tamamlanamadı';row.updated_at=now()" in source
-    assert "row.status='FAILED';row.error='Çalışma tamamlanamadı. Önceki kayıtların korunuyor.'" in source
+    # V58'den beri FAILED işaretleme fail_in_transaction içinde: hata metni
+    # çağrı yerinden parametre olarak gelir; worker çağrısı sabit koruma
+    # metnini kullanır (kullanıcı istisna metnini görmez).
+    assert "row.status='FAILED';row.error=error" in source
+    assert "fail_in_transaction(session,run_id=run.id" in source
+    assert "'Çalışma tamamlanamadı. Önceki kayıtların korunuyor.'" in source
     # FAILED runs keep their checkpoints. Inside recover() only the explicit
     # user-cancel path may clear the partial text; every other branch keeps it.
     recovery = source.split("def recover(engine):", 1)[1].split("def erase(", 1)[0]
