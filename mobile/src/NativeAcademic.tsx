@@ -138,6 +138,11 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
  const [learning,setLearning]=useState<A.Learning|null>(null),[data,setData]=useState<A.Workspace|null>(null),[messages,setMessages]=useState<A.Message[]>([]),[older,setOlder]=useState<number|null>(null),[quizzes,setQuizzes]=useState<A.Quiz[]>([]),[index,setIndex]=useState<A.IndexStatus|null>(null),[run,setRun]=useState<A.Run|null>(null),[intent,setIntent]=useState<A.RunIntent|null>(null),[ready,setReady]=useState(false),[broken,setBroken]=useState(false),[question,setQuestion]=useState(''),[view,setView]=useState<'chat'|'sources'|'quiz'>(fresh?'sources':'chat'),[title,setTitle]=useState(course.title),[busy,setBusy]=useState(false),[progress,setProgress]=useState<number|null>(null),[error,setError]=useState(''),[uploadUnknown,setUploadUnknown]=useState(''),[uploadIntent,setUploadIntent]=useState<A.UploadIntent|null>(null),[uploadQueue,setUploadQueue]=useState<A.UploadIntent[]>([]);
  const [notice,setNotice]=useState(''),[menuOpen,setMenuOpen]=useState(false),[menuRow,setMenuRow]=useState<'progress'|'info'|'settings'|null>(null),[menuText,setMenuText]=useState(false);
  const [answering,setAnswering]=useState<string|null>(null),[settling,setSettling]=useState(false),[pulling,setPulling]=useState(false),[stopping,setStopping]=useState(false);
+ // Anında gönderim (optimistik): gönder anında input boşalır, soru balonu hemen
+ // ekrana düşer; canlı çalışma balonu devralınca yerini ona bırakır. "Yeniden
+ // dene" önceki denemenin soru + hata çiftini ekrandan kaldırır — aynı hata
+ // satırı alt alta birikmez, yeni deneme eski çiftin yerine geçer.
+ const [pendingBubble,setPendingBubble]=useState(''),[suppressed,setSuppressed]=useState(new Set<number>());
  const alive=useRef(true),lock=useRef(false),controller=useRef<AbortController|null>(null),runRef=useRef<A.Run|null>(null),runVersion=useRef(0),picked=useRef(fresh),focused=useIsFocused(),[foreground,setForeground]=useState(AppState.currentState==='active'),key=`dai.academic.run.${userId}.${course.id}`,uploadKey=`dai.academic.upload.${userId}.${course.id}`,uploadQueueKey=`dai.academic.uploads.${userId}.${course.id}`;const refreshRef=useRef(async()=>{});refreshRef.current=refresh;const onPdfSourceAdded=useCallback(()=>{void refreshRef.current()},[]);
  const chatRef=useRef<FlatList<A.Message>|null>(null),quizRef=useRef<FlatList<A.Quiz>|null>(null),msgCount=useRef(0),quizCount=useRef(0),answeringRef=useRef<string|null>(null);
  function setAnsweringKey(key:string|null){answeringRef.current=key;setAnswering(key)}
@@ -317,7 +322,7 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
  async function perform(work:()=>Promise<unknown>){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await work()}catch(e){if(alive.current)setError(failure(e))}finally{lock.current=false;if(alive.current)setBusy(false)}}
  async function refreshAll(){await perform(async()=>{await refresh();await restore();if(alive.current){setBroken(false);setReady(true)}})}
  async function cancelCurrentRun(){const current=runRef.current;if(!A.busyRun(current)||stopping)return;setStopping(true);try{await perform(async()=>{try{const result=await A.cancelRun(token,course.id,current!.id);if(!alive.current)return;if(!result)throw Error('İptal isteği henüz işlenmedi; "Durumu Yenile" ile kontrol edin.');await landRun(result);if(A.busyRun(result))throw Error('İptal isteği henüz işlenmedi; "Durumu Yenile" ile kontrol edin.')}catch(e){if(alive.current){try{const latest=await A.runStatus(token,course.id,current!.id);if(!alive.current||!latest)return;await landRun(latest);if(!A.busyRun(latest))return}catch{}}throw e}})}finally{if(alive.current)setStopping(false)}}
- async function start(text:string){if(!alive.current||A.busyRun(runRef.current))return;if(!ready||broken){setError('Bağlantı tamamlanmadı. "Durumu Yenile" ile tekrar deneyin.');return}await perform(async()=>{let pending=intent;if(!pending){pending={user:userId,course:course.id,request_key:Crypto.randomUUID(),message:text.trim()};if(!pending.message||pending.message.length>8000)throw Error('Sorunuzu 1–8000 karakter olarak yazın.');await store.setItemAsync(key,JSON.stringify(pending));if(!alive.current)return;setIntent(pending)}let result:A.Run|null;try{const existing=await A.receipt(token,course.id,pending.request_key);if(!alive.current)return;result=existing||await A.createRun(token,course.id,pending)}catch(e){
+ async function start(text:string){if(!alive.current||A.busyRun(runRef.current)||lock.current)return;if(!ready||broken){setError('Bağlantı tamamlanmadı. "Durumu Yenile" ile tekrar deneyin.');return}const trimmed=text.trim();setQuestion('');setPendingBubble(trimmed);try{await perform(async()=>{let pending=intent;if(!pending){pending={user:userId,course:course.id,request_key:Crypto.randomUUID(),message:trimmed};if(!pending.message||pending.message.length>8000)throw Error('Sorunuzu 1–8000 karakter olarak yazın.');await store.setItemAsync(key,JSON.stringify(pending));if(!alive.current)return;setIntent(pending)}let result:A.Run|null;try{const existing=await A.receipt(token,course.id,pending.request_key);if(!alive.current)return;result=existing||await A.createRun(token,course.id,pending)}catch(e){
    // Sunucu isteği eş zamanlı reddetti (409: kaynaklar henüz hazır değil / sıra
    // dolu / başka çalışma sürüyor). Sonuç kesin: kalıcı 'bekleyen çalışma'
    // kartı doğurmaz — intent temizlenir, mesaj kutuda kalır, nedeni bildirimle
@@ -326,20 +331,28 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
    if(status===409){
     await store.deleteItemAsync(key).catch(()=>{});
     if(!alive.current)return;
-    setIntent(null);setQuestion(pending.message);
+    setIntent(null);setQuestion(pending.message);setPendingBubble('');
     setNotice(failure(e));
     void A.indexStatus(token,course.id).then(status=>{if(alive.current)setIndex(status)}).catch(()=>{});
     return
    }
    throw e
   }await store.deleteItemAsync(key);if(alive.current){setIntent(null);setQuestion('')}await landRun(result)})}
+   // POST kesin sonuçlandı: canlı çalışma balonu devraldıysa optimistik balon
+   // kalkar (soru ekranda kalır); çalışma kurulamadıysa soru input'a geri
+   // konur — hiçbir durumda kullanıcının yazdığı metin kaybolmaz.
+   finally{if(alive.current){setPendingBubble('');if(!A.busyRun(runRef.current))setQuestion(trimmed)}}}
  async function pick(){await perform(async()=>{const result=await Picker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png','image/webp'],multiple:true,copyToCacheDirectory:true});if(!alive.current||result.canceled||!data||!result.assets.length)return;if(uploadQueue.length)throw Error('Önce bekleyen Akademik dosya kuyruğunu tamamlayın.');if(result.assets.length>data.max_upload_count||result.assets.length>12)throw Error('Tek seferde en fazla '+data.max_upload_count+' dosya seçin.');const names=result.assets.map(asset=>asset.name.toLowerCase());if(new Set(names).size!==names.length)throw Error('Aynı dosya adını tek aktarımda birden fazla kez seçmeyin.');const pending=result.assets.map(asset=>{const mime=A.academicMimeFromName(asset.name);if(!mime)throw Error('PDF/JPG/PNG/WEBP dosyası seçin.');const supplied=(asset.mimeType||'').trim().toLowerCase();if(supplied&&supplied!=='application/octet-stream'&&supplied!==mime)throw Error('Dosya uzantısı ile içerik türü eşleşmiyor.');if(!isPrivateAcademicCacheUri(asset.uri))throw Error('Seçilen dosya uygulamanın özel önbelleğinde değil.');if(Number.isSafeInteger(asset.size)&&Number(asset.size)<1)throw Error('Boş veya geçersiz dosya seçildi.');if(Number.isSafeInteger(asset.size)&&Number(asset.size)>data.max_file_bytes)throw Error('Bir dosya dersin boyut sınırını aşıyor.');return {version:2,user:userId,course:course.id,name:asset.name,mime,uri:asset.uri,size:Number.isSafeInteger(asset.size)&&Number(asset.size)>0?Number(asset.size):null,request_key:Crypto.randomUUID()} as A.UploadIntent});const queue=createAcademicUploadQueue(userId,course.id,pending);/* durable-first invariant: await persistUploadQueue(queue.items) always precedes await processUploadQueue(queue.items) */await persistUploadQueue(queue.items);await processUploadQueue(queue.items,false)})}
  const disabled=busy||!ready,quizItems=messages.flatMap(m=>m.quiz?[quizzes.find(x=>x.message_id===m.id)||m.quiz]:[]);
  useEffect(()=>{if(quizItems.length>quizCount.current){quizCount.current=quizItems.length;const list=quizRef.current;if(list)try{list.scrollToEnd({animated:false})}catch{}}},[quizItems]);
  useEffect(()=>{if(!runBusy)return;const timer=setTimeout(scrollChatEnd,60);return()=>clearTimeout(timer)},[runBusy,scrollChatEnd]);
  const hasMaterials=!!data&&data.materials.length>0;
- const RUN_STATUS_TR:Record<string,string>={QUEUED:"Sırada",PENDING:"Sırada",RUNNING:"Çalışıyor",DONE:"Tamamlandı",FAILED:"Başarısız",INTERRUPTED:"Yarıda kesildi",CANCELLED:"İptal edildi"};
- const RUN_STAGE_TR:Record<string,string>={QUEUED:"Sırada",PLANNING:"Planlama",READING:"Kaynak okuma",ANSWERING:"Yanıt hazırlama",QUIZ:"Soru hazırlama",DONE:"Tamamlandı",FAILED:"Başarısız"};
+ // Kullanıcının çalışması gönderildiği an sunucu tarafından ele alınır: kuyrukta
+ // başka iş varmış algısı yaratan "Sırada" etiketi kullanılmaz; QUEUED dahil her
+ // aşamada "Çalışıyor" gösterilir. Sunucu stage alanını varsayılan olarak Türkçe
+ // 'Sırada' döndürebildiği için o anahtar da eşlenir.
+ const RUN_STATUS_TR:Record<string,string>={QUEUED:"Çalışıyor",PENDING:"Çalışıyor",RUNNING:"Çalışıyor",DONE:"Tamamlandı",FAILED:"Başarısız",INTERRUPTED:"Yarıda kesildi",CANCELLED:"İptal edildi"};
+ const RUN_STAGE_TR:Record<string,string>={QUEUED:"Çalışıyor",PENDING:"Çalışıyor",'Sırada':"Çalışıyor",PLANNING:"Planlama",READING:"Kaynak okuma",ANSWERING:"Yanıt hazırlama",QUIZ:"Soru hazırlama",DONE:"Tamamlandı",FAILED:"Başarısız"};
  const INDEX_STATE_TR:Record<string,string>={QUEUED:"Sırada",PENDING:"Sırada",PREPARING:"Hazırlanıyor",UPDATING:"Güncelleniyor",RUNNING:"Çalışıyor",READY:"Hazır",DONE:"Tamamlandı",FAILED:"Başarısız",INDEXED:"Dizine eklendi"};
  const trIndexState=(value:string|undefined|null)=>INDEX_STATE_TR[String(value||'').toUpperCase()]||String(value||'');
  const runTitle=run?(()=>{const stage=RUN_STAGE_TR[run.stage]||run.stage,status=RUN_STATUS_TR[run.status]||run.status;return stage===status?stage:stage+' · '+status})():'';
@@ -393,7 +406,9 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
   </View>
  :<View style={{gap:8,paddingVertical:16}}><Text style={s.title}>Önce bir not ekle</Text><Text style={s.meta}>Bu sohbet yalnızca bu derse yüklediğin PDF ve fotoğraflardan çalışır.</Text><Button label="Kaynak Yükle" primary disabled={busy||!data} onPress={()=>setView('sources')}/></View>):null;
  const intentCard=!!intent&&!run?<View style={s.panel}><Text style={s.error}>Bekleyen bir çalışma var; sonucu kontrol edilmeden yeni bir çalışma başlamaz.</Text><Text style={s.body}>{intent.message}</Text><Button label="Sonucu Kontrol Et ve Vazgeç" disabled={disabled||runBusy} onPress={()=>void perform(async()=>{const existing=await A.receipt(token,course.id,intent.request_key);if(existing){accept(existing);throw Error('Çalışma zaten kayıtlı; "Durumu Yenile" ile görebilirsin.')}await store.deleteItemAsync(key);if(alive.current){setIntent(null);setBroken(false)}})}/><Button label="Aynı Çalışmayı Sürdür" disabled={disabled||broken||runBusy} onPress={()=>void start(intent.message)}/></View>:null;
- const chatList=<FlatList ref={chatRef} style={{flex:1}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} data={messages} keyExtractor={m=>String(m.id)} refreshing={pulling} onRefresh={pullRefresh} scrollEventThrottle={16} onContentSizeChange={onChatContentSize} onScroll={onChatScroll}
+ // "Yeniden dene" ile gölgede bırakılan eski deneme çiftleri listede gizlenir.
+ const chatItems=messages.filter(m=>!suppressed.has(m.id));
+ const chatList=<FlatList ref={chatRef} style={{flex:1}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} data={chatItems} keyExtractor={m=>String(m.id)} refreshing={pulling} onRefresh={pullRefresh} scrollEventThrottle={16} onContentSizeChange={onChatContentSize} onScroll={onChatScroll}
   ListHeaderComponent={<>
    {brokenPanel}
    {loadingPanel}
@@ -404,14 +419,15 @@ function CourseView({token,userId,course,back,fresh=false,onExit}:{token:string;
   renderItem={({item,index:position})=>{
    // Sonuçlanamayan çalışmanın kalıcı işaret satırı: soru balonunun hemen
    // altında, kronolojik yerinde — kompakt satır + yeniden dene düğmesi.
-   if(item.kind&&item.role==='ASSISTANT'){let question='';for(let n=position-1;n>=0;n--){if(messages[n].role==='USER'){question=messages[n].content;break}}
+   if(item.kind&&item.role==='ASSISTANT'){let question='',priorId=0;for(let n=position-1;n>=0;n--){if(chatItems[n].role==='USER'){question=chatItems[n].content;priorId=chatItems[n].id;break}}
     return <View style={s.replayRow}>
-     <Text style={s.passiveLine}>{item.content||'Akademik AI bu işlemi tamamlayamadı.'}</Text>
-     {!!question&&<Pressable accessibilityRole="button" accessibilityLabel="Yeniden dene" accessibilityHint="Aynı soruyu yeniden gönderir." accessibilityState={{disabled:disabled||!index?.ready||!!intent}} disabled={disabled||!index?.ready||!!intent} onPress={()=>void start(question)} style={s.replayBtn}><RefreshIcon size={18} color={disabled||!index?.ready||!!intent?'#B6C0CC':'#1769AA'}/></Pressable>}
+     <Text style={s.failText}>{item.content||'Akademik AI bu işlemi tamamlayamadı.'}</Text>
+     {!!question&&<Pressable accessibilityRole="button" accessibilityLabel="Yeniden dene" accessibilityHint="Aynı soruyu yeniden gönderir." accessibilityState={{disabled:disabled||!index?.ready||!!intent}} disabled={disabled||!index?.ready||!!intent} onPress={()=>{setSuppressed(prev=>{const next=new Set(prev);if(priorId)next.add(priorId);next.add(item.id);return next});void start(question)}} style={s.replayBtn}><RefreshIcon size={18} color={disabled||!index?.ready||!!intent?'#B6C0CC':'#1769AA'}/></Pressable>}
     </View>}
    const q=item.quiz&&(quizzes.find(x=>x.message_id===item.id)||item.quiz);
    return <MessageBubble m={item} quiz={q} token={token} courseId={course.id} disabled={disabled} answeringKey={answering&&answering.startsWith(item.id+':')?answering:null} onAnswer={handleAnswer} onVote={handleVote} onSourceAdded={onPdfSourceAdded}/>}}
   ListFooterComponent={<>
+   {!!pendingBubble&&!run&&<><View style={[s.bubble,s.userBubble]}><Text style={[s.bubbleRole,s.bubbleRoleUser]}>Sen</Text><Text style={s.userText}>{pendingBubble}</Text></View><View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><View style={s.row}><ActivityIndicator/><Text style={s.passiveLine}>Çalışma başlatılıyor…</Text></View></View></>}
    {runBusy&&run&&<><View style={[s.bubble,s.userBubble]}><Text style={[s.bubbleRole,s.bubbleRoleUser]}>Sen</Text><Text style={s.userText}>{run.question}</Text></View><View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><Text style={s.passiveLine}>{runTitle||'Yanıt hazırlanıyor...'}</Text>{!!run.partial&&<NativeAnswerText value={run.partial}/>}<Text style={s.passiveLine}>İşlem devam ediyor…</Text></View></>}
    {settling&&run&&!runBusy&&<View style={[s.bubble,s.aiBubble]}><Text style={s.bubbleRole}>Dental AI Akademik</Text><Text style={s.passiveLine}>{runTitle||'Tamamlandı'}</Text>{!!run.partial&&<NativeAnswerText value={run.partial}/>}</View>}
    {run&&!runBusy&&!settling&&['FAILED','INTERRUPTED','CANCELLED'].includes(run.status)&&!failureLanded(run)&&

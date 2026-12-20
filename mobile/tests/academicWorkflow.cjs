@@ -204,6 +204,9 @@ test('failed Academic exchange keeps its chronological place when newer messages
  ],next_before:null})}),tree=await open(h);
  const body=text(tree.toJSON());
  assert.ok(body.includes('Akademik AI bu işlemi tamamlayamadı.'));
+ const failureLine=tree.root.findAllByType('Text').find(n=>text(n)==='Akademik AI bu işlemi tamamlayamadı.');
+ assert.ok(failureLine,'hata satırı soru balonunun altında görünür kalır');
+ assert.equal(failureLine.props.style.color,'#B42318','hata satırı kırmızı ve belirgindir');
  assert.ok(body.includes('Synthetic follow-up answer'),'yeni mesajlar hata satırının üstünde sıralanır');
  assert.ok(body.indexOf('Akademik AI bu işlemi tamamlayamadı.')<body.indexOf('Synthetic follow-up answer'),'hata kronolojik yerinde, yeni yanıttan ÖNCE kalır');
  assert.ok(!tree.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Bu işlemi durdur'),'sonuçlanmış çalışma için durdur düğmesi olmaz');
@@ -482,8 +485,9 @@ test('course create client sends the key and receipt lookup stays on the private
 test('queued run shows a single stage label and a plain in-progress notice',async()=>{
  const h=ui({activeRun:async()=>({id:12,status:'QUEUED',stage:'QUEUED',question:'Synthetic question'})}),tree=await open(h);
  const shown=text(tree.toJSON());
- assert.ok(shown.includes('Sırada'));
- assert.ok(!shown.includes('Sırada · Sırada'),'duplicate wording must collapse to one label');
+ assert.ok(shown.includes('Çalışıyor'),'kuyrukta değil çalışılıyor görünür — kullanıcının kendi işi yapılır');
+ assert.ok(!shown.includes('Sırada'),'başka işlem varmış algısı yaratan Sırada etiketi gösterilmez');
+ assert.ok(!shown.includes('Çalışıyor · Çalışıyor'),'duplicate wording must collapse to one label');
  assert.ok(shown.includes('İşlem devam ediyor'));
  assert.ok(!shown.includes('Çalışma sunucuda sürer'));
  await renderer.act(async()=>tree.unmount());
@@ -640,7 +644,7 @@ test('V50: DONE çalışma timeline önce çekilip tek geçişte iner; soru ve y
  },null,timerApi);
  const tree=await open(h);
  try{
-  assert.ok(text(tree.toJSON()).includes('Sırada'),'çalışma başlangıçta sırada görünür');
+  assert.ok(text(tree.toJSON()).includes('Çalışıyor'),'çalışma başlangıçta çalışılıyor görünür — sunucunun Türkçe Sırada stage alanı da eşlenir');
   const timer=timers.find(t=>!t.cancelled&&t.delay===5000);
   assert.ok(timer,'foreground poll scheduled');
   order.length=0;
@@ -704,4 +708,73 @@ test('V50: tek seferlik poll hatası hata kutusu göstermez; ardışık iki hata
   await fire(1);
   assert.ok(!text(tree.toJSON()).includes('Synthetic transient network'),'toparlanınca hata kutusu temizlenir');
  }finally{await renderer.act(async()=>tree.unmount())}
+});
+
+test('V59: gönder anında balona iner — POST bitmeden soru ekranda, input boşalır',async()=>{
+ // createRun bir kapıda bekletilir: POST hâlâ sunucuda sürüyorken (run henüz
+ // kabul edilmeden) ekrandaki optimistik durumu güvenle doğrulamak için.
+ let openGate;const gate=new Promise(r=>openGate=r);
+ let started;const startedPromise=new Promise(r=>started=r);
+ const h=ui({receipt:async()=>null,
+  timeline:async()=>({items:[
+   {id:71,role:'USER',content:'Synthetic instant question',created_at:'2030-01-01',sources:[]},
+   {id:72,role:'ASSISTANT',content:'Synthetic final answer',created_at:'2030-01-01',sources:[]}
+  ],next_before:null}),
+  createRun:async()=>{started();await gate;return running}}),tree=await open(h);
+ const input=tree.root.findAllByType('TextInput').find(n=>n.props.accessibilityLabel==='Akademik soru');
+ await renderer.act(async()=>{input.props.onChangeText('Synthetic instant question');await new Promise(r=>setImmediate(r))});
+ await renderer.act(async()=>{button(tree,'Gönder').props.onPress();await startedPromise});
+ const shown=text(tree.toJSON());
+ assert.ok(shown.includes('Synthetic instant question'),'soru POST bitmeden kendi balonuna iner');
+ assert.ok(shown.includes('Çalışma başlatılıyor…'),'çalışmanın başladığı anında görünür');
+ assert.ok(!shown.includes('Sırada'),'Sırada etiketi hiç görünmez');
+ assert.equal(input.props.value,'','input anında boşalır; mesaj ekranda takılıp kalmaz');
+ await renderer.act(async()=>{openGate();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))});
+ const settled=text(tree.toJSON());
+ assert.ok(settled.includes('Synthetic instant question'),'soru balonu kalıcı olarak ekranda kalır');
+ assert.ok(settled.includes('Synthetic final answer'),'yanıt sohbete iner');
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('V59: yeniden dene önceki denemenin soru ve hata satırını ekrandan kaldırır',async()=>{
+ const h=ui({activeRun:async()=>null,receipt:async()=>null,
+  timeline:async()=>({items:[
+   {id:41,role:'USER',content:'Evet anlat',created_at:'2030-01-01',sources:[]},
+   {id:42,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-01',kind:'failure',sources:[]}
+  ],next_before:null})}),tree=await open(h);
+ let shown=text(tree.toJSON());
+ assert.ok(shown.includes('Evet anlat'));
+ assert.ok(shown.includes('Akademik AI bu işlemi tamamlayamadı.'));
+ const retry=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Yeniden dene');
+ assert.ok(retry);
+ await renderer.act(async()=>{retry.props.onPress();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))});
+ shown=text(tree.toJSON());
+ assert.ok(!shown.includes('Akademik AI bu işlemi tamamlayamadı.'),'eski hata satırı yeni denemeyle ekrandan kalkar');
+ assert.ok(!shown.includes('Evet anlat'),'eski soru balonu da kalkar — aynı soru alt alta birikmez');
+ assert.ok(shown.includes('Synthetic question'),'yeni deneme canlı çalışma balonuyla görünür');
+ await renderer.act(async()=>tree.unmount());
+});
+
+test('V59: yeniden denenen çalışma yine başarısız olursa tek hata çifti görünür',async()=>{
+ let attempt=0;
+ const h=ui({activeRun:async()=>null,receipt:async()=>null,
+  timeline:async()=>{attempt++;return{items:attempt<2?[
+   {id:41,role:'USER',content:'Evet anlat',created_at:'2030-01-01',sources:[]},
+   {id:42,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-01',kind:'failure',sources:[]}
+  ]:[
+   {id:41,role:'USER',content:'Evet anlat',created_at:'2030-01-01',sources:[]},
+   {id:42,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-01',kind:'failure',sources:[]},
+   {id:43,role:'USER',content:'Evet anlat',created_at:'2030-01-02',sources:[]},
+   {id:44,role:'ASSISTANT',content:'Akademik AI bu işlemi tamamlayamadı.',created_at:'2030-01-02',kind:'failure',sources:[]}
+  ],next_before:null}},
+  createRun:async()=>({id:13,status:'FAILED',stage:'Başarısız',question:'Evet anlat',error:'Synthetic failure'})}),tree=await open(h);
+ let shown=text(tree.toJSON());
+ assert.equal((shown.match(/Evet anlat/g)||[]).length,1,'başlangıçta tek deneme çifti vardır');
+ assert.equal((shown.match(/Akademik AI bu işlemi tamamlayamadı\./g)||[]).length,1);
+ const retry=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Yeniden dene');
+ await renderer.act(async()=>{retry.props.onPress();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))});
+ shown=text(tree.toJSON());
+ assert.equal((shown.match(/Evet anlat/g)||[]).length,1,'yeniden deneme sonrası yalnız tek soru balonu görünür');
+ assert.equal((shown.match(/Akademik AI bu işlemi tamamlayamadı\./g)||[]).length,1,'hata satırı alt alta iki kez yazılmaz');
+ await renderer.act(async()=>tree.unmount());
 });

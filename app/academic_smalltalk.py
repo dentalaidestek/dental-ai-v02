@@ -99,6 +99,48 @@ def _is_study_word(word: str) -> bool:
     return any(word.startswith(root) or collapsed.startswith(root) for root in _STUDY_ROOTS)
 
 
+# Konusu olmayan çok kısa istekler: 'Evet anlat', 'anlat', 'özetle', 'anlatır
+# mısın'. Hangi konunun istendiğini söylemeyen bu mesajlar tam boru hattında
+# (yorumlama + tarama + üretim) konu tahminine kalır; bunun yerine tek seferde,
+# kaynak iddiası taşımayan bir yönlendirme sorusu döndürülür — anında ve
+# sağlayıcı durumundan bağımsız. Eşleşme bilinçli olarak dardır: izinli kelime
+# havuzunun dışında tek bir kelime varsa (örn. 'panoramik filmi anlat') mesaj
+# gerçek bir çalışma isteğidir. 'devam' bilinçli olarak kök değildir: 'devam et'
+# önceki anlatımı sürdürme isteği olarak tam boru hattında kalmalıdır.
+_UNCLEAR_WORDS = (
+    'evet', 'hayır', 'hayir', 'tamam', 'ok', 'okey', 'okay', 'olur',
+    'aynı', 'ayni', 'lütfen', 'lutfen', 'anlat', 'özetle', 'ozetle',
+    'misin', 'mısın', 'eder', 'ederim',
+)
+_UNCLEAR_ROOTS = ('anlat', 'özetle', 'ozetle')
+_UNCLEAR_MAX_WORDS = 4
+_UNCLEAR_MAX_CHARS = 40
+
+
+def _unclear_instruction_reply(text: str, *, has_notes: bool) -> str | None:
+    """Konusuz kısa istek ('Evet anlat' gibi) için yönlendirme sorusu.
+
+    Gerçek çalışma istekleriyle karışmayı önlemek için mesajdaki her kelime
+    izinli havuzla eşleşmeli ve en az bir anlatım kökü bulunmalıdır.
+    """
+    if not text or len(text) > _UNCLEAR_MAX_CHARS:
+        return None
+    if '?' in text or any(ch.isdigit() for ch in text):
+        return None
+    words = _WORD_RE.findall(text)
+    if not words or len(words) > _UNCLEAR_MAX_WORDS:
+        return None
+    if not any(_word_matches(word, _UNCLEAR_ROOTS) for word in words):
+        return None
+    if not all(_word_matches(word, _UNCLEAR_WORDS) for word in words):
+        return None
+    if not has_notes:
+        return ('Henüz bu derse not eklenmedi. "Kaynaklar" sekmesinden bir PDF '
+                'veya fotoğraf ekleyince istediğin konuyu anlatmaya başlayabilirim.')
+    return ('Tabii! 🙂 Hangi konudan başlayalım? İstediğin konuyu yaz — örneğin '
+            '"periapikal teknikleri anlat" gibi — notlarından seçip anlatırım.')
+
+
 def _kind(message: str) -> str | None:
     """Mesajın küçük sohbet türü; küçük sohbet değilse None."""
     words = _WORD_RE.findall(message)
@@ -144,7 +186,10 @@ def smalltalk_reply(message: str, *, has_notes: bool) -> str | None:
     """
     text = _normalize(message)
     if not is_smalltalk(text):
-        return None
+        # Konusuz kısa istekler ('Evet anlat') selamlama değildir ama yine de
+        # tam boru hattına konu tahmini için gönderilmez: hangi konu istendiği
+        # sorulur.
+        return _unclear_instruction_reply(text, has_notes=has_notes)
     if not has_notes:
         return ('Merhaba! 🙂 Bu derse henüz not eklenmemiş. "Kaynaklar" sekmesinden '
                 'bir PDF veya fotoğraf ekleyince notlarından çalışmaya başlayabilirim.')

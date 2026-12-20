@@ -156,3 +156,36 @@ def test_smalltalk_exchange_persists_messages_and_completes_run(monkeypatch):
         assert row.assistant_message_id is not None
         messages = list(s.exec(select(web.StudyChatMessage)).all())
         assert [(m.role, m.mode) for m in messages] == [('USER', 'SMALLTALK'), ('ASSISTANT', 'SMALLTALK')]
+
+
+# V59: konusu olmayan çok kısa istekler. 'Evet anlat' gibi mesajlar hangi konunun
+# istendiğini söylemediği için tam boru hattına (konu tahmini) gönderilmez; tek
+# seferde, kaynak iddiası taşımayan bir yönlendirme sorusu alır — anında ve
+# sağlayıcı durumundan bağımsız.
+@pytest.mark.parametrize('message', ['Evet anlat', 'evet anlat', 'anlat', 'ANLAT',
+                                     'özetle', 'ozetle', 'evet özetle',
+                                     'anlat lütfen', 'anlatır mısın'])
+def test_subjectless_short_requests_get_instant_guidance(message):
+    assert not is_smalltalk(message), message
+    reply = smalltalk_reply(message, has_notes=True)
+    assert reply is not None, message
+    assert 'Hangi konudan' in reply
+
+
+@pytest.mark.parametrize('message', [
+    # Konu belirten gerçek çalışma istekleri hızlı yola DÜŞMEMELİ.
+    'panoramik filmi anlat', 'radyoloji notlarını özetle', 'notları özetle',
+    'bölüm bölüm anlat', 'her başlığı tek paragrafla anlat',
+    'devam et', 'devam', '5 soru anlat', 'anlat bakalım radyolojiyi',
+    # Soru, rakam ya da uzun metin içeren istekler tam boru hattında kalır.
+    'anlat?', 'ne anlat', 'anlatmak istediğim konu panoramik film',
+])
+def test_concrete_requests_stay_on_full_pipeline(message):
+    assert not is_smalltalk(message), message
+    assert smalltalk_reply(message, has_notes=True) is None, message
+
+
+def test_subjectless_request_without_notes_points_to_sources():
+    reply = smalltalk_reply('Evet anlat', has_notes=False)
+    assert reply is not None and 'not eklenmedi' in reply
+    assert 'Kaynaklar' in reply, 'kullanıcı kaynak sekmesine yönlendirilir'
