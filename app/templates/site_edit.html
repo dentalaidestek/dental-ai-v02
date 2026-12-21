@@ -145,6 +145,11 @@
       <div class="se-field"><label>Sayfa başlığı (Google'da görünen)</label><input type="text" name="seo_title" value="{{ content.seo.title or '' }}"></div>
       <div class="se-field"><label>Meta açıklaması (~155 karakter)</label><textarea name="seo_description">{{ content.seo.description or '' }}</textarea></div>
       <div class="se-field"><label>Google Analytics kimliği (opsiyonel, ör. G-XXXX)</label><input type="text" name="analytics_id" value="{{ content.analytics_id or '' }}"></div>
+      <div style="border-top:1px solid #eef2f7;margin:14px 0;padding-top:14px">
+        <button type="button" class="se-btn se-btn-accent" id="seoAuditBtn">SEO Uyumunu Denetle</button>
+        <span style="font-size:12px;color:#63748a;margin-left:8px">Hosting denetim araçları gibi: yüzde puan + eksik listesi (kaydetmeden çalışır)</span>
+        <div id="seoAuditBox" style="margin-top:12px"></div>
+      </div>
     </div>
     <div class="se-panel">
       <h2>Hasta yorumları</h2>
@@ -265,6 +270,44 @@
       if (data.ok) { say('AI metinleri güncellendi; yeniden yükleniyor.', true); setTimeout(function(){ location.reload(); }, 900); }
       else { say(data.error || 'AI şu an kullanılamıyor.', false); btn.disabled = false; btn.textContent = 'AI metinlerini yenile'; }
     }).catch(function(){ say('Bağlantı hatası.', false); btn.disabled = false; btn.textContent = 'AI metinlerini yenile'; });
+  });
+
+  // SEO canlı denetim: formdaki anlık değerlerle, kaydetmeden.
+  var auditBtn = document.getElementById('seoAuditBtn');
+  var auditBox = document.getElementById('seoAuditBox');
+  auditBtn.addEventListener('click', function(){
+    auditBtn.disabled = true; auditBtn.textContent = 'Denetleniyor…';
+    auditBox.innerHTML = '<div style="font-size:13px;color:#63748a">Denetleniyor…</div>';
+    fetch('/web-sitem/seo/analiz', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(collect())
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (!data.ok) throw new Error(data.error || 'Analiz yapılamadı.');
+      var report = data.report;
+      var colors = {good:'#16784b', ok:'#2f7d44', warn:'#d99100', bad:'#b42318'};
+      var icons = {ok:'✓', warn:'!', error:'✕'};
+      var html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">' +
+        '<span style="font-size:30px;font-weight:800;color:' + (colors[report.level] || '#16784b') + '">' + report.score + '%</span>' +
+        '<span><b style="display:block;font-size:14px;color:#0b2341">' + report.grade + '</b>' +
+        '<small style="color:#63748a">' + report.counts.ok + ' uygun · ' + report.counts.warn + ' uyarı · ' + report.counts.error + ' hata</small></span>' +
+        '<a href="/web-sitem/seo" target="_blank" rel="noopener" style="margin-left:auto;font-size:13px;font-weight:600;color:#2563eb">Detaylı rapor ↗</a></div>';
+      report.categories.forEach(function(cat){
+        cat.checks.forEach(function(chk){
+          if (chk.status === 'ok') return;
+          html += '<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid #f0f4f8">' +
+            '<span style="width:20px;height:20px;flex:0 0 20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:' +
+            (chk.status === 'warn' ? '#fbf1dc;color:#9a6700' : '#fbe3e0;color:#b42318') + '">' + icons[chk.status] + '</span>' +
+            '<div style="font-size:13px"><b style="color:#1c3250">' + chk.label + '</b> — <span style="color:#5b6b80">' + chk.detail + '</span>' +
+            (chk.fix ? '<div style="color:#1f5fa8;font-size:12px;margin-top:2px">Çözüm: ' + chk.fix + '</div>' : '') + '</div></div>';
+        });
+      });
+      if (report.counts.warn + report.counts.error === 0) {
+        html += '<div style="font-size:13px;color:#16784b;background:#e5f3ec;border-radius:10px;padding:9px 12px;margin-top:6px">Tüm kontroller uygun. Tebrikler!</div>';
+      }
+      auditBox.innerHTML = html;
+    }).catch(function(err){
+      auditBox.innerHTML = '<div style="font-size:13px;color:#8f1f16">' + (err.message || 'Analiz yapılamadı.') + '</div>';
+    }).then(function(){ auditBtn.disabled = false; auditBtn.textContent = 'SEO Uyumunu Denetle'; });
   });
 })();
 </script>
