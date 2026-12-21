@@ -191,3 +191,19 @@ def patient_treatment_history_page(
         "next_cursor": next_cursor,
         "has_more": next_cursor is not None,
     })
+
+
+# --- Hekim Web Sitesi (V60) + SEO denetim merkezi: uygulama kaydı ------------
+# main.py bu modülü app ve tüm sembolleri (engine, templates, _admin_only,
+# ADMIN_CENTER_PATH, ...) tanımlandıktan sonra içe aktarır; kayıt burada
+# yapılır (expert_social_api ile aynı desen) ve main.py tek satır değişmez.
+def _register_site_web() -> None:
+    from app import main as main_module
+    from app import seo_web_api, site_web_api
+
+    seo_web_api.bind(main_module)
+    site_web_api.register(main_module.app, main_module)
+    main_module.app.include_router(seo_web_api.router)
+
+
+_register_site_web()

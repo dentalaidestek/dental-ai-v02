@@ -5,9 +5,9 @@
 #siteBlogList{max-width:880px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
 .sbl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .sbl-head h1{font-size:22px;color:#0b2341;margin:0}
-.sbl-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
-.sbl-btn:hover{background:#f3f7fc}
-.sbl-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
+#siteBlogList .sbl-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+#siteBlogList .sbl-btn:hover{background:#f3f7fc}
+#siteBlogList .sbl-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
 .sbl-card{background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:16px 18px;margin-bottom:12px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .sbl-card h2{font-size:16px;color:#0b2341;margin:0 0 4px}
 .sbl-card .meta{font-size:12px;color:#63748a;margin:0 0 6px}
@@ -20,7 +20,10 @@
 
 <div class="sbl-head">
   <h1>Blog Yazıları</h1>
-  <a class="sbl-btn sbl-btn-primary" href="/web-sitem/blog/yeni">+ Yeni Yazı</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="sbl-btn" href="/web-sitem/seo">SEO Raporu</a>
+    <a class="sbl-btn sbl-btn-primary" href="/web-sitem/blog/yeni">+ Yeni Yazı</a>
+  </div>
 </div>
 
 {% if posts %}
