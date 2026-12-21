@@ -115,6 +115,17 @@ section{padding:4rem 0}
 .site-footer{border-top:1px solid var(--line);background:var(--alt);padding:2.2rem 0;margin-top:4rem}
 .footer-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
 .site-footer small{color:var(--muted);font-size:.85rem}
+.appt-form{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1.4rem;text-align:left}
+.appt-form input,.appt-form select,.appt-form textarea{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:11px;padding:.7rem .9rem;font-size:.92rem;font-family:inherit;width:100%}
+.appt-form input::placeholder,.appt-form textarea::placeholder{color:rgba(255,255,255,.65)}
+.appt-form select{color:#fff}
+.appt-form select option{color:#1c2b28}
+.appt-form textarea{grid-column:1/-1;min-height:64px;resize:vertical}
+.appt-form button{grid-column:1/-1;justify-self:center;background:var(--gold);color:var(--deep);border:none;border-radius:999px;padding:.75rem 1.6rem;font-size:.95rem;font-weight:700;cursor:pointer}
+.appt-form button:hover{background:#e0a638}
+.appt-form button[disabled]{opacity:.6;cursor:wait}
+.appt-msg{margin-top:.7rem;font-size:.88rem;color:rgba(255,255,255,.85);text-align:center;min-height:1em}
+@media(max-width:640px){.appt-form{grid-template-columns:1fr}}
 .mobile-cta-bar{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--accent);color:#fff;text-align:center;padding:.9rem;font-weight:700;display:none}
 @media(max-width:860px){.mobile-cta-bar{display:block}body{padding-bottom:3.2rem}}
 </style>
@@ -247,9 +258,21 @@ section{padding:4rem 0}
   <div class="container">
     <div class="cta-band">
       <h2>{{ content.hero.cta_label or 'Randevu Al' }} — sizi bekliyoruz</h2>
-      <p>Telefonla arayın; size uygun saatte yer ayıralım.</p>
+      <p>Telefonla arayın veya formu doldurun; size uygun saatte yer ayıralım.</p>
       {% if content.contact.phone %}<a class="btn btn-gold" href="tel:{{ content.contact.phone|replace(' ','') }}">{{ content.contact.phone }}</a>{% endif %}
-      {% if whatsapp_href %}<a class="btn" style="color:#fff;border:1.5px solid rgba(255,255,255,.4)" href="{{ whatsapp_href }}" rel="noopener">WhatsApp</a>{% endif %}
+      {% if content.social.whatsapp %}<a class="btn" style="color:#fff;border:1.5px solid rgba(255,255,255,.4)" href="{{ content.social.whatsapp }}" rel="noopener">WhatsApp</a>{% endif %}
+      <form class="appt-form" id="apptForm">
+        <input type="text" id="apptName" placeholder="Ad Soyad" autocomplete="name" required>
+        <input type="tel" id="apptPhone" placeholder="Telefonunuz" autocomplete="tel" required>
+        <select id="apptTopic" aria-label="Konu">
+          {% for service in content.services %}<option value="{{ service.title }}">{{ service.title }}</option>
+          {% endfor %}
+          <option value="Diğer">Diğer</option>
+        </select>
+        <textarea id="apptNote" placeholder="Kısaca neden arıyorsunuz? (opsiyonel)"></textarea>
+        <button type="submit">Randevu İsteği Gönder</button>
+      </form>
+      <div class="appt-msg" id="apptMsg" role="status"></div>
     </div>
   </div>
 </section>
@@ -295,5 +318,31 @@ section{padding:4rem 0}
 {% if content.contact.phone %}
 <div class="mobile-cta-bar"><a href="tel:{{ content.contact.phone|replace(' ','') }}" style="color:#fff">📞 {{ content.hero.cta_label or 'Randevu Al' }}: {{ content.contact.phone }}</a></div>
 {% endif %}
+<script>
+(function(){
+  var f = document.getElementById('apptForm');
+  if (!f) return;
+  var msg = document.getElementById('apptMsg');
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    fetch('{{ base }}/randevu', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name: document.getElementById('apptName').value,
+        phone: document.getElementById('apptPhone').value,
+        topic: document.getElementById('apptTopic').value,
+        note: document.getElementById('apptNote').value
+      })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d.ok) { msg.textContent = 'Talebiniz alındı; en kısa sürede sizi arayacağız.'; f.reset(); }
+      else { msg.textContent = d.error || 'Gönderilemedi; tekrar deneyin.'; }
+      btn.disabled = false;
+    }).catch(function(){ msg.textContent = 'Bağlantı hatası; tekrar deneyin.'; btn.disabled = false; });
+  });
+})();
+</script>
 </body>
 </html>
