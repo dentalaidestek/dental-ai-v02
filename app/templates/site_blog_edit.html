@@ -1,108 +1,243 @@
 {% extends "base.html" %}
 {% block content %}
-<main id="siteBlogEdit">
+<main id="blogEdit">
 <style>
-#siteBlogEdit{max-width:820px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
-.sbe-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.sbe-head h1{font-size:22px;color:#0b2341;margin:0}
-.sbe-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
-.sbe-btn:hover{background:#f3f7fc}
-.sbe-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
-.sbe-btn-accent{background:#2563eb;border-color:#2563eb;color:#fff}
-.sbe-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:14px}
-.sbe-panel h2{margin:0 0 12px;font-size:16px;color:#0b2341}
-.sbe-field{margin-bottom:12px}
-.sbe-field label{display:block;font-size:12px;font-weight:700;color:#63748a;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
-.sbe-field input[type=text],.sbe-field textarea{width:100%;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;color:#12233b;background:#fff}
-.sbe-field textarea{min-height:320px;resize:vertical;line-height:1.6}
-.sbe-ai{display:flex;gap:8px;flex-wrap:wrap}
-.sbe-ai input{flex:1 1 240px;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px}
-.sbe-note{font-size:12px;color:#63748a;margin:6px 0 0}
-.sbe-msg{display:none;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
-.sbe-msg.ok{display:block;background:#e5f3ec;color:#16784b;border:1px solid #c4e7d5}
-.sbe-msg.bad{display:block;background:#fdeceb;color:#8f1f16;border:1px solid #f2c1bd}
+#blogEdit{max-width:1060px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.be-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.be-head h1{font-size:22px;color:#0b2341;margin:0}
+.be-actions{display:flex;gap:8px;flex-wrap:wrap}
+#blogEdit .be-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+#blogEdit .be-btn:hover{background:#f3f7fc}
+#blogEdit .be-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
+#blogEdit .be-btn-dark{background:#0b2341;border-color:#0b2341;color:#fff}
+#blogEdit .be-btn-danger{color:#b42318}
+.be-cols{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+@media(max-width:900px){.be-cols{grid-template-columns:1fr}}
+.be-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,20px);margin-bottom:16px}
+.be-panel h2{margin:0 0 12px;font-size:16px;color:#0b2341}
+.be-field{margin-bottom:12px}
+.be-field label{display:block;font-size:12px;font-weight:700;color:#63748a;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.be-field input[type=text],.be-field textarea{width:100%;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;color:#12233b;background:#fff}
+.be-field textarea{min-height:70px;resize:vertical}
+#bodyText{min-height:420px;line-height:1.6}
+.be-hint{font-size:12px;color:#63748a;margin-top:4px}
+.be-ai{display:flex;gap:8px;flex-wrap:wrap}
+.be-ai input{flex:1 1 200px;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit}
+.be-msg{display:none;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+.be-msg.ok{display:block;background:#e5f3ec;color:#16784b;border:1px solid #c4e7d5}
+.be-msg.bad{display:block;background:#fdeceb;color:#8f1f16;border:1px solid #f2c1bd}
+/* SEO paneli */
+.be-seo{position:sticky;top:12px}
+.be-score{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.be-ring{position:relative;width:86px;height:86px;flex:0 0 86px}
+.be-ring svg{transform:rotate(-90deg)}
+.be-ring .track{fill:none;stroke:#eef2f7;stroke-width:9}
+.be-ring .bar{fill:none;stroke-width:9;stroke-linecap:round}
+.be-ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.be-ring .val b{font-size:20px;color:#0b2341;line-height:1}
+.be-ring .val small{font-size:9px;color:#63748a}
+.be-score-meta b{display:block;font-size:15px;color:#0b2341}
+.be-score-meta small{color:#63748a;font-size:12px}
+.be-seo-empty{font-size:13px;color:#63748a;background:#f7fafd;border:1px dashed #cfd9e4;border-radius:12px;padding:14px;line-height:1.55}
+.be-check{padding:9px 0;border-top:1px solid #f0f4f8;display:flex;gap:9px}
+.be-check:first-child{border-top:0}
+.be-ico{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+.be-ico.ok{background:#e5f3ec;color:#16784b}.be-ico.warn{background:#fbf1dc;color:#9a6700}.be-ico.error{background:#fbe3e0;color:#b42318}
+.be-check b{display:block;font-size:13px;color:#1c3250}
+.be-check .d{font-size:12px;color:#5b6b80;margin-top:1px;word-break:break-word}
+.be-check .f{font-size:12px;color:#1f5fa8;background:#f0f6fd;border-radius:8px;padding:4px 8px;margin-top:4px}
+.be-cat-name{font-size:12px;font-weight:800;color:#63748a;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px}
+.be-status-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.be-badge{border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;background:#fbf1dc;color:#9a6700}
+.be-badge.ok{background:#e5f3ec;color:#16784b}
 </style>
 
-<div class="sbe-head">
-  <h1>{{ 'Yazıyı Düzenle' if post else 'Yeni Blog Yazısı' }}</h1>
-  <a class="sbe-btn" href="/web-sitem/blog">← Listeye dön</a>
-</div>
-<div id="sbeMsg" class="sbe-msg"></div>
-
-<div class="sbe-panel">
-  <div class="sbe-field"><label>Başlık</label><input type="text" id="postTitle" value="{{ post.title if post else '' }}"></div>
-  <div class="sbe-field"><label>Özet (boş bırakılırsa otomatik)</label><input type="text" id="postExcerpt" value="{{ post.excerpt if post else '' }}"></div>
-  <div class="sbe-field"><label>İçerik</label><textarea id="postBody">{{ post.body_text if post else '' }}</textarea>
-    <p class="sbe-note">## Başlık ve - madde kullanabilirsiniz; satır boşlukları paragraf oluşturur.</p></div>
-</div>
-
-<div class="sbe-panel">
-  <h2>AI taslağı</h2>
-  <div class="sbe-ai">
-    <input type="text" id="aiTopic" placeholder="Konu: örn. implant sonrası bakım">
-    <button class="sbe-btn sbe-btn-accent" id="aiDraftBtn" {% if not ai_available %}disabled{% endif %}>Taslak Üret</button>
-    <button class="sbe-btn sbe-btn-primary" id="saveBtn">Kaydet</button>
-    {% if post %}
-    <button class="sbe-btn" id="statusBtn">{{ 'Yayından Al' if post.status == 'PUBLISHED' else 'Yayınla' }}</button>
+<div class="be-head">
+  <h1>{% if post %}Yazıyı Düzenle{% else %}Yeni Blog Yazısı{% endif %}</h1>
+  <div class="be-actions">
+    <a class="be-btn" href="/web-sitem/blog">← Listeye Dön</a>
+    <button class="be-btn be-btn-primary" id="saveBtn">Kaydet</button>
+    {% if post and post.status == 'PUBLISHED' %}
+    <button class="be-btn" id="publishBtn" data-action="geri-al">Yayından Al</button>
+    {% else %}
+    <button class="be-btn be-btn-dark" id="publishBtn" data-action="yayinla">Kaydet + Yayınla</button>
     {% endif %}
+    {% if post %}<button class="be-btn be-btn-danger" id="deleteBtn">Sil</button>{% endif %}
+  </div>
+</div>
+<div id="beMsg" class="be-msg"></div>
+
+<div class="be-cols">
+  <div>
+    <div class="be-panel">
+      <div class="be-field"><label>Başlık</label>
+        <input type="text" id="titleInput" maxlength="180" value="{{ post.title if post else '' }}" placeholder="Örn. İmplant Sonrası Bakım Rehberi">
+      </div>
+      <div class="be-field"><label>Hedef anahtar kelime (SEO)</label>
+        <input type="text" id="keywordInput" maxlength="120" value="" placeholder="Örn. implant bakımı">
+        <div class="be-hint">Google'da öne çıkmak istediğiniz arama ifadesi. Boş bırakırsanız başlıktan türetilir.</div>
+      </div>
+      <div class="be-field"><label>Özet (meta açıklama, 70-160 karakter)</label>
+        <textarea id="excerptInput" maxlength="300">{{ post.excerpt if post else '' }}</textarea>
+      </div>
+      <div class="be-field"><label>İçerik</label>
+        <textarea id="bodyText">{{ post.body_text if post else '' }}</textarea>
+        <div class="be-hint">Alt başlık için satır başına "## ", madde için "- " kullanın. Yayın sayfasında biçimlenir.</div>
+      </div>
+    </div>
+    <div class="be-panel">
+      <h2>AI taslağı</h2>
+      <div class="be-ai">
+        <input type="text" id="aiTopic" placeholder="Konu: örn. diş eti kanaması ne zaman tehlikeli?">
+        <button class="be-btn" id="aiDraftBtn">{% if ai_available %}Taslak Üret{% else %}AI kapalı (kendi yazınız){% endif %}</button>
+      </div>
+      <div class="be-hint" style="margin-top:8px">Üretilen taslak yazı alanına eklenir; siz düzenleyip yayınlarsınız.</div>
+    </div>
+  </div>
+
+  <div class="be-seo">
+    <div class="be-panel">
+      <h2>SEO Uyumu</h2>
+      {% if post %}
+      <div class="be-status-row"><span class="be-badge {{ 'ok' if post.status == 'PUBLISHED' }}">{{ 'Yayında' if post.status == 'PUBLISHED' else 'Taslak' }}</span><small style="color:#63748a">/blog/{{ post.slug }}</small></div>
+      {% endif %}
+      <div class="be-score" id="seoScoreBox" style="display:none">
+        <div class="be-ring">
+          <svg width="86" height="86" viewBox="0 0 86 86">
+            <circle class="track" cx="43" cy="43" r="36"></circle>
+            <circle class="bar" id="seoRing" cx="43" cy="43" r="36" stroke="#16784b" stroke-dasharray="226" stroke-dashoffset="226"></circle>
+          </svg>
+          <div class="val"><b id="seoPct">—</b><small>uyum</small></div>
+        </div>
+        <div class="be-score-meta"><b id="seoGrade">—</b><small id="seoCounts"></small></div>
+      </div>
+      <div class="be-seo-empty" id="seoEmpty">Yazarken anlık SEO denetimi: "SEO Analizi" düğmesiyle
+        başlık, özet ve içeriğinizin uyum yüzdesini görün; her uyarının yanında çözümü yazar.</div>
+      <button class="be-btn be-btn-dark" id="seoBtn" style="width:100%;justify-content:center;margin-bottom:10px">SEO Analizi</button>
+      <div id="seoChecks"></div>
+      <div class="be-hint" style="margin-top:10px"><a href="/web-sitem/seo" target="_blank" rel="noopener">Tüm sitenin SEO raporunu gör</a></div>
+    </div>
   </div>
 </div>
 
 <script>
 (function(){
-  var msg = document.getElementById('sbeMsg');
-  var timer = null;
+  var msg = document.getElementById('beMsg');
+  var msgTimer = null;
   function say(text, ok){
-    msg.className = 'sbe-msg ' + (ok ? 'ok' : 'bad');
+    msg.className = 'be-msg ' + (ok ? 'ok' : 'bad');
     msg.textContent = text;
-    clearTimeout(timer);
-    if (ok) timer = setTimeout(function(){ msg.className = 'sbe-msg'; }, 5000);
+    clearTimeout(msgTimer);
+    if (ok) msgTimer = setTimeout(function(){ msg.className = 'be-msg'; }, 3500);
   }
   var postId = {{ post.id if post else 'null' }};
-  function body(action){
-    return JSON.stringify({id: postId, title: document.getElementById('postTitle').value,
-      excerpt: document.getElementById('postExcerpt').value,
-      body_text: document.getElementById('postBody').value, action: action || undefined});
+
+  function collect(){
+    return {
+      id: postId,
+      title: document.getElementById('titleInput').value.trim(),
+      body_text: document.getElementById('bodyText').value,
+      excerpt: document.getElementById('excerptInput').value.trim(),
+      keyword: document.getElementById('keywordInput').value.trim()
+    };
   }
-  function save(){
-    fetch('/web-sitem/blog/kaydet', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: body()})
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        if (!data.ok) throw new Error(data.error || 'Kaydedilemedi.');
-        postId = data.id;
-        say('Kaydedildi.', true);
-        return data;
-      }).catch(function(err){ say(err.message || 'Hata.', false); });
+
+  function save(next){
+    var payload = collect();
+    if (!payload.title) { say('Başlık gerekli.', false); return Promise.reject(); }
+    return fetch('/web-sitem/blog/kaydet', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (!data.ok) throw new Error(data.error || 'Kaydedilemedi.');
+      postId = data.id;
+      say('Kaydedildi.', true);
+      return data;
+    }).catch(function(err){ say(err.message || 'Beklenmeyen hata.', false); throw err; });
   }
-  document.getElementById('saveBtn').addEventListener('click', save);
-  var statusBtn = document.getElementById('statusBtn');
-  if (statusBtn) {
-    statusBtn.addEventListener('click', function(){
-      save();
-      var action = {{ ('geri-al' if post.status == 'PUBLISHED' else 'yayinla') | tojson }};
-      setTimeout(function(){
-        fetch('/web-sitem/blog/' + postId + '/durum', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: action})})
-          .then(function(r){ return r.json(); }).then(function(data){
-            if (data.ok) { say(action === 'yayinla' ? 'Yayınlandı.' : 'Yayından alındı.', true); setTimeout(function(){ location.href = '/web-sitem/blog'; }, 700); }
-            else say(data.error || 'İşlem başarısız.', false);
-          });
-      }, 600);
-    });
-  }
-  document.getElementById('aiDraftBtn').addEventListener('click', function(){
-    var btn = this; var topic = document.getElementById('aiTopic').value.trim();
-    if (!topic) { say('Önce konu yazın.', false); return; }
-    btn.disabled = true; btn.textContent = 'AI yazıyor… (30-60 sn)';
-    fetch('/web-sitem/blog/ai-taslak', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic: topic})})
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        if (!data.ok) throw new Error(data.error || 'Taslak üretilemedi.');
-        document.getElementById('postBody').value = data.text;
-        if (!document.getElementById('postTitle').value) document.getElementById('postTitle').value = topic;
-        say('Taslak eklendi; düzenleyip kaydedin.', true);
-      }).catch(function(err){ say(err.message || 'Taslak üretilemedi.', false); })
-      .then(function(){ btn.disabled = false; btn.textContent = 'Taslak Üret'; });
+
+  document.getElementById('saveBtn').addEventListener('click', function(){ save(); });
+
+  document.getElementById('publishBtn').addEventListener('click', function(){
+    var action = this.dataset.action;
+    var btn = this; btn.disabled = true;
+    save().then(function(){
+      return fetch('/web-sitem/blog/' + postId + '/durum', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: action})
+      }).then(function(r){ return r.json(); });
+    }).then(function(data){
+      if (data.ok) { say(action === 'yayinla' ? 'Yayınlandı.' : 'Yayından alındı.', true); setTimeout(function(){ location.reload(); }, 800); }
+      else { say(data.error || 'İşlem yapılamadı.', false); btn.disabled = false; }
+    }).catch(function(){ btn.disabled = false; });
   });
+
+  var del = document.getElementById('deleteBtn');
+  if (del) del.addEventListener('click', function(){
+    if (!confirm('Yazı silinsin mi?')) return;
+    fetch('/web-sitem/blog/' + postId + '/durum', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'sil'})
+    }).then(function(r){ return r.json(); }).then(function(){ location.href = '/web-sitem/blog'; });
+  });
+
+  var aiBtn = document.getElementById('aiDraftBtn');
+  aiBtn.addEventListener('click', function(){
+    var topic = document.getElementById('aiTopic').value.trim();
+    if (!topic) { say('Önce konu yazın.', false); return; }
+    aiBtn.disabled = true; aiBtn.textContent = 'AI yazıyor…';
+    fetch('/web-sitem/blog/ai-taslak', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({topic: topic})
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (data.ok) {
+        var area = document.getElementById('bodyText');
+        area.value = (area.value ? area.value + '\n\n' : '') + data.text;
+        say('Taslak eklendi; düzenleyip kaydedin.', true);
+      } else { say(data.error || 'AI taslağı alınamadı.', false); }
+    }).catch(function(){ say('Bağlantı hatası.', false); })
+      .then(function(){ aiBtn.disabled = false; aiBtn.textContent = 'Taslak Üret'; });
+  });
+
+  var RING = 226;
+  var COLORS = {good:'#16784b', ok:'#2f7d44', warn:'#d99100', bad:'#b42318'};
+  var ICONS = {ok:'✓', warn:'!', error:'✕'};
+  function renderReport(report){
+    document.getElementById('seoEmpty').style.display = 'none';
+    document.getElementById('seoScoreBox').style.display = 'flex';
+    document.getElementById('seoPct').textContent = report.score + '%';
+    document.getElementById('seoGrade').textContent = report.grade;
+    document.getElementById('seoCounts').textContent =
+      report.counts.ok + ' uygun · ' + report.counts.warn + ' uyarı · ' + report.counts.error + ' hata';
+    var ring = document.getElementById('seoRing');
+    ring.setAttribute('stroke', COLORS[report.level] || '#16784b');
+    ring.setAttribute('stroke-dashoffset', String(RING - Math.round(RING * report.score / 100)));
+    var html = '';
+    report.categories.forEach(function(cat){
+      html += '<div class="be-cat-name">' + cat.name + ' · ' + cat.points + '/' + cat.max + '</div>';
+      cat.checks.forEach(function(chk){
+        html += '<div class="be-check"><span class="be-ico ' + chk.status + '">' + ICONS[chk.status] + '</span>' +
+                '<div><b>' + chk.label + '</b><div class="d">' + chk.detail + '</div>' +
+                (chk.status !== 'ok' && chk.fix ? '<div class="f">' + chk.fix + '</div>' : '') + '</div></div>';
+      });
+    });
+    document.getElementById('seoChecks').innerHTML = html;
+  }
+
+  document.getElementById('seoBtn').addEventListener('click', function(){
+    var btn = this; btn.disabled = true; btn.textContent = 'Analiz ediliyor…';
+    fetch('/web-sitem/seo/yazi-analiz', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(collect())
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (data.ok) renderReport(data.report);
+      else say(data.error || 'Analiz yapılamadı.', false);
+    }).catch(function(){ say('Bağlantı hatası.', false); })
+      .then(function(){ btn.disabled = false; btn.textContent = 'SEO Analizi'; });
+  });
+
+  // Var olan yazıda ilk analiz otomatik çalışsın.
+  {% if post %}document.getElementById('seoBtn').click();{% endif %}
 })();
 </script>
 </main>
