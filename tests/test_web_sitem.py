@@ -31,7 +31,7 @@ ADMIN_BASE = main.ADMIN_CENTER_PATH
 @pytest.fixture
 def web(monkeypatch, tmp_path):
     engine = create_engine(
-        "sqlite://" + str(tmp_path / "web-sitem.db"), connect_args={"check_same_thread": False}
+        "sqlite:///" + str(tmp_path / "web-sitem.db"), connect_args={"check_same_thread": False}
     )
     SQLModel.metadata.create_all(engine)
     monkeypatch.setattr(main, "engine", engine)
@@ -252,6 +252,32 @@ def test_publish_creates_full_bundle_with_seo_assets(web):
         assert refreshed.status == "PUBLISHED"
         bundle = json.loads(refreshed.bundle_json)
         assert "index.html" in bundle and "sitemap.xml" in bundle and "robots.txt" in bundle
+
+
+def test_whatsapp_value_is_normalized_to_clickable_link(web):
+    """Ham telefon '+90 555 ...' da tıklanabilir wa.me bağlantısına dönüşmeli.
+
+    Ham telefon href'e yazılırsa tarayıcı onu göreli yol olarak çözümler ve
+    CTA bandındaki WhatsApp düğmesi kırık olur (demo doğrulamasında bulundu).
+    """
+    client, engine, as_user = web
+    as_user(1)
+    _create_site(client)
+    r = client.post("/web-sitem/duzenle-kaydet", json={
+        "phone": "+90 532 111 22 33",
+        "whatsapp": "+90 555 555 55 55",
+    })
+    assert r.status_code == 200 and r.json()["ok"]
+    assert _publish(client).json()["ok"]
+    slug = _owned_site(engine).slug
+    assert 'href="https://wa.me/905555555555"' in client.get(f"/s/{slug}").text
+    # Kullanıcı hazır bağlantı yapıştırdıysa olduğu gibi kalmalı.
+    client.post("/web-sitem/duzenle-kaydet", json={
+        "phone": "+90 532 111 22 33",
+        "whatsapp": "https://wa.me/905555555555",
+    })
+    assert _publish(client).json()["ok"]
+    assert 'href="https://wa.me/905555555555"' in client.get(f"/s/{slug}").text
 
 
 # ---------------------------------------------------------------------------

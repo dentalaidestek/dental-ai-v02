@@ -479,6 +479,27 @@ def public_base_url(content: dict, site: SiteProject) -> str:
     return f"/s/{site.slug}"
 
 
+def whatsapp_href(raw: Optional[str]) -> str:
+    """WhatsApp alanını tıklanabilir bağlantıya normalleştirir.
+
+    Kullanıcı '+90 555 ...' biçiminde telefon da girebilir, hazır 'wa.me/…'
+    bağlantısı da; ham telefon href'e yazılırsa tarayıcı göreli yol olarak
+    çözümler ve düğme kırık olur.
+    """
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    lowered = value.lower()
+    if lowered.startswith(("http://", "https://")):
+        return value
+    if lowered.startswith(("wa.me/", "api.whatsapp.com/")):
+        return "https://" + value
+    digits = "".join(ch for ch in value if ch.isdigit())
+    if digits:
+        return f"https://wa.me/{digits}"
+    return value
+
+
 def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> dict:
     """{dosya_yolu: içerik} statik paketi üretir (index, blog, sitemap, robots, 404)."""
     template_id = content.get("template_id") or site.template_id or "klinik"
@@ -504,6 +525,7 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
         "base": base,
         "site_slug": site.slug,
         "json_ld": _json_ld(content, base),
+        "whatsapp_href": whatsapp_href((content.get("social") or {}).get("whatsapp")),
         "posts": published_posts,
         "year": _utcnow_naive().year,
     }
