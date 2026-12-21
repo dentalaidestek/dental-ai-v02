@@ -2,83 +2,83 @@
 {% block content %}
 <main id="adminSites">
 <style>
-#adminSites{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:14px;color:#12233b}
-.as-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
-.as-head h1{font-size:21px;color:#0b2341;margin:0}
-.as-head a{color:#2563eb;font-size:13px;font-weight:600;text-decoration:none}
-.as-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(12px,2vw,20px);margin-bottom:16px;overflow-x:auto}
+#adminSites{max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.as-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#0b2341 0%,#18355b 78%,#24507f 100%);color:#fff;border-radius:18px;padding:clamp(16px,3vw,24px);margin-bottom:16px}
+body .as-hero h1{margin:0;font-size:clamp(18px,3vw,23px);color:#fff}
+body .as-hero small{display:block;color:#d9e4f2;font-size:13px;margin-top:4px}
+#adminSites .as-hero a{color:#9fc3ec}
+.as-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:16px}
 .as-panel h2{margin:0 0 10px;font-size:16px;color:#0b2341}
-table.as-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.as-panel h2 small{color:#63748a;font-weight:600}
+table.as-table{width:100%;border-collapse:collapse;font-size:13px}
 .as-table th{text-align:left;color:#63748a;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid #e1e7ef;white-space:nowrap}
 .as-table td{padding:9px 10px;border-bottom:1px solid #eef2f7;vertical-align:top}
+.as-table tr:last-child td{border-bottom:0}
 .as-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;background:#eef2f7;color:#5a6b80;white-space:nowrap}
 .as-badge.ok{background:#e5f3ec;color:#16784b}
 .as-badge.warn{background:#fbf1dc;color:#9a6700}
 .as-badge.bad{background:#fbe3e0;color:#b42318}
 .as-badge.info{background:#e8eef9;color:#2b5cad}
-.as-btn{display:inline-flex;align-items:center;border-radius:9px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;margin:2px 4px 2px 0}
-.as-btn:hover{background:#f3f7fc}
-.as-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
-.as-btn-bad{color:#b42318}
-.as-note{background:#eef4fb;border:1px solid #c9d8ea;color:#27425f;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+#adminSites .as-btn{display:inline-flex;align-items:center;gap:5px;border-radius:10px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;margin:2px 2px 2px 0}
+#adminSites .as-btn:hover{background:#f3f7fc}
+#adminSites .as-btn-primary{background:#16784b;border-color:#16784b;color:#fff}
+#adminSites .as-btn-danger{color:#b42318}
+.as-reject{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.as-reject input{flex:1 1 150px;border:1px solid #e1e7ef;border-radius:10px;padding:6px 10px;font-size:12.5px;font-family:inherit}
+.as-note{font-size:13px;color:#4c5d72;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:10px 14px;margin-bottom:14px}
 .as-note b{color:#0b2341}
+.as-empty{color:#63748a;font-size:13px;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:12px 14px}
+.as-scroll{overflow-x:auto}
 </style>
 
-<div class="as-head">
-  <h1>Hekim Web Siteleri</h1>
+<div class="as-hero">
+  <div>
+    <h1>Web Siteleri Yönetimi</h1>
+    <small>{{ sites | length }} site · {{ orders | length }} alan adı siparişi</small>
+  </div>
   <a href="{{ admin_path }}">← Yönetim Merkezi</a>
 </div>
 
-<div class="as-note">
-  <b>Domain akışı:</b> Ödeme onayla → alan adını registrar'dan kaydet (registrant: hekim) →
-  {% if dns_target %}DNS'i <b>{{ dns_target }}</b> hedefine yönlendir{% else %}DNS hedefini SITE_DNS_TARGET ortam değişkeniyle tanımla ve yönlendir{% endif %}
-  → "Kayıt tamamlandı" butonuna bas.{% if not render_api_ready %} Render paneline özel alan adını elle ekle (RENDER_API_KEY tanımlıysa otomatik).{% endif %}
-</div>
+{% if not render_api_ready %}
+<div class="as-note"><b>Render otomasyonu kapalı:</b> RENDER_API_KEY / RENDER_SERVICE_ID tanımlı değil.
+  "Kayıt tamamlandı" sonrası özel alan adını Render panelinden elle eklemeniz gerekir.</div>
+{% endif %}
 
 <div class="as-panel">
-  <h2>Alan adı siparişleri</h2>
+  <h2>Alan adı siparişleri <small>· ödeme onayı ve kayıt akışı</small></h2>
   {% if orders %}
+  <div class="as-scroll">
   <table class="as-table">
-    <thead><tr><th>#</th><th>Hekim</th><th>Alan adı</th><th>Ücret</th><th>Durum</th><th>Dekont/not</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Alan adı</th><th>Sahip</th><th>Süre / Tutar</th><th>Durum</th><th>Dekont</th><th>İşlemler</th></tr></thead>
     <tbody>
-      {% for order in orders %}
+      {% for o in orders %}
+      {% set site = sites | selectattr('id', 'equalto', o.site_project_id) | list | first %}
+      {% set owner = site_users.get(site.user_id) if site else None %}
       <tr>
-        <td>{{ order.id }}</td>
+        <td><b>{{ o.domain_name }}</b><br><small style="color:#63748a">{{ o.created_at.strftime('%d.%m.%Y %H:%M') if o.created_at else '' }}</small></td>
+        <td>{{ owner.display_name if owner else ('#' ~ o.user_id) }}</td>
+        <td>{{ o.years }} yıl<br><b>{{ o.quoted_price_try }} ₺</b></td>
         <td>
-          {% set site = (sites | selectattr('id', 'equalto', order.site_project_id) | list) | first %}
-          {% if site and site_users.get(site.user_id) %}
-            <b>{{ site_users[site.user_id].display_name }}</b><br><small style="color:#63748a">/s/{{ site.slug }}</small>
-          {% else %}
-            {{ order.user_id }} no'lu kullanıcı
-          {% endif %}
+          <span class="as-badge {{ 'ok' if o.status in ('APPROVED','REGISTERED') else 'warn' if o.status == 'PAYMENT_SUBMITTED' else 'info' if o.status == 'PENDING_PAYMENT' else 'bad' }}">{{ status_tr[o.status] or o.status }}</span>
+          {% if o.admin_note %}<br><small style="color:#8f1f16">{{ o.admin_note }}</small>{% endif %}
         </td>
-        <td><b>{{ order.domain_name }}</b><br><small>{{ order.years }} yıl</small></td>
-        <td>{{ order.quoted_price_try }} TL</td>
-        <td><span class="as-badge {% if order.status in ('APPROVED', 'REGISTERED') %}ok{% elif order.status == 'REJECTED' %}bad{% elif order.status == 'PAYMENT_SUBMITTED' %}warn{% endif %}">{{ status_tr[order.status] or order.status }}</span></td>
+        <td>{% if o.receipt_path %}<a class="as-btn" href="{{ admin_path }}/web-siteleri/siparis/{{ o.id }}/dekont" target="_blank" rel="noopener">Görüntüle</a>{% else %}—{% endif %}</td>
         <td>
-          {% if order.payment_note %}<small>{{ order.payment_note }}</small><br>{% endif %}
-          {% if order.admin_note %}<small style="color:#b42318">{{ order.admin_note }}</small>{% endif %}
-          {% if order.receipt_path %}<br><a href="{{ admin_path }}/web-siteleri/siparis/{{ order.id }}/dekont" target="_blank">dekontu gör</a>{% endif %}
-        </td>
-        <td>
-          {% if order.status == 'PAYMENT_SUBMITTED' %}
-          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ order.id }}/onayla" style="display:inline">
+          {% if o.status == 'PAYMENT_SUBMITTED' %}
+          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ o.id }}/onayla" style="display:inline">
             <button class="as-btn as-btn-primary" type="submit">Ödemeyi Onayla</button>
           </form>
-          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ order.id }}/reddet" style="display:inline"
-                onsubmit="this.querySelector('input[name=reason]').value = prompt('Red nedeni:') || '';">
-            <input type="hidden" name="reason" value="">
-            <button class="as-btn as-btn-bad" type="submit">Reddet</button>
+          <div class="as-reject">
+            <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ o.id }}/reddet" style="display:flex;flex:1;gap:6px">
+              <input type="text" name="reason" placeholder="Red sebebi" maxlength="500">
+              <button class="as-btn as-btn-danger" type="submit">Reddet</button>
+            </form>
+          </div>
+          {% elif o.status == 'APPROVED' %}
+          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ o.id }}/kayit-tamamlandi" style="display:inline">
+            <button class="as-btn as-btn-primary" type="submit">Kayıt Tamamlandı → Aktif Et</button>
           </form>
-          {% elif order.status == 'APPROVED' %}
-          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ order.id }}/kayit-tamamlandi" style="display:inline">
-            <button class="as-btn as-btn-primary" type="submit">Kayıt Tamamlandı → Bağla</button>
-          </form>
-          <form method="post" action="{{ admin_path }}/web-siteleri/siparis/{{ order.id }}/reddet" style="display:inline"
-                onsubmit="this.querySelector('input[name=reason]').value = prompt('Red nedeni:') || '';">
-            <input type="hidden" name="reason" value="">
-            <button class="as-btn as-btn-bad" type="submit">Reddet</button>
-          </form>
+          <small style="display:block;color:#63748a;margin-top:3px">Site yayınlanmış olmalı; DNS: {{ dns_target or 'tanımsız' }}</small>
           {% else %}
           <small style="color:#63748a">—</small>
           {% endif %}
@@ -87,38 +87,45 @@ table.as-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640p
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-  <p style="color:#63748a;font-size:13px;margin:0">Henüz sipariş yok.</p>
+  <div class="as-empty">Henüz alan adı siparişi yok.</div>
   {% endif %}
 </div>
 
 <div class="as-panel">
-  <h2>Siteler</h2>
+  <h2>Siteler <small>· yayın durumu ve denetim</small></h2>
   {% if sites %}
+  <div class="as-scroll">
   <table class="as-table">
-    <thead><tr><th>Slug</th><th>Hekim</th><th>Şablon</th><th>Durum</th><th>Alan adı</th><th>Yayın</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Site</th><th>Sahip</th><th>Şablon</th><th>Durum</th><th>Alan adı</th><th>Sürüm</th><th>Güncelleme</th><th>İşlem</th></tr></thead>
     <tbody>
-      {% for site in sites %}
+      {% for s in sites %}
+      {% set owner = site_users.get(s.user_id) %}
       <tr>
-        <td><a href="/s/{{ site.slug }}" target="_blank" rel="noopener">/s/{{ site.slug }}</a></td>
-        <td>{% if site_users.get(site.user_id) %}{{ site_users[site.user_id].display_name }}{% else %}{{ site.user_id }}{% endif %}</td>
-        <td>{{ site.template_id }}</td>
-        <td><span class="as-badge {% if site.status == 'PUBLISHED' %}ok{% elif site.status == 'SUSPENDED' %}bad{% else %}warn{% endif %}">{{ status_tr[site.status] or site.status }}</span></td>
-        <td>{% if site.custom_domain %}{{ site.custom_domain }} <span class="as-badge {% if site.domain_status == 'ACTIVE' %}ok{% else %}info{% endif %}">{{ status_tr[site.domain_status] }}</span>{% else %}<small style="color:#63748a">—</small>{% endif %}</td>
-        <td>{{ site.published_at.strftime('%d.%m.%Y') if site.published_at else '—' }} (v{{ site.bundle_version }})</td>
+        <td><b>{{ s.slug }}</b><br><a href="/s/{{ s.slug }}" target="_blank" rel="noopener" style="font-size:12px">/s/{{ s.slug }}</a></td>
+        <td>{{ owner.display_name if owner else ('#' ~ s.user_id) }}</td>
+        <td>{{ s.template_id }}</td>
+        <td><span class="as-badge {{ 'ok' if s.status == 'PUBLISHED' else 'bad' if s.status == 'SUSPENDED' else 'warn' }}">{{ status_tr[s.status] or s.status }}</span></td>
+        <td>{% if s.custom_domain %}<b>{{ s.custom_domain }}</b><br><span class="as-badge {{ 'ok' if s.domain_status == 'ACTIVE' else 'warn' }}">{{ status_tr[s.domain_status] or s.domain_status }}</span>{% else %}<span class="as-badge">Yok</span>{% endif %}</td>
+        <td>v{{ s.bundle_version }}</td>
+        <td>{{ s.updated_at.strftime('%d.%m.%Y %H:%M') if s.updated_at else '—' }}</td>
         <td>
-          <form method="post" action="{{ admin_path }}/web-siteleri/site/{{ site.id }}/askiya-al" style="display:inline">
-            <button class="as-btn {% if site.status == 'PUBLISHED' %}as-btn-bad{% else %}as-btn-primary{% endif %}" type="submit">
-              {{ 'Askıya Al' if site.status == 'PUBLISHED' else 'Yeniden Yayınla' }}
-            </button>
+          <form method="post" action="{{ admin_path }}/web-siteleri/site/{{ s.id }}/askiya-al" style="display:inline">
+            {% if s.status == 'PUBLISHED' %}
+            <button class="as-btn as-btn-danger" type="submit">Askıya Al</button>
+            {% else %}
+            <button class="as-btn as-btn-primary" type="submit">Yeniden Yayınla</button>
+            {% endif %}
           </form>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-  <p style="color:#63748a;font-size:13px;margin:0">Henüz site yok.</p>
+  <div class="as-empty">Henüz oluşturulmuş site yok.</div>
   {% endif %}
 </div>
 </main>
