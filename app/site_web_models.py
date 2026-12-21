@@ -94,3 +94,17 @@ class SiteEvent(SQLModel, table=True):
     action: str = Field(index=True, max_length=80)
     detail_json: Optional[str] = None
     created_at: datetime = Field(default_factory=_utcnow_naive, index=True)
+
+
+class SiteAppointment(SQLModel, table=True):
+    """Sitedeki randevu formundan gelen hasta talebi (NEW | READ)."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    site_project_id: int = Field(index=True)
+    name: str = Field(max_length=120)
+    phone: str = Field(max_length=32)
+    topic: str = Field(default="", max_length=120)
+    note: Optional[str] = Field(default=None, max_length=1000)
+    # NEW | READ
+    status: str = Field(default="NEW", index=True)
+    created_at: datetime = Field(default_factory=_utcnow_naive, index=True)

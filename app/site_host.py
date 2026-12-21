@@ -168,7 +168,8 @@ class SiteHostMiddleware:
 
     Yalnızca ACTIVE durumlu kayıtlı domain host'ları yakalar; app domain'i,
     statik dosyalar ve sağlık uçları hiçbir zaman eşleşmediği için akış
-    değişmez. Saf ASGI: websocket/streaming akışını bozmaz.
+    değişmez. Saf ASGI: websocket/streaming akışını bozmaz. Yalnız GET
+    istekleri paketten servis edilir; POST'lar app rotalarına düşer.
     """
 
     def __init__(self, app, engine_provider):
@@ -177,7 +178,9 @@ class SiteHostMiddleware:
         self._engine_provider = engine_provider
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
+        if scope["type"] != "http" or scope.get("method", "GET") != "GET":
+            # Yalnız GET statik paketten servis edilir; POST'lar (randevu formu
+            # gibi) app rotalarına düşer.
             await self.app(scope, receive, send)
             return
         headers = scope.get("headers") or []
