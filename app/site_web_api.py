@@ -1,0 +1,960 @@
+"""Hekim Web Sitesi: sihirbaz, yönetim paneli, blog, alan adı ve yönetici aksiyonları.
+
+Akış: hekim şablon seçer -> içerik profilden prefilled olur -> AI anlatı
+metinlerini yazar (AI yoksa güvenli varsayılanlar) -> düzenler -> yayınlar
+(/s/slug anında yayında) -> dilersen .com siparişi verir -> dekont yükler ->
+yönetici onayı -> domain kaydı -> site kendi alan adında servis edilir.
+
+Olgusal alanlar (telefon/adres/unvan) profilden kelimesi kelimesine kopyalanır
+ve kullanıcı tarafından düzeltilebilir; LLM yalnızca serbest metin üretir.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+from typing import Optional
+
+from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from sqlmodel import Session, select
+
+from app import object_storage, site_builder, site_host
+from app.ai_provider import ask_ai
+from app.clinic_network_models import ClinicProfile
+from app.site_builder import _utcnow_naive as _utcnow
+from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject
+
+router = APIRouter()
+
+engine = None          # register() içinde main modülünden set edilir
+templates = None
+_main = None           # app.main modülü (dairesel içe aktarma yerine referans)
+
+RECEIPT_MAX_BYTES = 8 * 1024 * 1024
+RECEIPT_ALLOWED_MIME = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "application/pdf": ".pdf"}
+
+STATUS_TR = {
+    "DRAFT": "Taslak", "PUBLISHED": "Yayında", "SUSPENDED": "Askıya alındı",
+    "NONE": "Yok", "ORDERED": "Sipariş verildi", "PAYMENT_SUBMITTED": "Ödeme bildirildi",
+    "APPROVED": "Ödeme onaylandı", "ACTIVE": "Alan adı yayında", "REJECTED": "Reddedildi",
+    "PENDING_PAYMENT": "Ödeme bekleniyor", "REGISTERED": "Kayıt tamamlandı",
+}
+
+
+def domain_price_try() -> int:
+    try:
+        return max(0, int(os.getenv("SITE_DOMAIN_PRICE_TRY", "1450")))
+    except ValueError:
+        return 1450
+
+
+def dns_target() -> str:
+    return (os.getenv("SITE_DNS_TARGET", "") or "").strip().lower()
+
+
+def _same_origin(request: Request) -> bool:
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return False
+    origin = (request.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    from urllib.parse import urlparse
+
+    try:
+        return urlparse(origin).netloc.lower() == (request.headers.get("host") or "").lower()
+    except Exception:
+        return False
+
+
+def _user_or_redirect(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return None, RedirectResponse("/login", status_code=303)
+    return user, None
+
+
+def _owned_site(session: Session, user) -> Optional[SiteProject]:
+    return session.exec(select(SiteProject).where(SiteProject.user_id == user.id)).first()
+
+
+def _clip(value, max_len: int) -> str:
+    return re.sub(r"\s+", " ", str(value or "").strip())[:max_len]
+
+
+def _audit(session, site: SiteProject, user, action: str, detail: Optional[dict] = None) -> None:
+    role = "ADMIN" if (user is not None and getattr(user, "role", "") == "ADMIN") else "USER"
+    session.add(SiteEvent(
+        site_project_id=site.id,
+        actor_user_id=getattr(user, "id", None),
+        actor_role=role,
+        action=action,
+        detail_json=json.dumps(detail or {}, ensure_ascii=False)[:2000],
+    ))
+
+
+def _render_page(request: Request, name: str, status_code: int = 200, **context):
+    context.setdefault("user", _main.get_current_user(request))
+    return templates.TemplateResponse(request=request, name=name, context=context, status_code=status_code)
+
+
+def _publish_site(session: Session, site: SiteProject, user) -> SiteProject:
+    """İçerikten statik paket üret, DB'ye yaz ve önbelleği düşür."""
+    content = json.loads(site.content_json or "{}")
+    content["template_id"] = site.template_id
+    if getattr(user, "profile_photo_path", None):
+        content["photo_url"] = f"/s/{site.slug}/foto"
+    else:
+        content.pop("photo_url", None)
+    posts = session.exec(
+        select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc())
+    ).all()
+    bundle = site_builder.render_bundle(site, content, posts)
+    site.content_json = json.dumps(content, ensure_ascii=False)
+    site.bundle_json = json.dumps(bundle, ensure_ascii=False)
+    site.bundle_version = (site.bundle_version or 1) + 1
+    if site.status != "PUBLISHED":
+        site.published_at = _utcnow()
+    site.status = "PUBLISHED"
+    site.updated_at = _utcnow()
+    session.add(site)
+    session.commit()
+    session.refresh(site)
+    site_host.invalidate_bundle_cache(site.id)
+    return site
+
+
+def _preview_response(session: Session, site: SiteProject, path: str = "") -> Response:
+    """Sahibine güncel içeriği anında göster (yayın durumu aranmaz)."""
+    content = json.loads(site.content_json or "{}")
+    content["template_id"] = site.template_id
+    posts = session.exec(
+        select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc())
+    ).all()
+    bundle = site_builder.render_bundle(site, content, posts)
+    headers = dict(site_host._HEADERS_BASE)
+    return site_host._serve_file(bundle, path, headers={**headers, "Cache-Control": "no-store"})
+
+
+# ---------------------------------------------------------------------------
+# Herkese açık: yol tabanlı site sunumu (/s/{slug}).
+# ---------------------------------------------------------------------------
+
+@router.get("/s/{slug}")
+def site_preview_home(slug: str):
+    with Session(engine) as s:
+        site = site_host._get_site_by_slug(s, slug)
+        if not site:
+            return HTMLResponse("Site bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+        return site_host.serve_site_response(s, site, "", preview_mode=True)
+
+
+@router.get("/s/{slug}/{file_path:path}")
+def site_preview_file(slug: str, file_path: str):
+    with Session(engine) as s:
+        site = site_host._get_site_by_slug(s, slug)
+        if not site:
+            return HTMLResponse("Site bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+        if file_path == "foto":
+            return site_host._serve_profile_photo(s, site)
+        return site_host.serve_site_response(s, site, file_path, preview_mode=True)
+
+
+# ---------------------------------------------------------------------------
+# Sihirbaz ve panel.
+# ---------------------------------------------------------------------------
+
+@router.get("/web-sitem", response_class=HTMLResponse)
+def site_panel_page(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if site is None:
+            expert = s.exec(select(_main.ExpertProfile).where(_main.ExpertProfile.user_id == user.id)).first()
+            meta = s.exec(select(_main.UserAccountMeta).where(_main.UserAccountMeta.user_id == user.id)).first()
+            return _render_page(
+                request, "site_wizard.html",
+                templates_by_id=site_builder.TEMPLATES,
+                services=site_builder.SERVICE_CATALOG,
+                profile_ready=bool(expert),
+                suggested_name=(expert.institution if expert and expert.institution else None),
+                professional_title=(meta.professional_title if meta else None),
+            )
+        order = s.exec(
+            select(DomainOrder).where(DomainOrder.site_project_id == site.id).order_by(DomainOrder.id.desc())
+        ).first()
+        posts = s.exec(
+            select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc())
+        ).all()
+        events = s.exec(
+            select(SiteEvent).where(SiteEvent.site_project_id == site.id).order_by(SiteEvent.id.desc()).limit(12)
+        ).all()
+        return _render_page(
+            request, "site_panel.html",
+            site=site, order=order, posts=posts, events=events,
+            status_tr=STATUS_TR, price_try=domain_price_try(),
+        )
+
+
+@router.post("/web-sitem/olustur")
+def site_create(request: Request, template_id: str = Form("klinik"), service_keys: str = Form("")):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    if not _same_origin(request):
+        return HTMLResponse("İstek kaynağı doğrulanamadı.", status_code=403)
+    template_id = (template_id or "klinik").strip()
+    if template_id not in site_builder.TEMPLATES:
+        template_id = "klinik"
+    chosen_keys = [k.strip() for k in (service_keys or "").split(",") if k.strip()]
+    with Session(engine) as s:
+        if _owned_site(s, user) is not None:
+            return RedirectResponse("/web-sitem", status_code=303)
+        expert = s.exec(select(_main.ExpertProfile).where(_main.ExpertProfile.user_id == user.id)).first()
+        meta = s.exec(select(_main.UserAccountMeta).where(_main.UserAccountMeta.user_id == user.id)).first()
+        clinic = s.exec(
+            select(ClinicProfile).where(
+                ClinicProfile.owner_user_id == user.id,
+                ClinicProfile.is_active == True,  # noqa: E712
+            )
+        ).first()
+        content = site_builder.prefill_content(
+            user=user,
+            expert_profile=expert,
+            clinic_profile=clinic,
+            professional_title=(meta.professional_title if meta else None),
+            template_id=template_id,
+            service_keys=chosen_keys or None,
+        )
+        # AI anlatı metinleri; erişilemezse güvenli varsayılanlarla devam edilir.
+        content, ai_ok = site_builder.ai_enhance_content(_ask, content)
+        slug = site_builder.unique_site_slug(s, user.display_name or user.username)
+        site = SiteProject(
+            user_id=user.id,
+            slug=slug,
+            template_id=template_id,
+            content_json=json.dumps(content, ensure_ascii=False),
+            ai_text_ok=ai_ok,
+            status="DRAFT",
+        )
+        s.add(site)
+        s.commit()
+        s.refresh(site)
+        _audit(s, site, user, "SITE_CREATED", {"template": template_id, "ai_texts": ai_ok})
+        s.commit()
+    return RedirectResponse("/web-sitem", status_code=303)
+
+
+def _ask(prompt, response_schema=None):
+    """Gemini anlatı metinleri; anahtar yoksa hemen hata verir (çağıran yakalar)."""
+    return ask_ai(prompt, response_schema=response_schema)
+
+
+@router.post("/web-sitem/ai-yenile")
+async def site_ai_regenerate(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    if not os.getenv("GEMINI_API_KEY"):
+        return JSONResponse({"error": "AI metinleri şu an kullanılamıyor (sunucu anahtarı tanımlı değil)."}, status_code=503)
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        content = json.loads(site.content_json or "{}")
+        content, ai_ok = site_builder.ai_enhance_content(_ask, content)
+        site.content_json = json.dumps(content, ensure_ascii=False)
+        site.ai_text_ok = ai_ok
+        site.updated_at = _utcnow()
+        s.add(site)
+        _audit(s, site, user, "AI_TEXTS_REGENERATED", {"ai_texts": ai_ok})
+        s.commit()
+    return JSONResponse({"ok": True, "ai_texts": ai_ok})
+
+
+# ---------------------------------------------------------------------------
+# İçerik düzenleme (panel JS'i JSON gönderir).
+# ---------------------------------------------------------------------------
+
+@router.get("/web-sitem/duzenle", response_class=HTMLResponse)
+def site_edit_page(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return RedirectResponse("/web-sitem", status_code=303)
+        content = json.loads(site.content_json or "{}")
+        return _render_page(
+            request, "site_edit.html",
+            site=site, content=content,
+            templates_by_id=site_builder.TEMPLATES,
+            services=site_builder.SERVICE_CATALOG,
+            ai_available=bool(os.getenv("GEMINI_API_KEY")),
+            notice=request.query_params.get("ai"),
+        )
+
+
+@router.post("/web-sitem/duzenle-kaydet")
+async def site_edit_save(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        content = json.loads(site.content_json or "{}")
+        contact = content.setdefault("contact", {})
+        social = content.setdefault("social", {})
+        seo = content.setdefault("seo", {})
+        hero = content.setdefault("hero", {})
+
+        site_name = _clip(payload.get("site_name"), 80) or content.get("site_name", "")
+        if site_name:
+            content["site_name"] = site_name
+        hero["title"] = _clip(payload.get("hero_title"), 120) or hero.get("title", site_name)
+        hero["subtitle"] = _clip(payload.get("hero_subtitle"), 300) or hero.get("subtitle", "")
+        hero["cta_label"] = _clip(payload.get("cta_label"), 40) or hero.get("cta_label", "Randevu Al")
+        content["about_title"] = _clip(payload.get("about_title"), 80) or "Hakkımızda"
+        content["about_text"] = _clip(payload.get("about_text"), 4000) or content.get("about_text", "")
+        contact["phone"] = _clip(payload.get("phone"), 32)
+        contact["email"] = _clip(payload.get("email"), 120)
+        contact["address"] = _clip(payload.get("address"), 300)
+        contact["city"] = _clip(payload.get("city"), 60)
+        contact["district"] = _clip(payload.get("district"), 60)
+        social["instagram"] = _clip(payload.get("instagram"), 200)
+        social["whatsapp"] = _clip(payload.get("whatsapp"), 200)
+        seo["title"] = _clip(payload.get("seo_title"), 120) or seo.get("title", site_name)
+        seo["description"] = _clip(payload.get("seo_description"), 300) or seo.get("description", "")
+        content["analytics_id"] = _clip(payload.get("analytics_id"), 30)
+
+        hours = []
+        for row in payload.get("hours") or []:
+            if isinstance(row, dict):
+                days, time = _clip(row.get("days"), 60), _clip(row.get("time"), 40)
+                if days and time:
+                    hours.append({"days": days, "time": time})
+        content["hours"] = hours[:7]
+        reviews = []
+        for row in payload.get("reviews") or []:
+            if isinstance(row, dict):
+                author, text = _clip(row.get("author"), 80), _clip(row.get("text"), 600)
+                if author and text:
+                    reviews.append({"author": author, "text": text})
+        content["reviews"] = reviews[:3]
+
+        template_id = (payload.get("template_id") or site.template_id or "").strip()
+        if template_id in site_builder.TEMPLATES:
+            site.template_id = template_id
+        known = {item["key"]: item for item in site_builder.SERVICE_CATALOG}
+        cleaned_services = []
+        for row in payload.get("services") or []:
+            if not isinstance(row, dict):
+                continue
+            base = known.get((row.get("key") or "").strip())
+            if not base:
+                continue
+            desc = _clip(row.get("description"), 800) or base["default"]
+            cleaned_services.append({"key": base["key"], "title": base["title"], "description": desc})
+        if cleaned_services:
+            content["services"] = cleaned_services
+
+        site.content_json = json.dumps(content, ensure_ascii=False)
+        site.updated_at = _utcnow()
+        s.add(site)
+        _audit(s, site, user, "CONTENT_UPDATED", {"template": site.template_id})
+        s.commit()
+    return JSONResponse({"ok": True})
+
+
+@router.post("/web-sitem/yayinla")
+async def site_publish(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        _publish_site(s, site, user)
+        slug = site.slug
+        _audit(s, site, user, "SITE_PUBLISHED", {"bundle_version": site.bundle_version})
+        s.commit()
+        return JSONResponse({"ok": True, "preview_url": f"/s/{slug}"})
+
+
+@router.get("/web-sitem/onizleme", response_class=HTMLResponse)
+def site_owner_preview(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return HTMLResponse("Site bulunamadı.", status_code=404)
+        return _preview_response(s, site)
+
+
+@router.get("/web-sitem/onizleme/{file_path:path}", response_class=HTMLResponse)
+def site_owner_preview_file(request: Request, file_path: str):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return HTMLResponse("Site bulunamadı.", status_code=404)
+        return _preview_response(s, site, file_path)
+
+
+# ---------------------------------------------------------------------------
+# Blog.
+# ---------------------------------------------------------------------------
+
+def _owned_post(session: Session, site: SiteProject, post_id: int) -> Optional[SitePost]:
+    post = session.get(SitePost, post_id)
+    if not post or post.site_project_id != site.id:
+        return None
+    return post
+
+
+def _unique_post_slug(session: Session, site_id: int, base_title: str, exclude_id: Optional[int] = None) -> str:
+    base = site_builder.slugify(base_title, max_len=60)
+    candidate = base
+    for attempt in range(2, 60):
+        query = select(SitePost).where(SitePost.site_project_id == site_id, SitePost.slug == candidate)
+        found = session.exec(query).first()
+        if not found or (exclude_id is not None and found.id == exclude_id):
+            return candidate
+        candidate = f"{base}-{attempt}"
+    return f"{base}-{_utcnow().strftime('%H%M%S')}"
+
+
+@router.get("/web-sitem/blog", response_class=HTMLResponse)
+def site_blog_list(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return RedirectResponse("/web-sitem", status_code=303)
+        posts = s.exec(select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc())).all()
+        return _render_page(request, "site_blog_list.html", site=site, posts=posts, status_tr=STATUS_TR)
+
+
+@router.get("/web-sitem/blog/yeni", response_class=HTMLResponse)
+def site_blog_new_page(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return RedirectResponse("/web-sitem", status_code=303)
+        return _render_page(
+            request, "site_blog_edit.html", site=site, post=None,
+            ai_available=bool(os.getenv("GEMINI_API_KEY")),
+        )
+
+
+@router.get("/web-sitem/blog/{post_id}", response_class=HTMLResponse)
+def site_blog_edit_page(request: Request, post_id: int):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return RedirectResponse("/web-sitem", status_code=303)
+        post = _owned_post(s, site, post_id)
+        if not post:
+            return HTMLResponse("Yazı bulunamadı.", status_code=404)
+        return _render_page(
+            request, "site_blog_edit.html", site=site, post=post,
+            ai_available=bool(os.getenv("GEMINI_API_KEY")),
+        )
+
+
+@router.post("/web-sitem/blog/kaydet")
+async def site_blog_save(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    title = _clip(payload.get("title"), 180)
+    if not title:
+        return JSONResponse({"error": "Başlık gerekli."}, status_code=400)
+    body = str(payload.get("body_text") or "").strip()[:20000]
+    excerpt = _clip(payload.get("excerpt"), 300)
+    if not excerpt:
+        excerpt = (body[:200] + "…") if len(body) > 200 else body
+    post_id = payload.get("id")
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        existing = None
+        if post_id:
+            existing = _owned_post(s, site, int(post_id))
+            if not existing:
+                return JSONResponse({"error": "yazi"}, status_code=404)
+        if existing is None:
+            post = SitePost(
+                site_project_id=site.id,
+                slug=_unique_post_slug(s, site.id, title),
+                title=title,
+                body_text=body,
+                excerpt=excerpt or None,
+                status="DRAFT",
+            )
+            s.add(post)
+            s.commit()
+            s.refresh(post)
+            _audit(s, site, user, "POST_CREATED", {"post_id": post.id, "slug": post.slug})
+            s.commit()
+        else:
+            existing.title = title
+            existing.body_text = body
+            existing.excerpt = excerpt or None
+            existing.updated_at = _utcnow()
+            s.add(existing)
+            _audit(s, site, user, "POST_UPDATED", {"post_id": existing.id})
+            s.commit()
+            post = existing
+        result_id, result_status = post.id, post.status
+    return JSONResponse({"ok": True, "id": result_id, "status": result_status})
+
+
+@router.post("/web-sitem/blog/{post_id}/durum")
+async def site_blog_set_status(request: Request, post_id: int):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+        action = str(payload.get("action") or "")
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    if action not in ("yayinla", "geri-al", "sil"):
+        return JSONResponse({"error": "Geçersiz işlem."}, status_code=400)
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        post = _owned_post(s, site, post_id)
+        if not post:
+            return JSONResponse({"error": "yazi"}, status_code=404)
+        result_status = post.status
+        if action == "sil":
+            _audit(s, site, user, "POST_DELETED", {"post_id": post.id, "slug": post.slug})
+            s.delete(post)
+            s.commit()
+            result_status = "SILINDI"
+        else:
+            if action == "yayinla" and post.status != "PUBLISHED":
+                post.status = "PUBLISHED"
+                post.published_at = _utcnow()
+                _audit(s, site, user, "POST_PUBLISHED", {"post_id": post.id, "slug": post.slug})
+            elif action == "geri-al" and post.status == "PUBLISHED":
+                post.status = "DRAFT"
+                post.published_at = None
+                _audit(s, site, user, "POST_UNPUBLISHED", {"post_id": post.id, "slug": post.slug})
+            s.add(post)
+            s.commit()
+            result_status = post.status
+        # Blog listesi pakette olduğundan paketi tazele (site yayında ise).
+        if site.status == "PUBLISHED":
+            _publish_site(s, site, user)
+        return JSONResponse({"ok": True, "status": result_status})
+
+
+@router.post("/web-sitem/blog/ai-taslak")
+async def site_blog_ai_draft(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    if not os.getenv("GEMINI_API_KEY"):
+        return JSONResponse({"error": "AI şu an kullanılamıyor; kendiniz de yazabilirsiniz."}, status_code=503)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    topic = _clip(payload.get("topic"), 300)
+    if not topic:
+        return JSONResponse({"error": "Konu gerekli."}, status_code=400)
+    site_name = ""
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        site_name = json.loads(site.content_json or "{}").get("site_name", "")
+        _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic})
+        s.commit()
+    try:
+        text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+    except Exception:
+        return JSONResponse({"error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
+    if not text:
+        return JSONResponse({"error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
+    return JSONResponse({"ok": True, "text": text})
+
+
+# ---------------------------------------------------------------------------
+# Alan adı: müsaitlik, sipariş, ödeme bildirimi.
+# ---------------------------------------------------------------------------
+
+@router.get("/web-sitem/alan-adi", response_class=HTMLResponse)
+def site_domain_page(request: Request):
+    user, redirect = _user_or_redirect(request)
+    if redirect:
+        return redirect
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return RedirectResponse("/web-sitem", status_code=303)
+        order = s.exec(
+            select(DomainOrder).where(DomainOrder.site_project_id == site.id).order_by(DomainOrder.id.desc())
+        ).first()
+        return _render_page(
+            request, "site_domain.html", site=site, order=order,
+            price_try=domain_price_try(), dns_target=dns_target(), status_tr=STATUS_TR,
+        )
+
+
+@router.post("/web-sitem/alan-adi/musaitlik")
+async def site_domain_check(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    name, error = site_builder.validate_domain_name(str(payload.get("domain") or ""))
+    if error:
+        return JSONResponse({"error": error}, status_code=400)
+    status, message = site_builder.check_domain_availability(name)
+    return JSONResponse({"domain": name, "status": status, "message": message})
+
+
+@router.post("/web-sitem/alan-adi/siparis")
+async def site_domain_order(request: Request):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+    except Exception:
+        return JSONResponse({"error": "form"}, status_code=400)
+    name, error = site_builder.validate_domain_name(str(payload.get("domain") or ""))
+    if error:
+        return JSONResponse({"error": error}, status_code=400)
+    try:
+        years = max(1, min(5, int(payload.get("years", 1))))
+    except (TypeError, ValueError):
+        years = 1
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        active = s.exec(
+            select(DomainOrder).where(
+                DomainOrder.site_project_id == site.id,
+                DomainOrder.status.in_(("PENDING_PAYMENT", "PAYMENT_SUBMITTED", "APPROVED", "REGISTERED")),
+            )
+        ).first()
+        if active:
+            return JSONResponse({"error": "Zaten devam eden bir alan adı siparişiniz var."}, status_code=409)
+        if site.custom_domain and site.domain_status == "ACTIVE":
+            return JSONResponse({"error": "Sitenizin aktif bir alan adı zaten var."}, status_code=409)
+        order = DomainOrder(
+            site_project_id=site.id,
+            user_id=user.id,
+            domain_name=name,
+            years=years,
+            quoted_price_try=domain_price_try() * years,
+            status="PENDING_PAYMENT",
+        )
+        s.add(order)
+        site.domain_status = "ORDERED"
+        site.custom_domain = name
+        s.add(site)
+        s.commit()
+        s.refresh(order)
+        order_id, price_try = order.id, order.quoted_price_try
+        _audit(s, site, user, "DOMAIN_ORDERED", {"domain": name, "years": years, "order_id": order.id})
+        s.commit()
+    return JSONResponse({"ok": True, "order_id": order_id, "price_try": price_try})
+
+
+@router.post("/web-sitem/alan-adi/odeme")
+async def site_domain_payment(request: Request, receipt: UploadFile = File(None), note: str = Form("")):
+    user = _main.get_current_user(request)
+    if not user:
+        return JSONResponse({"error": "oturum"}, status_code=401)
+    if not _same_origin(request):
+        return JSONResponse({"error": "kaynak"}, status_code=403)
+    with Session(engine) as s:
+        site = _owned_site(s, user)
+        if not site:
+            return JSONResponse({"error": "site"}, status_code=404)
+        order = s.exec(
+            select(DomainOrder).where(
+                DomainOrder.site_project_id == site.id, DomainOrder.status == "PENDING_PAYMENT"
+            ).order_by(DomainOrder.id.desc())
+        ).first()
+        if not order:
+            return JSONResponse({"error": "Bekleyen sipariş bulunamadı."}, status_code=404)
+        receipt_path = order.receipt_path
+        if receipt is not None and receipt.filename:
+            data = await receipt.read()
+            if len(data) > RECEIPT_MAX_BYTES:
+                return JSONResponse({"error": "Dekont 8MB sınırını aşıyor."}, status_code=413)
+            ext = RECEIPT_ALLOWED_MIME.get((receipt.content_type or "").lower())
+            if not ext:
+                return JSONResponse({"error": "Yalnızca JPG, PNG, WebP veya PDF yükleyebilirsiniz."}, status_code=415)
+            receipt_path = object_storage.write_bytes(
+                f"uploads/site-receipts/{secrets.token_hex(12)}{ext}", data, content_type=receipt.content_type
+            )
+        order.payment_note = _clip(note, 500) or None
+        order.receipt_path = receipt_path
+        order.status = "PAYMENT_SUBMITTED"
+        order.updated_at = _utcnow()
+        s.add(order)
+        site.domain_status = "PAYMENT_SUBMITTED"
+        s.add(site)
+        _audit(s, site, user, "PAYMENT_SUBMITTED", {"order_id": order.id, "receipt": bool(receipt_path)})
+        s.commit()
+    return JSONResponse({"ok": True})
+
+
+# ---------------------------------------------------------------------------
+# register: main.py sonunda çağrılır. Yönetici rotaları burada tanımlanır
+# (ADMIN_CENTER_PATH ancak çalışma anında main modülünden alınabilir).
+# ---------------------------------------------------------------------------
+
+def register(app, main_mod):
+    global engine, templates, _main
+    engine = getattr(main_mod, "engine")
+    templates = getattr(main_mod, "templates")
+    _main = main_mod
+    site_host.set_main_module(main_mod)
+
+    app.include_router(router)
+    # En son eklenen middleware en dışta çalışır: özel alan adı isteklerini
+    # app rotalarına düşmeden yakalar. Engine referansı istek anında çözülür.
+    app.add_middleware(site_host.SiteHostMiddleware, engine_provider=lambda: engine)
+
+    admin_path = getattr(main_mod, "ADMIN_CENTER_PATH", "/admin")
+
+    def _admin(request: Request):
+        return main_mod._admin_only(request)
+
+    @app.get(admin_path + "/web-siteleri", response_class=HTMLResponse)
+    def admin_sites_page(request: Request):
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        with Session(engine) as s:
+            sites = s.exec(select(SiteProject).order_by(SiteProject.id.desc())).all()
+            orders = s.exec(select(DomainOrder).order_by(DomainOrder.id.desc())).all()
+            user_ids = [site.user_id for site in sites] or [0]
+            site_users = {u.id: u for u in s.exec(select(main_mod.User).where(main_mod.User.id.in_(user_ids))).all()}
+            return main_mod.templates.TemplateResponse(
+                request=request, name="admin_sites.html", context={
+                    "user": admin, "admin_path": admin_path, "sites": sites, "orders": orders,
+                    "site_users": site_users, "status_tr": STATUS_TR, "dns_target": dns_target(),
+                    "render_api_ready": bool(os.getenv("RENDER_API_KEY") and os.getenv("RENDER_SERVICE_ID")),
+                })
+
+    @app.get(admin_path + "/web-siteleri/siparis/{order_id}/dekont")
+    def admin_order_receipt(request: Request, order_id: int):
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        with Session(engine) as s:
+            order = s.get(DomainOrder, order_id)
+            if not order or not order.receipt_path:
+                return HTMLResponse("Dekont bulunamadı.", status_code=404)
+            try:
+                local = object_storage.ensure_local(order.receipt_path)
+                data = local.read_bytes()
+            except Exception:
+                return HTMLResponse("Dekont dosyası okunamadı.", status_code=404)
+            lower = order.receipt_path.lower()
+            media = "image/png" if lower.endswith(".png") else "image/webp" if lower.endswith(".webp") else \
+                "application/pdf" if lower.endswith(".pdf") else "image/jpeg"
+            return Response(
+                content=data, media_type=media,
+                headers={"Content-Disposition": "inline; filename=dekont-" + str(order.id),
+                         "Cache-Control": "private, no-store"},
+            )
+
+    @app.post(admin_path + "/web-siteleri/siparis/{order_id}/onayla")
+    def admin_order_approve(request: Request, order_id: int):
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        if not _same_origin(request):
+            return HTMLResponse("İstek kaynağı doğrulanamadı.", status_code=403)
+        with Session(engine) as s:
+            order = s.get(DomainOrder, order_id)
+            if not order or order.status != "PAYMENT_SUBMITTED":
+                return HTMLResponse("Sipariş bulunamadı veya onaylanabilir durumda değil.", status_code=404)
+            site = s.get(SiteProject, order.site_project_id)
+            order.status = "APPROVED"
+            order.reviewed_by_user_id = admin.id
+            order.reviewed_at = _utcnow()
+            order.updated_at = _utcnow()
+            s.add(order)
+            if site:
+                site.domain_status = "APPROVED"
+                s.add(site)
+                _audit(s, site, admin, "PAYMENT_APPROVED", {"order_id": order.id, "domain": order.domain_name})
+            s.commit()
+        return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
+
+    @app.post(admin_path + "/web-siteleri/siparis/{order_id}/reddet")
+    def admin_order_reject(request: Request, order_id: int, reason: str = Form("")):
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        if not _same_origin(request):
+            return HTMLResponse("İstek kaynağı doğrulanamadı.", status_code=403)
+        with Session(engine) as s:
+            order = s.get(DomainOrder, order_id)
+            if not order or order.status not in ("PAYMENT_SUBMITTED", "APPROVED"):
+                return HTMLResponse("Sipariş bulunamadı.", status_code=404)
+            site = s.get(SiteProject, order.site_project_id)
+            order.status = "REJECTED"
+            order.admin_note = _clip(reason, 500) or None
+            order.reviewed_by_user_id = admin.id
+            order.reviewed_at = _utcnow()
+            order.updated_at = _utcnow()
+            s.add(order)
+            if site:
+                site.domain_status = "REJECTED"
+                site.custom_domain = None
+                s.add(site)
+                _audit(s, site, admin, "PAYMENT_REJECTED", {"order_id": order.id, "domain": order.domain_name,
+                                                           "reason": order.admin_note})
+            s.commit()
+        return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
+
+    @app.post(admin_path + "/web-siteleri/siparis/{order_id}/kayit-tamamlandi")
+    def admin_order_registered(request: Request, order_id: int):
+        """Domain kaydedildi: özel alan adı sunuma bağlanır.
+
+        RENDER_API_KEY + RENDER_SERVICE_ID tanımlıysa Render'a özel alan adı
+        otomatik eklenir; değilse yönetici panelde manuel adımları görür.
+        """
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        if not _same_origin(request):
+            return HTMLResponse("İstek kaynağı doğrulanamadı.", status_code=403)
+        with Session(engine) as s:
+            order = s.get(DomainOrder, order_id)
+            if not order or order.status != "APPROVED":
+                return HTMLResponse("Sipariş bulunamadı veya kayıt için ödeme onayı bekleniyor.", status_code=404)
+            site = s.get(SiteProject, order.site_project_id)
+            if not site or site.status != "PUBLISHED":
+                return HTMLResponse("Site yayına alınmadan alan adı bağlanamaz.", status_code=400)
+            order.status = "REGISTERED"
+            order.updated_at = _utcnow()
+            s.add(order)
+            site.custom_domain = order.domain_name
+            site.domain_status = "ACTIVE"
+            site.domain_dns_target = dns_target() or None
+            site.updated_at = _utcnow()
+            s.add(site)
+            _audit(s, site, admin, "DOMAIN_ACTIVATED", {"order_id": order.id, "domain": order.domain_name})
+            s.commit()
+            site_id = site.id
+            site_host.invalidate_bundle_cache(site_id)
+            render_note = _try_add_render_custom_domain(order.domain_name)
+            if render_note:
+                _audit(s, site, admin, "RENDER_CUSTOM_DOMAIN", {"domain": order.domain_name, "result": render_note})
+                s.commit()
+        return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
+
+    @app.post(admin_path + "/web-siteleri/site/{site_id}/askiya-al")
+    def admin_site_suspend(request: Request, site_id: int):
+        admin = _admin(request)
+        if not admin:
+            return HTMLResponse("Yetkisiz işlem.", status_code=403)
+        if not _same_origin(request):
+            return HTMLResponse("İstek kaynağı doğrulanamadı.", status_code=403)
+        with Session(engine) as s:
+            site = s.get(SiteProject, site_id)
+            if not site:
+                return HTMLResponse("Site bulunamadı.", status_code=404)
+            new_status = "SUSPENDED" if site.status == "PUBLISHED" else "PUBLISHED"
+            site.status = new_status
+            site.updated_at = _utcnow()
+            s.add(site)
+            _audit(s, site, admin, "SITE_SUSPENDED" if new_status == "SUSPENDED" else "SITE_RESUMED", {})
+            s.commit()
+            site_host.invalidate_bundle_cache(site.id)
+        return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
+
+    return app
+
+
+def _try_add_render_custom_domain(domain: str) -> str:
+    """RENDER_API_KEY varsa Render servisine özel alan adı eklemeyi dener."""
+    api_key = (os.getenv("RENDER_API_KEY") or "").strip()
+    service_id = (os.getenv("RENDER_SERVICE_ID") or "").strip()
+    if not api_key or not service_id:
+        return "render-manuel"
+    import urllib.error
+    import urllib.request
+
+    body = json.dumps({"name": domain}).encode()
+    request = urllib.request.Request(
+        f"https://api.render.com/v1/services/{service_id}/custom-domains",
+        data=body,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return "render-ok" if response.status in (200, 201) else f"render-{response.status}"
+    except urllib.error.HTTPError as exc:
+        return f"render-{exc.code}"
+    except Exception:
+        return "render-hata"
