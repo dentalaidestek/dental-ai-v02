@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ content.seo.title or content.site_name }}</title>
+<meta name="description" content="{{ content.seo.description }}">
+<link rel="canonical" href="{{ base }}/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ content.seo.title or content.site_name }}">
+<meta property="og:description" content="{{ content.seo.description }}">
+<meta property="og:url" content="{{ base }}/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='{{ t.palette.deep }}'/%3E%3Cpath d='M16 8c-3 0-4.6 1.6-4.6 1.6S9.8 8 7 8c0 3 1 4.4 1 7.6 0 4 .9 8.4 2.6 8.4 1.6 0 1.5-3.8 2.8-3.8s1.2 3.8 2.8 3.8c1.7 0 2.6-4.4 2.6-8.4 0-3.2 1-4.6 1-7.6-2.8 0-4.4 1.6-4.4 1.6S19 8 16 8Z' fill='{{ t.palette.gold }}'/%3E%3C/svg%3E">
+<script type="application/ld+json">{{ json_ld|safe }}</script>
+{% if content.analytics_id %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ content.analytics_id }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ content.analytics_id }}');</script>
+{% endif %}
+<style>
+:root{
+  --deep:{{ t.palette.deep }};--accent:{{ t.palette.accent }};--accent-hover:{{ t.palette.accent_hover }};
+  --mint:{{ t.palette.mint }};--bg:{{ t.palette.bg }};--alt:{{ t.palette.alt }};
+  --ink:{{ t.palette.ink }};--muted:{{ t.palette.muted }};--line:{{ t.palette.line }};--gold:{{ t.palette.gold }};
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+[id]{scroll-margin-top:86px}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--accent);text-decoration:none}
+.container{width:min(100% - 2.5rem,1100px);margin-inline:auto}
+.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-row{display:flex;align-items:center;justify-content:space-between;padding:.85rem 0;gap:1rem}
+.brand{display:flex;align-items:center;gap:.65rem;color:var(--ink);font-weight:700;font-size:1.05rem}
+.brand .logo{width:38px;height:38px;border-radius:10px;background:var(--deep);display:grid;place-items:center;color:var(--gold);font-size:1.05rem;font-weight:800}
+.brand small{display:block;font-size:.72rem;color:var(--muted);font-weight:500}
+.nav-links{list-style:none;display:flex;gap:1.35rem;flex-wrap:wrap}
+.nav-links a{color:var(--ink);font-size:.95rem;font-weight:500}
+.nav-links a:hover{color:var(--accent)}
+.nav-cta{background:var(--accent);color:#fff;border-radius:999px;padding:.55rem 1.15rem;font-size:.92rem;font-weight:600;white-space:nowrap}
+.nav-cta:hover{background:var(--accent-hover)}
+@media(max-width:860px){.nav-links{display:none}}
+.hero{background:linear-gradient(180deg,var(--mint) 0%,var(--bg) 100%);padding:4.2rem 0 4.6rem}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:3rem;align-items:center}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:1.6rem}}
+.hero-kicker{display:inline-flex;align-items:center;gap:.45rem;background:#fff;border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:.35rem .9rem;font-size:.82rem;font-weight:600;margin-bottom:1.1rem}
+.hero h1{font-size:clamp(1.9rem,4vw,2.9rem);line-height:1.18;color:var(--deep);letter-spacing:-.5px;margin-bottom:1rem}
+.hero p.lead{color:var(--muted);font-size:1.08rem;max-width:46ch;margin-bottom:1.8rem}
+.hero-actions{display:flex;gap:.8rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;padding:.8rem 1.5rem;font-weight:600;font-size:.98rem;transition:background .15s ease}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-ghost{border:1.5px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.hero-badges{display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:1.6rem}
+.hero-badges span{font-size:.85rem;color:var(--muted);display:inline-flex;align-items:center;gap:.4rem}
+.hero-badges svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:2}
+.hero-visual{position:relative}
+.avatar-card{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px -30px rgba(12,53,47,.35);overflow:hidden}
+.avatar-card img{width:100%;aspect-ratio:1/1.05;object-fit:cover}
+.monogram{width:100%;aspect-ratio:1/1.05;background:linear-gradient(140deg,var(--deep),var(--accent));color:#fff;display:grid;place-items:center;font-size:3.4rem;font-weight:800;letter-spacing:2px}
+.avatar-card .caption{padding:.9rem 1.2rem;border-top:1px solid var(--line)}
+.avatar-card .caption strong{display:block;font-size:1rem}
+.avatar-card .caption small{color:var(--muted)}
+.hero-visual .float-chip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:.55rem .9rem;font-size:.8rem;font-weight:600;color:var(--ink);box-shadow:0 12px 30px -12px rgba(12,53,47,.25)}
+.chip-hours{top:-14px;left:-10px}
+.chip-city{bottom:-12px;right:-8px}
+@media(max-width:860px){.chip-hours,.chip-city{display:none}}
+section{padding:4rem 0}
+.section-head{text-align:center;max-width:640px;margin:0 auto 2.6rem}
+.section-head h2{font-size:clamp(1.5rem,3vw,2.1rem);color:var(--deep);margin-bottom:.6rem;letter-spacing:-.3px}
+.section-head p{color:var(--muted)}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+@media(max-width:960px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid-3{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem}
+.card h3{font-size:1.05rem;color:var(--deep);margin-bottom:.5rem}
+.card p{color:var(--muted);font-size:.95rem}
+.card .num{width:34px;height:34px;border-radius:10px;background:var(--mint);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-bottom:1rem}
+.about-wrap{display:grid;grid-template-columns:1fr 1fr;gap:2.4rem;align-items:center}
+@media(max-width:860px){.about-wrap{grid-template-columns:1fr}}
+.about-wrap h2{color:var(--deep);font-size:1.8rem;margin-bottom:1rem}
+.about-wrap p{color:var(--muted);margin-bottom:.8rem}
+.cred-list{list-style:none;margin-top:1.2rem}
+.cred-list li{display:flex;gap:.6rem;align-items:flex-start;color:var(--ink);font-size:.95rem;margin-bottom:.55rem}
+.cred-list svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2.2;margin-top:3px;flex:0 0 auto}
+.hours{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.hours th,.hours td{padding:.85rem 1.2rem;text-align:left;font-size:.95rem}
+.hours th{background:var(--mint);color:var(--deep);font-weight:600}
+.hours tr+tr{border-top:1px solid var(--line)}
+.hours td:last-child{color:var(--accent);font-weight:600}
+.review-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.5rem}
+.review-card p{color:var(--ink);font-style:italic;margin-bottom:.8rem}
+.review-card .who{color:var(--muted);font-size:.88rem;font-weight:600;font-style:normal}
+.cta-band{background:var(--deep);border-radius:24px;padding:2.8rem;text-align:center;color:#fff}
+.cta-band h2{color:#fff;font-size:1.6rem;margin-bottom:.6rem}
+.cta-band p{color:rgba(255,255,255,.75);margin-bottom:1.4rem}
+.cta-band .btn-gold{background:var(--gold);color:var(--deep)}
+.cta-band .btn-gold:hover{background:#e0a638}
+.contact-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem}
+@media(max-width:860px){.contact-grid{grid-template-columns:1fr}}
+.contact-item{display:flex;gap:.9rem;background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.2rem}
+.contact-item .ic{width:40px;height:40px;border-radius:12px;background:var(--mint);display:grid;place-items:center;flex:0 0 auto}
+.contact-item svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:2}
+.contact-item small{display:block;color:var(--muted);font-size:.78rem}
+.contact-item strong{font-size:.98rem;color:var(--ink);word-break:break-word}
+.post-list{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem}
+@media(max-width:860px){.post-list{grid-template-columns:1fr}}
+.post-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.5rem;display:flex;flex-direction:column;gap:.6rem}
+.post-card h3{font-size:1.08rem;color:var(--deep)}
+.post-card .date{color:var(--muted);font-size:.8rem}
+.post-card p{color:var(--muted);font-size:.93rem}
+.post-card a.read{color:var(--accent);font-weight:600;font-size:.9rem}
+.site-footer{border-top:1px solid var(--line);background:var(--alt);padding:2.2rem 0;margin-top:4rem}
+.footer-row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+.site-footer small{color:var(--muted);font-size:.85rem}
+.mobile-cta-bar{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--accent);color:#fff;text-align:center;padding:.9rem;font-weight:700;display:none}
+@media(max-width:860px){.mobile-cta-bar{display:block}body{padding-bottom:3.2rem}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container nav-row">
+    <a href="#top" class="brand">
+      <span class="logo">{{ (content.site_name or 'D')[:1]|upper }}</span>
+      <span>{{ content.site_name }}<small>
+        {%- if content.contact.city %}{{ content.contact.city }}{% endif %}{% if content.contact.city and content.contact.district %} · {% endif %}{% if content.contact.district %}{{ content.contact.district }}{% endif %}</small>
+      </span>
+    </a>
+    <ul class="nav-links" id="menu">
+      <li><a href="#hizmetler">Hizmetler</a></li>
+      <li><a href="#hakkimizda">Hakkında</a></li>
+      {% if content.reviews %}<li><a href="#yorumlar">Hasta Yorumları</a></li>{% endif %}
+      {% if posts %}<li><a href="#blog">Blog</a></li>{% endif %}
+      <li><a href="#iletisim">İletişim</a></li>
+    </ul>
+    <a href="#randevu" class="nav-cta">{{ content.hero.cta_label or 'Randevu Al' }}</a>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-kicker">✓ {{ content.credentials.specialty or 'Diş Hekimliği' }}</span>
+      <h1>{{ content.hero.title }}</h1>
+      <p class="lead">{{ content.hero.subtitle }}</p>
+      <div class="hero-actions">
+        <a href="#randevu" class="btn btn-primary">{{ content.hero.cta_label or 'Randevu Al' }}</a>
+        {% if content.contact.phone %}<a href="tel:{{ content.contact.phone|replace(' ','') }}" class="btn btn-ghost">{{ content.contact.phone }}</a>{% endif %}
+      </div>
+      <div class="hero-badges">
+        {% if content.contact.city %}<span><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ content.contact.city }}{% if content.contact.district %} / {{ content.contact.district }}{% endif %}</span>{% endif %}
+        {% if content.hours %}<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ content.hours[0].days }} {{ content.hours[0].time }}</span>{% endif %}
+        <span><svg viewBox="0 0 24 24"><path d="M12 3 14 7.5 19 8.4 15.5 11.8 16.4 17 12 14.6 7.6 17 8.5 11.8 5 8.4 10 7.5Z"/></svg>Güvenilir hizmet</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="avatar-card">
+        {% if content.photo_url %}<img src="{{ content.photo_url }}" alt="{{ content.site_name }}">
+        {% else %}<div class="monogram">{{ (content.site_name or 'D')[:2]|upper }}</div>{% endif %}
+        <div class="caption">
+          <strong>{{ content.credentials.display_name or content.site_name }}</strong>
+          <small>{{ content.credentials.academic_title or content.credentials.professional_title or 'Diş Hekimliği' }}</small>
+        </div>
+      </div>
+      {% if content.hours %}<span class="float-chip chip-hours">🕒 {{ content.hours[0].time }}</span>{% endif %}
+      {% if content.contact.city %}<span class="float-chip chip-city">📍 {{ content.contact.city }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section id="hizmetler">
+  <div class="container">
+    <div class="section-head"><h2>Hizmetlerimiz</h2><p>İhtiyacınıza uygun tedaviler; hepsi tek çatı altında.</p></div>
+    <div class="grid-3">
+      {% for service in content.services %}
+      <div class="card">
+        <div class="num">{{ '%02d'|format(loop.index) }}</div>
+        <h3>{{ service.title }}</h3><p>{{ service.description }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="hakkimizda" style="background:var(--alt)">
+  <div class="container about-wrap">
+    <div>
+      <h2>{{ content.about_title }}</h2>
+      <p>{{ content.about_text }}</p>
+      {% if content.credentials.publications_text %}
+      <ul class="cred-list">
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Akademik çalışmalar ve yayınlar mevcuttur; görüşmede paylaşabiliriz.</span></li>
+      </ul>
+      {% endif %}
+    </div>
+    <div>
+      <table class="hours">
+        <thead><tr><th>Gün</th><th>Saat</th></tr></thead>
+        <tbody>
+          {% for row in content.hours %}
+          <tr><td>{{ row.days }}</td><td>{{ row.time }}</td></tr>
+          {% endfor %}
+          {% if not content.hours %}<tr><td>Çalışma saatleri</td><td>Bizimle iletişime geçin</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{% if content.reviews %}
+<section id="yorumlar">
+  <div class="container">
+    <div class="section-head"><h2>Hastalarımız Ne Diyor?</h2><p>Deneyimler bizim en iyi referansımız.</p></div>
+    <div class="grid-3">
+      {% for review in content.reviews %}
+      <div class="review-card">
+        <p>“{{ review.text }}”</p>
+        <div class="who">— {{ review.author }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if posts %}
+<section id="blog" style="background:var(--alt)">
+  <div class="container">
+    <div class="section-head"><h2>Blog</h2><p>Güncel bilgilendirme yazılarımız.</p></div>
+    <div class="post-list">
+      {% for post in posts %}
+      <div class="post-card">
+        {% if post.published_at %}<span class="date">{{ post.published_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+        <h3>{{ post.title }}</h3>
+        <p>{{ post.excerpt }}</p>
+        <a class="read" href="{{ post.url }}">Yazıyı oku →</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section id="randevu" style="padding-top:0">
+  <div class="container">
+    <div class="cta-band">
+      <h2>{{ content.hero.cta_label or 'Randevu Al' }} — sizi bekliyoruz</h2>
+      <p>Telefonla arayın; size uygun saatte yer ayıralım.</p>
+      {% if content.contact.phone %}<a class="btn btn-gold" href="tel:{{ content.contact.phone|replace(' ','') }}">{{ content.contact.phone }}</a>{% endif %}
+      {% if content.social.whatsapp %}<a class="btn" style="color:#fff;border:1.5px solid rgba(255,255,255,.4)" href="{{ content.social.whatsapp }}" rel="noopener">WhatsApp</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section id="iletisim" style="padding-top:1rem">
+  <div class="container">
+    <div class="section-head"><h2>İletişim</h2><p>Bize en kolay bu yoldan ulaşın.</p></div>
+    <div class="contact-grid">
+      {% if content.contact.phone %}
+      <div class="contact-item">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/></svg></div>
+        <div><small>Telefon</small><strong>{{ content.contact.phone }}</strong></div>
+      </div>
+      {% endif %}
+      {% if content.contact.email %}
+      <div class="contact-item">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div>
+        <div><small>E-posta</small><strong>{{ content.contact.email }}</strong></div>
+      </div>
+      {% endif %}
+      {% if content.contact.address or content.contact.city %}
+      <div class="contact-item">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div><small>Adres</small><strong>{{ content.contact.address }}{% if content.contact.city %}, {{ content.contact.city }}{% endif %}{% if content.contact.district %} / {{ content.contact.district }}{% endif %}</strong></div>
+      </div>
+      {% endif %}
+      {% if content.social.instagram %}
+      <div class="contact-item">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/></svg></div>
+        <div><small>Instagram</small><strong>{{ content.social.instagram }}</strong></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container footer-row">
+    <small>© {{ year }} {{ content.site_name }}. Tüm hakları saklıdır.</small>
+    <small>Tedavi bilgileri bilgilendirme amaçlıdır; tanı ve tedavi için hekim muayenesi gereklidir.</small>
+  </div>
+</footer>
+{% if content.contact.phone %}
+<div class="mobile-cta-bar"><a href="tel:{{ content.contact.phone|replace(' ','') }}" style="color:#fff">📞 {{ content.hero.cta_label or 'Randevu Al' }}: {{ content.contact.phone }}</a></div>
+{% endif %}
+</body>
+</html>
