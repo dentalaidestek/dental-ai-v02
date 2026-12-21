@@ -193,17 +193,15 @@ def patient_treatment_history_page(
     })
 
 
-# --- Hekim Web Sitesi (V60) + SEO denetim merkezi: uygulama kaydı ------------
-# main.py bu modülü app ve tüm sembolleri (engine, templates, _admin_only,
-# ADMIN_CENTER_PATH, ...) tanımlandıktan sonra içe aktarır; kayıt burada
-# yapılır (expert_social_api ile aynı desen) ve main.py tek satır değişmez.
-def _register_site_web() -> None:
-    from app import main as main_module
-    from app import seo_web_api, site_web_api
+# Hekim Web Sitesi: sihirbaz, panel, /s/ sunumu ve alan adı akışı.
+# Bu modül main.py'in dahil ettiği web sayfası zincirinin parçasıdır; site
+# özelliği bu zincir üzerinden kayıt edilir. main modülü henüz tam
+# yüklenmemiş olabilir; app/şablonlar/yönetici yardımcıları bu satır
+# çağrılmadan önce tanımlı geldiğinden kayıt güvenle tamamlanır.
+import sys as _site_sys
 
-    seo_web_api.bind(main_module)
-    site_web_api.register(main_module.app, main_module)
-    main_module.app.include_router(seo_web_api.router)
+from app import site_web_api as _site_web_api
 
-
-_register_site_web()
+_site_main_mod = _site_sys.modules.get("app.main")
+if _site_main_mod is not None and hasattr(_site_main_mod, "app"):
+    _site_web_api.register(_site_main_mod.app, _site_main_mod)
