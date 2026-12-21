@@ -2,203 +2,144 @@
 {% block content %}
 <main id="siteDomain">
 <style>
-#siteDomain{max-width:880px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
-.sd-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#0b2341 0%,#18355b 78%,#24507f 100%);color:#fff;border-radius:18px;padding:clamp(18px,3vw,26px);margin-bottom:16px}
-body .sd-hero h1{margin:0;font-size:clamp(19px,3vw,24px);color:#fff}
-body .sd-hero small{display:block;color:#d9e4f2;font-size:13px;margin-top:4px}
-#siteDomain .sd-hero a{color:#9fc3ec}
+#siteDomain{max-width:780px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.sd-hero h1{font-size:22px;color:#0b2341;margin:0 0 6px}
+.sd-hero p{color:#63748a;font-size:14px;margin:0 0 18px}
 .sd-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:16px}
-.sd-panel h2{margin:0 0 10px;font-size:16px;color:#0b2341}
-.sd-panel>p{margin:0 0 12px;font-size:13px;color:#63748a}
-.sd-row{display:flex;gap:10px;flex-wrap:wrap}
-.sd-row input[type=text]{flex:1 1 220px;border:1px solid #e1e7ef;border-radius:11px;padding:10px 12px;font-size:14px;font-family:inherit}
-#siteDomain .sd-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
-#siteDomain .sd-btn:hover{background:#f3f7fc}
-#siteDomain .sd-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
-#siteDomain .sd-btn-primary:hover{background:#1d4ed8}
+.sd-panel h2{margin:0 0 12px;font-size:16px;color:#0b2341}
+.sd-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sd-row input[type=text]{flex:1 1 220px;border:1px solid #e1e7ef;border-radius:11px;padding:10px 12px;font-size:14px}
+.sd-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.sd-btn:hover{background:#f3f7fc}
+.sd-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.sd-btn-primary:hover{background:#1d4ed8}
 .sd-msg{display:none;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
 .sd-msg.ok{display:block;background:#e5f3ec;color:#16784b;border:1px solid #c4e7d5}
 .sd-msg.bad{display:block;background:#fdeceb;color:#8f1f16;border:1px solid #f2c1bd}
-.sd-info{display:block;margin-top:8px;font-size:12px;color:#63748a}
-.sd-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;list-style:none;padding:0;margin:0}
-.sd-steps li{background:#f7fafd;border:1px solid #e1e7ef;border-radius:13px;padding:10px 12px;font-size:12px;color:#63748a}
-.sd-steps b{display:block;font-size:13px;color:#0b2341;margin-bottom:2px}
-@media(max-width:720px){.sd-steps{grid-template-columns:1fr 1fr}}
-.sd-order{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.sd-order div{background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:10px 12px}
-.sd-order small{display:block;color:#63748a;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
-.sd-order b{font-size:14px;color:#0b2341;word-break:break-all}
-.sd-state{border-radius:999px;padding:4px 14px;font-size:12px;font-weight:700;display:inline-block;background:#eef2f7;color:#5a6b80}
-.sd-state.ok{background:#e5f3ec;color:#16784b}
-.sd-state.warn{background:#fbf1dc;color:#9a6700}
-.sd-state.bad{background:#fbe3e0;color:#b42318}
-.sd-timeline{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none}
-.sd-timeline li{flex:1 1 100px;text-align:center;font-size:11.5px;color:#8a99ac;padding-top:8px;border-top:3px solid #e4eaf1}
-.sd-timeline li.done{color:#16784b;border-top-color:#16784b;font-weight:700}
-.sd-timeline li.now{color:#9a6700;border-top-color:#d99100;font-weight:700}
-.sd-upload{display:flex;flex-direction:column;gap:10px}
-.sd-upload input[type=file]{border:1px dashed #cfd9e4;border-radius:11px;padding:10px 12px;font-size:13px;background:#fbfdfe}
-.sd-upload textarea{border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;min-height:64px;resize:vertical}
-.sd-dns{background:#0b2341;color:#dbe7f4;border-radius:13px;padding:14px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-x:auto;white-space:pre;line-height:1.7}
-.sd-price{display:flex;align-items:baseline;gap:8px;margin:0 0 4px}
-.sd-price b{font-size:26px;color:#0b2341}
-.sd-price small{color:#63748a}
-.sd-empty{color:#63748a;font-size:13px;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:12px 14px}
-.sd-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sd-msg.info{display:block;background:#eef4fb;color:#27425f;border:1px solid #c9d8ea}
+.sd-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px}
+.sd-kv div{background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:10px 12px}
+.sd-kv small{display:block;color:#63748a;font-size:11px;text-transform:uppercase;margin-bottom:2px}
+.sd-kv b{font-size:14px;color:#0b2341;word-break:break-all}
+.sd-steps{list-style:none;padding:0;margin:0}
+.sd-steps li{background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:13px;color:#27425f}
+.sd-steps b{color:#0b2341}
+.sd-file{border:1px dashed #b9cbe0;border-radius:12px;padding:14px;font-size:13px;color:#27425f;background:#fbfdfe;margin-bottom:10px}
+.sd-field{margin-bottom:10px}
+.sd-field textarea{width:100%;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;min-height:70px;resize:vertical}
+.sd-field label{display:block;font-size:12px;font-weight:700;color:#63748a;text-transform:uppercase;margin-bottom:5px}
 </style>
 
 <div class="sd-hero">
-  <div>
-    <h1>Alan Adı (.com)</h1>
-    <small>Önizleme adresiniz: /s/{{ site.slug }} — kendi alan adınızda yayınlayın</small>
+  <h1>Alan Adı (.com)</h1>
+  <p>Kendi alan adınız: {{ price_try }} TL/yıl (alan adı + barındırma + SSL paketi). Ödemenin yönetici
+     tarafından onaylanmasıyla alan adı kaydedilir ve siteniz kendi adresinde açılır.</p>
+</div>
+<div id="sdMsg" class="sd-msg"></div>
+
+{% if site.domain_status == 'ACTIVE' and site.custom_domain %}
+<div class="sd-panel">
+  <h2>Siteniz kendi alan adında yayında</h2>
+  <div class="sd-kv">
+    <div><small>Adres</small><b>https://{{ site.custom_domain }}</b></div>
+    <div><small>Durum</small><b>{{ status_tr[site.domain_status] }}</b></div>
   </div>
-  <a href="/web-sitem">← Panele dön</a>
 </div>
-
-{% set active_order = order if order and order.status in ('PENDING_PAYMENT','PAYMENT_SUBMITTED','APPROVED') else None %}
-{% set done_order = order if order and order.status in ('REGISTERED',) else None %}
-
-{% if not active_order and not done_order %}
+{% elif order and order.status in ('PENDING_PAYMENT', 'PAYMENT_SUBMITTED', 'APPROVED', 'REGISTERED') %}
 <div class="sd-panel">
-  <h2>Alan adı arayın</h2>
-  <p>Siteniz şu anda /s/{{ site.slug }} adresinde yayında. Kendi alan adınız (ör. drdemet.com)
-     arama sonuçlarında ve kartvizitlerinizde çok daha güçlü görünür.</p>
-  {% include "_domain_search_form.html" %}
-  <span class="sd-info" id="sdInfo">Kontrol kayıt defterinden (RDAP) canlı yapılır.</span>
-</div>
-{% if order and order.status == 'REJECTED' %}
-<div class="sd-panel">
-  <h2>Önceki siparişiniz reddedildi</h2>
-  <div class="sd-msg bad" style="display:block">{{ order.admin_note or 'Ödeme doğrulanamadı.' }}</div>
-  <p>Yukarıdan yeni bir alan adı arayıp tekrar sipariş verebilirsiniz.</p>
-</div>
-{% endif %}
-<div class="sd-panel">
-  <h2>Nasıl çalışır?</h2>
+  <h2>Sipariş durumu</h2>
+  <div class="sd-kv">
+    <div><small>Alan adı</small><b>{{ order.domain_name }}</b></div>
+    <div><small>Süre</small><b>{{ order.years }} yıl</b></div>
+    <div><small>Ücret</small><b>{{ order.quoted_price_try }} TL</b></div>
+    <div><small>Durum</small><b>{{ status_tr[order.status] }}</b></div>
+  </div>
+  {% if order.status == 'PENDING_PAYMENT' %}
   <ol class="sd-steps">
-    <li><b>1 · Uygunluk</b>İstediğiniz ad müsait mi kontrol edilir</li>
-    <li><b>2 · Sipariş</b>Yıl seçimiyle sipariş oluşturulur</li>
-    <li><b>3 · Ödeme</b>Havale/EFTP sonrası dekont yüklenir</li>
-    <li><b>4 · Yayın</b>Onay ve kayıt sonrası alan adınız aktif</li>
+    <li><b>1) Havale/EFT:</b> Dekont bilgileri panelde yönetici tarafından size iletilecek şekilde; ödemeyi
+        yaptıktan sonra dekontu buradan yükleyin.</li>
   </ol>
-  <div class="sd-price" style="margin-top:14px"><b>{{ price_try }} ₺</b><small>/ yıl · .com uzantısı (KDV dahil)</small></div>
-</div>
-{% endif %}
-
-{% if active_order or done_order %}
-{% set o = active_order or done_order %}
-<div class="sd-panel">
-  <h2>Siparişiniz</h2>
-  <ol class="sd-timeline">
-    {% set flow = ['Sipariş', 'Ödeme', 'Onay', 'Kayıt'] %}
-    {% set stage = {'PENDING_PAYMENT': 1, 'PAYMENT_SUBMITTED': 2, 'APPROVED': 3, 'REGISTERED': 4} %}
-    {% set current = stage.get(o.status, 1) %}
-    {% for step in flow %}
-    <li class="{% if loop.index < current %}done{% elif loop.index == current %}now{% endif %}">{{ step }}</li>
-    {% endfor %}
-  </ol>
-  <div class="sd-order">
-    <div><small>Alan adı</small><b>{{ o.domain_name }}</b></div>
-    <div><small>Süre</small><b>{{ o.years }} yıl</b></div>
-    <div><small>Tutar</small><b>{{ o.quoted_price_try }} ₺</b></div>
-    <div><small>Durum</small><b><span class="sd-state {{ 'ok' if o.status in ('APPROVED','REGISTERED') else 'warn' }}">{{ status_tr[o.status] or o.status }}</span></b></div>
-  </div>
-
-  {% if o.status == 'PENDING_PAYMENT' %}
-  <h2 style="margin-top:6px">Ödeme bildirimi</h2>
-  <p>Havale/EFT ile ödemenizi tamamlayın, ardından dekontunuzu yükleyin. Ödemeniz yönetici
-     tarafından doğrulanınca alan adı kaydına geçilir.</p>
-  <form class="sd-upload" id="payForm">
-    <input type="file" id="receiptFile" accept=".jpg,.jpeg,.png,.webp,.pdf">
-    <textarea id="payNote" maxlength="500" placeholder="Not (isteğe bağlı): ödeme sahibi adı, saat vb."></textarea>
-    <div class="sd-actions">
-      <button type="submit" class="sd-btn sd-btn-primary">Ödemeyi Bildir + Dekont Yükle</button>
+  <form id="payForm">
+    <div class="sd-field">
+      <label>Ödeme notu (tarih, banka, tutar)</label>
+      <textarea id="payNote" placeholder="ör. 21.12.2026, Bank X, 1450 TL"></textarea>
     </div>
+    <div class="sd-file">
+      <input type="file" id="payReceipt" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <p style="margin:8px 0 0">Dekont fotoğrafı veya PDF (maks. 8MB).</p>
+    </div>
+    <button type="submit" class="sd-btn sd-btn-primary">Ödemeyi Bildir</button>
   </form>
-  <span class="sd-info">Dekont JPG, PNG, WebP veya PDF olabilir; en fazla 8MB.</span>
-  {% elif o.status == 'PAYMENT_SUBMITTED' %}
-  <div class="sd-msg ok" style="display:block">Dekontunuz alındı; ödemeniz inceleniyor. Onay genellikle kısa sürede tamamlanır.</div>
-  {% elif o.status == 'APPROVED' %}
-  <div class="sd-msg ok" style="display:block">Ödemeniz onaylandı; alan adı kaydı yapılıyor.</div>
-  <h2 style="margin-top:8px">DNS ayarları</h2>
-  <p>Alan adınızın DNS panelinde aşağıdaki kaydı oluşturun; kayıt tamamlandığında site
-     otomatik olarak bu alan adından yayınlanır.</p>
-  {% if dns_target %}
-  <div class="sd-dns">Turuncu (A) kaydı veya CNAME:
-  @ / www  →  {{ dns_target }}</div>
-  {% else %}
-  <div class="sd-msg bad" style="display:block">Sunucu DNS hedefi tanımlı değil; destek ekibiyle iletişime geçin.</div>
+  {% elif order.status == 'PAYMENT_SUBMITTED' %}
+  <div class="sd-msg info" style="display:block">Dekontunuz yönetici onayında. Onaylanınca alan adınız kaydedilir
+    ve siteniz otomatik olarak kendi adresine bağlanır.</div>
+  {% elif order.status == 'APPROVED' %}
+  <div class="sd-msg info" style="display:block">Ödemeniz onaylandı; alan adı kaydı yapılıyor. Kısa süre içinde
+    siteniz <b>https://{{ order.domain_name }}</b> adresinde açılacak.</div>
   {% endif %}
-  {% elif o.status == 'REGISTERED' %}
-  <div class="sd-msg ok" style="display:block">Alan adınız yayında! Siteniz artık
-    <a href="https://{{ o.domain_name }}" style="color:#16784b;font-weight:700">https://{{ o.domain_name }}</a> adresinden servis ediliyor.</div>
-  {% endif %}
+</div>
+{% elif order and order.status == 'REJECTED' %}
+<div class="sd-msg bad" style="display:block">Siparişiniz reddedildi{% if order.admin_note %}: {{ order.admin_note }}{% endif %}.
+  Yeni bir sipariş oluşturabilirsiniz.</div>
+<div class="sd-panel">
+  <h2>Yeni sipariş</h2>
+  <form id="checkForm">{% include "_domain_search_form.html" %}</form>
+</div>
+{% else %}
+<div class="sd-panel">
+  <h2>Alan adı seçin</h2>
+  <form id="checkForm">{% include "_domain_search_form.html" %}</form>
 </div>
 {% endif %}
 
 <script>
 (function(){
-  var info = document.getElementById('sdInfo');
-  var msgBox = null;
-  function ensureMsg(){
-    if (!msgBox) {
-      msgBox = document.createElement('div');
-      msgBox.className = 'sd-msg';
-      var form = document.querySelector('#siteDomain .sd-panel');
-      form.insertBefore(msgBox, form.firstChild);
-    }
-    return msgBox;
+  var msg = document.getElementById('sdMsg');
+  function say(text, cls){
+    msg.className = 'sd-msg ' + cls; msg.textContent = text;
   }
-  function say(text, ok){
-    var box = ensureMsg();
-    box.className = 'sd-msg ' + (ok ? 'ok' : 'bad');
-    box.textContent = text;
-  }
-
-  var searchForm = document.querySelector('.sd-row');
-  if (searchForm) {
-    searchForm.addEventListener('submit', function(e){
+  var checkForm = document.getElementById('checkForm');
+  if (checkForm) {
+    checkForm.addEventListener('submit', function(e){
       e.preventDefault();
       var domain = document.getElementById('domainInput').value.trim();
-      var years = document.getElementById('yearsInput').value;
       if (!domain) return;
-      say('Kontrol ediliyor…', true);
-      fetch('/web-sitem/alan-adi/musaitlik', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({domain: domain})
-      }).then(function(r){ return r.json(); }).then(function(data){
-        if (data.error) { say(data.error, false); return; }
-        if (data.status === 'taken') { say(data.message || 'Bu alan adı alınmış.', false); return; }
-        if (data.status === 'unknown') { say('Kayıt defterine ulaşılamadı; yine de sipariş verebilirsiniz.', true); }
-        else { say(data.domain + ' müsait görünüyor.', true); }
-        if (!confirm((data.domain) + ' için sipariş oluşturulsun mu?')) return;
-        fetch('/web-sitem/alan-adi/siparis', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({domain: data.domain, years: years})
-        }).then(function(r){ return r.json(); }).then(function(res){
-          if (res.ok) { say('Sipariş oluşturuldu; ödeme adımına geçiliyor.', true); setTimeout(function(){ location.reload(); }, 800); }
-          else { say(res.error || 'Sipariş oluşturulamadı.', false); }
-        }).catch(function(){ say('Bağlantı hatası.', false); });
-      }).catch(function(){ say('Bağlantı hatası.', false); });
+      say('Kontrol ediliyor…', 'info');
+      fetch('/web-sitem/alan-adi/musaitlik', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({domain: domain})})
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          if (data.error) { say(data.error, 'bad'); return; }
+          var years = parseInt(document.getElementById('yearsInput').value || '1', 10) || 1;
+          if (data.status === 'taken') { say(data.domain + ' alınmış görünüyor; başka bir ad deneyin.', 'bad'); return; }
+          say((data.status === 'available' ? data.domain + ' uygun! ' : data.domain + ' kontrol edilemedi; yine de sipariş açılabilir. ')
+            + (years) + ' yıl — tutar onay adımında netleşir.', 'info');
+          if (confirm('Sipariş oluşturulsun mu? ' + data.domain + ' (' + years + ' yıl)')) {
+            fetch('/web-sitem/alan-adi/siparis', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({domain: data.domain, years: years})})
+              .then(function(r){ return r.json(); })
+              .then(function(order){
+                if (order.ok) { location.reload(); }
+                else say(order.error || 'Sipariş oluşturulamadı.', 'bad');
+              });
+          }
+        }).catch(function(){ say('Bağlantı hatası.', 'bad'); });
     });
   }
-
   var payForm = document.getElementById('payForm');
   if (payForm) {
     payForm.addEventListener('submit', function(e){
       e.preventDefault();
-      var fileInput = document.getElementById('receiptFile');
-      if (!fileInput.files.length) { say('Lütfen dekont dosyanızı seçin.', false); return; }
-      var data = new FormData();
-      data.append('receipt', fileInput.files[0]);
-      data.append('note', document.getElementById('payNote').value.trim());
-      say('Yükleniyor…', true);
-      fetch('/web-sitem/alan-adi/odeme', {method: 'POST', body: data})
+      var fd = new FormData();
+      var note = document.getElementById('payNote').value;
+      var file = document.getElementById('payReceipt').files[0];
+      fd.append('note', note);
+      if (file) fd.append('receipt', file);
+      say('Gönderiliyor…', 'info');
+      fetch('/web-sitem/alan-adi/odeme', {method: 'POST', body: fd})
         .then(function(r){ return r.json(); })
-        .then(function(res){
-          if (res.ok) { say('Ödeme bildiriminiz alındı; inceleniyor.', true); setTimeout(function(){ location.reload(); }, 900); }
-          else { say(res.error || 'Yüklenemedi.', false); }
-        }).catch(function(){ say('Bağlantı hatası.', false); });
+        .then(function(data){
+          if (data.ok) { location.reload(); }
+          else say(data.error || 'Gönderilemedi.', 'bad');
+        }).catch(function(){ say('Bağlantı hatası.', 'bad'); });
     });
   }
 })();
