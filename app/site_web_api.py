@@ -7,6 +7,8 @@ yönetici onayı -> domain kaydı -> site kendi alan adında servis edilir.
 
 Olgusal alanlar (telefon/adres/unvan) profilden kelimesi kelimesine kopyalanır
 ve kullanıcı tarafından düzeltilebilir; LLM yalnızca serbest metin üretir.
+Mobil V60 (NativeWebSitem) üç uç bekler: /site/overview, /site/appointments,
+/site/appointments/{id}/status — bu modül onları sağlar.
 """
 
 from __future__ import annotations
@@ -15,9 +17,10 @@ import json
 import os
 import re
 import secrets
+import threading
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlmodel import Session, select
 
@@ -25,7 +28,7 @@ from app import object_storage, site_builder, site_host
 from app.ai_provider import ask_ai
 from app.clinic_network_models import ClinicProfile
 from app.site_builder import _utcnow_naive as _utcnow
-from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject
+from app.site_web_models import DomainOrder, SiteAppointment, SiteEvent, SitePost, SiteProject
 
 router = APIRouter()
 
@@ -138,6 +141,38 @@ def _preview_response(session: Session, site: SiteProject, path: str = "") -> Re
     return site_host._serve_file(bundle, path, headers={**headers, "Cache-Control": "no-store"})
 
 
+def _seo_score(content: dict, site: SiteProject, posts_published: int) -> tuple[int, str]:
+    """İçerik dolgunluğuna dayalı 0-100 SEO sağlığı skoru ve A-D harf notu."""
+    score = 0
+    if (content.get("site_name") or "").strip():
+        score += 5
+    hero = content.get("hero") or {}
+    if len((hero.get("title") or "").strip()) >= 3:
+        score += 10
+    if len((hero.get("subtitle") or "").strip()) >= 30:
+        score += 10
+    if len((content.get("about_text") or "").strip()) >= 120:
+        score += 15
+    services = content.get("services") or []
+    score += min(len(services) * 4, 16)
+    if content.get("hours"):
+        score += 8
+    contact = content.get("contact") or {}
+    if (contact.get("phone") or "").strip():
+        score += 10
+    if (contact.get("address") or "").strip() or (contact.get("city") or "").strip():
+        score += 8
+    if ((content.get("seo") or {}).get("description") or "").strip():
+        score += 8
+    if posts_published:
+        score += min(posts_published * 4, 8)
+    if site.domain_status == "ACTIVE":
+        score += 2
+    score = max(0, min(score, 100))
+    grade = "A" if score >= 85 else "B" if score >= 70 else "C" if score >= 55 else "D"
+    return score, grade
+
+
 # ---------------------------------------------------------------------------
 # Herkese açık: yol tabanlı site sunumu (/s/{slug}).
 # ---------------------------------------------------------------------------
@@ -160,6 +195,73 @@ def site_preview_file(slug: str, file_path: str):
         if file_path == "foto":
             return site_host._serve_profile_photo(s, site)
         return site_host.serve_site_response(s, site, file_path, preview_mode=True)
+
+
+# ---------------------------------------------------------------------------
+# Herkese açık: siteden gelen randevu talebi (yol önizleme + özel domain).
+# ---------------------------------------------------------------------------
+
+_APPOINT_RATE_MAX = 5
+_APPOINT_RATE_WINDOW = 60.0
+_appoint_lock = threading.Lock()
+_appoint_seen: dict[str, list] = {}
+
+
+def _appointment_rate_ok(key: str) -> bool:
+    import time
+
+    now = time.monotonic()
+    with _appoint_lock:
+        hits = [t for t in _appoint_seen.get(key, []) if now - t < _APPOINT_RATE_WINDOW]
+        if len(hits) >= _APPOINT_RATE_MAX:
+            _appoint_seen[key] = hits
+            return False
+        hits.append(now)
+        _appoint_seen[key] = hits
+        if len(_appoint_seen) > 4096:
+            _appoint_seen.pop(next(iter(_appoint_seen)))
+    return True
+
+
+def _save_appointment(session: Session, site: SiteProject, payload: dict, client_key: str) -> JSONResponse:
+    if site.status != "PUBLISHED":
+        return JSONResponse({"ok": False, "error": "Randevu formu şu an açık değil."}, status_code=404)
+    if not _appointment_rate_ok(client_key):
+        return JSONResponse({"ok": False, "error": "Çok fazla deneme; lütfen bir süre sonra tekrar deneyin."}, status_code=429)
+    name = _clip(payload.get("name"), 120)
+    phone = _clip(payload.get("phone"), 32)
+    if len(name) < 2:
+        return JSONResponse({"ok": False, "error": "Adınızı yazın."}, status_code=400)
+    if not re.search(r"[0-9]{6,}", phone.replace(" ", "")):
+        return JSONResponse({"ok": False, "error": "Geçerli bir telefon yazın."}, status_code=400)
+    appointment = SiteAppointment(
+        site_project_id=site.id,
+        name=name,
+        phone=phone,
+        topic=_clip(payload.get("topic"), 120),
+        note=_clip(payload.get("note"), 1000) or None,
+        status="NEW",
+    )
+    session.add(appointment)
+    _audit(session, site, None, "APPOINTMENT_RECEIVED", {"name": name})
+    session.commit()
+    return JSONResponse({"ok": True})
+
+
+@router.post("/s/{slug}/randevu")
+async def site_appointment_submit(slug: str, request: Request):
+    try:
+        payload = json.loads((await request.body()).decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Form okunamadı."}, status_code=400)
+    with Session(engine) as s:
+        site = site_host._get_site_by_slug(s, slug)
+        if not site:
+            return JSONResponse({"ok": False, "error": "Site bulunamadı."}, status_code=404)
+        client = (request.client.host if request.client else "unknown") + "|" + slug
+        return _save_appointment(s, site, payload, client)
 
 
 # ---------------------------------------------------------------------------
@@ -781,9 +883,127 @@ def register(app, main_mod):
 
     admin_path = getattr(main_mod, "ADMIN_CENTER_PATH", "/admin")
 
+    # --- Mobil istemci uçları (V60 NativeWebSitem beklenen şema) ---
+    # Bearer doğrulaması mevcut mobil bağımlılığıyla yapılır; main import zincirinde
+    # mobile_api bu satırdan önce yüklendiğinden çalışma zamanı import'u güvenlidir.
+    from app.mobile_api import _mobile_user
+
+    def _iso_or_none(value):
+        return value.isoformat() if value else None
+
+    def _mobile_overview_payload(session: Session, user):
+        site = _owned_site(session, user)
+        if site is None:
+            return {"has_site": False}
+        content = json.loads(site.content_json or "{}")
+        posts_published = session.exec(
+            select(SitePost).where(
+                SitePost.site_project_id == site.id, SitePost.status == "PUBLISHED"
+            )
+        ).all()
+        new_count = session.exec(
+            select(SiteAppointment).where(
+                SiteAppointment.site_project_id == site.id, SiteAppointment.status == "NEW"
+            )
+        ).all()
+        total = session.exec(
+            select(SiteAppointment).where(SiteAppointment.site_project_id == site.id)
+        ).all()
+        score, grade = _seo_score(content, site, len(posts_published))
+        template_name = site_builder.TEMPLATES.get(site.template_id, {}).get("name", site.template_id)
+        return {
+            "has_site": True,
+            "site": {
+                "slug": site.slug,
+                "template_id": site.template_id,
+                "template_name": template_name,
+                "status": site.status,
+                "domain_status": site.domain_status,
+                "custom_domain": site.custom_domain,
+                "published_at": _iso_or_none(site.published_at),
+                "updated_at": _iso_or_none(site.updated_at),
+                "site_path": f"/s/{site.slug}",
+                "editor_path": "/web-sitem",
+                "seo_score": score,
+                "seo_grade": grade,
+                "service_count": len(content.get("services") or []),
+                "appointment_form_enabled": site.status == "PUBLISHED",
+                "new_appointments": len(new_count),
+                "appointments_total": len(total),
+                "posts_published": len(posts_published),
+            },
+        }
+
+    @app.get("/api/mobile/v1/site/overview")
+    def mobile_site_overview(user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            return JSONResponse(_mobile_overview_payload(s, user))
+
+    @app.get("/api/mobile/v1/site/appointments")
+    def mobile_site_appointments(user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"items": [], "new_count": 0})
+            rows = s.exec(
+                select(SiteAppointment).where(SiteAppointment.site_project_id == site.id)
+                .order_by(SiteAppointment.id.desc()).limit(100)
+            ).all()
+            items = [{
+                "id": row.id,
+                "name": row.name,
+                "phone": row.phone,
+                "topic": row.topic or "",
+                "note": row.note,
+                "status": row.status,
+                "created_at": _iso_or_none(row.created_at),
+            } for row in rows]
+            return JSONResponse({"items": items, "new_count": sum(1 for r in rows if r.status == "NEW")})
+
+    @app.post("/api/mobile/v1/site/appointments/{appointment_id}/status")
+    async def mobile_site_appointment_status(appointment_id: int, request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            action = str(payload.get("action") or "")
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        if action not in ("okundu", "sil"):
+            return JSONResponse({"ok": False, "error": "Geçersiz işlem."}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            row = s.get(SiteAppointment, appointment_id)
+            if not row or row.site_project_id != site.id:
+                return JSONResponse({"ok": False, "error": "Randevu bulunamadı."}, status_code=404)
+            if action == "sil":
+                s.delete(row)
+                s.commit()
+                return JSONResponse({"ok": True, "status": "SILINDI"})
+            row.status = "READ"
+            s.add(row)
+            s.commit()
+            return JSONResponse({"ok": True, "status": "READ"})
+
+    # --- Özel alan adından gelen randevu talebi: Host başlığından site çözülür ---
+    @app.post("/randevu")
+    async def custom_domain_appointment_submit(request: Request):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "Form okunamadı."}, status_code=400)
+        host = (request.url.hostname or "").lower()
+        with Session(engine) as s:
+            site = site_host._get_site_by_domain(s, host)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "Site bulunamadı."}, status_code=404)
+            client = (request.client.host if request.client else "unknown") + "|" + str(site.id)
+            return _save_appointment(s, site, payload, client)
+
     def _admin(request: Request):
         return main_mod._admin_only(request)
-
     @app.get(admin_path + "/web-siteleri", response_class=HTMLResponse)
     def admin_sites_page(request: Request):
         admin = _admin(request)
