@@ -260,7 +260,7 @@ section{padding:4rem 0}
       <h2>{{ content.hero.cta_label or 'Randevu Al' }} — sizi bekliyoruz</h2>
       <p>Telefonla arayın veya formu doldurun; size uygun saatte yer ayıralım.</p>
       {% if content.contact.phone %}<a class="btn btn-gold" href="tel:{{ content.contact.phone|replace(' ','') }}">{{ content.contact.phone }}</a>{% endif %}
-      {% if content.social.whatsapp %}<a class="btn" style="color:#fff;border:1.5px solid rgba(255,255,255,.4)" href="{{ content.social.whatsapp }}" rel="noopener">WhatsApp</a>{% endif %}
+      {% if whatsapp_href %}<a class="btn" style="color:#fff;border:1.5px solid rgba(255,255,255,.4)" href="{{ whatsapp_href }}" rel="noopener">WhatsApp</a>{% endif %}
       <form class="appt-form" id="apptForm">
         <input type="text" id="apptName" placeholder="Ad Soyad" autocomplete="name" required>
         <input type="tel" id="apptPhone" placeholder="Telefonunuz" autocomplete="tel" required>
