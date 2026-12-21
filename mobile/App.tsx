@@ -42,6 +42,7 @@ import NativeToothChart from"./src/NativeToothChart";
 import VoiceExamEntry from "./src/VoiceExamEntry";
 import NativeSupportRequests from "./src/NativeSupportRequests";
 import NativeWebSitem from "./src/NativeWebSitem";
+import {CategoryIcon,CategoryWaves,BrandTooth,BackArrowIcon} from "./src/categoryIcons";
 import {LEGAL_DOCS,type LegalDoc} from "./src/legalContent";
 import{Academic,AnalysisHistory,ConsultationChat,Consultations,ExpertDirectory,Notifications,NewConsultation}from"./src/ModernScreens";
 import{RealtimeProvider,useRealtime}from"./src/realtime";
@@ -116,22 +117,22 @@ function HomeFeature({title,description,asset,tint,onPress,photo=false}:{title:s
   <Text style={{position:"absolute",right:12,top:20,fontSize:24,fontWeight:"800",color:"#143C59"}}>›</Text>
  </Pressable>;
 }
-function CategoryFeature({title,description,asset,tint,onPress,photo=false}:{title:string;description:string;asset:string;tint:string;onPress:()=>void;photo?:boolean}){
- // Kategori sayfası: referans tasarım (beyaz kart + solda pastel ikon kutusu + sağda turkuaz chevron).
- // Fotoğraf yerleşimi kaldırıldı; asset artık ikon kutusunun zemin tonunu süslemez.
- const iconBg=tint||"#C8F2E8";
- return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{minHeight:92,borderRadius:18,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E5EAF0",paddingHorizontal:14,paddingVertical:14,flexDirection:"row",alignItems:"center",gap:12}}>
-  <View style={{width:50,height:50,borderRadius:16,backgroundColor:iconBg,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:24}}>{asset}</Text></View>
+function CategoryFeature({title,description,icon,tint,onPress,photo=false}:{title:string;description:string;icon:string;tint:string;onPress:()=>void;photo?:boolean}){
+ // Kategori kartı — referans tasarım: beyaz kart, solda pastel ikon kutusu içinde lacivert
+ // çizgi ikon (emoji değil), sağda ince camgöbeği chevron.
+ const iconBg=tint||"#CDE7FE";
+ return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{minHeight:92,borderRadius:14,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#DDE3F0",paddingHorizontal:14,paddingVertical:14,flexDirection:"row",alignItems:"center",gap:12}}>
+  <View style={{width:56,height:56,borderRadius:10,backgroundColor:iconBg,alignItems:"center",justifyContent:"center"}}><CategoryIcon name={icon as any} size={28} color="#16264E"/></View>
   <View style={{flex:1,justifyContent:"center"}}>
-   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:"#1B2A5E"}}>{title}</Text>
-   <Text numberOfLines={2} style={{fontSize:11.5,lineHeight:16,color:"#5A6B85",marginTop:3}}>{description}</Text>
+   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:"#0A1B3E"}}>{title}</Text>
+   <Text numberOfLines={2} style={{fontSize:12,lineHeight:16.5,color:"#929BB5",marginTop:3}}>{description}</Text>
   </View>
-  <Text style={{fontSize:24,fontWeight:"800",color:"#14B8A6"}}>›</Text>
+  <Text style={{fontSize:24,fontWeight:"800",color:"#0FA3C2"}}>›</Text>
  </Pressable>;
 }
 type CategoryFeatureTarget="Program"|"Patients"|"ToothChart"|"VoiceExam"|"FotoFikir"|"DentalFlow"|"Academic"|"AI"|"InstagramProfile"|"ClinicFriendHome"|"WebSitem";
-type CategoryFeatureItem={title:string;description:string;asset:string;tint:string;target:CategoryFeatureTarget;photo?:boolean};
-function CategoryLanding({title,items,showVoiceExam=true}:{title:string;items:CategoryFeatureItem[];showVoiceExam?:boolean}){
+type CategoryFeatureItem={title:string;description:string;icon:string;tint:string;target:CategoryFeatureTarget;photo?:boolean};
+function CategoryLanding({title,introIcon,items,showVoiceExam=true}:{title:string;introIcon:'building'|'community'|'spark';items:CategoryFeatureItem[];showVoiceExam?:boolean}){
  const nav:any=useNavigation();
  const visibleItems=items.filter(item=>item.target!=="VoiceExam"||showVoiceExam);
  const open=(target:CategoryFeatureTarget)=>{
@@ -140,12 +141,31 @@ function CategoryLanding({title,items,showVoiceExam=true}:{title:string;items:Ca
   if(target==="AI"){nav.navigate("DentalAIEntry");return;}
   nav.navigate(target);
  };
- return <ScrollView style={s.page} contentContainerStyle={[s.content,{paddingTop:14,paddingHorizontal:14,paddingBottom:36}]}>
-  <Text style={{fontSize:13,color:C.muted,lineHeight:19,marginBottom:14}}>{title} bölümündeki özelliklerden birini seç.</Text>
-  <View style={{gap:9}}>
-   {visibleItems.map(item=><CategoryFeature key={item.target} title={item.title} description={item.description} asset={item.asset} tint={item.tint} photo={item.photo} onPress={()=>open(item.target)}/>)}
+ // Referans tasarım: beyaz üst barda solda lacivert geri ok, ortada DENTAL AI logosu;
+ // açık mavi giriş kartı (ikon kutusu + başlık + açıklama); altta iki katman süs dalgası.
+ return <View style={{flex:1,backgroundColor:"#FCFCFD"}}>
+  <View style={{backgroundColor:"#FFFFFF",flexDirection:"row",alignItems:"center",paddingTop:6,paddingBottom:8,paddingHorizontal:10,gap:8}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={()=>nav.goBack()} style={{width:38,height:38,alignItems:"center",justifyContent:"center"}}><BackArrowIcon size={24}/></Pressable>
+   <View style={{flex:1,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6}}>
+    <BrandTooth size={22}/>
+    <Text style={{fontSize:15,fontWeight:"900",color:"#001743",letterSpacing:.4}}>DENTAL <Text style={{color:"#01ACC6"}}>AI</Text></Text>
+   </View>
+   <View style={{width:38,height:38}}/>
   </View>
- </ScrollView>;
+  <ScrollView style={{flex:1,backgroundColor:"#FCFCFD"}} contentContainerStyle={{paddingTop:10,paddingHorizontal:14,paddingBottom:0,gap:10}}>
+   <View style={{backgroundColor:"#F4F7FE",borderRadius:16,paddingHorizontal:16,paddingVertical:16,flexDirection:"row",alignItems:"center",gap:14}}>
+    <View style={{width:56,height:56,borderRadius:14,backgroundColor:"#BAF1F2",alignItems:"center",justifyContent:"center"}}><CategoryIcon name={introIcon} size={30} color="#0B87A8"/></View>
+    <View style={{flex:1}}>
+     <Text style={{fontSize:20,fontWeight:"800",color:"#0F2144"}}>{title}</Text>
+     <Text style={{fontSize:12.5,lineHeight:19,color:"#8693B5",marginTop:4}}>{title} bölümündeki özelliklerden birini seç.</Text>
+    </View>
+   </View>
+   <View style={{gap:9}}>
+    {visibleItems.map(item=><CategoryFeature key={item.target} title={item.title} description={item.description} icon={item.icon} tint={item.tint} photo={item.photo} onPress={()=>open(item.target)}/>)}
+   </View>
+   <View style={{marginTop:4}}><CategoryWaves height={130}/></View>
+  </ScrollView>
+ </View>;
 }
 
 function Home({token,user}:{token:string;user:User}){
@@ -446,22 +466,21 @@ function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;sig
  <Tabs.Screen name="Profile" options={{tabBarLabel:"Profil",tabBarIcon:({focused})=><Icon n="profile" a={focused}/>}}>{()=> <Profile user={user} token={token} signOut={signOut} onUserChanged={onUserChanged}/>}</Tabs.Screen>
  </Tabs.Navigator>}
 function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut:()=>void;onUserChanged:(user:User)=>void}){useEffect(()=>{Linking.getInitialURL().then(url=>{if(url)openAcademicLink(url)}).catch(()=>{});const subscription=Linking.addEventListener("url",({url})=>openAcademicLink(url));return()=>subscription.remove()},[]);return <RealtimeProvider token={token} userId={user.id}><NavigationContainer ref={notificationNavigationRef} onReady={()=>{flushPendingNativeNotificationRoute();flushPendingAcademicRoute()}}><Stack.Navigator screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="AppTabs" options={{headerShown:false}}>{()=> <TabShell token={token} user={user} signOut={signOut} onUserChanged={onUserChanged}/>}</Stack.Screen>
-<Stack.Screen name="ClinicCategory" options={{title:"Klinik"}}>{({route}:any)=><CategoryLanding title="Klinik" showVoiceExam={route.params?.showVoiceExam!==false} items={[
- {title:"Program",description:"Günlük planınızı ve yaklaşan etkinliklerinizi yönetin.",asset:"📅",tint:"#C8F2E8",target:"Program"},
- {title:"Hastalar",description:"Hasta kayıtlarına ve hasta profillerine ulaşın.",asset:"👥",tint:"#C7D9F7",target:"Patients"},
- {title:"Diş Şemaları",description:"Hasta seçerek mevcut diş şeması ve tedavi kayıtlarını açın.",asset:"🦷",tint:"#C8F2E8",target:"ToothChart"},
- {title:"Sesli Muayene",description:"Mevcut sesli muayene akışını başlatın.",asset:"🎙️",tint:"#C7D9F7",target:"VoiceExam"}
+<Stack.Screen name="ClinicCategory" options={{title:"Klinik",headerShown:false}}>{({route}:any)=><CategoryLanding title="Klinik" introIcon="building" showVoiceExam={route.params?.showVoiceExam!==false} items={[
+ {title:"Program",description:"Günlük planınızı ve yaklaşan etkinliklerinizi yönetin.",icon:"calendar",tint:"#CDE7FE",target:"Program"},
+ {title:"Hastalar",description:"Hasta kayıtlarına ve hasta profillerine ulaşın.",icon:"people",tint:"#C7F3F3",target:"Patients"},
+ {title:"Diş Şemaları",description:"Hasta seçerek mevcut diş şeması ve tedavi kayıtlarını açın.",icon:"tooth",tint:"#C7E4FE",target:"ToothChart"},
+ {title:"Sesli Muayene",description:"Mevcut sesli muayene akışını başlatın.",icon:"mic",tint:"#C0F1F2",target:"VoiceExam"}
  ]}/>}</Stack.Screen>
-<Stack.Screen name="SocialCategory" options={{title:"Sosyal Diş Hekimliği"}}>{()=><CategoryLanding title="Sosyal Diş Hekimliği" items={[
- {title:"KlinikArkadaşım",description:"İş ilanları, ortaklık fırsatları ve mesleki ağ.",asset:"🤝",tint:"#C8F2E8",target:"ClinicFriendHome"},
- {title:"Foto Fikir",description:"Mevcut içerik stüdyosunu açın.",asset:"📷",tint:"#C7D9F7",target:"FotoFikir"},
- {title:"Instagram Profili",description:"Bio, öne çıkanlar ve 9 gönderilik hesap planı üretin.",asset:"📸",tint:"#C8F2E8",target:"InstagramProfile"},
- {title:"Dental Akış",description:"Mesleki paylaşımları ve uzman topluluğunu keşfedin.",asset:"🦷",tint:"#C7D9F7",target:"DentalFlow"},
- {title:"Web Sitem",description:"Klinik sitenizin durumu ve randevu talepleri.",asset:"🌐",tint:"#C8F2E8",target:"WebSitem"}
+<Stack.Screen name="SocialCategory" options={{title:"Sosyal Diş Hekimliği",headerShown:false}}>{()=><CategoryLanding title="Sosyal Diş Hekimliği" introIcon="community" items={[
+ {title:"KlinikArkadaşım",description:"İş ilanları, ortaklık fırsatları ve mesleki ağ.",icon:"briefcase",tint:"#CDE7FE",target:"ClinicFriendHome"},
+ {title:"Foto Fikir",description:"Mevcut içerik stüdyosunu açın.",icon:"camera",tint:"#C7F3F3",target:"FotoFikir"},
+ {title:"Instagram Profili",description:"Bio, öne çıkanlar ve 9 gönderilik hesap planı üretin.",icon:"instagram",tint:"#C7E4FE",target:"InstagramProfile"},
+ {title:"Dental Akış",description:"Mesleki paylaşımları ve uzman topluluğunu keşfedin.",icon:"feed",tint:"#C0F1F2",target:"DentalFlow"}
  ]}/>}</Stack.Screen>
-<Stack.Screen name="DentalAICategory" options={{title:"Diş Yapay Zekâsı"}}>{()=><CategoryLanding title="Diş Yapay Zekâsı" items={[
- {title:"Akademik AI",description:"Akademik çalışma alanınızı açın.",asset:"🎓",tint:"#C8F2E8",target:"Academic"},
- {title:"Dental AI",description:"Mevcut klinik görüntü analiz ekranını açın.",asset:"🤖",tint:"#C7D9F7",target:"AI"}
+<Stack.Screen name="DentalAICategory" options={{title:"Diş Yapay Zekâsı",headerShown:false}}>{()=><CategoryLanding title="Diş Yapay Zekâsı" introIcon="spark" items={[
+ {title:"Akademik AI",description:"Akademik çalışma alanınızı açın.",icon:"gradcap",tint:"#CDE7FE",target:"Academic"},
+ {title:"Dental AI",description:"Mevcut klinik görüntü analiz ekranını açın.",icon:"bot",tint:"#C7F3F3",target:"AI"}
  ]}/>}</Stack.Screen>
 <Stack.Screen name="PatientsEntry" options={{headerShown:false}}>{({route}:any)=><PatientStack key={route.params?.screen||"patients"} token={token} userId={user.id} initialRouteName={route.params?.screen}/>}</Stack.Screen>
 <Stack.Screen name="DentalAIEntry" options={{title:"Dental AI"}}>{({route}:any)=><AI token={token} userId={user.id} patientId={route.params?.patientId}/>}</Stack.Screen>
