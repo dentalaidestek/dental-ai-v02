@@ -882,16 +882,16 @@ def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
     with Session(main.engine) as s:
         site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
         bundle = json.loads(site.bundle_json)
-        bundle["index.html"] = bundle["index.html"].replace("<!-- dentalai-site-v3 -->", "")
+        bundle["index.html"] = bundle["index.html"].replace("<!-- dentalai-site-v4 -->", "")
         site.bundle_json = json.dumps(bundle, ensure_ascii=False)
         s.add(site)
         s.commit()
     index = client.get(f"/s/{slug}").text
-    assert "dentalai-site-v3" not in index
+    assert "dentalai-site-v4" not in index
     # Yenileme: işaret geri gelir, içerik korunur.
     site_web_api._refresh_stale_published_bundles(main.engine)
     index = client.get(f"/s/{slug}").text
-    assert "dentalai-site-v3" in index
+    assert "dentalai-site-v4" in index
     assert "Blog yazıları hazırlanıyor" in index
     assert site_builder.render_bundle  # içe aktarma zinciri sağlam
     # İdempotent: işaretli paket ikinci çağrıda değişmez.
