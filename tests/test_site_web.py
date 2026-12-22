@@ -863,3 +863,34 @@ def test_beklenmeyen_istisna_json_dondu(site_env, monkeypatch):
     assert response.status_code == 500
     assert response.headers["content-type"].startswith("application/json")
     assert "tekrar deneyin" in response.json()["detail"]
+
+
+def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    _publish(client, site_env)
+    slug = _slug_of(site_env)
+    # Eski şablon paketi simüle et: sürüm işareti yok, blog bölümü yok.
+    with Session(main.engine) as s:
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
+        bundle = json.loads(site.bundle_json)
+        bundle["index.html"] = bundle["index.html"].replace("<!-- dentalai-site-v2 -->", "")
+        site.bundle_json = json.dumps(bundle, ensure_ascii=False)
+        s.add(site)
+        s.commit()
+    index = client.get(f"/s/{slug}").text
+    assert "dentalai-site-v2" not in index
+    # Yenileme: işaret geri gelir, içerik korunur.
+    site_web_api._refresh_stale_published_bundles(main.engine)
+    index = client.get(f"/s/{slug}").text
+    assert "dentalai-site-v2" in index
+    assert "Blog yazıları hazırlanıyor" in index
+    assert site_builder.render_bundle  # içe aktarma zinciri sağlam
+    # İdempotent: işaretli paket ikinci çağrıda değişmez.
+    with Session(main.engine) as s:
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
+        version_before = site.bundle_version
+    site_web_api._refresh_stale_published_bundles(main.engine)
+    with Session(main.engine) as s:
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
+        assert site.bundle_version == version_before, "işaretli paket yenilenmez"

@@ -1524,7 +1524,54 @@ def register(app, main_mod):
             site_host.invalidate_bundle_cache(site.id)
         return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
 
+    # Yeni şablon sürümü (blog bölümü, renk şemaları vb.) eski yayınlı
+    # paketlere geçirilir: pakette sürüm işareti yoksa içerikten yeniden inşa
+    # edilir. Sağlık denetimlerini bloklamamak için arka planda çalışır.
+    def _refresh_stale_bundles_later(engine_provider):
+        def _run():
+            import time as _time
+
+            _time.sleep(2.0)
+            _refresh_stale_published_bundles(engine_provider())
+
+        threading.Thread(target=_run, name="site-bundle-refresh", daemon=True).start()
+
+    _refresh_stale_bundles_later(lambda: getattr(main_mod, "engine", None))
     return app
+
+
+def _refresh_stale_published_bundles(engine) -> None:
+    """Sürüm işareti taşımayan yayınlı paketleri yeni şablonla yeniden inşa eder.
+
+    Her hatada sessizce atlanır: başlangıç bakımı asla servisi düşürmez.
+    İdempotenttir — işaret taşıyan paketlere dokunmaz.
+    """
+    try:
+        if engine is None:
+            return
+        with Session(engine) as s:
+            sites = s.exec(select(SiteProject).where(SiteProject.status == "PUBLISHED")).all()
+            for site in sites:
+                try:
+                    bundle = json.loads(site.bundle_json or "{}")
+                    if "dentalai-site-v2" in (bundle.get("index.html") or ""):
+                        continue
+                    content = json.loads(site.content_json or "{}")
+                    content["template_id"] = site.template_id
+                    posts = s.exec(
+                        select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc())
+                    ).all()
+                    site.bundle_json = json.dumps(
+                        site_builder.render_bundle(site, content, posts), ensure_ascii=False
+                    )
+                    site.bundle_version += 1
+                    s.add(site)
+                    _audit(s, site, None, "BUNDLE_REFRESHED", {"reason": "dentalai-site-v2"})
+                except Exception:  # noqa: BLE001 - tek site hatası diğerlerini durdurmaz
+                    continue
+            s.commit()
+    except Exception:  # noqa: BLE001 - başlangıç bakımı isteği bloklamaz
+        pass
 
 
 def _try_add_render_custom_domain(domain: str) -> str:
