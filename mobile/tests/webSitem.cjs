@@ -35,6 +35,7 @@ function textDeep(n){return typeof n==='string'?n:!n?'':(n.children||[]).map(tex
 function stylesOf(n){return(n&&n.props&&n.props.style)||{}}
 function bgOf(n){const s=Array.isArray(stylesOf(n))?Object.assign({},...stylesOf(n)):stylesOf(n);return s.backgroundColor}
 function findByLabel(node,label){return all(node).find(n=>n.props&&n.props.accessibilityLabel===label)}
+function parentOf(node,child){let found=null;(function walk(n){if(!n||typeof n!=='object'||found)return;for(const c of(n.children||[]))if(c&&typeof c==='object'){if(c===child)found=n;walk(c)}})(node);return found}
 
 // ---- 1) Renk kontrastı: beyaz-üstüne-beyaz, siyah-üstüne-siyah yasak ------
 test('uygulama paleti: her metin/zemin çifti WCAG AA (≥4.5:1) sağlar',()=>{
@@ -491,11 +492,12 @@ test('yazı alanı dönüşümü: işaretli satırlar bloklara gidip geri döner
  assert.deepEqual(back,blocks,'dönüşüm kayıpsız iki yönlüdür');
 });
 
-test('WriteEditor adım 1: başlık kutusu, geniş yazı alanı, işaret düğmeleri ve AI satırı',async()=>{
+test('WriteEditor adım 1: başlık kutusu, geniş alan, işaret düğmeleri ve doğrulamalı Devam',async()=>{
  let body=null,title=null,next=false;
+ const longBody='İlk satır\nİkinci satır\n'+('Diş sağlığı üzerine ayrıntılı ve uzun bir taslak metni yazıyorum. '.repeat(3));
  let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
-  step:1,title:'T',body:'İlk satır\nİkinci satır',
+  step:1,title:'Diş Eti Kanaması',body:longBody,
   onTitleChange:v=>title=v,onBodyChange:v=>body=v,onAddImage:()=>{},imageBusy:false,
   coverUrl:'',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
   aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
@@ -508,15 +510,38 @@ test('WriteEditor adım 1: başlık kutusu, geniş yazı alanı, işaret düğme
  assert.ok(bodyInput.props.multiline,'yazı alanı çok satırlı');
  const bodyStyle=Array.isArray(bodyInput.props.style)?Object.assign({},...bodyInput.props.style):bodyInput.props.style;
  assert.ok(bodyStyle.minHeight>=280,'yazı alanına genişlik/high tanımlı');
- assert.ok(findByLabel(json,'yazı-başlık-isareti')&&findByLabel(json,'yazı-alt-baslik-isareti')&&findByLabel(json,'yazı-madde-isareti'),'işaret düğmeleri');
+ assert.ok(findByLabel(json,'yazı-metin-isareti')&&findByLabel(json,'yazı-alt-baslik-isareti')&&findByLabel(json,'yazı-madde-isareti'),'işaret düğmeleri');
  assert.ok(findByLabel(json,'ai-taslak-üret'),'AI taslak düğmesi');
- await renderer.act(async()=>{findByLabel(json,'yazı-devam').props.onPress()});
+ const devam=findByLabel(json,'yazı-devam');
+ assert.equal(devam.props.disabled,false,'başlık + uzun metinle Devam açık');
+ await renderer.act(async()=>{devam.props.onPress()});
  assert.equal(next,true,'Devam: SEO ve Yayınla düğmesi çalışır');
  // İşaret düğmesi imlecin satırına ## koyar.
  const bodyJson=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
  await renderer.act(async()=>{bodyJson.props.onSelectionChange({nativeEvent:{selection:{start:10,end:10}}})});
  await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onPress()});
- assert.equal(body,'İlk satır\n## İkinci satır','## işareti imlecin satırına eklenir');
+ assert.ok(body&&body.startsWith('İlk satır\n## İkinci satır\n'),'## işareti imlecin satırına eklenir');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('WriteEditor adım 1 doğrulaması: kısa/başlıksız taslakla Devam kapalı, ipucu görünür',async()=>{
+ const longBody='Uzun ama başlıksız bir taslak metni. '.repeat(6);
+ const props={step:1,title:'',body:longBody,
+  onTitleChange:()=>{},onBodyChange:()=>{},onAddImage:()=>{},imageBusy:false,
+  coverUrl:'',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
+  onNext:()=>{},onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''};
+ let tree;
+ // Uzun metin + başlik yok: Devam kapalı.
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,props))});
+ let json=tree.toJSON();
+ assert.equal(findByLabel(json,'yazı-devam').props.disabled,true,'başlıksız taslakla Devam kapalı');
+ assert.ok(texts(json).join(' ').includes('en az 100 karakter'),'doğrulama ipucu görünür');
+ await renderer.act(async()=>{tree.unmount()});
+ // Başlik var + kısa metin: 100 karakter eşiğinde yine kapalı.
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{...props,title:'Başlik var',body:'Çok kısa.'}))});
+ json=tree.toJSON();
+ assert.equal(findByLabel(json,'yazı-devam').props.disabled,true,'kısa metinle Devam kapalı');
  await renderer.act(async()=>{tree.unmount()});
 });
 
@@ -551,6 +576,27 @@ test('WriteEditor adım 2: kapak görseli olmadan yayınlama kapalı, kapakla a�
 });
 
 // ---- 13) V67: site silme + yeni site oluşturma köşe düğmesi ---------------
+test('WriteEditor adım 2 düğme düzeni: taslak üst satırda, birincil yayınlama tam genişlik en altta',async()=>{
+ const props={step:2,title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',body:'',
+  onTitleChange:()=>{},onBodyChange:()=>{},onAddImage:()=>{},imageBusy:false,
+  coverUrl:'/s/cihan-akak/g/kapak.png',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,
+  seoBlocks:[{type:'heading',text:'Belirtiler'}],
+  onNext:()=>{},onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,props))});
+ const json=tree.toJSON();
+ const publish=findByLabel(json,'yazı-kaydet-yayınla'),draft=findByLabel(json,'yazı-kaydet'),back=findByLabel(json,'yazı-geri-don');
+ assert.ok(publish&&draft&&back,'üç düğme de görünür');
+ const draftParent=parentOf(json,draft);
+ assert.equal(draftParent,parentOf(json,back),'geri dönüş ve taslak aynı üst satırda');
+ const rowStyle=Array.isArray(draftParent.props.style)?Object.assign({},...draftParent.props.style):draftParent.props.style;
+ assert.equal(rowStyle.flexDirection,'row','üst satır yatay düğme satırıdır');
+ assert.notEqual(parentOf(json,publish),draftParent,'birincil yayınlama düğmesi kendi tam geniş satırındadır');
+ assert.equal(publish.props.disabled,false,'kapak varken yayınlama açık');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
 test('site silme ucu onay gövdesiyle çağrılır ve yanıt doğrulanır',async()=>{
  const api=require('../src/siteApi.ts'),original=global.fetch,calls=[];
  try{

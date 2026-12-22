@@ -300,14 +300,21 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddIma
     <SeoChecklistInline title={title} blocks={seoBlocks}/>
    </View>
    {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+   {/* V68 düğme düzeni: geri dönüş ve taslak üstte; birincil yayınlama
+       düğmesi kendi tam geniş satırında en altta. */}
    <View style={s.rowBtns}>
     <Btn label="← Yazıya Dön" onPress={onBack} variant="outline" accessibilityLabel="yazı-geri-don"/>
     <Btn label={saving?'Kaydediliyor…':'Taslak Olarak Kaydet'} onPress={onSave} busy={saving} variant="outline" accessibilityLabel="yazı-kaydet"/>
-    <Btn label={saving?'…':'Kaydet ve Yayınla'} onPress={onPublish} busy={saving||coverBusy} disabled={!coverUrl} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
    </View>
+   <Btn label={saving?'…':'Kaydet ve Yayınla'} onPress={onPublish} busy={saving||coverBusy} disabled={!coverUrl} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
+   <Text style={s.markerHint}>Taslak yazıyı saklar; “Kaydet ve Yayınla” yazıyı aynı anda sitede yayınlar.</Text>
    {!coverUrl&&<Text style={s.meta}>“Kaydet ve Yayınla” için önce bir kapak görseli seçin.</Text>}
   </View>;
  }
+ // V68 Adım 1 doğrulaması: boş/kısa taslakla SEO ve yayın adımına geçilmez.
+ const titleOk=title.trim().length>0;
+ const bodyOk=body.trim().length>=100;
+ const canNext=titleOk&&bodyOk;
  return <View>
   <View style={s.card}>
    <Text style={s.fieldLabelSmall}>YAZI BAŞLIĞI</Text>
@@ -342,7 +349,8 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddIma
    </View>
   </View>
   {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-  <Btn label="Devam: SEO ve Yayınla →" onPress={onNext} variant="primary" accessibilityLabel="yazı-devam"/>
+  <Btn label="Devam: SEO ve Yayınla →" onPress={onNext} disabled={!canNext} variant="primary" accessibilityLabel="yazı-devam"/>
+  {!canNext&&<Text style={s.meta}>Devam etmek için bir başlık ve en az 100 karakterlik yazı yazın.</Text>}
  </View>;
 }
 

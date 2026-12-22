@@ -168,6 +168,10 @@ function Composer({
     // Instagram tarzı karusel: tek görünen fotoğraf + kaydırma + nokta göstergesi.
     [page, setPage] = useState(0),
     [carouselWidth, setCarouselWidth] = useState(0),
+    // Paylaş öncesi önizleme penceresi: gönderi akışta nasıl görünecek?
+    [previewWindow, setPreviewWindow] = useState(false),
+    [previewPage, setPreviewPage] = useState(0),
+    [previewWidth, setPreviewWidth] = useState(0),
     previewGeneration = useRef(0),
     carouselRef = useRef<ScrollView | null>(null),
     lock = useRef(false);
@@ -339,6 +343,16 @@ function Composer({
   function removePhoto(id: number) {
     void saveMediaIds(d.draft.media_ids.filter((value) => value !== id));
   }
+
+  const shareDisabled =
+    busy ||
+    previewBusy ||
+    (!d.draft.text.trim() &&
+      !d.draft.media_ids.length &&
+      !d.draft.link.trim());
+  const previewGalleryIds = selectedCoverId
+    ? d.draft.media_ids.filter((id) => id !== selectedCoverId)
+    : d.draft.media_ids;
 
   return (
     <Sheet
@@ -622,6 +636,16 @@ function Composer({
             )}
             <Text style={s.error}>{error || d.error}</Text>
             <Button
+              title="Önizle"
+              onPress={() => setPreviewWindow(true)}
+              disabled={
+                busy ||
+                previewBusy ||
+                d.draft.attempted ||
+                shareDisabled
+              }
+            />
+            <Button
               title={
                 busy
                   ? "Gönderiliyor…"
@@ -630,13 +654,7 @@ function Composer({
                     : "Paylaş"
               }
               onPress={post}
-              disabled={
-                busy ||
-                previewBusy ||
-                (!d.draft.text.trim() &&
-                  !d.draft.media_ids.length &&
-                  !d.draft.link.trim())
-              }
+              disabled={shareDisabled}
             />
             <Button
               title="Taslağı sil"
@@ -662,6 +680,140 @@ function Composer({
           </>
         )}
       </ScrollView>
+      {previewWindow && (
+        <Sheet
+          title="Gönderi önizleme"
+        onClose={() => {
+          if (!lock.current) setPreviewWindow(false);
+        }}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.pad}
+        >
+          <Text style={s.meta}>
+            Gönderi akışta meslektaşlarına böyle görünecek. Paylaşmadan önce
+            son kontrolü burada yapın.
+          </Text>
+          <View style={s.card}>
+            <Text selectable style={s.body}>
+              {d.draft.text}
+            </Text>
+            {previewGalleryIds.length > 0 && (
+              <View
+                style={s.feedCarouselWrap}
+                onLayout={(e) =>
+                  setPreviewWidth(e.nativeEvent.layout.width)
+                }
+              >
+                <ScrollView
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  scrollEnabled={!busy && !d.draft.attempted}
+                  onMomentumScrollEnd={(e) =>
+                    setPreviewPage(
+                      Math.round(
+                        e.nativeEvent.contentOffset.x /
+                          (previewWidth ||
+                            e.nativeEvent.layoutMeasurement.width ||
+                            1),
+                      ),
+                    )
+                  }
+                >
+                  {previewGalleryIds.map((id, index) => (
+                    <View
+                      key={id}
+                      style={{
+                        width: previewWidth || "100%",
+                        height: (previewWidth || 320) * 0.75,
+                      }}
+                    >
+                      <Image
+                        accessibilityLabel={`Önizleme fotoğrafı ${index + 1}`}
+                        source={api.socialImageSource(
+                          `/api/expert-social/media/${id}`,
+                          token,
+                        )}
+                        style={s.feedCarouselImage}
+                        resizeMode="cover"
+                      />
+                    </View>
+                  ))}
+                </ScrollView>
+                {previewGalleryIds.length > 1 && (
+                  <>
+                    <View style={s.feedCount}>
+                      <Text style={s.feedCountText}>
+                        {`${Math.min(previewPage, previewGalleryIds.length - 1) + 1}/${previewGalleryIds.length}`}
+                      </Text>
+                    </View>
+                    <View style={s.dotRow}>
+                      {previewGalleryIds.map((id, i) => (
+                        <View
+                          key={id}
+                          style={[
+                            s.dot,
+                            i ===
+                              Math.min(previewPage, previewGalleryIds.length - 1) &&
+                              s.dotActive,
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+            {!!d.draft.link.trim() && (
+              <View style={s.previewCard}>
+                {previewCoverUrl && (
+                  <Image
+                    source={api.socialImageSource(previewCoverUrl, token)}
+                    style={s.previewImage}
+                    resizeMode="cover"
+                  />
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={s.previewTitle} numberOfLines={2}>
+                    {d.draft.preview?.title ||
+                      d.draft.preview?.site_name ||
+                      d.draft.preview?.domain ||
+                      d.draft.link}
+                  </Text>
+                  {!!d.draft.preview?.domain && (
+                    <Text style={s.previewMeta}>
+                      {d.draft.preview.domain}
+                    </Text>
+                  )}
+                  {!!d.draft.preview?.description && (
+                    <Text style={s.previewDescription} numberOfLines={3}>
+                      {d.draft.preview.description}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            )}
+          </View>
+          <Button
+            title={busy ? "Gönderiliyor…" : "Paylaş"}
+            onPress={() => {
+              setPreviewWindow(false);
+              void post();
+            }}
+            disabled={busy || previewBusy || shareDisabled}
+          />
+          <Button
+            title="Düzenlemeye dön"
+            onPress={() => {
+              if (!lock.current) setPreviewWindow(false);
+            }}
+            disabled={busy}
+          />
+        </ScrollView>
+        </Sheet>
+      )}
     </Sheet>
   );
 }

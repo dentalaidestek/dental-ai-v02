@@ -227,6 +227,42 @@ test('Dental Flow composer previews HTTPS links and sends the owner-scoped previ
  assert.deepEqual(closed,[true]);
 });
 
+test('Dental Flow composer opens a post preview window that mirrors the feed before sharing',async()=>{
+ const h=harness(),closed=[];const props={token:'synthetic',userId:1,onClose:()=>closed.push(true),onPosted(){}};
+ const saved={id:'preview-key',text:'Akışta görünecek örnek metin',link:'https://example.org/article',media_ids:[11,12,13],attempted:false,preview_id:77,preview:{available:true,id:77,url:'https://example.org/article',title:'Example title',domain:'example.org',description:'Safe description'}};
+ h.storeValues.set('1:post',JSON.stringify(saved));
+ h.render('Composer',props);await tick();
+ let tree=h.render('Composer',props);
+ // Önizleme penceresi kapalıdır; Önizle düğmesi görünür ve kullanılabilir.
+ assert.ok(!nodes(tree).some(n=>n.props?.title==='Gönderi önizleme'),'önizleme penceresi başta kapalıdır');
+ const previewButton=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Önizle');
+ assert.ok(previewButton,'Önizle düğmesi var');
+ previewButton.props.onPress();tree=h.render('Composer',props);
+ const sheet=nodes(tree).find(n=>n.props?.title==='Gönderi önizleme');
+ assert.ok(sheet,'önizleme penceresi açılır');
+ const windowText=text(sheet);
+ assert.ok(windowText.includes('Akışta görünecek örnek metin'),'önizleme taslak metni gösterir');
+ assert.ok(windowText.includes('Example title'),'önizleme bağlantı kartını gösterir');
+ assert.ok(windowText.includes('Safe description'),'önizleme bağlantı açıklamasını gösterir');
+ const photoLabels=nodes(sheet).filter(n=>n.props?.accessibilityLabel?.startsWith('Önizleme fotoğrafı'));
+ assert.equal(new Set(photoLabels).size,3,'önizleme karuselde her fotoğraf yer alır (düğüm yürüyüşü tekilleştirilir)');
+ assert.ok(windowText.includes('1/3'),'önizleme akıştaki gibi 1/n görsel sayacı gösterir');
+ // Düzenlemeye dön pencereyi kapatır, taslak korunur, paylaşım yapılmaz.
+ const back=nodes(sheet).find(n=>n.type==='Pressable'&&text(n)==='Düzenlemeye dön');assert.ok(back);
+ await back.props.onPress();tree=h.render('Composer',props);
+ assert.ok(!nodes(tree).some(n=>n.props?.title==='Gönderi önizleme'),'önizleme penceresi kapanır');
+ assert.equal(h.posts.length,0,'henüz paylaşılmadı');
+ // Yeniden açıp bu kez pencere içinden Paylaş: tek dokunuşla gönderilir.
+ const reopen=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Önizle');assert.ok(reopen);
+ reopen.props.onPress();tree=h.render('Composer',props);
+ const shareInPreview=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Paylaş');assert.ok(shareInPreview);
+ await shareInPreview.props.onPress();await tick();await tick();
+ assert.equal(h.posts.length,1,'önizlemeden paylaşımda gönderi düşer');
+ assert.equal(h.posts[0].text,'Akışta görünecek örnek metin');
+ assert.equal(h.posts[0].media_ids.length,3);
+ assert.deepEqual(closed,[true],'paylaşım sonrası composer kapanır');
+});
+
 test('native Dental Flow renders link cover separately from the four-image gallery',()=>{
  const h=harness(),post={id:42,author_id:7,author_name:'Expert',text:'Clinical share',status:'PUBLISHED',version:1,owned:false,pinned:false,comments_closed:false,liked:false,like_count:0,comment_count:0,link_url:'https://example.org/article',cover_media_id:10,preview:{title:'Example title',domain:'example.org',description:'Safe description'},media:[{id:10,url:'/api/expert-social/media/10'},{id:11,url:'/api/expert-social/media/11'}],created_at:'2026-11-17'};
  const tree=h.render('PostCard',{token:'synthetic',userId:2,post,showExpertActions:true,onUpdate(){},onComments(){},onProfile(){},onImage(){},onEdit(){},onFollow:async()=>true,onSupport(){}});
