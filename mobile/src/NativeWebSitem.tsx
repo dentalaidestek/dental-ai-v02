@@ -310,7 +310,10 @@ export default function NativeWebSitem({token}:{token:string}){
  return <ScrollView style={s.page} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void load()}/>}>
   {unavailable&&<View style={s.card}><Text style={s.title}>Web Sitem</Text><View style={s.titleBar}/><Text style={s.meta}>Bu özellik şu anda kullanılamıyor. Kayıtlarınız güvende; güncelleme sunucuya ulaştığında buradan site durumunuzu yönetebileceksiniz.</Text></View>}
   {!unavailable&&overview===null&&error===''&&<View style={{paddingVertical:32,alignItems:'center'}}><ActivityIndicator/></View>}
-  {!!error&&overview===null&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+  {!!error&&overview===null&&<View style={s.card}>
+   <Text accessibilityRole="alert" style={s.error}>{error}</Text>
+   <Btn label="Tekrar Dene" onPress={()=>void load()} variant="primary" accessibilityLabel="siteyi-tekrar-dene"/>
+  </View>}
 
   {view==='dashboard'&&overview&&overview.has_site&&<>
    <View style={s.card}>
@@ -321,6 +324,7 @@ export default function NativeWebSitem({token}:{token:string}){
     </View>
     <Text style={s.metric}>{overview.site.seo_score}/100 · {overview.site.seo_grade||'SEO uyumu'}</Text>
     <Text style={s.meta}>{overview.site.service_count} hizmet · {overview.site.posts_published} blog yazısı{overview.site.appointment_form_enabled?' · randevu formu açık':' · randevu formu kapalı'}</Text>
+    {(overview.site.views_total??0)>0&&<Text style={s.meta}>👁 Ziyaret: son 7 günde {overview.site.views_7d??0} · toplam {overview.site.views_total??0} görüntüleme</Text>}
     <View style={s.actions2}>
      <Btn label="Önizle" onPress={()=>setPreviewVisible(true)} variant="primary" accessibilityLabel="ön-izle"/>
      <Btn label="İçerik Düzenle" onPress={()=>{setContentError('');setView('editor')}} accessibilityLabel="içerik-düzenle"/>
@@ -385,6 +389,7 @@ export default function NativeWebSitem({token}:{token:string}){
     onNew={()=>openPostEditor()}
     onSetStatus={(post,action)=>void postStatus(post.id,action)}
     onDelete={post=>void postStatus(post.id,'sil')}
+    onViewOnSite={post=>open(WEB_BASE+`/s/${overview?.has_site?overview.site.slug:''}/blog/${post.slug}`)}
     busyId={postBusyId}/>
    {!!postError&&postDraft===null&&<Text accessibilityRole="alert" style={s.error}>{postError}</Text>}
   </>}

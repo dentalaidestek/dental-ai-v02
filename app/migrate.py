@@ -181,13 +181,13 @@ def _ensure_site_web_tables(engine):
     material-upload receipt and Foto Fikir tables. Without it every web-sitem
     endpoint fails with UndefinedTable on existing Render/Neon databases.
     """
-    from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject
+    from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject, SiteViewDaily
 
     with engine.begin() as connection:
         if engine.dialect.name == 'postgresql':
             connection.execute(text("SET LOCAL lock_timeout = '10s'"))
             connection.execute(text('SELECT pg_advisory_xact_lock(71048246)'))
-        for model in (SiteProject, SitePost, DomainOrder, SiteEvent):
+        for model in (SiteProject, SitePost, DomainOrder, SiteEvent, SiteViewDaily):
             table = model.__table__
             table.create(connection, checkfirst=True)
             for index in table.indexes:

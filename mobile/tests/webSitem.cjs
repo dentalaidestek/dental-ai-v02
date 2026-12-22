@@ -255,7 +255,7 @@ test('blog listesi: Yeni Yazı düğmesi, Taslak/Yayında çipleri ve WCAG AA d�
 });
 
 // ---- 9) Ekran bütünü: pano, taslak kurulum, 404 sükûneti -------------------
-const SITE={slug:'marmara-klinik',template_id:'klinik',template_name:'Klasik Klinik',status:'PUBLISHED',domain_status:'NONE',custom_domain:null,published_at:'2026-12-20T10:00:00',updated_at:'2026-12-20T10:00:00',site_path:'/s/marmara-klinik',editor_path:'/web-sitem',seo_score:94,seo_grade:'Çok İyi',service_count:6,appointment_form_enabled:true,new_appointments:1,appointments_total:2,posts_published:1};
+const SITE={slug:'marmara-klinik',template_id:'klinik',template_name:'Klasik Klinik',status:'PUBLISHED',domain_status:'NONE',custom_domain:null,published_at:'2026-12-20T10:00:00',updated_at:'2026-12-20T10:00:00',site_path:'/s/marmara-klinik',editor_path:'/web-sitem',seo_score:94,seo_grade:'Çok İyi',service_count:6,appointment_form_enabled:true,new_appointments:1,appointments_total:2,posts_published:1,views_7d:12,views_total:40};
 const DRAFT_SITE={...SITE,status:'DRAFT',seo_score:41,seo_grade:'C',new_appointments:0,appointments_total:0,posts_published:0};
 const APPOINTMENTS=[{id:9,name:'Merve Aydın',phone:'0555 111 22 33',topic:'İmplant',note:'Sabah uygun.',status:'NEW',created_at:'2026-12-21T09:30:00'}];
 const CONTENT_RESPONSE={content:CONTENT,template:TEMPLATE_FALLBACKS[0],ai_text_ok:true,ai_available:false};
@@ -299,6 +299,7 @@ test('pano: durum, ön izleme, içerik, blog ve randevu gelen kutusu birlikte',a
  assert.ok(rendered.includes('Klasik Klinik'));
  assert.ok(rendered.includes('Yayında'));
  assert.ok(rendered.includes('94/100'));
+ assert.ok(rendered.includes('son 7 günde 12'),'ziyaret istatistiği görünür');
  assert.ok(rendered.includes('Merve Aydın'));
  assert.ok(rendered.includes('1 yeni'));
  // Uygulama içi eylemler: ön izleme, içerik, blog ve Siteyi Aç.
@@ -347,4 +348,72 @@ test('backend uçları yoksa (404): bilgi kartı, hata kutusu değil',async()=>{
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
  assert.ok(textDeep(tree.toJSON()).includes('Bu özellik şu anda kullanılamıyor'));
  await renderer.act(async()=>{tree.unmount()});
+});
+
+// ---- 10) V63: soğuk başlangıç dayanıklılığı + Sitede Gör ---------------------
+test('bağlantı hatasında görünür Tekrar Dene düğmesi yüklemeyi yeniden başlatır',async()=>{
+ let calls=0;
+ const{ApiError}=require('../src/api.ts');
+ const api=apiWith({
+  getSiteOverview:()=>{calls++;return calls===1?Promise.reject(new ApiError(502,'Bad gateway')):Promise.resolve({has_site:true,site:SITE})},
+ });
+ const Component=ui(api);let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
+ let rendered=textDeep(tree.toJSON());
+ assert.ok(rendered.includes('Bağlantı sorunu var'),'hata mesajı görünür');
+ const retry=findByLabel(tree.toJSON(),'siteyi-tekrar-dene');
+ assert.ok(retry,'Tekrar Dene düğmesi görünür');
+ await renderer.act(async()=>{retry.props.onPress()});
+ rendered=textDeep(tree.toJSON());
+ assert.ok(rendered.includes('Klasik Klinik'),'yeniden yükleme panoyu açar');
+ assert.equal(calls,2);
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('blog listesi: yayınlı yazıda Sitede Gör dış bağlantı açar',async()=>{
+ let opened=null;
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.BlogListView,{
+  posts:[{id:7,title:'Yayındaki yazı',excerpt:'',status:'PUBLISHED',updated_at:'2026-12-22T00:00:00',ai_generated:false}],
+  onOpen:()=>{},onNew:()=>{},onSetStatus:()=>{},onDelete:()=>{},
+  onViewOnSite:post=>opened='/s/marmara-klinik/blog/'+post.slug,
+  busyId:null}))});
+ const json=tree.toJSON();
+ assert.ok(findByLabel(json,'sitede-gör-7'),'Sitede Gör düğmesi');
+ await renderer.act(async()=>{findByLabel(json,'sitede-gör-7').props.onPress()});
+ assert.ok(String(opened).startsWith('/s/marmara-klinik/blog/'),'site adresi açılır');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('request: sunucu uyanırken gelen 5xx HTML için GET bir kez otomatik denenir',async()=>{
+ const api=require('../src/api.ts'),original=global.fetch;let calls=0;
+ try{
+  global.fetch=async()=>{calls++;return calls===1
+   ?new Response('<html>Bad gateway</html>',{status:502})
+   :new Response(JSON.stringify({has_site:false}),{status:200})};
+  const overview=await require('../src/siteApi.ts').getSiteOverview('token');
+  assert.equal(overview.has_site,false);
+  assert.equal(calls,2,'ilk istek servisi uyandırır, ikincisi yanıtı alır');
+ }finally{global.fetch=original}
+});
+
+test('socialRequest: paylaşımda 5xx HTML geldiğinde taslağı koruyarak bir kez denenir',async()=>{
+ const api=require('../src/socialApi.ts'),original=global.fetch;let calls=0;
+ try{
+  global.fetch=async()=>{calls++;return calls===1
+   ?new Response('<html>Bad gateway</html>',{status:502,headers:{'content-type':'text/html'}})
+   :new Response(JSON.stringify({id:5}),{status:200})};
+  const uploaded=await api.uploadSocialImage('token',{uri:'file:///tmp/x.jpg',name:'x.jpg',type:'image/jpeg'});
+  assert.equal(uploaded.id,5);
+  assert.equal(calls,2,'gönderi/görsel paylaşımları 5xx sonrası bir kez yeniden denenir');
+ }finally{global.fetch=original}
+});
+
+test('request: 4xx hataları otomatik denenmez (yanlış istemci tekrarı engellenir)',async()=>{
+ const api=require('../src/api.ts'),original=global.fetch;let calls=0;
+ try{
+  global.fetch=async()=>{calls++;return new Response(JSON.stringify({detail:'Erişim reddedildi'}),{status:403})};
+  await assert.rejects(()=>api.getMe('token'),/Erişim reddedildi/);
+  assert.equal(calls,1,'4xx istemci hatası yeniden denenmez');
+ }finally{global.fetch=original}
 });

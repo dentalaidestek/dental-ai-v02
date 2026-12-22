@@ -299,10 +299,12 @@ def site_panel_page(request: Request):
         events = s.exec(
             select(SiteEvent).where(SiteEvent.site_project_id == site.id).order_by(SiteEvent.id.desc()).limit(12)
         ).all()
+        views_7d, views_total = site_host.site_view_totals(engine, site.id)
         return _render_page(
             request, "site_panel.html",
             site=site, order=order, posts=posts, events=events,
             status_tr=STATUS_TR, price_try=domain_price_try(),
+            views_7d=views_7d, views_total=views_total,
         )
 
 
@@ -925,6 +927,7 @@ def register(app, main_mod):
         ).all()
         score, grade = _seo_score(content, site, len(posts_published))
         template_name = site_builder.TEMPLATES.get(site.template_id, {}).get("name", site.template_id)
+        views_7d, views_total = site_host.site_view_totals(engine, site.id)
         return {
             "has_site": True,
             "site": {
@@ -945,6 +948,8 @@ def register(app, main_mod):
                 "new_appointments": len(new_count),
                 "appointments_total": len(total),
                 "posts_published": len(posts_published),
+                "views_7d": views_7d,
+                "views_total": views_total,
             },
         }
 
@@ -1376,10 +1381,15 @@ def register(app, main_mod):
             orders = s.exec(select(DomainOrder).order_by(DomainOrder.id.desc())).all()
             user_ids = [site.user_id for site in sites] or [0]
             site_users = {u.id: u for u in s.exec(select(main_mod.User).where(main_mod.User.id.in_(user_ids))).all()}
+            site_views = {
+                site.id: site_host.site_view_totals(engine, site.id)
+                for site in sites if site.status == "PUBLISHED"
+            }
             return main_mod.templates.TemplateResponse(
                 request=request, name="admin_sites.html", context={
                     "user": admin, "admin_path": admin_path, "sites": sites, "orders": orders,
                     "site_users": site_users, "status_tr": STATUS_TR, "dns_target": dns_target(),
+                    "site_views": site_views,
                     "render_api_ready": bool(os.getenv("RENDER_API_KEY") and os.getenv("RENDER_SERVICE_ID")),
                 })
 

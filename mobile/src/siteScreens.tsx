@@ -241,9 +241,9 @@ export function SeoChecklist({title,blocks}:{title:string;blocks:PostBlock[]}){
 // Blog listesi ve içerik editörü.
 // ---------------------------------------------------------------------------
 
-export type BlogPostRow={id:number;title:string;excerpt:string;status:string;updated_at:string|null;ai_generated:boolean}
+export type BlogPostRow={id:number;slug:string;title:string;excerpt:string;status:string;updated_at:string|null;ai_generated:boolean}
 
-export function BlogListView({posts,onOpen,onNew,onSetStatus,onDelete,busyId}:{posts:BlogPostRow[];onOpen:(id:number)=>void;onNew:()=>void;onSetStatus:(post:BlogPostRow,action:'yayinla'|'geri-al')=>void;onDelete:(post:BlogPostRow)=>void;busyId:number|null}){
+export function BlogListView({posts,onOpen,onNew,onSetStatus,onDelete,onViewOnSite,busyId}:{posts:BlogPostRow[];onOpen:(id:number)=>void;onNew:()=>void;onSetStatus:(post:BlogPostRow,action:'yayinla'|'geri-al')=>void;onDelete:(post:BlogPostRow)=>void;onViewOnSite?:(post:BlogPostRow)=>void;busyId:number|null}){
  return <View>
   <View style={s.appHead}>
    <Text style={s.title}>Blog Yazıları</Text>
@@ -268,6 +268,7 @@ export function BlogListView({posts,onOpen,onNew,onSetStatus,onDelete,busyId}:{p
       {post.status==='PUBLISHED'
        ?<Btn label="Yayından Al" onPress={()=>onSetStatus(post,'geri-al')} variant="outline"/>
        :<Btn label="Yayınla" onPress={()=>onSetStatus(post,'yayinla')} variant="soft" accessibilityLabel={`yazı-yayınla-${post.id}`}/>}
+      {post.status==='PUBLISHED'&&onViewOnSite?<Btn label="Sitede Gör" onPress={()=>onViewOnSite(post)} variant="outline" accessibilityLabel={`sitede-gör-${post.id}`}/>:null}
       <Btn label="Sil" onPress={()=>onDelete(post)} variant="danger"/>
      </View>}
   </View>)}

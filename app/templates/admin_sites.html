@@ -98,7 +98,7 @@ table.as-table{width:100%;border-collapse:collapse;font-size:13px}
   {% if sites %}
   <div class="as-scroll">
   <table class="as-table">
-    <thead><tr><th>Site</th><th>Sahip</th><th>Şablon</th><th>Durum</th><th>Alan adı</th><th>Sürüm</th><th>Güncelleme</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Site</th><th>Sahip</th><th>Şablon</th><th>Durum</th><th>Alan adı</th><th>Ziyaret</th><th>Sürüm</th><th>Güncelleme</th><th>İşlem</th></tr></thead>
     <tbody>
       {% for s in sites %}
       {% set owner = site_users.get(s.user_id) %}
@@ -108,6 +108,7 @@ table.as-table{width:100%;border-collapse:collapse;font-size:13px}
         <td>{{ s.template_id }}</td>
         <td><span class="as-badge {{ 'ok' if s.status == 'PUBLISHED' else 'bad' if s.status == 'SUSPENDED' else 'warn' }}">{{ status_tr[s.status] or s.status }}</span></td>
         <td>{% if s.custom_domain %}<b>{{ s.custom_domain }}</b><br><span class="as-badge {{ 'ok' if s.domain_status == 'ACTIVE' else 'warn' }}">{{ status_tr[s.domain_status] or s.domain_status }}</span>{% else %}<span class="as-badge">Yok</span>{% endif %}</td>
+        <td>{% if s.status == 'PUBLISHED' and site_views.get(s.id) %}<b>{{ site_views[s.id][1] }}</b> <small>görüntüleme</small><br><small>{{ site_views[s.id][0] }}/7 gün</small>{% else %}—{% endif %}</td>
         <td>v{{ s.bundle_version }}</td>
         <td>{{ s.updated_at.strftime('%d.%m.%Y %H:%M') if s.updated_at else '—' }}</td>
         <td>

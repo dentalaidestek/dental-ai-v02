@@ -39,6 +39,23 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path:string,token?:string,options:RequestInit={}):Promise<T>{
+ // Sunucu uyku modundan uyanırken (ücretsiz barındırma) ters proxy tek seferlik
+ // 5xx dönebilir. Okuma (GET) istekleri güvenle bir kez otomatik denenir:
+ // ilk deneme servisi uyandırır, ikincisi yanıt alır — kullanıcı hata görmez.
+ const method=(options.method||"GET").toUpperCase();
+ const retryable=method==="GET"||method==="HEAD";
+ try{
+  return await requestOnce<T>(path,token,options);
+ }catch(error){
+  if(retryable&&error instanceof ApiError&&(error.status>=500||error.status===408)&&error.status!==501){
+   await new Promise(resolve=>setTimeout(resolve,1200));
+   return requestOnce<T>(path,token,options);
+  }
+  throw error;
+ }
+}
+
+async function requestOnce<T>(path:string,token?:string,options:RequestInit={}):Promise<T>{
  // A stalled mobile connection must not leave clinical screens loading forever.
  const controller=new AbortController();
  // Academic answers can take longer than a normal list request.

@@ -154,6 +154,40 @@ export async function socialRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  // Sunucu uyku modundan uyanırken (ücretsiz barındırma) ters proxy 5xx HTML
+  // sayfası döndürebilir; istemci bunu "Yanıt okunamadı" olarak görür. Güvenle
+  // yeniden denenebilen istekler (okuma + gönderi/görsel oluşturma) için bir
+  // otomatik deneme daha yapılır: ilk istek servisi uyandırır, ikincisi alır.
+  const method = (init.method || "GET").toUpperCase();
+  const isUpload = init.body instanceof FormData;
+  const idempotentShare = method === "POST" && /\/posts\/?$/.test(path);
+  const retryable =
+    method === "GET" ||
+    method === "HEAD" ||
+    isUpload ||
+    idempotentShare;
+  try {
+    return await socialRequestOnce<T>(token, path, init);
+  } catch (error) {
+    const status = error instanceof ApiError ? error.status : 0;
+    const retriable =
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      status >= 500 && status !== 501;
+    if (retryable && retriable) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return socialRequestOnce<T>(token, path, init);
+    }
+    throw error;
+  }
+}
+
+async function socialRequestOnce<T>(
+  token: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),init.body instanceof FormData?90000:45000);
   const externalSignal=init.signal;

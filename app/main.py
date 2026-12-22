@@ -12942,6 +12942,18 @@ async def stale_work_error(request, exc):
     return JSONResponse({"ok": False, "error": "Kaynak değişti veya artık mevcut değil. Analizi yeniden başlatın."}, status_code=409)
 
 
+@app.exception_handler(Exception)
+async def unhandled_server_error(request, exc):
+    # Beklenmeyen istisnalar Starlette'te düz metin "Internal Server Error"
+    # döndürür; mobil istemciler JSON ayrıştırması yapamayıp "yanıt okunamadı"
+    # der. Son çare işleyicisi her zaman okunabilir JSON döndürür; istisna
+    # sunucu günlüğüne yine düşer (ServerErrorMiddleware yeniden fırlatır).
+    return JSONResponse(
+        {"detail": "Sunucu geçici bir sorun yaşadı. Lütfen tekrar deneyin."},
+        status_code=500, headers={"Retry-After": "2"},
+    )
+
+
 VALID_ANALYSIS_IMAGE_TYPES = {"PANORAMIC", "BITEWING", "PERIAPICAL", "INTRAORAL_PHOTO"}
 
 def _analysis_image_type(value: Optional[str]) -> str:

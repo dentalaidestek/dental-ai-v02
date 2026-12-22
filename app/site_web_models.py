@@ -11,9 +11,10 @@ anlatı metinleri (hakkımda, hizmet açıklamaları, SEO) üretir.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -94,6 +95,25 @@ class SiteEvent(SQLModel, table=True):
     action: str = Field(index=True, max_length=80)
     detail_json: Optional[str] = None
     created_at: datetime = Field(default_factory=_utcnow_naive, index=True)
+
+
+class SiteViewDaily(SQLModel, table=True):
+    """Yayınlanan sitenin günlük sayfa görüntüleme sayacı.
+
+    `views` ana sayfa + blog dahil tüm HTML sayfa görüntülemelerini, `blog_views`
+    yalnız blog yazısı sayfalarını sayar (hosting paneli istatistiği gibi).
+    Sayım bellek içinde toplanır ve arka plan iş parçacığıyla periyodik yazılır;
+    sunum yolu asla istatistik yüzünden kesilmez.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    site_project_id: int = Field(index=True)
+    day: date = Field(index=True)
+    views: int = Field(default=0)
+    blog_views: int = Field(default=0)
+    updated_at: datetime = Field(default_factory=_utcnow_naive)
+
+    __table_args__ = (UniqueConstraint("site_project_id", "day", name="uq_site_view_daily_site_day"),)
 
 
 class SiteAppointment(SQLModel, table=True):

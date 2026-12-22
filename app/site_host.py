@@ -36,6 +36,125 @@ _domain_lock = threading.Lock()
 _main_module = None
 
 
+# ---------------------------------------------------------------------------
+# Ziyaret istatistiği (hosting paneli benzeri): bellek içi toplam + arka plan
+# yazma. Sunum yolu asla istatistik yüzünden yavaşlamaz veya kesilmez.
+# ---------------------------------------------------------------------------
+
+_view_lock = threading.Lock()
+_view_buffer: dict[int, dict] = {}
+_view_flusher_started = False
+_VIEW_FLUSH_SECONDS = 15.0
+
+
+def _utcnow():
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc)
+
+
+def _today():
+    return _utcnow().date()
+
+
+def _record_view(site_id: int, path: str) -> None:
+    """Bir HTML sayfa görüntülemesini sayar; her hatada sessizce atlanır."""
+    global _view_flusher_started
+    try:
+        if not _view_flusher_started:
+            with _view_lock:
+                if not _view_flusher_started:
+                    _start_view_flusher()
+                    _view_flusher_started = True
+        today = _today()
+        with _view_lock:
+            entry = _view_buffer.get(site_id)
+            if entry is None or entry["day"] != today:
+                entry = {"day": today, "views": 0, "blog_views": 0}
+                _view_buffer[site_id] = entry
+            entry["views"] += 1
+            if path.startswith("blog/"):
+                entry["blog_views"] += 1
+    except Exception:  # noqa: BLE001 - istatistik sunumu asla bozmaz
+        pass
+
+
+def _start_view_flusher() -> None:
+    def _run():
+        while True:
+            time.sleep(_VIEW_FLUSH_SECONDS)
+            try:
+                flush_site_views()
+            except Exception:  # noqa: BLE001
+                pass
+
+    threading.Thread(target=_run, name="site-view-flusher", daemon=True).start()
+
+
+def flush_site_views() -> None:
+    """Birikmiş ziyaret sayaçlarını veritabanına yazar (testlerde de çağrılır)."""
+    engine = getattr(_main_module, "engine", None) if _main_module is not None else None
+    if engine is None:
+        return
+    with _view_lock:
+        pending = [(site_id, dict(entry)) for site_id, entry in _view_buffer.items()]
+        _view_buffer.clear()
+    if not pending:
+        return
+    from sqlmodel import Session, select
+
+    from app.site_web_models import SiteViewDaily
+
+    for site_id, entry in pending:
+        try:
+            with Session(engine) as s:
+                row = s.exec(
+                    select(SiteViewDaily).where(
+                        SiteViewDaily.site_project_id == site_id,
+                        SiteViewDaily.day == entry["day"],
+                    )
+                ).first()
+                if row is None:
+                    s.add(SiteViewDaily(
+                        site_project_id=site_id, day=entry["day"],
+                        views=entry["views"], blog_views=entry["blog_views"],
+                    ))
+                else:
+                    row.views += entry["views"]
+                    row.blog_views += entry["blog_views"]
+                    s.add(row)
+                s.commit()
+        except Exception:  # noqa: BLE001 - sayaç kaybı servis kesintisi değildir
+            pass
+
+
+def site_view_totals(engine, site_id: int, days: int = 7) -> tuple[int, int]:
+    """(son N gün görüntüleme, toplam görüntüleme) döndürür."""
+    from datetime import timedelta
+
+    from sqlmodel import Session, func, select
+
+    from app.site_web_models import SiteViewDaily
+
+    try:
+        with Session(engine) as s:
+            cutoff = _today() - timedelta(days=days - 1)
+            recent = s.exec(
+                select(func.coalesce(func.sum(SiteViewDaily.views), 0)).where(
+                    SiteViewDaily.site_project_id == site_id,
+                    SiteViewDaily.day >= cutoff,
+                )
+            ).one()
+            total = s.exec(
+                select(func.coalesce(func.sum(SiteViewDaily.views), 0)).where(
+                    SiteViewDaily.site_project_id == site_id,
+                )
+            ).one()
+            return int(recent or 0), int(total or 0)
+    except Exception:  # noqa: BLE001 - istatistik okunamazsa 0 gösterilir
+        return 0, 0
+
+
 def set_main_module(module) -> None:
     global _main_module
     _main_module = module
@@ -163,11 +282,25 @@ def serve_site_response(session, site: SiteProject, path: str, *, preview_mode: 
             "</div></body>",
             status_code=404, headers={"Cache-Control": "no-store"},
         )
+    _record_page_view(site, path)
     bundle = _load_bundle(site)
     if not bundle or "index.html" not in bundle:
         return HTMLResponse("Site paketi hazırlanıyor.", status_code=404, headers={"Cache-Control": "no-store"})
     headers = _HEADERS_PREVIEW_NOINDEX if preview_mode else dict(_HEADERS_BASE)
     return _serve_file(bundle, path, headers=headers)
+
+
+def _record_page_view(site: SiteProject, path: str) -> None:
+    """HTML sayfa görüntülemelerini sayar (ana sayfa + blog yazıları).
+
+    Varlıklar (görseller), sitemap ve robots sayılmaz; yalnız insanların
+    açtığı sayfalar istatistiğe girer. Blog yolu uzantısız gelir
+    (blog/slug); dosya çözümlemesi .html ekler.
+    """
+    is_home = path in ("", "index.html")
+    is_post = path.startswith("blog/") and not path.endswith((".xml", ".txt"))
+    if is_home or is_post:
+        _record_view(site.id, path)
 
 
 def serve_site_asset(site: SiteProject, key: str) -> Response:

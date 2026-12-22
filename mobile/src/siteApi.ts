@@ -12,7 +12,8 @@ export type SiteOverview=
    custom_domain:string|null;published_at:string|null;updated_at:string|null;
    site_path:string;editor_path:string;
    seo_score:number;seo_grade:string;service_count:number;appointment_form_enabled:boolean;
-   new_appointments:number;appointments_total:number;posts_published:number}};
+   new_appointments:number;appointments_total:number;posts_published:number;
+   views_7d?:number;views_total?:number}};
 export type SiteAppointment={id:number;name:string;phone:string;topic:string;note:string|null;status:string;created_at:string|null};
 
 export type SiteContent={

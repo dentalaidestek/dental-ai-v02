@@ -2,12 +2,13 @@
 blog, alan adı sipariş/ödeme/yönetici akışı, güvenlik, SEO invaryantları,
 mobil V60 uçları ve randevu formu."""
 import json
+import re
 import uuid
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 
 from app import main  # isort:skip  (main önce: site_web_api main'e register olur)
 from app import mobile_api, site_builder, site_host, site_web_api
@@ -50,10 +51,12 @@ def site_env(monkeypatch, tmp_path):
         s.commit()
     site_host._bundle_cache.clear()
     site_host._domain_cache.clear()
+    site_host._view_buffer.clear()
     site_web_api._appoint_seen.clear()
     yield engine
     site_host._bundle_cache.clear()
     site_host._domain_cache.clear()
+    site_host._view_buffer.clear()
     site_web_api._appoint_seen.clear()
 
 
@@ -783,3 +786,80 @@ def test_mobil_akis_sablon_galerisinden_yayina(site_env):
     deleted = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "sil"})
     assert deleted.json()["status"] == "SILINDI"
     assert mobile.get("/api/mobile/v1/site/posts").json()["items"] == []
+
+
+# ---------------------------------------------------------------------------
+# V63: blog bölümü her zaman görünür, ziyaret istatistiği, JSON 500 işleyici.
+# ---------------------------------------------------------------------------
+
+def test_blog_bolumu_yazisizken_de_gorunur(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    _publish(client, site_env)
+    index = client.get("/s/" + _slug_of(site_env)).text
+    assert 'href="#blog"' in index
+    assert "Blog yazıları hazırlanıyor" in index
+    # İlk yazı yayınlanınca yer tutucu kaybolur, yazı listesi belirir.
+    _login(client, 1)
+    client.post("/web-sitem/blog/kaydet", headers={"Origin": "http://testserver"},
+                json={"title": "Diş Eti Kanaması", "body_text": "## Başlık\nMetin satırı."})
+    posts = client.get("/web-sitem/blog").text
+    post_id = int(re.search(r"/web-sitem/blog/(\d+)", posts).group(1))
+    client.post(f"/web-sitem/blog/{post_id}/durum", headers={"Origin": "http://testserver"},
+                json={"action": "yayinla"})
+    index = client.get("/s/" + _slug_of(site_env)).text
+    assert "Diş Eti Kanaması" in index
+    assert "Blog yazıları hazırlanıyor" not in index
+
+
+def _slug_of(site_env):
+    with Session(main.engine) as s:
+        return s.exec(select(SiteProject).where(SiteProject.user_id == 1)).first().slug
+
+
+def test_ziyaret_sayaci_ve_mobil_gosterim(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    _publish(client, site_env)
+    slug = _slug_of(site_env)
+    # Ana sayfa 2 + blog yazısı 1 görüntüleme.
+    _login(client, 1)
+    client.post("/web-sitem/blog/kaydet", headers={"Origin": "http://testserver"},
+                json={"title": "Ziyaret Testi", "body_text": "Paragraf."})
+    posts = client.get("/web-sitem/blog").text
+    post_id = int(re.search(r"/web-sitem/blog/(\d+)", posts).group(1))
+    client.post(f"/web-sitem/blog/{post_id}/durum", headers={"Origin": "http://testserver"},
+                json={"action": "yayinla"})
+    with Session(main.engine) as s:
+        post = s.get(SitePost, post_id)
+        post_slug = post.slug
+    public = _client(site_env)
+    assert public.get(f"/s/{slug}").status_code == 200
+    assert public.get(f"/s/{slug}").status_code == 200
+    assert public.get(f"/s/{slug}/blog/{post_slug}").status_code == 200
+    # Varlık istekleri sayılmaz.
+    assert public.get(f"/s/{slug}/g/yok.jpg").status_code == 404
+    site_host.flush_site_views()
+    mobile = _bearer(_client(site_env), 1)
+    overview = mobile.get("/api/mobile/v1/site/overview").json()["site"]
+    assert overview["views_total"] == 3
+    assert overview["views_7d"] == 3
+    # Web paneli ve yönetici sayfası ziyaret bilgisini taşır.
+    _login(client, 1)
+    assert "toplaml" in client.get("/web-sitem").text.replace("ı", "i") or "görüntüleme" in client.get("/web-sitem").text
+    _login(client, 3)
+    assert "görüntüleme" in client.get(f"{main.ADMIN_CENTER_PATH}/web-siteleri").text
+
+
+def test_beklenmeyen_istisna_json_dondu(site_env, monkeypatch):
+    # Yakalanmayan istisna artık düz metin değil, okunabilir JSON döndürür:
+    # mobil istemci "yanıt okunamadı" yerine anlamlı mesaj görür.
+    def boom(*args, **kwargs):
+        raise RuntimeError("test patlaması")
+
+    monkeypatch.setattr(site_host, "_get_site_by_slug", boom)
+    client = TestClient(main.app, raise_server_exceptions=False)
+    response = client.get("/s/herhangibir")
+    assert response.status_code == 500
+    assert response.headers["content-type"].startswith("application/json")
+    assert "tekrar deneyin" in response.json()["detail"]

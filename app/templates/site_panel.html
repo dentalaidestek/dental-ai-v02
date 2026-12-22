@@ -54,6 +54,7 @@ table.sp-table{width:100%;border-collapse:collapse;font-size:13px}
     {% if site.domain_status == 'ACTIVE' and site.custom_domain %}<div><small>Alan adınız</small><b>https://{{ site.custom_domain }}</b></div>{% endif %}
     <div><small>Son yayın</small><b>{{ site.published_at.strftime('%d.%m.%Y %H:%M') if site.published_at else '—' }}</b></div>
     <div><small>Yayın sürümü</small><b>v{{ site.bundle_version }}</b></div>
+    {% if site.status == 'PUBLISHED' %}<div><small>Ziyaret (son 7 gün)</small><b>{{ views_7d }} görüntüleme · toplam {{ views_total }}</b></div>{% endif %}
     <div id="seoScoreCard"><small>SEO uyumu</small><b><a href="/web-sitem/seo" id="seoScoreLink" style="color:#2563eb;text-decoration:none">Raporu gör ↗</a></b></div>
   </div>
   <div class="sp-actions">

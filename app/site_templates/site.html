@@ -146,7 +146,7 @@ section{padding:4rem 0}
       <li><a href="#hizmetler">Hizmetler</a></li>
       <li><a href="#hakkimizda">Hakkında</a></li>
       {% if content.reviews %}<li><a href="#yorumlar">Hasta Yorumları</a></li>{% endif %}
-      {% if posts %}<li><a href="#blog">Blog</a></li>{% endif %}
+      <li><a href="#blog">Blog</a></li>
       <li><a href="#iletisim">İletişim</a></li>
     </ul>
     <a href="#randevu" class="nav-cta">{{ content.hero.cta_label or 'Randevu Al' }}</a>
@@ -239,10 +239,10 @@ section{padding:4rem 0}
 </section>
 {% endif %}
 
-{% if posts %}
 <section id="blog" style="background:var(--alt)">
   <div class="container">
     <div class="section-head"><h2>Blog</h2><p>Güncel bilgilendirme yazılarımız.</p></div>
+    {% if posts %}
     <div class="post-list">
       {% for post in posts %}
       <div class="post-card">
@@ -253,9 +253,18 @@ section{padding:4rem 0}
       </div>
       {% endfor %}
     </div>
+    {% else %}
+    {# Yazı yokken bölüm gizlenmez: ziyaretçi ve site sahibi blog alanının
+       varolduğunu görür; ilk yazı yayınlanınca liste belirir. #}
+    <div class="post-list">
+      <div class="post-card">
+        <h3>Blog yazıları hazırlanıyor</h3>
+        <p>Klinik haberleri ve bilgilendirme yazıları yakında burada paylaşılacak.</p>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </section>
-{% endif %}
 
 <section id="randevu" style="padding-top:0">
   <div class="container">
