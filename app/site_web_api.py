@@ -1592,8 +1592,9 @@ def register(app, main_mod):
         return RedirectResponse(admin_path + "/web-siteleri", status_code=303)
 
     # Yeni şablon sürümü (blog bölümü, renk şemaları vb.) eski yayınlı
-    # paketlere geçirilir: pakette sürüm işareti yoksa içerikten yeniden inşa
-    # edilir. Sağlık denetimlerini bloklamamak için arka planda çalışır.
+    # paketlere geçirilir: pakette sürüm işareti VEYA V68 blog penceresi
+    # imzası (--blog-card-h) yoksa içerikten yeniden inşa edilir. Sağlık
+    # denetimlerini bloklamamak için arka planda çalışır.
     def _refresh_stale_bundles_later(engine_provider):
         def _run():
             import time as _time
@@ -1608,20 +1609,33 @@ def register(app, main_mod):
 
 
 def _refresh_stale_published_bundles(engine) -> None:
-    """Sürüm işareti taşımayan yayınlı paketleri yeni şablonla yeniden inşa eder.
+    """Sürüm işareti VEYA V68 blog penceresi imzası eksik paketleri yeniden inşa eder.
+
+    Canlı V67 paketleri dentalai-site-v4 işaretini taşır ama eski blog
+    çerçevesiyle (koyu "Blog Yazıları" şeridi + köşe okları) üretilmiştir;
+    ayrım İÇERİK İMZASIYLA yapılır: --blog-card-h taşımayan paket bayattır.
+    Render'da pre-deploy komutu garanti değildir — bu yüzden yenileme
+    startup'ta da çalışır ve pre-deploy modülüyle aynı imza sabitini paylaşır
+    (app.site_bundle_refresh_v68.BLOG_WINDOW_SIGNATURE); iki mekanizma
+    birbirini bozmaz, ikisi de idempotenttir.
 
     Her hatada sessizce atlanır: başlangıç bakımı asla servisi düşürmez.
-    İdempotenttir — işaret taşıyan paketlere dokunmaz.
     """
     try:
         if engine is None:
             return
+        from app.site_bundle_refresh_v68 import BLOG_WINDOW_SIGNATURE
         with Session(engine) as s:
             sites = s.exec(select(SiteProject).where(SiteProject.status == "PUBLISHED")).all()
             for site in sites:
                 try:
-                    bundle = json.loads(site.bundle_json or "{}")
-                    if "dentalai-site-v4" in (bundle.get("index.html") or ""):
+                    index_html = (json.loads(site.bundle_json or "{}").get("index.html") or "")
+                    stale_reason = None
+                    if "dentalai-site-v4" not in index_html:
+                        stale_reason = "dentalai-site-v4"
+                    elif BLOG_WINDOW_SIGNATURE not in index_html:
+                        stale_reason = "v68-blog-window"
+                    if stale_reason is None:
                         continue
                     content = json.loads(site.content_json or "{}")
                     content["template_id"] = site.template_id
@@ -1633,7 +1647,7 @@ def _refresh_stale_published_bundles(engine) -> None:
                     )
                     site.bundle_version += 1
                     s.add(site)
-                    _audit(s, site, None, "BUNDLE_REFRESHED", {"reason": "dentalai-site-v4"})
+                    _audit(s, site, None, "BUNDLE_REFRESHED", {"reason": stale_reason})
                 except Exception:  # noqa: BLE001 - tek site hatası diğerlerini durdurmaz
                     continue
             s.commit()

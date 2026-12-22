@@ -904,6 +904,45 @@ def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
         assert site.bundle_version == version_before, "işaretli paket yenilenmez"
 
 
+def test_v4_isaretli_ama_v68_imzasiz_paket_startup_yenilemesinde_onarilir(site_env):
+    """Canlı V67 vakası: paket dentalai-site-v4 işaretini TAŞIR ama V68 blog
+    penceresi imzası (--blog-card-h) yok. Eski startup yenilemesi bu paketi
+    işarete bakıp atlıyordu; imza tabanlı yenileme onarır ve onarımdan sonra
+    idempotent olur. (Render'da pre-deploy komutu yapılandırılmadığı için
+    startup yolu canlı paketleri güncelleyen garantili mekanizmadır.)
+    """
+    client = _client(site_env)
+    _create_site(site_env, client)
+    _publish(client, site_env)
+    slug = _slug_of(site_env)
+    from app.site_bundle_refresh_v68 import BLOG_WINDOW_SIGNATURE
+    with Session(main.engine) as s:
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
+        bundle = json.loads(site.bundle_json)
+        index = bundle["index.html"]
+        assert "dentalai-site-v4" in index, "taze paket işaret taşır"
+        # V67 paketini taklit et: imza TÜM oluşumlarıyla yok, işaret duruyor.
+        bundle["index.html"] = index.replace(BLOG_WINDOW_SIGNATURE, "")
+        site.bundle_json = json.dumps(bundle, ensure_ascii=False)
+        s.add(site)
+        s.commit()
+    served = client.get(f"/s/{slug}").text
+    assert "dentalai-site-v4" in served and BLOG_WINDOW_SIGNATURE not in served
+    # Startup yenilemesi: imza eksik paket işarete rağmen yeniden inşa edilir.
+    site_web_api._refresh_stale_published_bundles(main.engine)
+    served = client.get(f"/s/{slug}").text
+    assert BLOG_WINDOW_SIGNATURE in served, "v4 işaretli bayat paket imzayla onarılır"
+    assert "max-height:calc(var(--blog-card-h)*4" in served
+    # İdempotent: işaret + imza taşıyan paket ikinci çağrıda değişmez.
+    with Session(main.engine) as s:
+        version_before = s.exec(
+            select(SiteProject).where(SiteProject.user_id == 1)).one().bundle_version
+    site_web_api._refresh_stale_published_bundles(main.engine)
+    with Session(main.engine) as s:
+        assert s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one().bundle_version == version_before, \
+            "güncel paket yenilenmez"
+
+
 def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
     """Şablonlar yalnızca palet değil, YERLEŞİM değiştirir.
 
