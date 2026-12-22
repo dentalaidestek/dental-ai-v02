@@ -303,18 +303,14 @@ return <View {...calendarPanResponder.panHandlers} style={{flex:1,backgroundColo
         <View style={p.cloudClock}><View style={p.cloudClockHand}/></View>
       </View>
       <Text style={p.emptyTitle}>{programEmptyTitle(view)}</Text>
-      <Text style={p.emptySub}>Yeni bir kayıt ekleyerek başlayın.</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="ders-ekle" onPress={()=>setEditor({})} disabled={mutationBusy||uncertain} style={[p.addBtn,{opacity:mutationBusy||uncertain?.55:1}]}>
-        <Text style={p.addBtnIcon}>＋</Text>
-        <Text style={p.addBtnText}>Ders Ekle</Text>
-      </Pressable>
+      <Text style={p.emptySub}>Yeni bir kayıt ekleyerek başlayın. Ekleme düğmesi listenin en altındadır.</Text>
     </View>}
   </View>} ListFooterComponent={<View style={p.footerWrap}>
     {moreBusy?<ActivityIndicator/>:<>
       {canLoadMore&&button('Diğer kayıtlar',()=>void loader.current(true))}
-      <Pressable accessibilityRole="button" accessibilityLabel="ders-ekle-alt" onPress={()=>setEditor({})} disabled={mutationBusy||uncertain} style={[p.addBtn,{marginTop:10,opacity:mutationBusy||uncertain?.55:1}]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="program-ekle" onPress={()=>setEditor({})} disabled={mutationBusy||uncertain} style={[p.addBtn,{marginTop:10,opacity:mutationBusy||uncertain?.55:1}]}>
         <Text style={p.addBtnIcon}>＋</Text>
-        <Text style={p.addBtnText}>Ders Ekle</Text>
+        <Text style={p.addBtnText}>Program Ekle</Text>
       </Pressable>
     </>}
   </View>}/>

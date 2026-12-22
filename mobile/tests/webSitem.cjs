@@ -11,9 +11,11 @@ require.cache[require.resolve('react')].exports.default=React;
 // react-native saf: sunumsal testlerde host bileşen saplaması (tek paylaşımlı nesne).
 const native={
  StyleSheet:{create:styles=>styles,flatten:style=>style},
- Alert:{alert:(...a)=>{}},Linking:{openURL:async()=>{}},RefreshControl:()=>null,
+ Alert:{alert:(...a)=>{native.alerts.push(a)}},Linking:{openURL:async()=>{}},RefreshControl:()=>null,
+ alerts:[],
  ...Object.fromEntries(['ActivityIndicator','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,p=>React.createElement(x,p)])),
 };
+native.Alert.alert=(...a)=>{native.alerts.push(a)};
 const rnEntry=require.resolve('react-native');
 require.cache[rnEntry]={id:rnEntry,filename:rnEntry,loaded:true,exports:native,children:[],paths:[]};
 
@@ -495,6 +497,7 @@ test('WriteEditor adım 1: başlık kutusu, geniş yazı alanı, işaret düğme
  await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
   step:1,title:'T',body:'İlk satır\nİkinci satır',
   onTitleChange:v=>title=v,onBodyChange:v=>body=v,onAddImage:()=>{},imageBusy:false,
+  coverUrl:'',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
   aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
   onNext:()=>next=true,onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''}))});
  const json=tree.toJSON();
@@ -517,21 +520,78 @@ test('WriteEditor adım 1: başlık kutusu, geniş yazı alanı, işaret düğme
  await renderer.act(async()=>{tree.unmount()});
 });
 
-test('WriteEditor adım 2: SEO kontrolleri ikinci adımda, kaydet/yayınla düğmeleri',async()=>{
- let saved=false,published=false;
- let tree;
- await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
-  step:2,title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',body:'',
+test('WriteEditor adım 2: kapak görseli olmadan yayınlama kapalı, kapakla açık',async()=>{
+ let saved=false,published=false,pickCover=false;
+ const props={step:2,title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',body:'',
   onTitleChange:()=>{},onBodyChange:()=>{},onAddImage:()=>{},imageBusy:false,
+  coverUrl:'',coverBusy:false,onPickCover:()=>pickCover=true,onRemoveCover:()=>{},
   aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,
   seoBlocks:[{type:'heading',text:'Belirtiler'}],
-  onNext:()=>{},onBack:()=>{},onSave:()=>saved=true,onPublish:()=>published=true,saving:false,error:''}))});
- const json=tree.toJSON(),flat=texts(json).join(' ');
+  onNext:()=>{},onBack:()=>{},onSave:()=>saved=true,onPublish:()=>published=true,saving:false,error:''};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,props))});
+ let json=tree.toJSON(),flat=texts(json).join(' ');
  assert.ok(flat.includes('Başlık 30–70 karakter'),'SEO kontrol listesi adım 2de');
  assert.ok(!findByLabel(json,'yazı-metni'),'adım 2de yazı alanı gösterilmez');
- assert.ok(findByLabel(json,'yazı-kaydet')&&findByLabel(json,'yazı-kaydet-yayınla'),'kaydet ve yayınla düğmeleri');
+ assert.ok(findByLabel(json,'kapak-gorsel-sec'),'kapak görseli seçme düğmesi');
+ assert.ok(findByLabel(json,'yazı-kaydet'),'taslak kaydet düğmesi');
+ let publish=findByLabel(json,'yazı-kaydet-yayınla');
+ assert.equal(publish.props.disabled,true,'kapaksız yayınlama kapalı');
+ await renderer.act(async()=>{findByLabel(json,'kapak-gorsel-sec').props.onPress()});
+ assert.equal(pickCover,true);
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{...props,coverUrl:'/s/cihan-akak/g/kapak.png'}))});
+ json=tree.toJSON();
+ publish=findByLabel(json,'yazı-kaydet-yayınla');
+ assert.equal(publish.props.disabled,false,'kapaklı yayınlama açık');
+ assert.ok(findByLabel(json,'kapak-gorsel-kaldir'),'kapak kaldırma düğmesi görünür');
  await renderer.act(async()=>{findByLabel(json,'yazı-kaydet').props.onPress()});
  await renderer.act(async()=>{findByLabel(json,'yazı-kaydet-yayınla').props.onPress()});
  assert.equal(saved&&published,true);
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+// ---- 13) V67: site silme + yeni site oluşturma köşe düğmesi ---------------
+test('site silme ucu onay gövdesiyle çağrılır ve yanıt doğrulanır',async()=>{
+ const api=require('../src/siteApi.ts'),original=global.fetch,calls=[];
+ try{
+  global.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true,deleted:true}),{status:200})};
+  await api.deleteSite('token');
+  assert.ok(calls[0].url.endsWith('/api/mobile/v1/site/sil'));
+  assert.equal(calls[0].options.method,'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body),{confirm:true});
+  global.fetch=async()=>new Response(JSON.stringify({ok:false}),{status:200});
+  await assert.rejects(()=>api.deleteSite('t'),/doğrulanamadı/);
+ }finally{global.fetch=original}
+});
+
+test('pano: site kartının köşesinde çöp kutusu, silme onayı geri dönülmezliği bildirir',async()=>{
+ const WebSitem=ui(apiWith({deleteSite:async()=>{}}));
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(WebSitem,{token:'t'}))});
+ const trash=all(tree.toJSON()).find(n=>n.props?.accessibilityLabel==='siteyi-sil');
+ assert.ok(trash,'site kartında çöp kutusu var');
+ native.alerts.length=0;
+ await renderer.act(async()=>{trash.props.onPress()});
+ const dialog=native.alerts.find(a=>String(a[0]).includes('Siteyi Sil'));
+ assert.ok(dialog,'onay iletişim kutusu açılır');
+ assert.ok(String(dialog[1]).includes('GERİ DÖNÜLEMEZ'),'onay metni geri dönülmez silmeyi belirtir');
+ const buttons=dialog[2].map(b=>b.text);
+ assert.ok(buttons.includes('Vazgeç')&&buttons.includes('Kalıcı Olarak Sil'));
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('sitesiz pano: köşede Yeni Site Oluştur düğmesi tek dokunuşla site kurar',async()=>{
+ const created=[];
+ const WebSitem=ui(apiWith({
+  getSiteOverview:async()=>({has_site:false}),
+  createSite:async(_t,templateId,keys)=>{created.push([templateId,keys]);return{ok:true,slug:'yeni-site',content:{site_name:'X',hero:{title:'',subtitle:'',cta_label:''},about_title:'',about_text:'',services:[],hours:[],contact:{phone:'',email:'',address:'',city:'',district:''},social:{instagram:'',whatsapp:''},seo:{title:'',description:''}},template:TEMPLATE_FALLBACKS[0]}},
+ }));
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(WebSitem,{token:'t'}))});
+ const corner=all(tree.toJSON()).find(n=>n.props?.accessibilityLabel==='yeni-site-olustur');
+ assert.ok(corner,'köşede Yeni Site Oluştur düğmesi var');
+ await renderer.act(async()=>{corner.props.onPress()});
+ await renderer.act(async()=>{});
+ assert.ok(created.length>=1,'tek dokunuşla site kurulumu tetiklenir');
  await renderer.act(async()=>{tree.unmount()});
 });

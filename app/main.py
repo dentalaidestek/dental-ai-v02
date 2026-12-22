@@ -2130,6 +2130,13 @@ def init_db():
             if "client_payload_hash" not in columns:
                 conn.exec_driver_sql('ALTER TABLE scheduleevent ADD COLUMN client_payload_hash VARCHAR')
             conn.exec_driver_sql('CREATE UNIQUE INDEX IF NOT EXISTS uq_scheduleevent_owner_client_request ON scheduleevent(owner_user_id, client_request_hash)')
+        # V67: blog yazılarında yayın için zorunlu kapak görseli (sitepost.cover_asset).
+        if engine.dialect.name == "postgresql":
+            conn.exec_driver_sql('ALTER TABLE sitepost ADD COLUMN IF NOT EXISTS cover_asset VARCHAR(140)')
+        elif engine.dialect.name == "sqlite":
+            site_columns = {row[1] for row in conn.exec_driver_sql('PRAGMA table_info("sitepost")').fetchall()}
+            if "cover_asset" not in site_columns:
+                conn.exec_driver_sql('ALTER TABLE sitepost ADD COLUMN cover_asset VARCHAR(140)')
         # Additive migration for existing installations; create_all handles fresh databases.
         if engine.dialect.name == "postgresql":
             conn.exec_driver_sql('CREATE TABLE IF NOT EXISTS adminverifiedsession (token_hash VARCHAR PRIMARY KEY, user_id INTEGER NOT NULL)')

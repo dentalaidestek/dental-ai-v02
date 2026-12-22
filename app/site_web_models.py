@@ -55,6 +55,8 @@ class SitePost(SQLModel, table=True):
     slug: str = Field(max_length=120)
     title: str = Field(max_length=180)
     body_text: str = Field(default="")
+    # Yayın için zorunlu kapak görseli: /s/{slug}/g/{anahtar} anahtarı.
+    cover_asset: Optional[str] = Field(default=None, max_length=140)
     excerpt: Optional[str] = Field(default=None, max_length=300)
     # DRAFT | PUBLISHED
     status: str = Field(default="DRAFT", index=True)

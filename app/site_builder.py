@@ -644,6 +644,7 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
             "slug": p.slug,
             "title": p.title,
             "excerpt": p.excerpt or "",
+            "cover_url": (f"/s/{site.slug}/g/{p.cover_asset}" if getattr(p, "cover_asset", None) else ""),
             "body_html": render_body_html(p.body_text, base),
             "published_at": p.published_at,
             "url": f"{base}/blog/{p.slug}",

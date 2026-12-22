@@ -28,6 +28,7 @@ a{color:var(--accent);text-decoration:none}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;color:var(--muted);margin-bottom:2rem;font-size:.92rem}
 .back:hover{color:var(--accent)}
 .post-header{border-bottom:1px solid var(--line);padding-bottom:1.4rem;margin-bottom:1.8rem}
+.post-cover{width:100%;max-height:340px;object-fit:cover;border-radius:14px;display:block;margin-bottom:1.6rem;border:1px solid var(--line)}
 .post-date{color:var(--muted);font-size:.85rem;margin-bottom:.4rem;display:block}
 h1.post-title{color:var(--deep);font-size:clamp(1.6rem,3.5vw,2.2rem);line-height:1.25;letter-spacing:-.4px}
 .article-body h2{color:var(--deep);margin:1.6rem 0 .6rem;font-size:1.25rem}
@@ -53,6 +54,7 @@ h1.post-title{color:var(--deep);font-size:clamp(1.6rem,3.5vw,2.2rem);line-height
     {% if post.published_at %}<span class="post-date">{{ post.published_at.strftime('%d.%m.%Y') }}</span>{% endif %}
     <h1 class="post-title">{{ post.title }}</h1>
   </header>
+  {% if post.cover_url %}<img class="post-cover" src="{{ post.cover_url }}" alt="{{ post.title }}">{% endif %}
   <article class="article-body">
     {{ post.body_html|safe }}
   </article>

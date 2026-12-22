@@ -744,13 +744,21 @@ def test_mobil_akis_sablon_galerisinden_yayina(site_env):
                       files={"file": ("a.txt", b"selam", "text/plain")})
     assert bad.status_code == 415
 
-    # 7) Görselli blok ekleme ve yazı yayını.
+    # 7) Görselli blok ekleme ve yazı yayını (kapak görseli olmadan yayınlamaz).
     updated = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}", json={
         "title": "Diş Eti Kanaması Ne Zaman Tehlikeli?",
         "blocks": post["blocks"] + [{"type": "image", "url": image_url, "alt": "Klinik görseli"}],
     }).json()
     assert updated["ok"] is True
     assert updated["blocks"][-1]["url"] == image_url
+    blocked = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
+    assert blocked.status_code == 400 and "kapak görseli" in blocked.json()["error"]
+    with_cover = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}", json={
+        "title": "Diş Eti Kanaması Ne Zaman Tehlikeli?",
+        "blocks": updated["blocks"],
+        "cover": image_url,
+    }).json()
+    assert with_cover["ok"] is True and with_cover["cover_url"] == image_url
 
     published = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
     assert published.json() == {"ok": True, "status": "PUBLISHED"}
@@ -935,3 +943,77 @@ def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
         # Üst çubuk modern/butik şablonlarda koyudur.
         assert ".tpl-modern .site-header{background:rgba(15,23,42,.96)}" in markers["modern"]
         s.rollback()
+
+
+# ---------------------------------------------------------------------------
+# V67: kapak görseli zorunluluğu + haber sitesi tarzı blog çerçevesi + site silme.
+# ---------------------------------------------------------------------------
+
+def test_kapak_zorunlu_ve_haber_site_tarzi_blog_cercevesi(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    mobile = _bearer(client, 1)
+    slug = _slug_of(site_env)
+    upload = mobile.post("/api/mobile/v1/site/upload-image",
+                         files={"file": ("kapak.png", _TINY_PNG, "image/png")})
+    assert upload.status_code == 200
+    cover_url = upload.json()["url"]
+
+    # Kapaksız yazı yayınlamaz; kapaklı yazı yayınlanır.
+    post = mobile.post("/api/mobile/v1/site/posts", json={
+        "title": "Kapaklı Yazı", "blocks": [{"type": "paragraph", "text": "İçerik."}],
+        "cover": cover_url}).json()
+    assert post["ok"] is True and post["cover_url"] == cover_url
+    assert mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status",
+                       json={"action": "yayinla"}).json()["status"] == "PUBLISHED"
+
+    # Çerçeveli, kendi içinde kayan blog alanı: en az 4 kart sığar.
+    for n in range(2, 5):
+        extra = mobile.post("/api/mobile/v1/site/posts", json={
+            "title": f"Blog Yazısı {n}",
+            "blocks": [{"type": "paragraph", "text": f"{n}. yazının içeriği."}],
+            "cover": cover_url}).json()
+        mobile.post(f"/api/mobile/v1/site/posts/{extra['id']}/status", json={"action": "yayinla"})
+    live = mobile.post("/api/mobile/v1/site/publish")
+    assert live.json()["ok"] is True
+    index = client.get(f"/s/{slug}").text
+    assert 'class="blog-frame"' in index
+    assert 'id="blogStrip"' in index
+    assert 'id="blogPrev"' in index and 'id="blogNext"' in index
+    assert index.count('class="post-card"') >= 4, "çerçeve en az 4 blog yazısını aynı anda barındırır"
+    assert index.count('class="post-cover"') >= 4, "her kart kapak görseli taşır"
+    # Yazı sayfası da kapakla açılır.
+    post_page = client.get(f"/s/{slug}/blog/{post['slug']}").text
+    assert 'class="post-cover"' in post_page and cover_url in post_page
+
+
+def test_site_silme_onay_ister_ve_her_seyi_temizler(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    mobile = _bearer(client, 1)
+    slug = _slug_of(site_env)
+    upload = mobile.post("/api/mobile/v1/site/upload-image",
+                         files={"file": ("kapak.png", _TINY_PNG, "image/png")})
+    cover_url = upload.json()["url"]
+    post = mobile.post("/api/mobile/v1/site/posts", json={
+        "title": "Silinecek Yazı", "blocks": [{"type": "paragraph", "text": "İçerik."}],
+        "cover": cover_url}).json()
+    mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
+    assert mobile.post("/api/mobile/v1/site/publish").json()["ok"] is True
+
+    # Onaysız istek reddedilir.
+    denied = mobile.post("/api/mobile/v1/site/sil", json={})
+    assert denied.status_code == 400
+
+    # Onaylı silme: site, yazılar ve paket gider; adres 404 döner.
+    done = mobile.post("/api/mobile/v1/site/sil", json={"confirm": True})
+    assert done.json() == {"ok": True, "deleted": True}
+    assert client.get(f"/s/{slug}").status_code == 404
+    assert mobile.get("/api/mobile/v1/site/posts").json()["items"] == []
+    assert mobile.get("/api/mobile/v1/site/overview").json()["has_site"] is False
+
+    # Aynı kullanıcı yeni site kurabilir (slug yeniden alınabilir).
+    again = mobile.post("/api/mobile/v1/site/create",
+                        json={"template_id": "butik", "service_keys": ["implant"]})
+    assert again.status_code == 200 and again.json()["ok"] is True
+    assert mobile.get("/api/mobile/v1/site/overview").json()["has_site"] is True

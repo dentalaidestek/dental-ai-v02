@@ -32,7 +32,7 @@ export type SiteContent={
 
 export type SitePostRow={
  id:number;slug:string;title:string;excerpt:string;status:'DRAFT'|'PUBLISHED';
- published_at:string|null;updated_at:string|null;ai_generated:boolean;blocks:PostBlock[];
+ published_at:string|null;updated_at:string|null;ai_generated:boolean;blocks:PostBlock[];cover_url?:string;
 }
 
 export type SiteContentResponse={
@@ -120,12 +120,17 @@ export async function getSitePosts(token:string):Promise<SitePostRow[]>{
  return value.items;
 }
 
-export async function saveSitePost(token:string,post:{id?:number;title:string;blocks:PostBlock[];ai_generated?:boolean}):Promise<SitePostRow>{
+export async function saveSitePost(token:string,post:{id?:number;title:string;blocks:PostBlock[];ai_generated?:boolean;cover?:string}):Promise<SitePostRow>{
  const path=post.id?`/site/posts/${post.id}`:'/site/posts';
- const value=await request<SitePostRow&{ok:boolean}>(path,token,{method:'POST',body:JSON.stringify({title:post.title,blocks:post.blocks,ai_generated:post.ai_generated})});
+ const value=await request<SitePostRow&{ok:boolean}>(path,token,{method:'POST',body:JSON.stringify({title:post.title,blocks:post.blocks,ai_generated:post.ai_generated,cover:post.cover||undefined})});
  assert(value?.ok===true,'Yazı kayıt yanıtı doğrulanamadı.');
  assertPost(value);
  return value;
+}
+
+export async function deleteSite(token:string):Promise<void>{
+ const value=await request<{ok:boolean;deleted:boolean}>('/site/sil',token,{method:'POST',body:JSON.stringify({confirm:true})});
+ assert(value?.ok===true&&value.deleted===true,'Site silme yanıtı doğrulanamadı.');
 }
 
 export async function setSitePostStatus(token:string,id:number,action:'yayinla'|'geri-al'|'sil'):Promise<{ok:boolean;status:string}>{

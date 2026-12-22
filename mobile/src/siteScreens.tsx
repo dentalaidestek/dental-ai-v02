@@ -23,10 +23,10 @@ export type SiteContentData={
 
 export type PreviewPost={title:string;excerpt:string;published_at:string|null}
 
-export function Btn({label,onPress,variant='soft',busy,accessibilityLabel}:{label:string;onPress:()=>void;variant?:'primary'|'soft'|'outline'|'danger';busy?:boolean;accessibilityLabel?:string}){
+export function Btn({label,onPress,variant='soft',busy,disabled,accessibilityLabel}:{label:string;onPress:()=>void;variant?:'primary'|'soft'|'outline'|'danger';busy?:boolean;disabled?:boolean;accessibilityLabel?:string}){
  const styles=variant==='primary'?[s.btn,s.btnPrimary]:variant==='outline'?[s.btn,s.btnOutline]:variant==='danger'?[s.btn,s.btnDanger]:[s.btn];
  const text=variant==='primary'?s.btnPrimaryText:variant==='outline'?s.btnOutlineText:variant==='danger'?s.btnDangerText:s.btnSoftText;
- return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} disabled={busy} onPress={onPress} style={styles}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} disabled={busy||disabled} onPress={onPress} style={[...styles,disabled?{opacity:.55}:null]}>
   {busy?<ActivityIndicator color={variant==='primary'?'#FFFFFF':C.accent}/>:<Text style={text}>{label}</Text>}
  </Pressable>;
 }
@@ -274,7 +274,7 @@ function convertBlock(block:PostBlock,type:'paragraph'|'heading'|'subheading'):P
 // Blok düzenleyici hâlâ export edilir; sunum bu basit akışla değişti.
 // ---------------------------------------------------------------------------
 
-export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddImage,imageBusy,aiTopic,onAiTopicChange,onAiDraft,aiDraftBusy,seoBlocks,onNext,onBack,onSave,onPublish,saving,error}:{step:1|2;title:string;body:string;onTitleChange:(v:string)=>void;onBodyChange:(v:string)=>void;onAddImage:()=>void;imageBusy:boolean;aiTopic:string;onAiTopicChange:(v:string)=>void;onAiDraft:()=>void;aiDraftBusy:boolean;seoBlocks:PostBlock[];onNext:()=>void;onBack:()=>void;onSave:()=>void;onPublish:()=>void;saving:boolean;error:string}){
+export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddImage,imageBusy,coverUrl,coverBusy,onPickCover,onRemoveCover,aiTopic,onAiTopicChange,onAiDraft,aiDraftBusy,seoBlocks,onNext,onBack,onSave,onPublish,saving,error}:{step:1|2;title:string;body:string;onTitleChange:(v:string)=>void;onBodyChange:(v:string)=>void;onAddImage:()=>void;imageBusy:boolean;coverUrl:string;coverBusy:boolean;onPickCover:()=>void;onRemoveCover:()=>void;aiTopic:string;onAiTopicChange:(v:string)=>void;onAiDraft:()=>void;aiDraftBusy:boolean;seoBlocks:PostBlock[];onNext:()=>void;onBack:()=>void;onSave:()=>void;onPublish:()=>void;saving:boolean;error:string}){
  const selectionRef=useRef({start:0,end:0});
  function insertMarker(marker:string){
   const {start}=selectionRef.current;
@@ -286,6 +286,15 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddIma
  if(step===2){
   return <View>
    <View style={s.card}>
+    <Text style={s.title}>Kapak Görseli</Text>
+    <Text style={s.meta}>Yazı sitede kart hâlinde kapak görseliyle listelenir; yayınlamak için zorunludur.</Text>
+    {!!coverUrl&&<Image source={{uri:coverUrl}} style={s.coverPreview} resizeMode="cover"/>}
+    <View style={s.markerRow}>
+     <Btn label={coverBusy?'Yükleniyor…':coverUrl?'Kapağı Değiştir':'Kapak Görseli Seç'} onPress={onPickCover} variant="outline" busy={coverBusy} accessibilityLabel="kapak-gorsel-sec"/>
+     {!!coverUrl&&!coverBusy&&<Btn label="Kapağı Kaldır" onPress={onRemoveCover} variant="danger" accessibilityLabel="kapak-gorsel-kaldir"/>}
+    </View>
+   </View>
+   <View style={s.card}>
     <Text style={s.title}>SEO ve Yayın</Text>
     <Text style={s.meta}>Yazı arama motorlarında nasıl görünsün? Aşağıdaki kontroller tamamsanız yayınlamaya hazırsınız.</Text>
     <SeoChecklistInline title={title} blocks={seoBlocks}/>
@@ -294,8 +303,9 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddIma
    <View style={s.rowBtns}>
     <Btn label="← Yazıya Dön" onPress={onBack} variant="outline" accessibilityLabel="yazı-geri-don"/>
     <Btn label={saving?'Kaydediliyor…':'Taslak Olarak Kaydet'} onPress={onSave} busy={saving} variant="outline" accessibilityLabel="yazı-kaydet"/>
-    <Btn label={saving?'…':'Kaydet ve Yayınla'} onPress={onPublish} busy={saving} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
+    <Btn label={saving?'…':'Kaydet ve Yayınla'} onPress={onPublish} busy={saving||coverBusy} disabled={!coverUrl} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
    </View>
+   {!coverUrl&&<Text style={s.meta}>“Kaydet ve Yayınla” için önce bir kapak görseli seçin.</Text>}
   </View>;
  }
  return <View>
@@ -316,11 +326,13 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddIma
    />
   </View>
   <View style={s.markerRow}>
+   <Btn label="Metin" onPress={()=>insertMarker('')} variant="outline" accessibilityLabel="yazı-metin-isareti"/>
    <Btn label="## Başlık" onPress={()=>insertMarker('## ')} variant="outline" accessibilityLabel="yazı-başlık-isareti"/>
    <Btn label="### Alt Başlık" onPress={()=>insertMarker('### ')} variant="outline" accessibilityLabel="yazı-alt-baslik-isareti"/>
    <Btn label="- Madde" onPress={()=>insertMarker('- ')} variant="outline" accessibilityLabel="yazı-madde-isareti"/>
    <Btn label={imageBusy?'Görsel yükleniyor…':'+ Görsel'} onPress={onAddImage} variant="outline" busy={imageBusy} accessibilityLabel="yazı-gorsel-ekle"/>
   </View>
+  <Text style={s.markerHint}>İmlecin satırına uygulanır: Metin (işaretsiz, normal paragraf) · ## başlık · ### alt başlık · - madde</Text>
   <View style={s.card}>
    <Text style={s.title}>AI Taslağı</Text>
    <Text style={s.meta}>Konuyu yazın; taslak yazı alanına eklenir, dilediğiniz gibi düzenlersiniz.</Text>
@@ -531,7 +543,9 @@ const s=StyleSheet.create({
  writeCard:{borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.card,paddingHorizontal:4,paddingVertical:4},
  bodyInput:{backgroundColor:C.card,borderRadius:12,color:C.ink,fontSize:15.5,lineHeight:24,minHeight:300,paddingHorizontal:12,paddingVertical:12,textAlignVertical:'top'},
  markerRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:10},
+ markerHint:{color:C.muted,fontSize:11.5,marginTop:8,lineHeight:16},
  aiRow:{flexDirection:'row',gap:10,marginTop:10,alignItems:'center'},
+ coverPreview:{width:'100%',height:170,borderRadius:12,borderWidth:1,borderColor:C.line,marginTop:10},
  field:{marginTop:10},
  fieldLabel:{color:C.muted,fontWeight:'700',fontSize:12,marginBottom:4},
  fieldLabelSmall:{color:C.muted,fontWeight:'800',fontSize:11},

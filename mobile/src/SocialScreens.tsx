@@ -165,7 +165,11 @@ function Composer({
     [busy, setBusy] = useState(false),
     [previewBusy, setPreviewBusy] = useState(false),
     [error, setError] = useState(""),
+    // Instagram tarzı karusel: tek görünen fotoğraf + kaydırma + nokta göstergesi.
+    [page, setPage] = useState(0),
+    [carouselWidth, setCarouselWidth] = useState(0),
     previewGeneration = useRef(0),
+    carouselRef = useRef<ScrollView | null>(null),
     lock = useRef(false);
   const selectedCoverId =
     d.draft.link.trim().length > 0 &&
@@ -332,14 +336,6 @@ function Composer({
     }
   }
 
-  function movePhoto(index: number, direction: -1 | 1) {
-    const next = [...d.draft.media_ids];
-    const target = index + direction;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
-    void saveMediaIds(next);
-  }
-
   function removePhoto(id: number) {
     void saveMediaIds(d.draft.media_ids.filter((value) => value !== id));
   }
@@ -470,43 +466,101 @@ function Composer({
                 Dört görsel yüklendiğinde ilk görsel otomatik bağlantı kapağı olur.
               </Text>
             )}
-            {d.draft.media_ids.length > 0 && (
-              <View style={s.mediaGrid}>
-                {d.draft.media_ids.map((id, index) => (
-                  <View key={id} style={s.mediaItem}>
-                    <Image
-                      accessibilityLabel={`Yüklenen fotoğraf ${index + 1}`}
-                      source={api.socialImageSource(
-                        `/api/expert-social/media/${id}`,
-                        token,
-                      )}
-                      resizeMode="cover"
-                      style={s.mediaImage}
-                    />
+            {d.draft.media_ids.length > 0 &&
+              (() => {
+                const count = d.draft.media_ids.length;
+                // Fotoğraf silinince sayfa sınıra toplanır; oklar yalnız GEZİNİR.
+                const active = Math.min(page, count - 1);
+                const currentId = d.draft.media_ids[active];
+                const browse = (target: number) => {
+                  const next = Math.max(0, Math.min(target, count - 1));
+                  setPage(next);
+                  if (carouselWidth)
+                    carouselRef.current?.scrollTo({
+                      x: next * carouselWidth,
+                      animated: true,
+                    });
+                };
+                return (
+                  <View
+                    style={s.carouselWrap}
+                    onLayout={(e) =>
+                      setCarouselWidth(e.nativeEvent.layout.width)
+                    }
+                  >
+                    <ScrollView
+                      ref={carouselRef}
+                      horizontal
+                      pagingEnabled
+                      showsHorizontalScrollIndicator={false}
+                      scrollEnabled={!busy && !d.draft.attempted}
+                      onMomentumScrollEnd={(e) =>
+                        setPage(
+                          Math.round(
+                            e.nativeEvent.contentOffset.x /
+                              (carouselWidth ||
+                                e.nativeEvent.layoutMeasurement.width ||
+                                1),
+                          ),
+                        )
+                      }
+                    >
+                      {d.draft.media_ids.map((id, index) => (
+                        <View
+                          key={id}
+                          style={{
+                            width: carouselWidth || "100%",
+                            height: carouselWidth || 300,
+                          }}
+                        >
+                          <Image
+                            accessibilityLabel={`Yüklenen fotoğraf ${index + 1}`}
+                            source={api.socialImageSource(
+                              `/api/expert-social/media/${id}`,
+                              token,
+                            )}
+                            resizeMode="cover"
+                            style={s.carouselImage}
+                          />
+                        </View>
+                      ))}
+                    </ScrollView>
+                    {count > 1 && (
+                      <View style={s.dotRow}>
+                        {d.draft.media_ids.map((id, i) => (
+                          <View
+                            key={id}
+                            style={[s.dot, i === active && s.dotActive]}
+                          />
+                        ))}
+                      </View>
+                    )}
                     <View style={s.mediaControls}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Fotoğrafı önceye taşı ${index + 1}`}
-                        disabled={busy || d.draft.attempted || index === 0}
-                        onPress={() => movePhoto(index, -1)}
+                        accessibilityLabel="Önceki fotoğraf"
+                        disabled={busy || d.draft.attempted || active === 0}
+                        onPress={() => browse(active - 1)}
                         style={s.mediaControl}
                       >
                         <Text style={s.mediaControlText}>‹</Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Fotoğrafı kaldır ${index + 1}`}
+                        accessibilityLabel={`Fotoğrafı kaldır ${active + 1}`}
                         disabled={busy || d.draft.attempted}
-                        onPress={() => removePhoto(id)}
-                        style={s.mediaControl}
+                        onPress={() => removePhoto(currentId)}
+                        style={[s.mediaControl, s.mediaRemove]}
                       >
-                        <Text style={s.mediaControlText}>×</Text>
+                        <Text style={s.mediaRemoveText}>✕ Kaldır</Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Fotoğrafı sonraya taşı ${index + 1}`}
-                        disabled={busy || d.draft.attempted || index === d.draft.media_ids.length - 1}
-                        onPress={() => movePhoto(index, 1)}
+                        accessibilityLabel="Sonraki fotoğraf"
+                        disabled={
+                          busy || d.draft.attempted || active >= count - 1
+                        }
+                        onPress={() => browse(active + 1)}
                         style={s.mediaControl}
                       >
                         <Text style={s.mediaControlText}>›</Text>
@@ -516,36 +570,43 @@ function Composer({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={
-                          selectedCoverId === id
-                            ? `Bağlantı kapağı seçildi ${index + 1}`
-                            : `Bağlantı kapağı yap ${index + 1}`
+                          selectedCoverId === currentId
+                            ? `Bağlantı kapağı seçildi ${active + 1}`
+                            : `Bağlantı kapağı yap ${active + 1}`
                         }
-                        accessibilityState={{ selected: selectedCoverId === id }}
+                        accessibilityState={{
+                          selected: selectedCoverId === currentId,
+                        }}
                         disabled={busy || d.draft.attempted}
                         onPress={() =>
                           d.update({
-                            cover_media_id: selectedCoverId === id ? undefined : id,
+                            cover_media_id:
+                              selectedCoverId === currentId
+                                ? undefined
+                                : currentId,
                           })
                         }
                         style={[
                           s.coverControl,
-                          selectedCoverId === id && s.coverControlSelected,
+                          selectedCoverId === currentId && s.coverControlSelected,
                         ]}
                       >
                         <Text
                           style={[
                             s.coverControlText,
-                            selectedCoverId === id && s.coverControlTextSelected,
+                            selectedCoverId === currentId &&
+                              s.coverControlTextSelected,
                           ]}
                         >
-                          {selectedCoverId === id ? "Bağlantı kapağı" : "Kapak yap"}
+                          {selectedCoverId === currentId
+                            ? "Bağlantı kapağı"
+                            : "Kapak yap"}
                         </Text>
                       </Pressable>
                     )}
                   </View>
-                ))}
-              </View>
-            )}
+                );
+              })()}
             <Button
               title="Fotoğraf ekle"
               onPress={() => void image()}
@@ -1165,6 +1226,10 @@ function PostCard({
     [followBusy, setFollowBusy] = useState(false),
     [moderationBusy, setModerationBusy] = useState(false),
     [error, setError] = useState(""),
+    // Instagram tarzı akış karuseli: tek görünen görsel + kaydırma + noktalar.
+    [feedPage, setFeedPage] = useState(0),
+    [feedWidth, setFeedWidth] = useState(0),
+    feedRef = useRef<ScrollView | null>(null),
     lock = useRef(false),
     followLock = useRef(false),
     moderationLock = useRef(false);
@@ -1305,22 +1370,63 @@ function PostCard({
         {post.text}
       </Text>
       {gallery.length > 0 && (
-        <View style={s.gallery}>
-          {gallery.map((item, index) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Gönderi görselini aç ${index + 1} / ${gallery.length}`}
-              onPress={() => onImage(gallery, index)}
-              style={s.galleryItem}
-            >
-              <Image
-                source={api.socialImageSource(item.url, token)}
-                style={s.galleryPhoto}
-                resizeMode="cover"
-              />
-            </Pressable>
-          ))}
+        <View
+          style={s.feedCarouselWrap}
+          onLayout={(e) => setFeedWidth(e.nativeEvent.layout.width)}
+        >
+          <ScrollView
+            ref={feedRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) =>
+              setFeedPage(
+                Math.round(
+                  e.nativeEvent.contentOffset.x /
+                    (feedWidth || e.nativeEvent.layoutMeasurement.width || 1),
+                ),
+              )
+            }
+          >
+            {gallery.map((item, index) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Gönderi görselini aç ${index + 1} / ${gallery.length}`}
+                onPress={() => onImage(gallery, index)}
+                style={{
+                  width: feedWidth || "100%",
+                  height: (feedWidth || 320) * 0.75,
+                }}
+              >
+                <Image
+                  source={api.socialImageSource(item.url, token)}
+                  style={s.feedCarouselImage}
+                  resizeMode="cover"
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+          {gallery.length > 1 && (
+            <>
+              <View style={s.feedCount}>
+                <Text style={s.feedCountText}>
+                  {Math.min(feedPage, gallery.length - 1) + 1}/{gallery.length}
+                </Text>
+              </View>
+              <View style={s.dotRow}>
+                {gallery.map((item, i) => (
+                  <View
+                    key={item.id}
+                    style={[
+                      s.dot,
+                      i === Math.min(feedPage, gallery.length - 1) && s.dotActive,
+                    ]}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </View>
       )}
       {!!post.link_url && (
@@ -2108,15 +2214,21 @@ const s = StyleSheet.create({
     borderRadius: 10,
     marginVertical: 6,
   },
-  gallery: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 8 },
-  galleryItem: { width: "48%", minWidth: "46%", flexGrow: 1 },
-  galleryPhoto: { width: "100%", height: 150, borderRadius: 10, backgroundColor: C.bg },
-  mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 10 },
-  mediaItem: { width: "48%", flexGrow: 1, borderRadius: 12, overflow: "hidden", backgroundColor: C.bg },
-  mediaImage: { width: "100%", height: 132, backgroundColor: C.bg },
+  // Instagram tarzı karusel stilleri: composer + akış kartı paylaşımlı noktalar.
+  carouselWrap: { marginTop: 10, borderRadius: 14, overflow: "hidden", backgroundColor: "#EEF3F8" },
+  carouselImage: { width: "100%", height: "100%", backgroundColor: C.bg },
+  feedCarouselWrap: { position: "relative", marginVertical: 8 },
+  feedCarouselImage: { width: "100%", height: "100%", backgroundColor: C.bg },
+  feedCount: { position: "absolute", top: 10, right: 10, backgroundColor: "rgba(16,32,51,0.75)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  feedCountText: { color: "white", fontSize: 11, fontWeight: "800" },
+  dotRow: { flexDirection: "row", justifyContent: "center", gap: 6, paddingVertical: 8 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#C9D6E4" },
+  dotActive: { backgroundColor: C.navy },
   mediaControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", padding: 5, backgroundColor: "#EEF3F8" },
   mediaControl: { minWidth: 42, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: "white" },
   mediaControlText: { color: C.navy, fontSize: 21, fontWeight: "800" },
+  mediaRemove: { minWidth: 110 },
+  mediaRemoveText: { color: "#B42318", fontSize: 14, fontWeight: "800" },
   coverControl: { paddingVertical: 8, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#EEF3F8" },
   coverControlSelected: { backgroundColor: "#DCEAF5" },
   coverControlText: { color: C.navy, fontSize: 11, fontWeight: "700" },

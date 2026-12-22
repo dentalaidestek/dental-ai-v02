@@ -28,7 +28,7 @@ from app import object_storage, site_builder, site_host
 from app.ai_provider import ask_ai
 from app.clinic_network_models import ClinicProfile
 from app.site_builder import _utcnow_naive as _utcnow
-from app.site_web_models import DomainOrder, SiteAppointment, SiteEvent, SitePost, SiteProject
+from app.site_web_models import DomainOrder, SiteAppointment, SiteEvent, SitePost, SiteProject, SiteViewDaily
 
 router = APIRouter()
 
@@ -1131,6 +1131,7 @@ def register(app, main_mod):
             "published_at": _iso_or_none(post.published_at),
             "updated_at": _iso_or_none(post.updated_at),
             "ai_generated": bool(post.ai_generated),
+            "cover_url": (f"/s/{site.slug}/g/{post.cover_asset}" if post.cover_asset else ""),
             "blocks": site_builder.parse_body_blocks(post.body_text, site.slug),
         }
 
@@ -1157,7 +1158,21 @@ def register(app, main_mod):
             first_para = next((b["text"] for b in (payload.get("blocks") or [])
                                if isinstance(b, dict) and b.get("type") == "paragraph" and (b.get("text") or "").strip()), "")
             excerpt = (_clip(first_para, 300) or (body[:200] + "…") if len(body) > 200 else body)
-        return {"title": title, "body_text": body, "excerpt": excerpt}, None
+        cover = _validated_cover(payload.get("cover"))
+        return {"title": title, "body_text": body, "excerpt": excerpt, "cover_asset": cover}, None
+
+    def _validated_cover(raw) -> Optional[str]:
+        """Kapağı /s/{slug}/g/{anahtar} veya asset:{anahtar} biçiminden anahtara çevirir."""
+        if raw is None:
+            return None
+        text = str(raw).strip()
+        if not text:
+            return None
+        if text.startswith("asset:"):
+            text = text[6:]
+        else:
+            text = site_builder.asset_key_from_url(text)
+        return text if re.fullmatch(r"[A-Za-z0-9._-]{1,140}", text or "") else None
 
     @app.post("/api/mobile/v1/site/posts")
     async def mobile_site_post_create(request: Request, user=Depends(_mobile_user)):
@@ -1179,6 +1194,7 @@ def register(app, main_mod):
                 slug=_unique_post_slug(s, site.id, fields["title"]),
                 title=fields["title"],
                 body_text=fields["body_text"],
+                cover_asset=fields["cover_asset"],
                 excerpt=fields["excerpt"] or None,
                 status="DRAFT",
                 ai_generated=bool(payload.get("ai_generated")),
@@ -1221,6 +1237,7 @@ def register(app, main_mod):
                 return JSONResponse({"ok": False, "error": error}, status_code=400)
             post.title = fields["title"]
             post.body_text = fields["body_text"]
+            post.cover_asset = fields["cover_asset"]
             post.excerpt = fields["excerpt"] or None
             if payload.get("ai_generated") is not None:
                 post.ai_generated = bool(payload.get("ai_generated"))
@@ -1258,6 +1275,11 @@ def register(app, main_mod):
                 result_status = "SILINDI"
             else:
                 if action == "yayinla" and post.status != "PUBLISHED":
+                    if not post.cover_asset:
+                        return JSONResponse(
+                            {"ok": False, "error": "Yayın için kapak görseli gerekli. Yazıyı düzenleyip bir kapak görseli ekleyin."},
+                            status_code=400,
+                        )
                     post.status = "PUBLISHED"
                     post.published_at = _utcnow()
                     _audit(s, site, user, "POST_PUBLISHED", {"post_id": post.id, "via": "mobile"})
@@ -1329,6 +1351,51 @@ def register(app, main_mod):
         if not text:
             return JSONResponse({"ok": False, "error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
         return JSONResponse({"ok": True, "blocks": site_builder.parse_body_blocks(text, slug), "ai_generated": True})
+
+    @app.post("/api/mobile/v1/site/sil")
+    async def mobile_site_delete(request: Request, user=Depends(_mobile_user)):
+        """Siteyi geri dönülmez siler: yazılar, görseller, randevular, istatistikler.
+
+        İki aşamalı güvenlik: (1) istemci onay ister, (2) uç nokta yalnız
+        {"confirm": true} gövdesini kabul eder. Silinen slug yeniden alınabilir.
+        """
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict) or payload.get("confirm") is not True:
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "Silme onayı gerekli."}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            # 1) Nesne deposundaki görseller: yazı gövdeleri, kapaklar ve site fotoğrafı.
+            asset_keys = set()
+            posts = s.exec(select(SitePost).where(SitePost.site_project_id == site.id)).all()
+            for row in posts:
+                for key in re.findall(r"\(asset:([A-Za-z0-9._-]{1,140})\)", row.body_text or ""):
+                    asset_keys.add(key)
+                if row.cover_asset:
+                    asset_keys.add(row.cover_asset)
+            content = json.loads(site.content_json or "{}")
+            if content.get("photo_url"):
+                photo_key = site_builder.asset_key_from_url(str(content.get("photo_url") or ""))
+                if photo_key:
+                    asset_keys.add(photo_key)
+            for key in sorted(asset_keys):
+                try:
+                    object_storage.delete(f"site-assets/{site.slug}/{key}")
+                except Exception:  # noqa: BLE001 - tek dosya hatası silmeyi durduramaz
+                    continue
+            # 2) Siteye bağlı tüm satırlar: yazılar, randevular, istatistik,
+            #    alan adı siparişleri ve denetim kayıtları.
+            for model in (SitePost, SiteViewDaily, SiteAppointment, DomainOrder, SiteEvent):
+                for row in s.exec(select(model).where(model.site_project_id == site.id)).all():
+                    s.delete(row)
+            s.delete(site)
+            s.commit()
+            site_host.invalidate_bundle_cache(site.id)
+            return JSONResponse({"ok": True, "deleted": True})
 
     SITE_IMAGE_MAX_BYTES = 8 * 1024 * 1024
     SITE_IMAGE_ALLOWED_MIME = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}

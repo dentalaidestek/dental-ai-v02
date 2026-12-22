@@ -12,7 +12,7 @@ import {
 } from './siteScreens';
 import {
  SiteAppointment,SiteContent,SiteOverview,SitePostRow,webBase,
- createSite,getSiteAppointments,getSiteContent,getSiteOverview,getSitePosts,getSiteTemplates,
+ createSite,deleteSite,getSiteAppointments,getSiteContent,getSiteOverview,getSitePosts,getSiteTemplates,
  publishSite,refreshSiteAiText,requestSiteAiPostDraft,saveSiteContent,saveSitePost,setSiteAppointmentStatus,
  setSitePostStatus,siteUrl,uploadSiteImage,
 } from './siteApi';
@@ -88,12 +88,13 @@ export default function NativeWebSitem({token}:{token:string}){
  const[savingContent,setSavingContent]=useState(false),[contentError,setContentError]=useState('');
  const[aiTextBusy,setAiTextBusy]=useState(false);
  const[posts,setPosts]=useState<SitePostRow[]>([]);
- const[postDraft,setPostDraft]=useState<{id?:number;title:string;ai_generated:boolean}|null>(null);
+ const[postDraft,setPostDraft]=useState<{id?:number;title:string;ai_generated:boolean;cover_url:string}|null>(null);
  const[postText,setPostText]=useState('');
  const[postStep,setPostStep]=useState<1|2>(1);
  const[savingPost,setSavingPost]=useState(false),[postBusyId,setPostBusyId]=useState<number|null>(null),[postError,setPostError]=useState('');
  const[aiTopic,setAiTopic]=useState(''),[aiDraftBusy,setAiDraftBusy]=useState(false);
  const[imageBusy,setImageBusy]=useState(false);
+ const[coverBusy,setCoverBusy]=useState(false),[deletingSite,setDeletingSite]=useState(false);
  const[previewVisible,setPreviewVisible]=useState(false);
  const mounted=useRef(true),generation=useRef(0);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
@@ -154,11 +155,12 @@ export default function NativeWebSitem({token}:{token:string}){
   for(const svc of services.slice(0,5))defaults[svc.key]=true;
   setChosenServices(defaults);
  }
- async function createFromGallery(){
-  if(!selectedTemplate||creating)return;
+ async function createFromGallery(fallback?:SiteTemplate){
+  const chosen=selectedTemplate||fallback;
+  if(!chosen||creating)return;
   setCreating(true);setError('');
   try{
-   await createSite(token,selectedTemplate.id,Object.keys(chosenServices).filter(k=>chosenServices[k]));
+   await createSite(token,chosen.id,Object.keys(chosenServices).filter(k=>chosenServices[k]));
    if(!mounted.current)return;
    setSelectedTemplate(null);setChosenServices({});
    await load();
@@ -212,11 +214,11 @@ export default function NativeWebSitem({token}:{token:string}){
 
  function openPostEditor(id?:number){
   setPostError('');
-  if(id===undefined){setPostDraft({title:'',ai_generated:false});setPostText('')}
+  if(id===undefined){setPostDraft({title:'',ai_generated:false,cover_url:''});setPostText('')}
   else{
    const row=posts.find(p=>p.id===id);
    if(!row)return;
-   setPostDraft({id:row.id,title:row.title,ai_generated:row.ai_generated});
+   setPostDraft({id:row.id,title:row.title,ai_generated:row.ai_generated,cover_url:row.cover_url||''});
    setPostText(blocksToWritableText(row.blocks));
   }
   setPostStep(1);setAiTopic('');
@@ -231,9 +233,10 @@ export default function NativeWebSitem({token}:{token:string}){
   const blocks=writableTextToBlocks(postText,slug);
   const hasContent=blocks.some(b=>b.type==='image'||(b.type==='bullets'?(b.items||[]).some(i=>i.trim()):(b.text||'').trim()));
   if(!hasContent){setPostError('Yazıya en az bir paragraf, başlık veya görsel ekleyin.');setPostStep(1);return}
+  if(publishAfter&&!draft.cover_url){setPostError('Yayın için kapak görseli gerekli. Aşağıdan bir kapak görseli seçin.');setPostStep(2);return}
   setSavingPost(true);setPostError('');
   try{
-   const saved=await saveSitePost(token,{id:draft.id,title:draft.title.trim(),blocks,ai_generated:draft.ai_generated});
+   const saved=await saveSitePost(token,{id:draft.id,title:draft.title.trim(),blocks,ai_generated:draft.ai_generated,cover:draft.cover_url||undefined});
    if(!mounted.current)return;
    if(publishAfter)await setSitePostStatus(token,saved.id,'yayinla');
    if(!mounted.current)return;
@@ -276,22 +279,71 @@ export default function NativeWebSitem({token}:{token:string}){
   finally{if(mounted.current)setAiDraftBusy(false)}
  }
 
+ async function pickAndUploadImage():Promise<string|null>{
+  const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if(!permission.granted){setPostError('Görsel için galeri izni gerekli.');return null}
+  const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:.8});
+  if(result.canceled||!result.assets?.[0]?.uri)return null;
+  const asset=result.assets[0];
+  const uploaded=await uploadSiteImage(token,{uri:asset.uri,name:asset.fileName||'gorsel.jpg',type:asset.mimeType||'image/jpeg'});
+  if(!mounted.current)return null;
+  return uploaded.url||null;
+ }
+
  async function addImageToText(){
   if(imageBusy)return;
   try{
-   const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
-   if(!permission.granted){setPostError('Görsel için galeri izni gerekli.');return}
-   const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:.8});
-   if(result.canceled||!result.assets?.[0]?.uri)return;
-   const asset=result.assets[0];
    setImageBusy(true);
-   const uploaded=await uploadSiteImage(token,{uri:asset.uri,name:asset.fileName||'gorsel.jpg',type:asset.mimeType||'image/jpeg'});
-   if(!mounted.current)return;
-   const key=assetKeyFromSiteUrl(uploaded.url);
+   const url=await pickAndUploadImage();
+   if(!url)return;
+   const key=assetKeyFromSiteUrl(url);
    if(!key){setPostError('Görsel yüklenemedi; tekrar deneyin.');return}
    setPostText(prev=>prev.trim()?prev+'\n![Görsel](asset:'+key+')':'![Görsel](asset:'+key+')');
   }catch(e){if(mounted.current)setPostError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
   finally{if(mounted.current)setImageBusy(false)}
+ }
+
+ async function pickCoverImage(){
+  if(coverBusy||!postDraft)return;
+  setPostError('');
+  try{
+   setCoverBusy(true);
+   const url=await pickAndUploadImage();
+   if(!url)return;
+   setPostDraft({...postDraft,cover_url:url});
+  }catch(e){if(mounted.current)setPostError(friendlyError(e,'Kapak görseli yüklenemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setCoverBusy(false)}
+ }
+
+ async function removeCoverImage(){
+  if(coverBusy||!postDraft)return;
+  setPostDraft({...postDraft,cover_url:''});
+ }
+
+ function confirmDeleteSite(){
+  if(!overview?.has_site||deletingSite)return;
+  const siteName=overview.site.template_name;
+  Alert.alert(
+   'Siteyi Sil',
+   `"${siteName}" siteniz, tüm blog yazıları, görseller, randevu talepleri ve istatistikleriyle birlikte GERİ DÖNÜLEMEZ şekilde silinecek.\n\nEmin misiniz?`,
+   [
+    {text:'Vazgeç',style:'cancel'},
+    {text:'Kalıcı Olarak Sil',style:'destructive',onPress:()=>void deleteSiteNow()},
+   ],
+  );
+ }
+
+ async function deleteSiteNow(){
+  if(deletingSite)return;
+  setDeletingSite(true);setError('');
+  try{
+   await deleteSite(token);
+   if(!mounted.current)return;
+   setPosts([]);setAppointments([]);setPostDraft(null);setPostText('');setView('dashboard');
+   Alert.alert('Site silindi','Siteniz ve tüm içeriği kalıcı olarak kaldırıldı. İstediğiniz zaman yeni bir site oluşturabilirsiniz.');
+   await load();
+  }catch(e){if(mounted.current)Alert.alert('Silinemedi',friendlyError(e,'Site silinemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setDeletingSite(false)}
  }
 
  async function act(id:number,action:'okundu'|'sil'){
@@ -327,7 +379,13 @@ export default function NativeWebSitem({token}:{token:string}){
 
   {view==='dashboard'&&overview&&overview.has_site&&<>
    <View style={s.card}>
-    <Text style={s.title}>{overview.site.template_name}</Text><View style={s.titleBar}/>
+    <View style={s.siteCardHead}>
+     <Text style={s.title}>{overview.site.template_name}</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel="siteyi-sil" disabled={deletingSite} onPress={confirmDeleteSite} style={s.trashBtn}>
+      <Text style={s.trashIcon}>{deletingSite?'⏳':'🗑'}</Text>
+     </Pressable>
+    </View>
+    <View style={s.titleBar}/>
     <View style={s.badgeRow}>
      <View style={overview.site.status==='PUBLISHED'?s.badgeOk:s.badgeWarn}><Text style={overview.site.status==='PUBLISHED'?s.badgeOkText:s.badgeWarnText}>{STATUS_LABEL[overview.site.status]||overview.site.status}</Text></View>
      <View style={overview.site.domain_status==='ACTIVE'?s.badgeOk:s.badge}><Text style={overview.site.domain_status==='ACTIVE'?s.badgeOkText:s.badgeText}>Alan adı: {DOMAIN_LABEL[overview.site.domain_status]||overview.site.domain_status}</Text></View>
@@ -368,6 +426,13 @@ export default function NativeWebSitem({token}:{token:string}){
   </>}
 
   {view==='dashboard'&&overview&&!overview.has_site&&
+  <>
+   <View style={s.newSiteCorner}>
+    <Pressable accessibilityRole="button" accessibilityLabel="yeni-site-olustur" disabled={creating} onPress={()=>void createFromGallery(templates[0])} style={[s.newSiteBtn,(creating)&&{opacity:.6}]}>
+     <Text style={s.newSiteBtnIcon}>＋</Text>
+     <Text style={s.newSiteBtnText}>{creating?'Oluşturuluyor…':'Yeni Site Oluştur'}</Text>
+    </Pressable>
+   </View>
    <TemplateGallery
     templates={templates}services={services}
     selected={selectedTemplate}chosen={chosenServices}
@@ -375,7 +440,8 @@ export default function NativeWebSitem({token}:{token:string}){
     onToggleService={key=>setChosenServices(prev=>({...prev,[key]:!prev[key]}))}
     onCreate={()=>void createFromGallery()}
     onBack={()=>setSelectedTemplate(null)}
-    creating={creating}error={error}/>}
+    creating={creating}error={error}/>
+  </>}
 
   {view==='editor'&&draft&&<>
    <View style={s.backRow}>
@@ -416,6 +482,10 @@ export default function NativeWebSitem({token}:{token:string}){
     onBodyChange={setPostText}
     onAddImage={()=>void addImageToText()}
     imageBusy={imageBusy}
+    coverUrl={postDraft.cover_url}
+    coverBusy={coverBusy}
+    onPickCover={()=>void pickCoverImage()}
+    onRemoveCover={()=>void removeCoverImage()}
     aiTopic={aiTopic}
     onAiTopicChange={setAiTopic}
     onAiDraft={()=>void requestAiDraft()}
@@ -471,6 +541,13 @@ const s=StyleSheet.create({
  rowBtns:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:6,marginBottom:10},
  backRow:{paddingVertical:2},
  backText:{color:C.accentText,fontWeight:'800',fontSize:14},
+ siteCardHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
+ trashBtn:{width:38,height:38,borderRadius:12,backgroundColor:'#FDECEC',alignItems:'center',justifyContent:'center'},
+ trashIcon:{fontSize:17,lineHeight:22},
+ newSiteCorner:{alignItems:'flex-end',marginBottom:12},
+ newSiteBtn:{flexDirection:'row',alignItems:'center',minHeight:48,paddingHorizontal:18,borderRadius:14,backgroundColor:C.primary},
+ newSiteBtnIcon:{color:'#FFFFFF',fontSize:19,fontWeight:'900'},
+ newSiteBtnText:{color:'#FFFFFF',fontSize:15,fontWeight:'800',marginLeft:7},
  titleInput:{backgroundColor:C.page,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10,color:C.ink,fontSize:15,minHeight:46,marginTop:8},
  fieldLabelSmall:{color:C.muted,fontWeight:'800',fontSize:11},
  error:{color:C.danger,lineHeight:22,paddingVertical:10},

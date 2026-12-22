@@ -201,12 +201,12 @@ test('Dental Flow native composer selects up to four images and persists each co
  assert.deepEqual(h.uploads.map(x=>x.name),['one.png','two.webp']);
  assert.deepEqual(JSON.parse(h.storeValues.get('1:post')).media_ids,[1,2]);
  assert.ok(text(tree).includes('8 MB'));
- const move=nodes(tree).find(n=>n.props?.accessibilityLabel==='Fotoğrafı sonraya taşı 1');assert.ok(move);
- await move.props.onPress();await tick();tree=h.render('Composer',props);
- assert.deepEqual(JSON.parse(h.storeValues.get('1:post')).media_ids,[2,1]);
- const remove=nodes(tree).find(n=>n.props?.accessibilityLabel==='Fotoğrafı kaldır 1');assert.ok(remove);
+ const next=nodes(tree).find(n=>n.props?.accessibilityLabel==='Sonraki fotoğraf');assert.ok(next);
+ await next.props.onPress();await tick();tree=h.render('Composer',props);
+ assert.deepEqual(JSON.parse(h.storeValues.get('1:post')).media_ids,[1,2],'karusel okları sırayı değiştirmez; yalnız görünen fotoğrafı değiştirir');
+ const remove=nodes(tree).find(n=>n.props?.accessibilityLabel==='Fotoğrafı kaldır 2');assert.ok(remove);
  await remove.props.onPress();await tick();
- assert.deepEqual(JSON.parse(h.storeValues.get('1:post')).media_ids,[1]);
+ assert.deepEqual(JSON.parse(h.storeValues.get('1:post')).media_ids,[1],'görünen (ikinci) fotoğraf kaldırılır');
 });
 
 test('Dental Flow composer previews HTTPS links and sends the owner-scoped preview receipt',async()=>{
@@ -287,6 +287,8 @@ test('Dental Flow composer selects, restores and submits a custom link cover',as
  h.storeValues.set('1:post',JSON.stringify(saved));
  h.render('Composer',props);await tick();
  let tree=h.render('Composer',props);
+ const next=nodes(tree).find(n=>n.props?.accessibilityLabel==='Sonraki fotoğraf');assert.ok(next);
+ next.props.onPress();tree=h.render('Composer',props);
  const choose=nodes(tree).find(n=>n.props?.accessibilityLabel==='Bağlantı kapağı yap 2');
  assert.ok(choose,'uploaded media should be selectable as the link cover');
  choose.props.onPress();
@@ -308,6 +310,8 @@ test('Dental Flow defaults the first of four uploaded images as the link cover a
  const h2=harness(),saved2={...saved,media_ids:[11,12],cover_media_id:12};
  h2.storeValues.set('1:post',JSON.stringify(saved2));
  h2.render('Composer',props);await tick();tree=h2.render('Composer',props);
+ const next=nodes(tree).find(n=>n.props?.accessibilityLabel==='Sonraki fotoğraf');assert.ok(next);
+ next.props.onPress();await tick();tree=h2.render('Composer',props);
  const remove=nodes(tree).find(n=>n.props?.accessibilityLabel==='Fotoğrafı kaldır 2');
  assert.ok(remove);remove.props.onPress();await tick();await tick();tree=h2.render('Composer',props);
  const publish2=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Paylaş');
