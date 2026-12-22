@@ -1017,3 +1017,34 @@ def test_site_silme_onay_ister_ve_her_seyi_temizler(site_env):
                         json={"template_id": "butik", "service_keys": ["implant"]})
     assert again.status_code == 200 and again.json()["ok"] is True
     assert mobile.get("/api/mobile/v1/site/overview").json()["has_site"] is True
+
+
+def test_require_schema_eski_sitepost_tablosuna_kapak_kolonunu_ekler():
+    """Render'da init_db koşmaz; eski sitepost tablosu cover_asset'suzdur.
+
+    migrate.require_schema kolonu tamamlamalıdır — aksi hâlde tüm site
+    uçları 500 verir (V67 canlı kazası: model kolonu SELECT'te ister).
+    """
+    from sqlalchemy import create_engine, inspect as sa_inspect, text
+    from app import migrate
+    from app.site_web_models import SitePost, SiteProject
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        # Kasıtlı ESKİ şema: kapak kolonu yok.
+        conn.exec_driver_sql(
+            "CREATE TABLE siteproject (id INTEGER PRIMARY KEY, user_id INTEGER UNIQUE, "
+            "slug VARCHAR, template_id VARCHAR, status VARCHAR, content_json VARCHAR, "
+            "bundle_json VARCHAR, ai_text_ok BOOLEAN, domain_status VARCHAR, "
+            "custom_domain VARCHAR, domain_dns_target VARCHAR, bundle_version INTEGER, "
+            "published_at TIMESTAMP, created_at TIMESTAMP, updated_at TIMESTAMP)"
+        )
+        conn.exec_driver_sql(
+            "CREATE TABLE sitepost (id INTEGER PRIMARY KEY, site_project_id INTEGER, "
+            "slug VARCHAR, title VARCHAR, body_text VARCHAR, excerpt VARCHAR, "
+            "status VARCHAR, ai_generated BOOLEAN, published_at TIMESTAMP, "
+            "created_at TIMESTAMP, updated_at TIMESTAMP)"
+        )
+    migrate._ensure_site_web_tables(engine)
+    columns = {c["name"] for c in sa_inspect(engine).get_columns("sitepost")}
+    assert "cover_asset" in columns, "eski sitepost tablosu kapak kolonuyla tamamlanmalı"

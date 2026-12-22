@@ -199,6 +199,12 @@ def _ensure_site_web_tables(engine):
             table.create(connection, checkfirst=True)
             for index in table.indexes:
                 index.create(connection, checkfirst=True)
+        # V67: mevcut kurulumlarda sitepost tablosu cover_asset olmadan durur;
+        # create(checkfirst) tabloyu var sayar, kolonu burada tamamlarız.
+        # (Yerelde init_db ALTER'ı da aynı kolonu idempotent ekler.)
+        if "sitepost" in inspect(connection).get_table_names():
+            if "cover_asset" not in {c["name"] for c in inspect(connection).get_columns("sitepost")}:
+                connection.execute(text("ALTER TABLE sitepost ADD COLUMN cover_asset VARCHAR(140)"))
 
 
 def _approved_anamnesis_has_unique_provenance(connection):
