@@ -946,10 +946,17 @@ def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
 
 
 # ---------------------------------------------------------------------------
-# V67: kapak görseli zorunluluğu + haber sitesi tarzı blog çerçevesi + site silme.
+# V68: zorunlu kapak + parmakla dikey kayan blog penceresi + site silme.
 # ---------------------------------------------------------------------------
 
-def test_kapak_zorunlu_ve_haber_site_tarzi_blog_cercevesi(site_env):
+def test_kapak_zorunlu_ve_parmakla_kayan_blog_penceresi(site_env):
+    """V68 blog penceresi sözleşmesi: tek başlık, koyu şerit ve köşe okları YOK.
+
+    Kartlar çerçeve İÇİNDE parmakla dikey kayar (overflow-y + scroll-snap);
+    pencere tam 4 kart yüksekliğine boyutlanır, fazlası içeride kayar; en
+    yeni yazı en üstte listelenir. Kapak zorunluluğu ve yazı sayfası kapağı
+    V67'den aynen korunur.
+    """
     client = _client(site_env)
     _create_site(site_env, client)
     mobile = _bearer(client, 1)
@@ -967,8 +974,9 @@ def test_kapak_zorunlu_ve_haber_site_tarzi_blog_cercevesi(site_env):
     assert mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status",
                        json={"action": "yayinla"}).json()["status"] == "PUBLISHED"
 
-    # Çerçeveli, kendi içinde kayan blog alanı: en az 4 kart sığar.
-    for n in range(2, 5):
+    # Pencere SON 4 yazıyı içine alır: 6 yazı pencereyi taşırır ama DOM'da
+    # hepsi kalır — fazlası çerçeve içinde kaydırılır.
+    for n in range(2, 7):
         extra = mobile.post("/api/mobile/v1/site/posts", json={
             "title": f"Blog Yazısı {n}",
             "blocks": [{"type": "paragraph", "text": f"{n}. yazının içeriği."}],
@@ -977,14 +985,50 @@ def test_kapak_zorunlu_ve_haber_site_tarzi_blog_cercevesi(site_env):
     live = mobile.post("/api/mobile/v1/site/publish")
     assert live.json()["ok"] is True
     index = client.get(f"/s/{slug}").text
-    assert 'class="blog-frame"' in index
-    assert 'id="blogStrip"' in index
-    assert 'id="blogPrev"' in index and 'id="blogNext"' in index
-    assert index.count('class="post-card"') >= 4, "çerçeve en az 4 blog yazısını aynı anda barındırır"
-    assert index.count('class="post-cover"') >= 4, "her kart kapak görseli taşır"
+    # Tek başlık: bölüm başlığı kalır; üstündeki koyu "Blog Yazıları" şeridi
+    # ve köşedeki ‹ › okları kaldırıldı.
+    assert '<div class="section-head"><h2>Blog</h2>' in index
+    assert "Blog Yazıları" not in index
+    assert 'id="blogPrev"' not in index and 'id="blogNext"' not in index
+    assert 'class="blog-frame"' in index and 'id="blogStrip"' in index
+    # Parmakla DİKEY kaydırma: kartlar sıkışmaz (flex:0 0 auto), içerik
+    # çerçeve içinde akar; pencere tam 4 kart yüksekliğine sabitlenir.
+    assert "overflow-y:auto" in index
+    assert "scroll-snap-type:y proximity" in index
+    assert "flex:0 0 auto" in index
+    assert "max-height:calc(var(--blog-card-h)*4" in index
+    assert "--blog-card-h:" in index, "imza: site_bundle_refresh_v68 bu değişkeni arar"
+    # 6 kart da DOM'dadır ve her kart kapak görseli taşır.
+    assert index.count('class="post-card"') == 6, "taşan yazılar DOM'da kalır, kaydırma içeride"
+    assert index.count('class="post-cover"') >= 6, "her kart kapak görseli taşır"
+    # En yeni yazı en üstte: son yayınlanan ilk karttır.
+    assert index.find("Blog Yazısı 6") < index.find("Blog Yazısı 5") < index.find("Kapaklı Yazı")
     # Yazı sayfası da kapakla açılır.
     post_page = client.get(f"/s/{slug}/blog/{post['slug']}").text
     assert 'class="post-cover"' in post_page and cover_url in post_page
+
+
+def test_kisisel_sablon_blog_penceresi_satir_kart_olculudur(site_env):
+    """V68: kişisel şablonun satır kartları için --blog-card-h:120px.
+
+    Satır kartlar 314px'lik görsel kartından alçaktır; pencere aynı "son 4
+    yazı" sözleşmesini bu ölçüyle tutar (satır kart sayfası taşmaz).
+    """
+    client = _client(site_env)
+    _create_site(site_env, client, template="kisisel", services="implant")
+    mobile = _bearer(client, 1)
+    upload = mobile.post("/api/mobile/v1/site/upload-image",
+                         files={"file": ("kapak.png", _TINY_PNG, "image/png")})
+    assert upload.status_code == 200
+    cover_url = upload.json()["url"]
+    post = mobile.post("/api/mobile/v1/site/posts", json={
+        "title": "Kişisel Yazı", "blocks": [{"type": "paragraph", "text": "İçerik."}],
+        "cover": cover_url}).json()
+    mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
+    assert mobile.post("/api/mobile/v1/site/publish").json()["ok"] is True
+    index = client.get(f"/s/{_slug_of(site_env)}").text
+    assert ".tpl-kisisel .blog-frame{--blog-card-h:120px}" in index
+    assert ".tpl-kisisel .blog-strip{gap:8px;scroll-snap-type:none}" in index
 
 
 def test_site_silme_onay_ister_ve_her_seyi_temizler(site_env):
