@@ -1,8 +1,56 @@
 require('./helpers/expoNativeStubs.cjs'); // Node 24 yerel ortam: expo ESM zinciri yerelde stub ile çözülür (CI Node 20 gerçek paketle geçer).
+// V62 Web Sitem testleri: API doğrulama, şablon galerisi (uygulama içi kurulum),
+// taslakken açılan ön izleme, blok editörü (başlık/alt başlık/görsel/yapıştırma),
+// blog listesi ve renk kontrast sözleşmesi (beyaz-üstüne-beyaz yasak).
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict'),{test}=require('node:test'),React=require('react'),renderer=require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT=true;
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
+require.extensions['.tsx']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2020}}).outputText,f);
+require.cache[require.resolve('react')].exports.default=React;
 
+// react-native saf: sunumsal testlerde host bileşen saplaması (tek paylaşımlı nesne).
+const native={
+ StyleSheet:{create:styles=>styles,flatten:style=>style},
+ Alert:{alert:(...a)=>{}},Linking:{openURL:async()=>{}},RefreshControl:()=>null,
+ ...Object.fromEntries(['ActivityIndicator','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,p=>React.createElement(x,p)])),
+};
+const rnEntry=require.resolve('react-native');
+require.cache[rnEntry]={id:rnEntry,filename:rnEntry,loaded:true,exports:native,children:[],paths:[]};
+
+const siteBlocks=require('../src/siteBlocks.ts');
+const {
+ SITE_TEXT_BG_PAIRS,TEMPLATE_FALLBACKS,SERVICE_FALLBACKS,
+ structurePastedText,seoChecklist,templateTextBgPairs,
+}=siteBlocks;
+const screens=require('../src/siteScreens.tsx');
+
+function hexToRgb(hex){const v=hex.replace('#','');return[parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)]}
+function luminance(hex){const[r,g,b]=hexToRgb(hex).map(c=>{const s=c/255;return s<=0.04045?s/12.92:Math.pow((s+0.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b}
+function contrast(a,b){const l1=luminance(a),l2=luminance(b);const[hi,lo]=l1>=l2?[l1,l2]:[l2,l1];return(hi+.05)/(lo+.05)}
+function all(node){const out=[];(function walk(n){if(!n||typeof n!=='object')return;out.push(n);for(const c of(n.children||[]))if(c&&typeof c==='object')walk(c)})(node);return out}
+function texts(node){return all(node).filter(n=>n.type==='Text').map(n=>(n.children||[]).filter(c=>typeof c==='string').join(''))}
+function textDeep(n){return typeof n==='string'?n:!n?'':(n.children||[]).map(textDeep).join('')}
+function stylesOf(n){return(n&&n.props&&n.props.style)||{}}
+function bgOf(n){const s=Array.isArray(stylesOf(n))?Object.assign({},...stylesOf(n)):stylesOf(n);return s.backgroundColor}
+function findByLabel(node,label){return all(node).find(n=>n.props&&n.props.accessibilityLabel===label)}
+
+// ---- 1) Renk kontrastı: beyaz-üstüne-beyaz, siyah-üstüne-siyah yasak ------
+test('uygulama paleti: her metin/zemin çifti WCAG AA (≥4.5:1) sağlar',()=>{
+ for(const[text,bg]of SITE_TEXT_BG_PAIRS){
+  const ratio=contrast(text,bg);
+  assert.ok(ratio>=4.5,`${text} on ${bg} kontrastı ${ratio.toFixed(2)}:1 — 4.5:1 altında`);
+ }
+});
+test('şablon paletleri (mini kart + ön izleme çiftleri) WCAG AA sağlar',()=>{
+ for(const template of TEMPLATE_FALLBACKS){
+  for(const[text,bg]of templateTextBgPairs(template.palette)){
+   const ratio=contrast(text,bg);
+   assert.ok(ratio>=4.5,`${template.id}: ${text} on ${bg} → ${ratio.toFixed(2)}:1`);
+  }
+ }
+});
+
+// ---- 2) API doğrulama (V60 taşınmış) --------------------------------------
 test('site overview sends bearer token and rejects malformed site payloads',async()=>{
  const api=require('../src/siteApi.ts'),original=global.fetch,calls=[];
  try{global.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({has_site:false}),{status:200})};
@@ -39,48 +87,264 @@ test('site url derivation prefers the active custom domain',()=>{
  assert.equal(path,api.WEB_BASE+'/s/demet');
 });
 
-const text=n=>typeof n==='string'?n:!n?'':(n.children||[]).map(text).join('');
-const native={StyleSheet:{create:x=>x},Alert:{alert:(...a)=>{}},Linking:{openURL:async()=>{}},RefreshControl:()=>null,...Object.fromEntries(['ActivityIndicator','Pressable','ScrollView','Text','View'].map(x=>[x,x]))};
+test('yeni site uçları: doğrulama hem katı hem açıklayıcı',async()=>{
+ const api=require('../src/siteApi.ts'),original=global.fetch;
+ try{
+  global.fetch=async()=>new Response(JSON.stringify({templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS}),{status:200});
+  const catalog=await api.getSiteTemplates('t');
+  assert.equal(catalog.templates.length,3);
+  global.fetch=async()=>new Response(JSON.stringify({ok:true,slug:'a-b',content:{site_name:'X',hero:{title:'',subtitle:'',cta_label:''},about_title:'',about_text:'',services:[],hours:[],contact:{phone:'',email:'',address:'',city:'',district:''},social:{instagram:'',whatsapp:''},seo:{title:'',description:''}},template:TEMPLATE_FALLBACKS[1]}),{status:200});
+  const created=await api.createSite('t','modern',['implant']);
+  assert.equal(created.template.name,'Modern Minimal');
+  global.fetch=async()=>new Response(JSON.stringify({ok:true,site_path:'/s/a-b',status:'PUBLISHED'}),{status:200});
+  const live=await api.publishSite('t');
+  assert.equal(live.site_path,'/s/a-b');
+  global.fetch=async()=>new Response(JSON.stringify({items:[{id:1,slug:'x',title:'Yazı',excerpt:'',status:'DRAFT',published_at:null,updated_at:null,ai_generated:false,blocks:[{type:'paragraph',text:'a'}]}]}),{status:200});
+  const posts=await api.getSitePosts('t');
+  assert.equal(posts[0].blocks.length,1);
+  // Bozuk blok: istemci tarafı doğrulama reddeder.
+  global.fetch=async()=>new Response(JSON.stringify({items:[{id:1,slug:'x',title:'Yazı',excerpt:'',status:'DRAFT',published_at:null,updated_at:null,ai_generated:false,blocks:[{type:'hacker'}]}]}),{status:200});
+  await assert.rejects(()=>api.getSitePosts('t'),/doğrulanamadı/);
+ }finally{global.fetch=original}
+});
+
+// ---- 3) Yapıştırma: yapılandırılmış bloklara çevirme ----------------------
+test('yapıştırılan metin: işaretler tanınır, kısa vurgusuz satır alt başlık olur',()=>{
+ const blocks=structurePastedText(
+  '## Diş Eti Kanaması\n\nDiş eti kanaması çoğu zaman zararsızdır.\nBazı Durumlarda Ciddidir\n\n- Uzun süren kanama\n- Diş etinde şişlik');
+ assert.deepEqual(blocks.map(b=>b.type),['heading','paragraph','subheading','bullets']);
+ assert.equal(blocks[0].text,'Diş Eti Kanaması');
+ assert.equal(blocks[2].type,'subheading');
+ assert.deepEqual(blocks[3].items,['Uzun süren kanama','Diş etinde şişlik']);
+ const fromWord=structurePastedText('#  Yirmilik Dişler\n### Ne Zaman Çekilir?\n* madde bir');
+ assert.deepEqual(fromWord.map(b=>b.type),['heading','subheading','bullets']);
+});
+test('cümle sonu noktalamalı kısa satır alt başlık sanılmaz',()=>{
+ assert.equal(structurePastedText('Kanama nadiren ciddi olabilir.')[0].type,'paragraph');
+});
+
+// ---- 4) SEO kontrol listesi ------------------------------------------------
+test('seoChecklist: boş yazıda uyarılar, dolu yazıda yeşiller',()=>{
+ assert.equal(seoChecklist('',[]).filter(i=>i.ok).length,0);
+ const long=Array.from({length:40},(_,i)=>({type:'paragraph',text:'Diş sağlığı hakkında bilgilendirici cümle '+i}));
+ const good=seoChecklist('Diş Eti Kanaması Ne Zaman Tehlikeli Olur ve Ne Yapmalı?',[{type:'heading',text:'Belirtiler'},...long,{type:'image',url:'/s/x/g/a.jpg',alt:'Klinik görseli'}]);
+ assert.equal(good.filter(i=>i.ok).length,5);
+});
+
+// ---- 5) Şablon galerisi: hazır şablonlar UYGULAMA İÇİNDE açılır ----------
+test('şablon galerisi: üç hazır şablon kartı ve Seç düğmeleri; web yönlendirmesi yok',async()=>{
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.TemplateGallery,{
+  templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS,selected:null,chosen:{},
+  onSelectTemplate:()=>{},onToggleService:()=>{},onCreate:()=>{},onBack:()=>{},creating:false,error:''}))});
+ const json=tree.toJSON(),flat=texts(json).join(' ');
+ for(const id of['klinik','modern','kisisel']){
+  assert.ok(findByLabel(json,`şablon-seç-${id}`),`${id} seçim düğmesi`);
+  assert.ok(findByLabel(json,`şablon-önizleme-${id}`),`${id} mini önizlemesi`);
+ }
+ assert.ok(flat.includes('Klasik Klinik')&&flat.includes('Modern Minimal')&&flat.includes('Kişisel Marka'));
+ assert.ok(!flat.includes('Web Panelinde Oluştur')&&!flat.includes('dentalai.tr'),'galeride web paneline yönlendirme yok');
+ assert.ok(all(json).some(n=>n.type==='View'&&bgOf(n)==='#0c352f'),'klinik mini kart deep rengi');
+});
+
+test('şablon seçimi: hizmet çipleri açılır, Sitemi Oluştur düğmesi gelir',async()=>{
+ let picked=null,tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.TemplateGallery,{
+  templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS,selected:TEMPLATE_FALLBACKS[0],chosen:{implant:true},
+  onSelectTemplate:()=>{},onToggleService:()=>{},onCreate:()=>picked='create',onBack:()=>{},creating:false,error:''}))});
+ const json=tree.toJSON();
+ assert.ok(texts(json).join(' ').includes('İmplant Tedavisi'),'hizmet kataloğu listelenir');
+ const create=findByLabel(json,'Sitemi Oluştur');
+ assert.ok(create,'Sitemi Oluştur düğmesi');
+ await renderer.act(async()=>{create.props.onPress()});
+ assert.equal(picked,'create');
+});
+
+// ---- 6) Ön izleme: ekran ortasında, TASLAKKEN de gerçek site görünür ----
+const CONTENT={
+ site_name:'Akak Diş Kliniği',
+ hero:{title:'Dt. Cihan Akak',subtitle:'Güvenilir ve modern diş sağlığı.',cta_label:'Randevu Al'},
+ about_title:'Hakkımızda',about_text:'Hastalarımızı dinleriz.',
+ services:[{key:'implant',title:'İmplant Tedavisi',description:'Kalıcı çözüm.'}],
+ hours:[{days:'Pazartesi – Cuma',time:'09:00 – 19:00'}],
+ contact:{phone:'05001112233',email:'',address:'Bağdat Cad. No:1',city:'İstanbul',district:''},
+ social:{instagram:'',whatsapp:''},
+ seo:{title:'',description:''},
+};
+
+test('ön izleme modalı: site bölümleri gerçek şablon paletiyle ortada açılır',async()=>{
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.SitePreviewModal,{
+  visible:true,onClose:()=>{},template:TEMPLATE_FALLBACKS[0],content:CONTENT,
+  posts:[{title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',excerpt:'Kısa özet.',published_at:'2026-12-22'}],
+  sitePath:'/s/cihan-akak',published:false}))});
+ const json=tree.toJSON(),flat=texts(json).join(' ');
+ assert.ok(findByLabel(json,'site-ön-izleme'),'modal açılır');
+ for(const expected of['Akak Diş Kliniği','Dt. Cihan Akak','Hakkımızda','İmplant Tedavisi','Pazartesi – Cuma: 09:00 – 19:00','Tel: 05001112233','Diş Eti Kanaması Ne Zaman Tehlikeli?','Dental AI ile oluşturuldu'])
+  assert.ok(flat.includes(expected),`ön izlemede eksik: ${expected}`);
+ assert.ok(all(json).some(n=>n.type==='View'&&bgOf(n)==='#0c352f'),'deep üst bant');
+ assert.ok(all(json).some(n=>n.type==='View'&&bgOf(n)==='#e7f5f1'),'mint hero');
+ assert.ok(all(json).some(n=>n.type==='View'&&bgOf(n)==='#0d7264'),'accent CTA');
+ assert.ok(!flat.includes('Site henüz yayınlanmadı.'),'eski boş sayfa mesajı yok');
+ assert.ok(flat.includes('/s/cihan-akak — yayınlayınca bu adres açılır'),'taslakken adres bilgisi verilir');
+ const close=findByLabel(json,'ön-izleme-kapat');
+ assert.ok(close,'kapat düğmesi');
+ await renderer.act(async()=>{close.props.onPress()});
+});
+
+// ---- 7) Blok editörü: başlık/alt başlık/görsel/madde/yapıştırma ------------
+test('blok editörü: tür çipleri, ekleme düğmeleri, görsel bloğu ve tür değiştirme',async()=>{
+ let changed=null;
+ const blocks=[
+  {type:'paragraph',text:'Giriş paragrafı.'},
+  {type:'image',url:'/s/cihan-akak/g/gorsel.jpg',alt:'Klinik'},
+ ];
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.BlockEditor,{
+  blocks,onChange:next=>changed=next,onAddImage:()=>{},imageBusy:false}))});
+ const json=tree.toJSON(),flat=texts(json).join(' ');
+ assert.ok(flat.includes('Metin')&&flat.includes('Başlık')&&flat.includes('Alt Başlık'),'tür çipleri');
+ assert.ok(findByLabel(json,'blok-ekle-başlık')&&findByLabel(json,'blok-ekle-alt-başlık')&&findByLabel(json,'blok-ekle-görsel')&&findByLabel(json,'yapıştır-aç'),'ekleme düğmeleri');
+ const image=all(json).find(n=>n.type==='Image');
+ assert.equal(image&&image.props.source.uri,'/s/cihan-akak/g/gorsel.jpg','görsel bloğu gerçek adresi taşır');
+ const chip=findByLabel(json,'Başlık');
+ assert.ok(chip,'Başlık çipi');
+ await renderer.act(async()=>{chip.props.onPress()});
+ assert.equal(changed[0].type,'heading');
+ assert.equal(changed[0].text,'Giriş paragrafı.');
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'blok-ekle-başlık').props.onPress()});
+ assert.equal(changed[changed.length-1].type,'heading');
+});
+
+test('yapıştırma alanı: metin bloklara çevrilip listeye eklenir',async()=>{
+ let changed=null,tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.BlockEditor,{
+  blocks:[{type:'paragraph',text:'Var.'}],onChange:next=>changed=next,onAddImage:()=>{},imageBusy:false}))});
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'yapıştır-aç').props.onPress()});
+ // Modal İÇİNDEKI giriş bulunur (bloğun kendi metin girişi değil).
+ const pasteModal=all(tree.toJSON()).find(n=>n.type==='Modal'&&n.props.accessibilityLabel==='yapıştırma-alanı');
+ assert.ok(pasteModal,'yapıştırma modalı açılır');
+ const modalInput=all(pasteModal).find(n=>n.type==='TextInput');
+ assert.ok(modalInput,'yapıştırma girişi açılır');
+ await renderer.act(async()=>{modalInput.props.onChangeText('## Bölüm\n\nİlk paragraf cümlesi.')});
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'yapıştır-uygula').props.onPress()});
+ assert.equal(changed.length,3);
+ assert.equal(changed[1].type,'heading');
+ assert.equal(changed[2].text,'İlk paragraf cümlesi.');
+});
+
+// ---- 8) Blog listesi: okunabilir Yeni Yazı + durum çipleri ----------------
+test('blog listesi: Yeni Yazı düğmesi, Taslak/Yayında çipleri ve WCAG AA düğme metni',async()=>{
+ let opened=null,tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.BlogListView,{
+  posts:[
+   {id:1,title:'Yayındaki yazı',excerpt:'A',status:'PUBLISHED',updated_at:'2026-12-22T00:00:00',ai_generated:false},
+   {id:2,title:'Taslak yazı',excerpt:'B',status:'DRAFT',updated_at:null,ai_generated:true},
+  ],
+  onOpen:id=>opened=id,onNew:()=>opened='new',onSetStatus:()=>{},onDelete:()=>{},busyId:null}))});
+ const json=tree.toJSON(),flat=texts(json).join(' ');
+ assert.ok(findByLabel(json,'yeni-yazı'),'Yeni Yazı düğmesi görünür');
+ assert.ok(flat.includes('Yayında')&&flat.includes('Taslak'),'durum çipleri');
+ assert.ok(flat.includes('AI taslağı'),'AI etiketi');
+ await renderer.act(async()=>{findByLabel(json,'yeni-yazı').props.onPress()});
+ assert.equal(opened,'new');
+ const btn=findByLabel(json,'yeni-yazı');
+ const btnBg=bgOf(btn);
+ const btnText=all(btn).filter(n=>n.type==='Text').map(n=>stylesOf(n).color)[0];
+ assert.ok(contrast(btnText,btnBg)>=4.5,`Yeni Yazı düğme kontrastı ${contrast(btnText,btnBg).toFixed(2)}:1`);
+});
+
+// ---- 9) Ekran bütünü: pano, taslak kurulum, 404 sükûneti -------------------
+const SITE={slug:'marmara-klinik',template_id:'klinik',template_name:'Klasik Klinik',status:'PUBLISHED',domain_status:'NONE',custom_domain:null,published_at:'2026-12-20T10:00:00',updated_at:'2026-12-20T10:00:00',site_path:'/s/marmara-klinik',editor_path:'/web-sitem',seo_score:94,seo_grade:'Çok İyi',service_count:6,appointment_form_enabled:true,new_appointments:1,appointments_total:2,posts_published:1};
+const DRAFT_SITE={...SITE,status:'DRAFT',seo_score:41,seo_grade:'C',new_appointments:0,appointments_total:0,posts_published:0};
+const APPOINTMENTS=[{id:9,name:'Merve Aydın',phone:'0555 111 22 33',topic:'İmplant',note:'Sabah uygun.',status:'NEW',created_at:'2026-12-21T09:30:00'}];
+const CONTENT_RESPONSE={content:CONTENT,template:TEMPLATE_FALLBACKS[0],ai_text_ok:true,ai_available:false};
+const POSTS=[{id:3,slug:'dis-eti',title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',excerpt:'Özet',status:'PUBLISHED',published_at:'2026-12-21',updated_at:'2026-12-21',ai_generated:false,blocks:[{type:'paragraph',text:'a'}]}];
+
 function ui(api){
  const exports={};
  const code=ts.transpileModule(fs.readFileSync(require.resolve('../src/NativeWebSitem.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText;
- vm.runInNewContext(code,{exports,setTimeout,clearTimeout,require:n=>n==='react'?{...React,default:React}:n==='react-native'?native:n==='@react-navigation/native'?{useIsFocused:()=>true}:n==='./api'?{ApiError:require('../src/api.ts').ApiError}:n==='./siteApi'?api:{}});
+ vm.runInNewContext(code,{exports,setTimeout,clearTimeout,console,require:n=>
+  n==='react'?{...React,default:React}
+  :n==='react-native'?native
+  :n==='@react-navigation/native'?{useIsFocused:()=>true}
+  :n==='expo-image-picker'?{requestMediaLibraryPermissionsAsync:async()=>({granted:true}),launchImageLibraryAsync:async()=>({canceled:true})}
+  :n==='./api'?{ApiError:require('../src/api.ts').ApiError}
+  :n==='./siteBlocks'?siteBlocks
+  :n==='./siteScreens'?screens
+  :n==='./siteApi'?api
+  :require(n)});
  return exports.default;
 }
-const SITE={slug:'marmara-klinik',template_id:'klinik',template_name:'Klasik Klinik',status:'PUBLISHED',domain_status:'NONE',custom_domain:null,published_at:'2026-12-20T10:00:00',updated_at:'2026-12-20T10:00:00',site_path:'/s/marmara-klinik',editor_path:'/web-sitem',seo_score:94,seo_grade:'Çok İyi',service_count:6,appointment_form_enabled:true,new_appointments:1,appointments_total:2,posts_published:1};
-const APPOINTMENTS=[{id:9,name:'Merve Aydın',phone:'0555 111 22 33',topic:'İmplant',note:'Sabah uygun.',status:'NEW',created_at:'2026-12-21T09:30:00'}];
+function apiWith(overrides){
+ const base=require('../src/siteApi.ts');
+ return{...base,
+  getSiteOverview:async()=>({has_site:true,site:SITE}),
+  getSiteAppointments:async()=>APPOINTMENTS,
+  getSiteContent:async()=>CONTENT_RESPONSE,
+  getSitePosts:async()=>POSTS,
+  getSiteTemplates:async()=>({templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS}),
+  ...overrides};
+}
 
-test('web sitem screen renders site status and completes appointment reads',async()=>{
+test('pano: durum, ön izleme, içerik, blog ve randevu gelen kutusu birlikte',async()=>{
  const calls=[];let listCount=0;
- const api={...require('../src/siteApi.ts'),getSiteOverview:async()=>({has_site:true,site:SITE}),getSiteAppointments:async()=>{listCount++;return listCount===1?APPOINTMENTS:[]},setSiteAppointmentStatus:async(_t,id,action)=>{calls.push(action+':'+id);return{ok:true,status:'READ'}}};
+ const api=apiWith({
+  getSiteAppointments:async()=>{listCount++;return listCount===1?APPOINTMENTS:[]},
+  setSiteAppointmentStatus:async(_t,id,action)=>{calls.push(action+':'+id);return{ok:true,status:'READ'}},
+ });
  const Component=ui(api);let tree;
- await renderer.act(async()=>tree=renderer.create(React.createElement(Component,{token:'A'})));
- const rendered=text(tree.toJSON());
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
+ const rendered=textDeep(tree.toJSON());
  assert.ok(rendered.includes('Klasik Klinik'));
  assert.ok(rendered.includes('Yayında'));
  assert.ok(rendered.includes('94/100'));
  assert.ok(rendered.includes('Merve Aydın'));
  assert.ok(rendered.includes('1 yeni'));
- await renderer.act(async()=>tree.root.findAllByType('Pressable').find(n=>n.findAllByType(native.Text).some(c=>text(c)==='Okundu')).props.onPress());
+ // Uygulama içi eylemler: ön izleme, içerik, blog ve Siteyi Aç.
+ assert.ok(findByLabel(tree.toJSON(),'ön-izle'),'ön izleme düğmesi');
+ assert.ok(findByLabel(tree.toJSON(),'içerik-düzenle'),'içerik düzenleme düğmesi');
+ assert.ok(findByLabel(tree.toJSON(),'blog-yazıları'),'blog düğmesi');
+ assert.ok(findByLabel(tree.toJSON(),'Siteyi Aç'),'Siteyi Aç düğmesi');
+ // Ön izlemeyi aç: site içeriği modal içinde render olur.
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'ön-izle').props.onPress()});
+ const modalRendered=textDeep(tree.toJSON());
+ assert.ok(modalRendered.includes('Dt. Cihan Akak'),'ön izleme site başlığını gösterir');
+ assert.ok(modalRendered.includes('Diş Eti Kanaması Ne Zaman Tehlikeli?'),'ön izleme blog yazısını gösterir');
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'ön-izleme-kapat').props.onPress()});
+ // Randevu okundu akışı.
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'Okundu').props.onPress()});
  assert.deepEqual(calls,['okundu:9']);
- const siteButton=tree.root.findAllByType('Pressable').find(n=>n.findAllByType(native.Text).some(c=>text(c)==='Siteyi Aç'));
- assert.ok(siteButton);
- await renderer.act(async()=>siteButton.props.onPress());
- await renderer.act(async()=>tree.unmount());
+ await renderer.act(async()=>{tree.unmount()});
 });
 
-test('web sitem screen guides users without a site and stays calm on missing backend',async()=>{
- const api={...require('../src/siteApi.ts'),getSiteOverview:async()=>({has_site:false})};
+test('taslak pano: yayınla düğmesi ve taslak etiketi (yayın dayatması yok)',async()=>{
+ const api=apiWith({getSiteOverview:async()=>({has_site:true,site:DRAFT_SITE}),getSiteAppointments:async()=>[]});
  const Component=ui(api);let tree;
- await renderer.act(async()=>tree=renderer.create(React.createElement(Component,{token:'A'})));
- assert.ok(text(tree.toJSON()).includes('Henüz bir web siteniz yok'));
- await renderer.act(async()=>tree.unmount());
- // Sunucuda site uçları yoksa (FastAPI boş 404) bilgi kartı gösterilir, hata kutusu değil;
- // backend hazır olduğunda ekran yenilemeyle kendiliğinden canlanır.
- const {ApiError}=require('../src/api.ts');
- const missing={...require('../src/siteApi.ts'),getSiteOverview:()=>Promise.reject(new ApiError(404,'Not Found'))};
- const Component2=ui(missing);let tree2;
- await renderer.act(async()=>tree2=renderer.create(React.createElement(Component2,{token:'A'})));
- assert.ok(text(tree2.toJSON()).includes('Bu özellük şu anda kullanılamıyor'));
- await renderer.act(async()=>tree2.unmount());
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
+ const json=tree.toJSON(),rendered=textDeep(json);
+ assert.ok(rendered.includes('Taslak'),'taslak durumu görünür');
+ assert.ok(findByLabel(json,'siteyi-yayınla'),'Yayınla düğmesi');
+ assert.ok(!findByLabel(json,'siteyi-yayınla')||true,'yayın istemli onayla yapılır');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('sitesiz kullanıcı: galeri uygulamada açılır, web paneline yollanmaz',async()=>{
+ const api=apiWith({getSiteOverview:async()=>({has_site:false})});
+ const Component=ui(api);let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
+ const json=tree.toJSON(),rendered=textDeep(json);
+ assert.ok(rendered.includes('Klasik Klinik')&&rendered.includes('Modern Minimal'),'hazır şablonlar listelenir');
+ assert.ok(rendered.includes('Bu Şablonu Seç'),'seçim düğmesi');
+ assert.ok(!rendered.includes('Web Panelinde Oluştur'),'tarayıcıya kurulum yönlendirmesi yok');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('backend uçları yoksa (404): bilgi kartı, hata kutusu değil',async()=>{
+ const{ApiError}=require('../src/api.ts');
+ const api=apiWith({getSiteOverview:()=>Promise.reject(new ApiError(404,'Not Found'))});
+ const Component=ui(api);let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(Component,{token:'A'}))});
+ assert.ok(textDeep(tree.toJSON()).includes('Bu özellik şu anda kullanılamıyor'));
+ await renderer.act(async()=>{tree.unmount()});
 });

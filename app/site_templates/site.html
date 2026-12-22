@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ content.seo.title or content.site_name }}</title>
 <meta name="description" content="{{ content.seo.description }}">
@@ -18,7 +20,8 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ content.analytics_id }}');</script>
 {% endif %}
 <style>
-:root{
+
+:root{color-scheme:light}:root{
   --deep:{{ t.palette.deep }};--accent:{{ t.palette.accent }};--accent-hover:{{ t.palette.accent_hover }};
   --mint:{{ t.palette.mint }};--bg:{{ t.palette.bg }};--alt:{{ t.palette.alt }};
   --ink:{{ t.palette.ink }};--muted:{{ t.palette.muted }};--line:{{ t.palette.line }};--gold:{{ t.palette.gold }};

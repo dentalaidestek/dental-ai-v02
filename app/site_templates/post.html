@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ post.title }} | {{ content.site_name }}</title>
 <meta name="description" content="{{ post.excerpt or content.seo.description }}">
@@ -12,7 +14,8 @@
 <meta property="og:url" content="{{ post.url }}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='{{ t.palette.deep }}'/%3E%3Cpath d='M16 8c-3 0-4.6 1.6-4.6 1.6S9.8 8 7 8c0 3 1 4.4 1 7.6 0 4 .9 8.4 2.6 8.4 1.6 0 1.5-3.8 2.8-3.8s1.2 3.8 2.8 3.8c1.7 0 2.6-4.4 2.6-8.4 0-3.2 1-4.6 1-7.6-2.8 0-4.4 1.6-4.4 1.6S19 8 16 8Z' fill='{{ t.palette.gold }}'/%3E%3C/svg%3E">
 <style>
-:root{
+
+:root{color-scheme:light}:root{
   --deep:{{ t.palette.deep }};--accent:{{ t.palette.accent }};--accent-hover:{{ t.palette.accent_hover }};
   --mint:{{ t.palette.mint }};--bg:{{ t.palette.bg }};--alt:{{ t.palette.alt }};
   --ink:{{ t.palette.ink }};--muted:{{ t.palette.muted }};--line:{{ t.palette.line }};--gold:{{ t.palette.gold }};

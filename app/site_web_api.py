@@ -194,6 +194,10 @@ def site_preview_file(slug: str, file_path: str):
             return HTMLResponse("Site bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
         if file_path == "foto":
             return site_host._serve_profile_photo(s, site)
+        # Site görselleri: /s/{slug}/g/{anahtar} — taslakken de servis edilir;
+        # mobil blok editörü ve ön izleme yayın öncesi de görsel gösterir.
+        if file_path.startswith("g/") and "/" not in file_path[2:]:
+            return site_host.serve_site_asset(site, file_path[2:])
         return site_host.serve_site_response(s, site, file_path, preview_mode=True)
 
 
@@ -404,6 +408,71 @@ def site_edit_page(request: Request):
         )
 
 
+def _apply_content_update(site: SiteProject, payload: dict) -> dict:
+    """Panel/mobil içerik güncellemesini uygular ve güncel content sözlüğünü döner.
+
+    Web formu ve mobil editör aynı alanları gönderir; tek yerde doğrulanır:
+    olgusal alanlar kırpılır, hizmetler katalogdan bilinen anahtarlarla
+    eşleşir, saat/soru-cevap satırları temizlenir.
+    """
+    content = json.loads(site.content_json or "{}")
+    contact = content.setdefault("contact", {})
+    social = content.setdefault("social", {})
+    seo = content.setdefault("seo", {})
+    hero = content.setdefault("hero", {})
+
+    site_name = _clip(payload.get("site_name"), 80) or content.get("site_name", "")
+    if site_name:
+        content["site_name"] = site_name
+    hero["title"] = _clip(payload.get("hero_title"), 120) or hero.get("title", site_name)
+    hero["subtitle"] = _clip(payload.get("hero_subtitle"), 300) or hero.get("subtitle", "")
+    hero["cta_label"] = _clip(payload.get("cta_label"), 40) or hero.get("cta_label", "Randevu Al")
+    content["about_title"] = _clip(payload.get("about_title"), 80) or "Hakkımızda"
+    content["about_text"] = _clip(payload.get("about_text"), 4000) or content.get("about_text", "")
+    contact["phone"] = _clip(payload.get("phone"), 32)
+    contact["email"] = _clip(payload.get("email"), 120)
+    contact["address"] = _clip(payload.get("address"), 300)
+    contact["city"] = _clip(payload.get("city"), 60)
+    contact["district"] = _clip(payload.get("district"), 60)
+    social["instagram"] = _clip(payload.get("instagram"), 200)
+    social["whatsapp"] = _clip(payload.get("whatsapp"), 200)
+    seo["title"] = _clip(payload.get("seo_title"), 120) or seo.get("title", site_name)
+    seo["description"] = _clip(payload.get("seo_description"), 300) or seo.get("description", "")
+    content["analytics_id"] = _clip(payload.get("analytics_id"), 30)
+
+    hours = []
+    for row in payload.get("hours") or []:
+        if isinstance(row, dict):
+            days, time = _clip(row.get("days"), 60), _clip(row.get("time"), 40)
+            if days and time:
+                hours.append({"days": days, "time": time})
+    content["hours"] = hours[:7]
+    reviews = []
+    for row in payload.get("reviews") or []:
+        if isinstance(row, dict):
+            author, text = _clip(row.get("author"), 80), _clip(row.get("text"), 600)
+            if author and text:
+                reviews.append({"author": author, "text": text})
+    content["reviews"] = reviews[:3]
+
+    template_id = (payload.get("template_id") or site.template_id or "").strip()
+    if template_id in site_builder.TEMPLATES:
+        site.template_id = template_id
+    known = {item["key"]: item for item in site_builder.SERVICE_CATALOG}
+    cleaned_services = []
+    for row in payload.get("services") or []:
+        if not isinstance(row, dict):
+            continue
+        base = known.get((row.get("key") or "").strip())
+        if not base:
+            continue
+        desc = _clip(row.get("description"), 800) or base["default"]
+        cleaned_services.append({"key": base["key"], "title": base["title"], "description": desc})
+    if cleaned_services:
+        content["services"] = cleaned_services
+    return content
+
+
 @router.post("/web-sitem/duzenle-kaydet")
 async def site_edit_save(request: Request):
     user = _main.get_current_user(request)
@@ -421,62 +490,7 @@ async def site_edit_save(request: Request):
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
-        content = json.loads(site.content_json or "{}")
-        contact = content.setdefault("contact", {})
-        social = content.setdefault("social", {})
-        seo = content.setdefault("seo", {})
-        hero = content.setdefault("hero", {})
-
-        site_name = _clip(payload.get("site_name"), 80) or content.get("site_name", "")
-        if site_name:
-            content["site_name"] = site_name
-        hero["title"] = _clip(payload.get("hero_title"), 120) or hero.get("title", site_name)
-        hero["subtitle"] = _clip(payload.get("hero_subtitle"), 300) or hero.get("subtitle", "")
-        hero["cta_label"] = _clip(payload.get("cta_label"), 40) or hero.get("cta_label", "Randevu Al")
-        content["about_title"] = _clip(payload.get("about_title"), 80) or "Hakkımızda"
-        content["about_text"] = _clip(payload.get("about_text"), 4000) or content.get("about_text", "")
-        contact["phone"] = _clip(payload.get("phone"), 32)
-        contact["email"] = _clip(payload.get("email"), 120)
-        contact["address"] = _clip(payload.get("address"), 300)
-        contact["city"] = _clip(payload.get("city"), 60)
-        contact["district"] = _clip(payload.get("district"), 60)
-        social["instagram"] = _clip(payload.get("instagram"), 200)
-        social["whatsapp"] = _clip(payload.get("whatsapp"), 200)
-        seo["title"] = _clip(payload.get("seo_title"), 120) or seo.get("title", site_name)
-        seo["description"] = _clip(payload.get("seo_description"), 300) or seo.get("description", "")
-        content["analytics_id"] = _clip(payload.get("analytics_id"), 30)
-
-        hours = []
-        for row in payload.get("hours") or []:
-            if isinstance(row, dict):
-                days, time = _clip(row.get("days"), 60), _clip(row.get("time"), 40)
-                if days and time:
-                    hours.append({"days": days, "time": time})
-        content["hours"] = hours[:7]
-        reviews = []
-        for row in payload.get("reviews") or []:
-            if isinstance(row, dict):
-                author, text = _clip(row.get("author"), 80), _clip(row.get("text"), 600)
-                if author and text:
-                    reviews.append({"author": author, "text": text})
-        content["reviews"] = reviews[:3]
-
-        template_id = (payload.get("template_id") or site.template_id or "").strip()
-        if template_id in site_builder.TEMPLATES:
-            site.template_id = template_id
-        known = {item["key"]: item for item in site_builder.SERVICE_CATALOG}
-        cleaned_services = []
-        for row in payload.get("services") or []:
-            if not isinstance(row, dict):
-                continue
-            base = known.get((row.get("key") or "").strip())
-            if not base:
-                continue
-            desc = _clip(row.get("description"), 800) or base["default"]
-            cleaned_services.append({"key": base["key"], "title": base["title"], "description": desc})
-        if cleaned_services:
-            content["services"] = cleaned_services
-
+        content = _apply_content_update(site, payload)
         site.content_json = json.dumps(content, ensure_ascii=False)
         site.updated_at = _utcnow()
         s.add(site)
@@ -984,6 +998,354 @@ def register(app, main_mod):
             s.add(row)
             s.commit()
             return JSONResponse({"ok": True, "status": "READ"})
+
+    # --- Mobil site akışı (V62): şablon galerisi, uygulama içi site kurulumu,
+    # içerik editörü, blok tabanlı blog, ön izleme verisi, yayın. Akışın tamamı
+    # telefondan yürür; web paneli ikincil kalır. Taslakken her şey düzenlenebilir
+    # (blog dahil); yayın butonu siteyi canlıya alır. ---
+
+    @app.get("/api/mobile/v1/site/templates")
+    def mobile_site_templates(user=Depends(_mobile_user)):
+        templates = [
+            {"id": key, "name": defn["name"], "description": defn["description"],
+             "palette": defn["palette"], "hero_style": defn["hero_style"]}
+            for key, defn in site_builder.TEMPLATES.items()
+        ]
+        return JSONResponse({"templates": templates, "services": site_builder.SERVICE_CATALOG})
+
+    def _content_payload_response(session: Session, site: SiteProject) -> dict:
+        content = json.loads(site.content_json or "{}")
+        return {
+            "content": content,
+            "template": site_builder.TEMPLATES.get(site.template_id, site_builder.TEMPLATES["klinik"]),
+            "ai_text_ok": bool(site.ai_text_ok),
+            "ai_available": bool(os.getenv("GEMINI_API_KEY")),
+        }
+
+    @app.post("/api/mobile/v1/site/create")
+    async def mobile_site_create(request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        template_id = str(payload.get("template_id") or "klinik").strip()
+        if template_id not in site_builder.TEMPLATES:
+            template_id = "klinik"
+        raw_keys = payload.get("service_keys") or []
+        if not isinstance(raw_keys, list):
+            raw_keys = []
+        chosen_keys = [str(k).strip() for k in raw_keys if str(k).strip()][:10]
+        with Session(engine) as s:
+            if _owned_site(s, user) is not None:
+                return JSONResponse({"ok": False, "error": "Zaten bir siteniz var."}, status_code=409)
+            expert = s.exec(select(_main.ExpertProfile).where(_main.ExpertProfile.user_id == user.id)).first()
+            meta = s.exec(select(_main.UserAccountMeta).where(_main.UserAccountMeta.user_id == user.id)).first()
+            clinic = s.exec(
+                select(ClinicProfile).where(
+                    ClinicProfile.owner_user_id == user.id,
+                    ClinicProfile.is_active == True,  # noqa: E712
+                )
+            ).first()
+            content = site_builder.prefill_content(
+                user=user,
+                expert_profile=expert,
+                clinic_profile=clinic,
+                professional_title=(meta.professional_title if meta else None),
+                template_id=template_id,
+                service_keys=chosen_keys or None,
+            )
+            # AI anlatı metinleri; erişilemezse güvenli varsayılanlarla kurulur.
+            content, ai_ok = site_builder.ai_enhance_content(_ask, content)
+            slug = site_builder.unique_site_slug(s, user.display_name or user.username)
+            site = SiteProject(
+                user_id=user.id,
+                slug=slug,
+                template_id=template_id,
+                content_json=json.dumps(content, ensure_ascii=False),
+                ai_text_ok=ai_ok,
+                status="DRAFT",
+            )
+            s.add(site)
+            s.commit()
+            s.refresh(site)
+            _audit(s, site, user, "SITE_CREATED", {"template": template_id, "ai_texts": ai_ok, "via": "mobile"})
+            s.commit()
+            result = _content_payload_response(s, site)
+        result["ok"] = True
+        result["slug"] = slug
+        return JSONResponse(result)
+
+    @app.get("/api/mobile/v1/site/content")
+    def mobile_site_content(user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            return JSONResponse(_content_payload_response(s, site))
+
+    @app.post("/api/mobile/v1/site/content")
+    async def mobile_site_content_save(request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            content = _apply_content_update(site, payload)
+            site.content_json = json.dumps(content, ensure_ascii=False)
+            site.updated_at = _utcnow()
+            s.add(site)
+            _audit(s, site, user, "CONTENT_UPDATED", {"template": site.template_id, "via": "mobile"})
+            s.commit()
+            s.refresh(site)
+            # Yayında olan sitede düzenleme anında canlıya iner (paket tazelenir).
+            if site.status == "PUBLISHED":
+                _publish_site(s, site, user)
+                s.commit()
+                s.refresh(site)
+            posts_published = len(s.exec(
+                select(SitePost).where(SitePost.site_project_id == site.id, SitePost.status == "PUBLISHED")
+            ).all())
+            score, grade = _seo_score(content, site, posts_published)
+            return JSONResponse({"ok": True, "seo_score": score, "seo_grade": grade,
+                                 "content": content, "template": site_builder.TEMPLATES.get(site.template_id)})
+
+    def _post_payload(session: Session, site: SiteProject, post: SitePost) -> dict:
+        return {
+            "id": post.id,
+            "slug": post.slug,
+            "title": post.title,
+            "excerpt": post.excerpt or "",
+            "status": post.status,
+            "published_at": _iso_or_none(post.published_at),
+            "updated_at": _iso_or_none(post.updated_at),
+            "ai_generated": bool(post.ai_generated),
+            "blocks": site_builder.parse_body_blocks(post.body_text, site.slug),
+        }
+
+    @app.get("/api/mobile/v1/site/posts")
+    def mobile_site_posts(user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"items": []})
+            rows = s.exec(
+                select(SitePost).where(SitePost.site_project_id == site.id).order_by(SitePost.id.desc()).limit(100)
+            ).all()
+            return JSONResponse({"items": [_post_payload(s, site, row) for row in rows]})
+
+    def _validated_post_fields(payload: dict):
+        title = _clip(payload.get("title"), 180)
+        if not title:
+            return None, "Başlık gerekli."
+        body = site_builder.blocks_to_body_text(payload.get("blocks"))
+        if not body.strip():
+            return None, "Yazıya en az bir blok ekleyin."
+        excerpt = _clip(payload.get("excerpt"), 300)
+        if not excerpt:
+            first_para = next((b["text"] for b in (payload.get("blocks") or [])
+                               if isinstance(b, dict) and b.get("type") == "paragraph" and (b.get("text") or "").strip()), "")
+            excerpt = (_clip(first_para, 300) or (body[:200] + "…") if len(body) > 200 else body)
+        return {"title": title, "body_text": body, "excerpt": excerpt}, None
+
+    @app.post("/api/mobile/v1/site/posts")
+    async def mobile_site_post_create(request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            fields, error = _validated_post_fields(payload)
+            if error:
+                return JSONResponse({"ok": False, "error": error}, status_code=400)
+            post = SitePost(
+                site_project_id=site.id,
+                slug=_unique_post_slug(s, site.id, fields["title"]),
+                title=fields["title"],
+                body_text=fields["body_text"],
+                excerpt=fields["excerpt"] or None,
+                status="DRAFT",
+                ai_generated=bool(payload.get("ai_generated")),
+            )
+            s.add(post)
+            s.commit()
+            s.refresh(post)
+            _audit(s, site, user, "POST_CREATED", {"post_id": post.id, "slug": post.slug, "via": "mobile"})
+            s.commit()
+            return JSONResponse({"ok": True, **_post_payload(s, site, post)})
+
+    @app.get("/api/mobile/v1/site/posts/{post_id}")
+    def mobile_site_post_get(post_id: int, user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            post = _owned_post(s, site, post_id)
+            if not post:
+                return JSONResponse({"ok": False, "error": "yazi"}, status_code=404)
+            return JSONResponse({"ok": True, **_post_payload(s, site, post)})
+
+    @app.post("/api/mobile/v1/site/posts/{post_id}")
+    async def mobile_site_post_update(post_id: int, request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            post = _owned_post(s, site, post_id)
+            if not post:
+                return JSONResponse({"ok": False, "error": "yazi"}, status_code=404)
+            fields, error = _validated_post_fields(payload)
+            if error:
+                return JSONResponse({"ok": False, "error": error}, status_code=400)
+            post.title = fields["title"]
+            post.body_text = fields["body_text"]
+            post.excerpt = fields["excerpt"] or None
+            if payload.get("ai_generated") is not None:
+                post.ai_generated = bool(payload.get("ai_generated"))
+            post.updated_at = _utcnow()
+            s.add(post)
+            _audit(s, site, user, "POST_UPDATED", {"post_id": post.id, "via": "mobile"})
+            s.commit()
+            s.refresh(post)
+            if site.status == "PUBLISHED" and post.status == "PUBLISHED":
+                _publish_site(s, site, user)
+                s.commit()
+            return JSONResponse({"ok": True, **_post_payload(s, site, post)})
+
+    @app.post("/api/mobile/v1/site/posts/{post_id}/status")
+    async def mobile_site_post_status(post_id: int, request: Request, user=Depends(_mobile_user)):
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+            action = str(payload.get("action") or "")
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        if action not in ("yayinla", "geri-al", "sil"):
+            return JSONResponse({"ok": False, "error": "Geçersiz işlem."}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            post = _owned_post(s, site, post_id)
+            if not post:
+                return JSONResponse({"ok": False, "error": "yazi"}, status_code=404)
+            result_status = post.status
+            if action == "sil":
+                _audit(s, site, user, "POST_DELETED", {"post_id": post.id, "via": "mobile"})
+                s.delete(post)
+                s.commit()
+                result_status = "SILINDI"
+            else:
+                if action == "yayinla" and post.status != "PUBLISHED":
+                    post.status = "PUBLISHED"
+                    post.published_at = _utcnow()
+                    _audit(s, site, user, "POST_PUBLISHED", {"post_id": post.id, "via": "mobile"})
+                elif action == "geri-al" and post.status == "PUBLISHED":
+                    post.status = "DRAFT"
+                    post.published_at = None
+                    _audit(s, site, user, "POST_UNPUBLISHED", {"post_id": post.id, "via": "mobile"})
+                s.add(post)
+                s.commit()
+                result_status = post.status
+            if site.status == "PUBLISHED":
+                _publish_site(s, site, user)
+                s.commit()
+            return JSONResponse({"ok": True, "status": result_status})
+
+    @app.post("/api/mobile/v1/site/publish")
+    async def mobile_site_publish(user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            _publish_site(s, site, user)
+            _audit(s, site, user, "SITE_PUBLISHED", {"bundle_version": site.bundle_version, "via": "mobile"})
+            s.commit()
+            return JSONResponse({"ok": True, "site_path": f"/s/{site.slug}", "status": "PUBLISHED"})
+
+    @app.post("/api/mobile/v1/site/ai-text")
+    async def mobile_site_ai_text(request: Request, user=Depends(_mobile_user)):
+        if not os.getenv("GEMINI_API_KEY"):
+            return JSONResponse({"ok": False, "error": "AI metinleri şu an kullanılamıyor (sunucu anahtarı tanımlı değil)."}, status_code=503)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if not site:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            content = json.loads(site.content_json or "{}")
+            content, ai_ok = site_builder.ai_enhance_content(_ask, content)
+            site.content_json = json.dumps(content, ensure_ascii=False)
+            site.ai_text_ok = ai_ok
+            site.updated_at = _utcnow()
+            s.add(site)
+            _audit(s, site, user, "AI_TEXTS_REGENERATED", {"ai_texts": ai_ok, "via": "mobile"})
+            s.commit()
+            s.refresh(site)
+            return JSONResponse({"ok": True, "ai_texts": ai_ok, **_content_payload_response(s, site)})
+
+    @app.post("/api/mobile/v1/site/ai-post-draft")
+    async def mobile_site_ai_post_draft(request: Request, user=Depends(_mobile_user)):
+        if not os.getenv("GEMINI_API_KEY"):
+            return JSONResponse({"ok": False, "error": "AI şu an kullanılamıyor; kendiniz de yazabilirsiniz."}, status_code=503)
+        try:
+            payload = json.loads((await request.body()).decode("utf-8"))
+        except Exception:
+            return JSONResponse({"ok": False, "error": "form"}, status_code=400)
+        topic = _clip(payload.get("topic"), 300)
+        if not topic:
+            return JSONResponse({"ok": False, "error": "Konu gerekli."}, status_code=400)
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if not site:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            site_name = json.loads(site.content_json or "{}").get("site_name", "")
+            slug = site.slug
+            _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic, "via": "mobile"})
+            s.commit()
+        try:
+            text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+        except Exception:
+            return JSONResponse({"ok": False, "error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
+        if not text:
+            return JSONResponse({"ok": False, "error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
+        return JSONResponse({"ok": True, "blocks": site_builder.parse_body_blocks(text, slug), "ai_generated": True})
+
+    SITE_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+    SITE_IMAGE_ALLOWED_MIME = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+    @app.post("/api/mobile/v1/site/upload-image")
+    async def mobile_site_upload_image(file: UploadFile = File(...), user=Depends(_mobile_user)):
+        with Session(engine) as s:
+            site = _owned_site(s, user)
+            if site is None:
+                return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
+            slug = site.slug
+        data = await file.read()
+        if len(data) > SITE_IMAGE_MAX_BYTES:
+            return JSONResponse({"ok": False, "error": "Görsel 8MB sınırını aşıyor."}, status_code=413)
+        ext = SITE_IMAGE_ALLOWED_MIME.get((file.content_type or "").lower())
+        if not ext:
+            return JSONResponse({"ok": False, "error": "Yalnızca JPG, PNG veya WebP yükleyebilirsiniz."}, status_code=415)
+        name = secrets.token_hex(10) + ext
+        object_storage.write_bytes(
+            f"site-assets/{slug}/{name}", data, content_type=(file.content_type or "").lower()
+        )
+        return JSONResponse({"ok": True, "url": f"/s/{slug}/g/{name}"})
 
     # --- Özel alan adından gelen randevu talebi: Host başlığından site çözülür ---
     @app.post("/randevu")

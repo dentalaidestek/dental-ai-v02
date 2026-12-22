@@ -2,6 +2,10 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8">
+    <!-- Zorla koyu mod (Xiaomi/MI tarayıcı vb.) sayfa renklerini bozup beyaz yazıyı
+         beyaz zemine düşürmesin: sayfa açık şemayı açıkça bildirir. -->
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
     <title>{{ title or "DENTAL-AI" }}</title>
@@ -13,7 +17,8 @@
     <link rel="stylesheet" href="/static/dashboard-v2.css?v=20260927-mobile-fluid-v1">
     <link rel="stylesheet" href="/static/button-theme.css?v=20261021-quiz-white-v5">
     <link rel="stylesheet" href="/static/mobile-layout.css?v=20261009-chat-v2">
-    <style>.topbar .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-left:auto;flex:0 0 auto}.topbar .header-actions .notification-center,.topbar .header-actions .menu-toggle{margin-left:0!important;flex:0 0 auto}@media(max-width:760px){.topbar .header-actions{gap:10px;margin-left:auto;min-width:0}.topbar .header-actions .notification-bell{width:42px;height:42px}}</style>
+    <style>
+        :root{color-scheme:light}.topbar .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-left:auto;flex:0 0 auto}.topbar .header-actions .notification-center,.topbar .header-actions .menu-toggle{margin-left:0!important;flex:0 0 auto}@media(max-width:760px){.topbar .header-actions{gap:10px;margin-left:auto;min-width:0}.topbar .header-actions .notification-bell{width:42px;height:42px}}</style>
 </head>
 <body class="dai-app-shell">
 <nav class="topbar">

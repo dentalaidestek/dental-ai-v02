@@ -1,44 +1,288 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import {useIsFocused} from '@react-navigation/native';
 import {ApiError} from './api';
-import {SiteAppointment,SiteOverview,editorUrl,getSiteAppointments,getSiteOverview,setSiteAppointmentStatus,siteUrl} from './siteApi';
+import {
+ PostBlock,ServiceCatalogItem,SITE_COLORS as C,SiteTemplate,TEMPLATE_FALLBACKS,SERVICE_FALLBACKS,
+} from './siteBlocks';
+import {
+ BlockEditor,BlogListView,ContentEditor,PreviewPost,SiteContentData,SitePreviewModal,SeoChecklist,TemplateGallery,Btn,
+} from './siteScreens';
+import {
+ SiteAppointment,SiteContent,SiteOverview,SitePostRow,WEB_BASE,
+ createSite,getSiteAppointments,getSiteContent,getSiteOverview,getSitePosts,getSiteTemplates,
+ publishSite,refreshSiteAiText,requestSiteAiPostDraft,saveSiteContent,saveSitePost,setSiteAppointmentStatus,
+ setSitePostStatus,siteUrl,uploadSiteImage,
+} from './siteApi';
 
-// Kullanıcıya gösterilen hata metinleri sabit ve dostur; teknik ayrıntı ekrana sızmaz.
+// V62: Web Sitem akışının TAMAMI uygulamada yürür — şablon galerisinden
+// yayına kadar hiçbir adım tarayıcıya taşınamaz. Taslakken içerik, blog ve
+// görseller düzenlenir; "Önizle" siteyi ekran ortasında açar; "Yayınla"
+// /s/slug adresini canlıya alır. Web paneli ikincil kalır.
+
 function friendlyError(e:unknown,fallback:string):string{
  if(e instanceof ApiError){
   if(e.status===401)return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
   if(e.status===408||e.status>=500)return 'Bağlantı sorunu var. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+  if(e.message&&e.message!=='İstek başarısız.')return e.message;
  }
  return fallback;
 }
 function isUnavailable(e:unknown):boolean{
- // Sunucuda site ucu henüz yoksa (404) ya da sürüm farkı varsa: bilgi kartı göster,
- // hata kutusu değil. Backend hazır olduğunda ekran kendiliğinden canlanır.
+ // Eski sunucuda site uçları yoksa (404): bilgi kartı göster (hata kutusu değil).
  return e instanceof ApiError&&e.status===404;
 }
 
 const STATUS_LABEL:{[key:string]:string}={DRAFT:'Taslak',PUBLISHED:'Yayında',SUSPENDED:'Askıda'};
 const DOMAIN_LABEL:{[key:string]:string}={NONE:'Yok',ORDERED:'Sipariş verildi',PAYMENT_SUBMITTED:'Ödeme bildirildi',APPROVED:'Ödeme onaylandı',ACTIVE:'Alan adı yayında',REJECTED:'Reddedildi'};
 
+function contentToDraft(content:SiteContent):SiteContentData{
+ const hero=content?.hero||{title:'',subtitle:'',cta_label:''};
+ const contact=content?.contact||{phone:'',email:'',address:'',city:'',district:''};
+ const social=content?.social||{instagram:'',whatsapp:''};
+ const seo=content?.seo||{title:'',description:''};
+ return{
+  site_name:content?.site_name||'',
+  hero:{title:hero.title||'',subtitle:hero.subtitle||'',cta_label:hero.cta_label||'Randevu Al'},
+  about_title:content?.about_title||'Hakkımızda',
+  about_text:content?.about_text||'',
+  services:Array.isArray(content?.services)?content.services:[],
+  hours:Array.isArray(content?.hours)?content.hours:[],
+  contact:{phone:contact.phone||'',email:contact.email||'',address:contact.address||'',city:contact.city||'',district:contact.district||''},
+  social:{instagram:social.instagram||'',whatsapp:social.whatsapp||''},
+  seo:{title:seo.title||'',description:seo.description||''},
+ };
+}
+function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:string):Record<string,unknown>{
+ return{
+  site_name:draft.site_name,
+  hero_title:draft.hero.title,hero_subtitle:draft.hero.subtitle,cta_label:draft.hero.cta_label,
+  about_title:draft.about_title,about_text:draft.about_text,
+  phone:draft.contact.phone,email:draft.contact.email,address:draft.contact.address,
+  city:draft.contact.city,district:draft.contact.district,
+  instagram:draft.social.instagram,whatsapp:draft.social.whatsapp,
+  seo_title:draft.seo.title,seo_description:draft.seo.description,
+  hours:draft.hours,services:draft.services,reviews,analytics_id:analyticsId,
+ };
+}
+
 export default function NativeWebSitem({token}:{token:string}){
- const focused=useIsFocused(),[overview,setOverview]=useState<SiteOverview|null>(null),[appointments,setAppointments]=useState<SiteAppointment[]>([]),[unavailable,setUnavailable]=useState(false),[error,setError]=useState(''),[refreshing,setRefreshing]=useState(false),[busyId,setBusyId]=useState<number|null>(null);
+ const focused=useIsFocused();
+ const[overview,setOverview]=useState<SiteOverview|null>(null);
+ const[appointments,setAppointments]=useState<SiteAppointment[]>([]);
+ const[unavailable,setUnavailable]=useState(false),[error,setError]=useState(''),[refreshing,setRefreshing]=useState(false),[busyId,setBusyId]=useState<number|null>(null);
+ const[templates,setTemplates]=useState<SiteTemplate[]>(TEMPLATE_FALLBACKS);
+ const[services,setServices]=useState<ServiceCatalogItem[]>(SERVICE_FALLBACKS);
+ const[selectedTemplate,setSelectedTemplate]=useState<SiteTemplate|null>(null);
+ const[chosenServices,setChosenServices]=useState<{[key:string]:boolean}>({});
+ const[creating,setCreating]=useState(false);
+ const[view,setView]=useState<'dashboard'|'editor'|'blog'|'post'>('dashboard');
+ const[content,setContent]=useState<SiteContent|null>(null);
+ const[rawReviews,setRawReviews]=useState<unknown[]>([]);
+ const[rawAnalytics,setRawAnalytics]=useState('');
+ const[template,setTemplate]=useState<SiteTemplate|null>(null);
+ const[aiAvailable,setAiAvailable]=useState(false);
+ const[draft,setDraft]=useState<SiteContentData|null>(null);
+ const[savingContent,setSavingContent]=useState(false),[contentError,setContentError]=useState('');
+ const[aiTextBusy,setAiTextBusy]=useState(false);
+ const[posts,setPosts]=useState<SitePostRow[]>([]);
+ const[postDraft,setPostDraft]=useState<{id?:number;title:string;blocks:PostBlock[];ai_generated:boolean}|null>(null);
+ const[savingPost,setSavingPost]=useState(false),[postBusyId,setPostBusyId]=useState<number|null>(null),[postError,setPostError]=useState('');
+ const[aiTopic,setAiTopic]=useState(''),[aiDraftBusy,setAiDraftBusy]=useState(false);
+ const[imageBusy,setImageBusy]=useState(false);
+ const[previewVisible,setPreviewVisible]=useState(false);
  const mounted=useRef(true),generation=useRef(0);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
+
+ const loadPosts=useCallback(async()=>{
+  try{
+   const rows=await getSitePosts(token);
+   if(mounted.current)setPosts(rows);
+  }catch{/* blog listesi pano açılışında yeniden denenir */}
+ },[token]);
+
  const load=useCallback(async()=>{
   const seq=++generation.current;setRefreshing(true);setError('');
   try{
    const nextOverview=await getSiteOverview(token);
-   const nextAppointments=nextOverview.has_site?await getSiteAppointments(token):[];
    if(!mounted.current||generation.current!==seq)return;
-   setOverview(nextOverview);setAppointments(nextAppointments);setUnavailable(false);
+   setOverview(nextOverview);setUnavailable(false);
+   if(nextOverview.has_site){
+    const[nextAppointments,nextContent]=await Promise.all([
+     getSiteAppointments(token).catch(()=>[] as SiteAppointment[]),
+     getSiteContent(token).catch(()=>null),
+    ]);
+    if(!mounted.current||generation.current!==seq)return;
+    setAppointments(nextAppointments);
+    if(nextContent){
+     setContent(nextContent.content);
+     setTemplate(nextContent.template);
+     setAiAvailable(nextContent.ai_available);
+     setDraft(contentToDraft(nextContent.content));
+     setRawReviews(Array.isArray((nextContent.content as Record<string,unknown>).reviews)?(nextContent.content as Record<string,unknown>).reviews as unknown[]:[]);
+     setRawAnalytics(typeof (nextContent.content as Record<string,unknown>).analytics_id==='string'?(nextContent.content as Record<string,unknown>).analytics_id as string:'');
+    }
+    void loadPosts();
+   }
   }catch(e){
    if(!mounted.current||generation.current!==seq)return;
    if(isUnavailable(e)){setUnavailable(true);setOverview(null)}
    else setError(friendlyError(e,'Site bilgileri alınamadı. Bağlantıyı kontrol edip yeniden deneyin.'));
   }finally{if(mounted.current&&generation.current===seq)setRefreshing(false)}
+ },[token,loadPosts]);
+
+ useEffect(()=>{void load()},[load,focused]);
+ useEffect(()=>{
+  let active=true;
+  getSiteTemplates(token).then(catalog=>{
+   if(!active||!Array.isArray(catalog.templates)||!Array.isArray(catalog.services))return;
+   setTemplates(catalog.templates);setServices(catalog.services);
+  }).catch(()=>{/* galeri yedek paletlerle açılır */});
+  return()=>{active=false};
  },[token]);
- useEffect(()=>{if(focused)void load()},[load,focused]);
+
+ const open=(url:string|null)=>{if(url)void Linking.openURL(url).catch(()=>Alert.alert('Açılamadı','Bağlantı cihazınızda açılamadı.'))};
+
+ function selectTemplate(id:string){
+  const template=templates.find(t=>t.id===id)||null;
+  setSelectedTemplate(template);
+  const defaults:{[key:string]:boolean}={};
+  for(const svc of services.slice(0,5))defaults[svc.key]=true;
+  setChosenServices(defaults);
+ }
+ async function createFromGallery(){
+  if(!selectedTemplate||creating)return;
+  setCreating(true);setError('');
+  try{
+   await createSite(token,selectedTemplate.id,Object.keys(chosenServices).filter(k=>chosenServices[k]));
+   if(!mounted.current)return;
+   setSelectedTemplate(null);setChosenServices({});
+   await load();
+   if(mounted.current)setView('dashboard');
+  }catch(e){if(mounted.current)setError(friendlyError(e,'Site oluşturulamadı. Tekrar deneyin.'))}
+  finally{if(mounted.current)setCreating(false)}
+ }
+
+ async function saveContent(){
+  if(!draft||savingContent)return;
+  setSavingContent(true);setContentError('');
+  try{
+   const result=await saveSiteContent(token,draftToPayload(draft,rawReviews,rawAnalytics));
+   if(!mounted.current)return;
+   setContent(result.content);setDraft(contentToDraft(result.content));
+   setTemplate(result.template);
+   Alert.alert('Kaydedildi',result.seo_grade?`İçerik kaydedildi. SEO uyumu: ${result.seo_score}/100 (${result.seo_grade}).`:'İçerik kaydedildi.');
+   await load();
+  }catch(e){if(mounted.current)setContentError(friendlyError(e,'İçerik kaydedilemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setSavingContent(false)}
+ }
+
+ async function refreshAiText(){
+  if(aiTextBusy)return;
+  setAiTextBusy(true);setContentError('');
+  try{
+   const result=await refreshSiteAiText(token);
+   if(!mounted.current)return;
+   setContent(result.content);setDraft(contentToDraft(result.content));
+   setTemplate(result.template);setAiAvailable(result.ai_available);
+   Alert.alert(result.ai_texts?'AI metinleri yenilendi':'Metinler yenilenemedi',result.ai_texts?'Anlatı metinleri AI ile tazelendi. Olgusal bilgiler (telefon, adres) değişmedi.':'Sunucudan AI yanıtı alınamadı; mevcut metinler korundu.');
+  }catch(e){if(mounted.current)setContentError(friendlyError(e,'AI metinleri şu an yenilenemedi.'))}
+  finally{if(mounted.current)setAiTextBusy(false)}
+ }
+
+ function confirmPublish(){
+  if(!overview||!overview.has_site)return;
+  const url=siteUrl(overview);
+  Alert.alert('Siteyi yayınla?',`Siteniz ${overview.site.site_path} adresinde herkese açık olur. Sonrasında da düzenlemeye devam edebilirsiniz.`,[
+   {text:'Vazgeç',style:'cancel'},
+   {text:'Yayınla',style:'default',onPress:async()=>{
+    try{
+     await publishSite(token);
+     if(!mounted.current)return;
+     Alert.alert('Siteniz yayında 🎉',`Adres: ${url??overview.site.site_path}. Bu ekranı yenileyin; "Siteyi Aç" ile ziyaret edebilirsiniz.`);
+     await load();
+    }catch(e){if(mounted.current)Alert.alert('Yayınlanamadı',friendlyError(e,'Yayın başarısız. Tekrar deneyin.'))}
+   }},
+  ]);
+ }
+
+ function openPostEditor(id?:number){
+  setPostError('');
+  if(id===undefined){setPostDraft({title:'',blocks:[{type:'paragraph',text:''}],ai_generated:false});setAiTopic('')}
+  else{
+   const row=posts.find(p=>p.id===id);
+   if(!row)return;
+   const blocks=row.blocks.length>0?row.blocks:[{type:'paragraph',text:''} as PostBlock];
+   setPostDraft({id:row.id,title:row.title,blocks,ai_generated:row.ai_generated});
+   setAiTopic('');
+  }
+  setView('post');
+ }
+
+ async function savePost(publishAfter?:boolean){
+  const draft=postDraft;
+  if(!draft||savingPost)return;
+  if(!draft.title.trim()){setPostError('Yazı için bir başlık yazın.');return}
+  if(draft.blocks.every(b=>b.type!=='image'&&(b.type==='bullets'?(b.items||[]).every(i=>!i.trim()):(b.text||'').trim()===''))){setPostError('Yazıya en az bir dolu blok ekleyin.');return}
+  setSavingPost(true);setPostError('');
+  try{
+   const saved=await saveSitePost(token,{id:draft.id,title:draft.title.trim(),blocks:draft.blocks,ai_generated:draft.ai_generated});
+   if(!mounted.current)return;
+   if(publishAfter)await setSitePostStatus(token,saved.id,'yayinla');
+   if(!mounted.current)return;
+   setPostDraft(null);await loadPosts();await load();setView('blog');
+  }catch(e){if(mounted.current)setPostError(friendlyError(e,'Yazı kaydedilemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setSavingPost(false)}
+ }
+
+ async function postStatus(id:number,action:'yayinla'|'geri-al'|'sil'){
+  if(postBusyId!==null)return;
+  if(action==='sil'){
+   Alert.alert('Yazı silinsin mi?','Yazı kalıcı olarak silinir.',[
+    {text:'Vazgeç',style:'cancel'},
+    {text:'Sil',style:'destructive',onPress:()=>void runPostStatus(id,'sil')},
+   ]);
+   return;
+  }
+  await runPostStatus(id,action);
+ }
+ async function runPostStatus(id:number,action:'yayinla'|'geri-al'|'sil'){
+  setPostBusyId(id);setPostError('');
+  try{await setSitePostStatus(token,id,action);await loadPosts();await load()}
+  catch(e){if(mounted.current)setPostError(friendlyError(e,'İşlem tamamlanamadı. Tekrar deneyin.'))}
+  finally{if(mounted.current)setPostBusyId(null)}
+ }
+
+ async function requestAiDraft(){
+  if(aiDraftBusy)return;
+  const topic=aiTopic.trim();
+  if(!topic){setPostError('AI için bir konu yazın (örn. diş eti kanaması).');return}
+  setAiDraftBusy(true);setPostError('');
+  try{
+   const result=await requestSiteAiPostDraft(token,topic);
+   if(!mounted.current||!postDraft)return;
+   setPostDraft({...postDraft,blocks:[...postDraft.blocks,...result.blocks],ai_generated:true});
+   setAiTopic('');
+  }catch(e){if(mounted.current)setPostError(friendlyError(e,'AI taslağı üretilemedi. Kendiniz de yazabilirsiniz.'))}
+  finally{if(mounted.current)setAiDraftBusy(false)}
+ }
+
+ async function addImageBlock(){
+  if(imageBusy)return;
+  try{
+   const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
+   if(!permission.granted){setPostError('Görsel için galeri izni gerekli.');return}
+   const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:.8});
+   if(result.canceled||!result.assets?.[0]?.uri)return;
+   const asset=result.assets[0];
+   setImageBusy(true);
+   const uploaded=await uploadSiteImage(token,{uri:asset.uri,name:asset.fileName||'gorsel.jpg',type:asset.mimeType||'image/jpeg'});
+   if(!mounted.current||!postDraft)return;
+   setPostDraft({...postDraft,blocks:[...postDraft.blocks,{type:'image',url:uploaded.url,alt:''}]});
+  }catch(e){if(mounted.current)setPostError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setImageBusy(false)}
+ }
 
  async function act(id:number,action:'okundu'|'sil'){
   if(busyId!==null)return;setBusyId(id);setError('');
@@ -57,20 +301,18 @@ export default function NativeWebSitem({token}:{token:string}){
    {text:'Sil',style:'destructive',onPress:()=>void act(id,'sil')}
   ]);
  }
- const open=(url:string|null)=>{if(url)void Linking.openURL(url).catch(()=>Alert.alert('Açılamadı','Bağlantı cihazınızda açılamadı.'))};
- const button=(label:string,onPress:()=>void,primary=false,variant:'soft'|'outline'= 'soft',accessibilityLabel?:string)=>
-  <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} onPress={onPress} style={[s.button,variant==='outline'?s.buttonOutline:primary?s.buttonPrimary:s.button]}><Text style={primary?s.textPrimary:variant==='outline'?s.textOutline:s.textSoft}>{label}</Text></Pressable>;
+
+ const publishedPosts=posts.filter(p=>p.status==='PUBLISHED').map(p=>({title:p.title,excerpt:p.excerpt,published_at:p.published_at}));
+ const previewTemplate=template||templates.find(t=>t.id===(overview?.has_site?overview.site.template_id:''))||templates[0];
+ const previewContent:SiteContentData|null=draft;
+ const siteStatus=overview?.has_site?overview.site.status:'';
 
  return <ScrollView style={s.page} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void load()}/>}>
-  {unavailable&&<View style={s.card}><Text style={s.title}>Web Sitem</Text><View style={s.titleBar}/><Text style={s.meta}>Bu özellük şu anda kullanılamıyor. Kayıtlarınız güvende; güncelleme sunucuya ulaştığında buradan site durumunuzu yönetebileceksiniz.</Text></View>}
+  {unavailable&&<View style={s.card}><Text style={s.title}>Web Sitem</Text><View style={s.titleBar}/><Text style={s.meta}>Bu özellik şu anda kullanılamıyor. Kayıtlarınız güvende; güncelleme sunucuya ulaştığında buradan site durumunuzu yönetebileceksiniz.</Text></View>}
   {!unavailable&&overview===null&&error===''&&<View style={{paddingVertical:32,alignItems:'center'}}><ActivityIndicator/></View>}
   {!!error&&overview===null&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-  {overview&&!overview.has_site&&<View style={s.card}>
-   <Text style={s.title}>Web Sitem</Text><View style={s.titleBar}/>
-   <Text style={s.meta}>Henüz bir web siteniz yok. Sitenizi oluşturmak için dentalai.tr'ye girin: Profil → Web Sitem → Şablon seçin. İçerik profilinizden otomatik doldurulur; düzenleyip tek dokunuşla yayınlayabilirsiniz. Ardından buradan durumunu takip edersiniz.</Text>
-   {button('Web Panelinde Oluştur',()=>open(editorUrl()),true)}
-  </View>}
-  {overview?.has_site&&<>
+
+  {view==='dashboard'&&overview&&overview.has_site&&<>
    <View style={s.card}>
     <Text style={s.title}>{overview.site.template_name}</Text><View style={s.titleBar}/>
     <View style={s.badgeRow}>
@@ -79,8 +321,14 @@ export default function NativeWebSitem({token}:{token:string}){
     </View>
     <Text style={s.metric}>{overview.site.seo_score}/100 · {overview.site.seo_grade||'SEO uyumu'}</Text>
     <Text style={s.meta}>{overview.site.service_count} hizmet · {overview.site.posts_published} blog yazısı{overview.site.appointment_form_enabled?' · randevu formu açık':' · randevu formu kapalı'}</Text>
-    {button('Siteyi Aç',()=>open(siteUrl(overview)),true)}
-    {button('İçeriği Düzenle (Web)',()=>open(editorUrl()),false,'outline')}
+    <View style={s.actions2}>
+     <Btn label="Önizle" onPress={()=>setPreviewVisible(true)} variant="primary" accessibilityLabel="ön-izle"/>
+     <Btn label="İçerik Düzenle" onPress={()=>{setContentError('');setView('editor')}} accessibilityLabel="içerik-düzenle"/>
+     <Btn label="Blog Yazıları" onPress={()=>{void loadPosts();setView('blog')}} accessibilityLabel="blog-yazıları"/>
+     {overview.site.status==='PUBLISHED'
+      ?<Btn label="Siteyi Aç" onPress={()=>open(siteUrl(overview))} variant="outline"/>
+      :<Btn label="Yayınla" onPress={confirmPublish} variant="soft" accessibilityLabel="siteyi-yayınla"/>}
+    </View>
    </View>
    <View style={s.card}>
     <View style={s.appHead}>
@@ -97,44 +345,120 @@ export default function NativeWebSitem({token}:{token:string}){
       <Text style={s.rowDate}>{a.created_at?new Date(a.created_at).toLocaleString('tr-TR'):'—'}</Text>
      </View>
      <View style={s.rowActions}>
-      {a.status==='NEW'&&busyId!==a.id&&button('Okundu',()=>void act(a.id,'okundu'),false,'outline')}
-      {busyId!==a.id&&button('Sil',()=>remove(a.id,a.name),false,'outline')}
+      {a.status==='NEW'&&busyId!==a.id&&<Btn label="Okundu" onPress={()=>void act(a.id,'okundu')} variant="outline"/>}
+      {busyId!==a.id&&<Btn label="Sil" onPress={()=>remove(a.id,a.name)} variant="danger"/>}
       {busyId===a.id&&<ActivityIndicator/>}
      </View>
     </View>)}
    </View>
   </>}
-  {!!error&&overview!==null&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+
+  {view==='dashboard'&&overview&&!overview.has_site&&
+   <TemplateGallery
+    templates={templates}services={services}
+    selected={selectedTemplate}chosen={chosenServices}
+    onSelectTemplate={selectTemplate}
+    onToggleService={key=>setChosenServices(prev=>({...prev,[key]:!prev[key]}))}
+    onCreate={()=>void createFromGallery()}
+    onBack={()=>setSelectedTemplate(null)}
+    creating={creating}error={error}/>}
+
+  {view==='editor'&&draft&&<>
+   <View style={s.backRow}>
+    <Pressable accessibilityRole="button" accessibilityLabel="panoya-dön-editör" onPress={()=>setView('dashboard')}><Text style={s.backText}>← Panele Dön</Text></Pressable>
+   </View>
+   <ContentEditor
+    draft={draft}
+    onChange={patch=>setDraft(prev=>prev?{...prev,...patch}:prev)}
+    onSave={()=>void saveContent()}
+    saving={savingContent}saveError={contentError}
+    aiAvailable={aiAvailable}onAiRefresh={()=>void refreshAiText()}aiBusy={aiTextBusy}/>
+  </>}
+
+  {view==='blog'&&<>
+   <View style={s.backRow}>
+    <Pressable accessibilityRole="button" accessibilityLabel="panoya-dön-blog" onPress={()=>setView('dashboard')}><Text style={s.backText}>← Panele Dön</Text></Pressable>
+   </View>
+   <BlogListView
+    posts={posts}
+    onOpen={openPostEditor}
+    onNew={()=>openPostEditor()}
+    onSetStatus={(post,action)=>void postStatus(post.id,action)}
+    onDelete={post=>void postStatus(post.id,'sil')}
+    busyId={postBusyId}/>
+   {!!postError&&postDraft===null&&<Text accessibilityRole="alert" style={s.error}>{postError}</Text>}
+  </>}
+
+  {view==='post'&&postDraft&&<>
+   <View style={s.backRow}>
+    <Pressable accessibilityRole="button" accessibilityLabel="bloga-dön" onPress={()=>setView('blog')}><Text style={s.backText}>← Yazılara Dön</Text></Pressable>
+   </View>
+   <View style={s.card}>
+    <Text style={s.fieldLabelSmall}>YAZI BAŞLIĞI</Text>
+    <TextInput accessibilityLabel="yazı-başlığı" style={s.titleInput} value={postDraft.title} onChangeText={v=>setPostDraft({...postDraft,title:v})} placeholder="örn. Diş Eti Kanaması Ne Zaman Tehlikeli?"/>
+   </View>
+   <BlockEditor
+    blocks={postDraft.blocks}
+    onChange={blocks=>setPostDraft({...postDraft,blocks})}
+    onAddImage={()=>void addImageBlock()}
+    imageBusy={imageBusy}
+    imageBaseUrl={WEB_BASE}/>
+   <View style={s.card}>
+    <Text style={s.title}>AI Taslağı</Text>
+    <Text style={s.meta}>Konuyu yazın; taslak bloklara dönüştürülüp eklenir, sonra serbestçe düzenlersiniz.</Text>
+    <TextInput accessibilityLabel="ai-konu" style={s.titleInput} value={aiTopic} onChangeText={setAiTopic} placeholder="örn. diş eti kanaması ne zaman tehlikeli"/>
+    <Btn label={aiDraftBusy?'Taslak üretiliyor…':'AI Taslağı Üret'} onPress={()=>void requestAiDraft()} busy={aiDraftBusy} accessibilityLabel="ai-taslak-üret"/>
+   </View>
+   <SeoChecklist title={postDraft.title}blocks={postDraft.blocks}/>
+   {!!postError&&<Text accessibilityRole="alert" style={s.error}>{postError}</Text>}
+   <View style={s.rowBtns}>
+    <Btn label={savingPost?'Kaydediliyor…':'Taslak Olarak Kaydet'} onPress={()=>void savePost()} busy={savingPost} variant="outline" accessibilityLabel="yazı-kaydet"/>
+    <Btn label={savingPost?'…':'Kaydet ve Yayınla'} onPress={()=>void savePost(true)} busy={savingPost} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
+   </View>
+  </>}
+
+  {!!error&&overview!==null&&view==='dashboard'&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+
+  {previewContent&&overview?.has_site&&
+   <SitePreviewModal
+    visible={previewVisible}
+    onClose={()=>setPreviewVisible(false)}
+    template={previewTemplate}
+    content={previewContent as SiteContentData}
+    posts={publishedPosts as PreviewPost[]}
+    sitePath={overview.site.site_path}
+    published={siteStatus==='PUBLISHED'}/>}
  </ScrollView>;
 }
+
 const s=StyleSheet.create({
- page:{flex:1,backgroundColor:'#F5F7FB'},content:{padding:16,paddingBottom:40,gap:14},
- card:{padding:16,borderWidth:1,borderColor:'#E5EAF0',borderRadius:16,backgroundColor:'white'},
- title:{fontSize:17,fontWeight:'800',color:'#102033'},
- titleBar:{width:26,height:3,borderRadius:2,backgroundColor:'#0878F9',marginTop:4},
- meta:{color:'#53657B',lineHeight:22,marginTop:8},
- metric:{color:'#102033',fontWeight:'800',fontSize:15,marginTop:12},
+ page:{flex:1,backgroundColor:C.page},content:{padding:16,paddingBottom:40,gap:14},
+ card:{padding:16,borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.card},
+ title:{fontSize:17,fontWeight:'800',color:C.ink},
+ titleBar:{width:26,height:3,borderRadius:2,backgroundColor:C.accent,marginTop:4},
+ meta:{color:C.muted,lineHeight:22,marginTop:8},
+ metric:{color:C.ink,fontWeight:'800',fontSize:15,marginTop:12},
  badgeRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:12},
- badge:{borderRadius:999,backgroundColor:'#EEF2F7',paddingHorizontal:11,paddingVertical:4},
- badgeText:{color:'#53657B',fontWeight:'800',fontSize:12},
- badgeOk:{borderRadius:999,backgroundColor:'#E5F3EC',paddingHorizontal:11,paddingVertical:4},
- badgeOkText:{color:'#16784B',fontWeight:'800',fontSize:12},
- badgeWarn:{borderRadius:999,backgroundColor:'#FBF1DC',paddingHorizontal:11,paddingVertical:4},
- badgeWarnText:{color:'#9A6700',fontWeight:'800',fontSize:12},
- badgeNew:{borderRadius:999,backgroundColor:'#FBE3E0',paddingHorizontal:11,paddingVertical:4},
- badgeNewText:{color:'#B42318',fontWeight:'800',fontSize:12},
+ badge:{borderRadius:999,backgroundColor:C.badge,paddingHorizontal:11,paddingVertical:4},
+ badgeText:{color:C.badgeText,fontWeight:'800',fontSize:12},
+ badgeOk:{borderRadius:999,backgroundColor:C.okSoft,paddingHorizontal:11,paddingVertical:4},
+ badgeOkText:{color:C.ok,fontWeight:'800',fontSize:12},
+ badgeWarn:{borderRadius:999,backgroundColor:C.warnSoft,paddingHorizontal:11,paddingVertical:4},
+ badgeWarnText:{color:C.warn,fontWeight:'800',fontSize:12},
+ badgeNew:{borderRadius:999,backgroundColor:C.dangerSoft,paddingHorizontal:11,paddingVertical:4},
+ badgeNewText:{color:C.danger,fontWeight:'800',fontSize:12},
  appHead:{flexDirection:'row',alignItems:'center',gap:10},
- row:{marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:'#EEF2F7',flexDirection:'row',gap:10},
- rowName:{fontSize:15,fontWeight:'800',color:'#102033'},
- rowPhone:{color:'#1769AA',fontWeight:'700',marginTop:2},
- rowMeta:{color:'#53657B',fontSize:13,lineHeight:19,marginTop:3},
- rowDate:{color:'#7A8CA3',fontSize:12,marginTop:3},
+ row:{marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:C.page,flexDirection:'row',gap:10},
+ rowName:{fontSize:15,fontWeight:'800',color:C.ink},
+ rowPhone:{color:C.accent,fontWeight:'700',marginTop:2},
+ rowMeta:{color:C.muted,fontSize:13,lineHeight:19,marginTop:3},
+ rowDate:{color:C.faint,fontSize:12,marginTop:3},
  rowActions:{alignItems:'flex-end',gap:6,minWidth:92},
- button:{padding:11,minHeight:42,borderRadius:11,backgroundColor:'#E8F0FF',alignItems:'center',justifyContent:'center',marginTop:8,minWidth:88},
- buttonPrimary:{backgroundColor:'#071B35'},
- buttonOutline:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#BFD3EA'},
- textPrimary:{color:'white',fontWeight:'800',textAlign:'center'},
- textSoft:{color:'#1769AA',fontWeight:'800',textAlign:'center',fontSize:13},
- textOutline:{color:'#123C66',fontWeight:'800',textAlign:'center',fontSize:13},
- error:{color:'#B42318',lineHeight:22,paddingVertical:10}
+ actions2:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:12},
+ rowBtns:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:6,marginBottom:10},
+ backRow:{paddingVertical:2},
+ backText:{color:C.accentText,fontWeight:'800',fontSize:14},
+ titleInput:{backgroundColor:C.page,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10,color:C.ink,fontSize:15,minHeight:46,marginTop:8},
+ fieldLabelSmall:{color:C.muted,fontWeight:'800',fontSize:11},
+ error:{color:C.danger,lineHeight:22,paddingVertical:10},
 });

@@ -148,12 +148,55 @@ def _serve_file(bundle: dict, path: str, *, headers: dict, status_ok: int = 200)
 def serve_site_response(session, site: SiteProject, path: str, *, preview_mode: bool) -> Response:
     """Paketen tek dosya servis et (path preview ve custom domain ortak kullanan)."""
     if site.status != "PUBLISHED":
-        return HTMLResponse("Site henüz yayınlanmadı.", status_code=404, headers={"Cache-Control": "no-store"})
+        return HTMLResponse(
+            "<!doctype html><meta charset='utf-8'><meta name='viewport' "
+            "content='width=device-width,initial-scale=1'>"
+            "<title>Site yakında yayında</title>"
+            "<body style='margin:0;font-family:system-ui,sans-serif;background:#f5f7fb;"
+            "min-height:100vh;display:flex;align-items:center;justify-content:center'>"
+            "<div style='text-align:center;padding:40px 24px;max-width:420px'>"
+            "<div style='width:56px;height:56px;margin:0 auto 16px;border-radius:14px;"
+            "background:#0c352f;color:#fff;font-size:26px;line-height:56px'>&#129715;</div>"
+            "<h1 style='color:#102033;font-size:20px;margin:0 0 8px'>Bu site yakında yayında</h1>"
+            "<p style='color:#53657B;font-size:14px;line-height:1.6;margin:0'>"
+            "Site sahibi içeriğini hazırlıyor. Kısa süre içinde tekrar deneyin.</p>"
+            "</div></body>",
+            status_code=404, headers={"Cache-Control": "no-store"},
+        )
     bundle = _load_bundle(site)
     if not bundle or "index.html" not in bundle:
         return HTMLResponse("Site paketi hazırlanıyor.", status_code=404, headers={"Cache-Control": "no-store"})
     headers = _HEADERS_PREVIEW_NOINDEX if preview_mode else dict(_HEADERS_BASE)
     return _serve_file(bundle, path, headers=headers)
+
+
+def serve_site_asset(site: SiteProject, key: str) -> Response:
+    """Site görselini object storage'dan servis eder (taslakken de: ön izleme).
+
+    Anahtarlar rastgele üretilir; yalnız geçerli biçimli anahtarlar diskten
+    okunur. Yol denemesi (../ vb.) düzenli ifade tarafından elenir.
+    """
+    from app import object_storage
+
+    if not re.match(r"^[A-Za-z0-9._-]{1,120}$", key or ""):
+        return Response("Görsel bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    path = f"site-assets/{site.slug}/{key}"
+    try:
+        local = object_storage.ensure_local(path)
+        data = local.read_bytes()
+    except Exception:
+        return Response("Görsel bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    media = "image/jpeg"
+    lower = key.lower()
+    if lower.endswith(".png"):
+        media = "image/png"
+    elif lower.endswith(".webp"):
+        media = "image/webp"
+    return Response(
+        content=data,
+        media_type=media,
+        headers={**_HEADERS_BASE, "Cache-Control": "public, max-age=3600"},
+    )
 
 
 def invalidate_bundle_cache(site_id: int) -> None:
@@ -221,6 +264,9 @@ class SiteHostMiddleware:
                 fresh = s.get(SiteProject, site.id)
                 if fresh is None:
                     return None
+                # Özel alan adından görsel: /g/{anahtar} — paket dosyası değil.
+                if path.startswith("g/") and "/" not in path[2:]:
+                    return serve_site_asset(fresh, path[2:])
                 return serve_site_response(s, fresh, path, preview_mode=False)
 
         response = await run_in_threadpool(serve)

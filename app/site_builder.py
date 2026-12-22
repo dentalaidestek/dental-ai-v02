@@ -35,10 +35,11 @@ TEMPLATES: dict[str, dict] = {
         "name": "Klasik Klinik",
         "description": "Sakin ve güven veren klinik tanıtımı; yeşil-çamtonu palet, net bölümler.",
         "palette": {
-            "deep": "#0c352f", "accent": "#12907e", "accent_hover": "#0d7264",
+            "deep": "#0c352f", "accent": "#0d7264", "accent_hover": "#0a5a4e",
             "mint": "#e7f5f1", "bg": "#ffffff", "alt": "#f3f9f7",
             "ink": "#1c2b28", "muted": "#5b6b67", "line": "#dbe8e3", "gold": "#f2b544",
         },
+        # accent, beyaz düğme metniyle WCAG AA (≥4.5:1) verecek şekilde koyu.
         "hero_style": "split",
     },
     "modern": {
@@ -55,10 +56,11 @@ TEMPLATES: dict[str, dict] = {
         "name": "Kişisel Marka",
         "description": "Hekim odaklı kişisel marka; sıcak nötr tonlar, serif başlıklar.",
         "palette": {
-            "deep": "#3a2e2a", "accent": "#b4785e", "accent_hover": "#99614a",
+            "deep": "#3a2e2a", "accent": "#8f5a44", "accent_hover": "#7a4a38",
             "mint": "#f6efe9", "bg": "#fffdfb", "alt": "#faf5f1",
             "ink": "#2c2320", "muted": "#6b5f59", "line": "#e8ddd5", "gold": "#c9a24b",
         },
+        # accent, beyaz düğme metniyle WCAG AA (≥4.5:1) verecek şekilde koyu.
         "hero_style": "personal",
     },
 }
@@ -365,38 +367,153 @@ Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme ya
 # Basit güvenli metin -> HTML (blog gövdesi; bağımlılık eklemeden).
 # ---------------------------------------------------------------------------
 
-def render_body_html(text: str) -> str:
+def render_body_html(text: str, asset_prefix: str = "") -> str:
+    """Metni güvenli HTML'e çevirir. asset_prefix: site görselleri için taban yol.
+
+    Görseller body_text içinde `![alt](asset:anahtar)` işaretiyle durur; yayın
+    paketinde asset_prefix + "/g/" + anahtar adresine çözümlenir. asset_prefix
+    yol önizlemede "/s/slug", özel alan adında "https://domain" olur.
+    """
     import html as _html
 
     lines = (text or "").splitlines()
     out, bullets = [], []
+
+    def flush_bullets():
+        if bullets:
+            out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+            bullets.clear()
+
     for line in lines:
         stripped = line.strip()
         if not stripped:
-            if bullets:
-                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
-                bullets = []
+            flush_bullets()
+            continue
+        asset = _ASSET_MARKER_RE.match(stripped)
+        if asset:
+            flush_bullets()
+            alt = _html.escape(asset.group(1))
+            key = _html.escape(asset.group(2), quote=True)
+            prefix = _html.escape(asset_prefix or "", quote=True)
+            out.append(
+                f'<img src="{prefix}/g/{key}" alt="{alt}" loading="lazy" '
+                'style="max-width:100%;height:auto;border-radius:12px">'
+            )
             continue
         if stripped.startswith("### "):
-            if bullets:
-                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
-                bullets = []
+            flush_bullets()
             out.append(f"<h3>{_html.escape(stripped[4:])}</h3>")
         elif stripped.startswith("## "):
-            if bullets:
-                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
-                bullets = []
+            flush_bullets()
             out.append(f"<h2>{_html.escape(stripped[3:])}</h2>")
         elif stripped.startswith("- "):
             bullets.append(_html.escape(stripped[2:]))
         else:
-            if bullets:
-                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
-                bullets = []
+            flush_bullets()
             out.append(f"<p>{_html.escape(stripped)}</p>")
-    if bullets:
-        out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+    flush_bullets()
     return "\n".join(out) or "<p></p>"
+
+
+# ---------------------------------------------------------------------------
+# Blog blokları: mobil blok editörü <-> body_text serileştirme.
+#
+# Blok türleri: paragraph (metin), heading (## başlık), subheading (### alt
+# başlık), bullets (- madde listesi), image (site görseli). Mobil editör
+# yapıyı bloklarla gönderir; sunucu body_text'e serileştirir ve geri okurken
+# çözümler — tek doğru kaynak body_text kalır, web editörü değişmez.
+# ---------------------------------------------------------------------------
+
+_ASSET_MARKER_RE = re.compile(r"^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})\)$")
+_ASSET_URL_RE = re.compile(r"^/s/([a-z0-9][a-z0-9-]{0,79})/g/([A-Za-z0-9._-]{1,120})$")
+
+
+def _clean_block_text(value, max_len: int) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:max_len]
+
+
+def blocks_to_body_text(blocks) -> str:
+    """Mobil editör bloklarını body_text'e serileştirir; geçersiz bloklar atlanır."""
+    if not isinstance(blocks, list):
+        return ""
+    lines: list[str] = []
+    for block in blocks[:200]:
+        if not isinstance(block, dict):
+            continue
+        kind = block.get("type")
+        if kind == "paragraph":
+            text = _clean_block_text(block.get("text"), MAX_TEXT_LEN)
+            if text:
+                lines.append(text)
+        elif kind == "heading":
+            text = _clean_block_text(block.get("text"), 300)
+            if text:
+                lines.append(f"## {text}")
+        elif kind == "subheading":
+            text = _clean_block_text(block.get("text"), 300)
+            if text:
+                lines.append(f"### {text}")
+        elif kind == "bullets":
+            items = []
+            for raw in (block.get("items") or [])[:30]:
+                item = _clean_block_text(raw, 600)
+                if item:
+                    items.append(item)
+            if items:
+                lines.extend(f"- {item}" for item in items)
+        elif kind == "image":
+            key = asset_key_from_url(block.get("url"))
+            if key:
+                alt = _clean_block_text(block.get("alt"), 200)
+                lines.append(f"![{alt}](asset:{key})")
+    return "\n".join(lines)[:20000]
+
+
+def asset_key_from_url(url) -> str:
+    """/s/{slug}/g/{anahtar} adresinden görsel anahtarını çıkarır; değilse boş."""
+    match = _ASSET_URL_RE.match(str(url or "").strip())
+    return match.group(2) if match else ""
+
+
+def parse_body_blocks(body_text: str, site_slug: str = "") -> list[dict]:
+    """body_text'i mobil editör bloklarına çözümler.
+
+    Görsel anahtarları /s/{site_slug}/g/{anahtar} görüntüleme adresine dönüşür;
+    site_slug boşsa /g/{anahtar} döner (yalnızca tanı amaçlı).
+    """
+    blocks: list[dict] = []
+    bullets: list[str] = []
+
+    def flush_bullets():
+        if bullets:
+            blocks.append({"type": "bullets", "items": bullets[:]})
+            bullets.clear()
+
+    for line in (body_text or "").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            flush_bullets()
+            continue
+        asset = _ASSET_MARKER_RE.match(stripped)
+        if asset:
+            flush_bullets()
+            key = asset.group(2)
+            url = f"/s/{site_slug}/g/{key}" if site_slug else f"/g/{key}"
+            blocks.append({"type": "image", "url": url, "alt": asset.group(1)})
+            continue
+        if stripped.startswith("### "):
+            flush_bullets()
+            blocks.append({"type": "subheading", "text": stripped[4:].strip()[:300]})
+        elif stripped.startswith("## "):
+            flush_bullets()
+            blocks.append({"type": "heading", "text": stripped[3:].strip()[:300]})
+        elif stripped.startswith("- "):
+            bullets.append(stripped[2:].strip()[:600])
+        else:
+            flush_bullets()
+            blocks.append({"type": "paragraph", "text": stripped[:MAX_TEXT_LEN]})
+    flush_bullets()
+    return blocks
 
 
 # ---------------------------------------------------------------------------
@@ -511,7 +628,7 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
             "slug": p.slug,
             "title": p.title,
             "excerpt": p.excerpt or "",
-            "body_html": render_body_html(p.body_text),
+            "body_html": render_body_html(p.body_text, base),
             "published_at": p.published_at,
             "url": f"{base}/blog/{p.slug}",
         }

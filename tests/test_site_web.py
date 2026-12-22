@@ -623,3 +623,163 @@ def test_panel_sayfalari_hatasiz_render_olur(site_env, monkeypatch):
     _login(admin, 3)
     page = admin.get(f"{main.ADMIN_CENTER_PATH}/web-siteleri")
     assert page.status_code == 200 and "web-siteleri" in page.text
+
+
+# ---------------------------------------------------------------------------
+# V62: mobil site akışı — şablon galerisi, uygulama içi kurulum, blok blog,
+# taslak ön izleme görselleri, yayın ve canlı içerik güncellemesi.
+# ---------------------------------------------------------------------------
+
+_TINY_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d4944415478da63fcffff3f032511100000000049454e44ae426082"
+)
+
+
+def test_blok_serilestirme_gidis_donus(site_env):
+    blocks = [
+        {"type": "heading", "text": "Diş Eti Kanaması"},
+        {"type": "subheading", "text": "Ne Zaman Tehlikeli?"},
+        {"type": "paragraph", "text": "Diş eti kanaması çoğu zaman hafif sebeplerden kaynaklanır."},
+        {"type": "bullets", "items": ["Sabah fırçalama sonrası", "Sert yiyeceklerde"]},
+        {"type": "image", "url": "/s/cihan-akak/g/abc123.jpg", "alt": "Klinik görseli"},
+        {"type": "paragraph", "text": ""},
+        {"type": "unknown", "text": "atlanır"},
+    ]
+    body = site_builder.blocks_to_body_text(blocks)
+    assert body == (
+        "## Diş Eti Kanaması\n"
+        "### Ne Zaman Tehlikeli?\n"
+        "Diş eti kanaması çoğu zaman hafif sebeplerden kaynaklanır.\n"
+        "- Sabah fırçalama sonrası\n"
+        "- Sert yiyeceklerde\n"
+        "![Klinik görseli](asset:abc123.jpg)"
+    )
+    parsed = site_builder.parse_body_blocks(body, "cihan-akak")
+    assert [b["type"] for b in parsed] == ["heading", "subheading", "paragraph", "bullets", "image"]
+    assert parsed[0]["text"] == "Diş Eti Kanaması"
+    assert parsed[1]["text"] == "Ne Zaman Tehlikeli?"
+    assert parsed[3]["items"] == ["Sabah fırçalama sonrası", "Sert yiyeceklerde"]
+    assert parsed[4]["url"] == "/s/cihan-akak/g/abc123.jpg"
+    assert parsed[4]["alt"] == "Klinik görseli"
+    # Geçersiz görsel adresi (başka sunucu/şema) serileştirilmez.
+    assert site_builder.blocks_to_body_text([{"type": "image", "url": "https://evil.com/x.jpg"}]) == ""
+    assert site_builder.blocks_to_body_text([{"type": "image", "url": "javascript:alert(1)"}]) == ""
+    # HTML kaçışları: gövde HTML'de betik enjeksiyonu blok metninden geçmez.
+    html = site_builder.render_body_html("## <script>alert(1)</script>", "/s/x")
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_mobil_akis_sablon_galerisinden_yayina(site_env):
+    mobile = _bearer(_client(site_env), 1)
+
+    # 1) Şablon galerisi verisi: üç şablon + hizmet kataloğu.
+    catalog = mobile.get("/api/mobile/v1/site/templates").json()
+    assert [t["id"] for t in catalog["templates"]] == ["klinik", "modern", "kisisel"]
+    assert all({"name", "description", "palette", "hero_style"} <= set(t) for t in catalog["templates"])
+    assert len(catalog["services"]) == 10
+
+    # 2) Uygulama içinden site kurulumu: şablon + hizmet seçimi.
+    created = mobile.post("/api/mobile/v1/site/create", json={
+        "template_id": "modern", "service_keys": ["implant", "temizlik", "acil"]})
+    assert created.status_code == 200
+    body = created.json()
+    assert body["ok"] is True and body["slug"]
+    assert body["template"]["name"] == "Modern Minimal"
+    assert [s["key"] for s in body["content"]["services"]] == ["implant", "temizlik", "acil"]
+
+    # 3) İkinci kurulum reddedilir.
+    again = mobile.post("/api/mobile/v1/site/create", json={"template_id": "klinik", "service_keys": []})
+    assert again.status_code == 409
+
+    # 4) İçerik okuma ve düzenleme (taslakken).
+    content = mobile.get("/api/mobile/v1/site/content").json()
+    assert content["content"]["hero"]["title"]
+    slug = body["slug"]
+    saved = mobile.post("/api/mobile/v1/site/content", json={
+        "hero_title": "Dt. Cihan Akak Diş Kliniği",
+        "hero_subtitle": "İstanbul'da modern ve güvenilir diş sağlığı.",
+        "about_text": "Hastalarımızı dinler, planı birlikte belirleriz.",
+        "phone": "05001112233",
+        "hours": [{"days": "Pazartesi", "time": "09:00 – 18:00"}],
+        "services": [{"key": "implant", "description": "Titanyum implantlarla kalıcı çözüm."},
+                     {"key": "temizlik", "description": ""}],
+        "seo_description": "Modern diş kliniği.",
+    })
+    assert saved.status_code == 200 and saved.json()["ok"] is True
+    refreshed = mobile.get("/api/mobile/v1/site/content").json()["content"]
+    assert refreshed["hero"]["title"] == "Dt. Cihan Akak Diş Kliniği"
+    assert refreshed["contact"]["phone"] == "05001112233"
+    assert refreshed["hours"] == [{"days": "Pazartesi", "time": "09:00 – 18:00"}]
+    assert len(refreshed["services"]) == 2
+    assert refreshed["services"][1]["description"]  # boşsa katalog varsayılanı
+
+    # 5) Blog: blok tabanlı yazı (başlık + alt başlık + görsel) taslakken yazılır.
+    post = mobile.post("/api/mobile/v1/site/posts", json={
+        "title": "Diş Eti Kanaması Ne Zaman Tehlikeli?",
+        "blocks": [
+            {"type": "paragraph", "text": "Diş eti kanaması sık görülür ama bazen ciddidir."},
+            {"type": "subheading", "text": "Dikkat Çeken Belirtiler"},
+            {"type": "bullets", "items": ["Uzun süren kanama", "Şişlik"]},
+        ]}).json()
+    assert post["ok"] is True and post["status"] == "DRAFT"
+    assert [b["type"] for b in post["blocks"]] == ["paragraph", "subheading", "bullets"]
+    assert post["excerpt"].startswith("Diş eti kanaması")
+
+    # 6) Görsel yükleme: taslak sitede bile servis edilir (ön izleme gereği).
+    upload = mobile.post("/api/mobile/v1/site/upload-image",
+                         files={"file": ("klinik.png", _TINY_PNG, "image/png")})
+    assert upload.status_code == 200
+    image_url = upload.json()["url"]
+    assert image_url.startswith(f"/s/{slug}/g/") and image_url.endswith(".png")
+    served = _client(site_env).get(image_url)
+    assert served.status_code == 200 and served.content == _TINY_PNG
+    assert served.headers["content-type"].startswith("image/png")
+    # Geçersiz istekler: yanlış tür reddedilir.
+    bad = mobile.post("/api/mobile/v1/site/upload-image",
+                      files={"file": ("a.txt", b"selam", "text/plain")})
+    assert bad.status_code == 415
+
+    # 7) Görselli blok ekleme ve yazı yayını.
+    updated = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}", json={
+        "title": "Diş Eti Kanaması Ne Zaman Tehlikeli?",
+        "blocks": post["blocks"] + [{"type": "image", "url": image_url, "alt": "Klinik görseli"}],
+    }).json()
+    assert updated["ok"] is True
+    assert updated["blocks"][-1]["url"] == image_url
+
+    published = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
+    assert published.json() == {"ok": True, "status": "PUBLISHED"}
+    listed = mobile.get("/api/mobile/v1/site/posts").json()["items"]
+    assert listed[0]["status"] == "PUBLISHED"
+
+    # 8) Siteyi yayınla: paket HTML'de başlık, alt başlık, madde ve görsel var.
+    live = mobile.post("/api/mobile/v1/site/publish")
+    assert live.json() == {"ok": True, "site_path": f"/s/{slug}", "status": "PUBLISHED"}
+    public = _client(site_env)
+    index = public.get(f"/s/{slug}").text
+    assert "Dt. Cihan Akak Diş Kliniği" in index
+    post_page = public.get(f"/s/{slug}/blog/{post['slug']}").text
+    assert "<h3>Dikkat Çeken Belirtiler</h3>" in post_page
+    assert "<li>Uzun süren kanama</li>" in post_page
+    assert f'src="/s/{slug}/g/' in post_page
+    assert 'alt="Klinik görseli"' in post_page
+
+    # 9) Yayındaki sitede içerik kaydı anında canlıya iner (paket tazelenir).
+    overview_before = mobile.get("/api/mobile/v1/site/overview").json()["site"]
+    republished = mobile.post("/api/mobile/v1/site/content", json={
+        "hero_title": "Yeni Başlık Kliniği"})
+    assert republished.json()["ok"] is True
+    overview_after = mobile.get("/api/mobile/v1/site/overview").json()["site"]
+    assert overview_after["status"] == "PUBLISHED"
+    assert overview_after["posts_published"] == 1
+    assert "Yeni Başlık Kliniği" in public.get(f"/s/{slug}").text
+
+    # 10) Yazı geri alınır; silinir; paket yine tutarlıdır.
+    mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "geri-al"})
+    assert mobile.get("/api/mobile/v1/site/overview").json()["site"]["posts_published"] == 0
+    assert public.get(f"/s/{slug}/blog/{post['slug']}").status_code == 404
+    deleted = mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "sil"})
+    assert deleted.json()["status"] == "SILINDI"
+    assert mobile.get("/api/mobile/v1/site/posts").json()["items"] == []

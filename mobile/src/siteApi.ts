@@ -1,5 +1,6 @@
 import {request,ApiError,API_BASE} from './api';
 import {isMissingApiRoute404} from './apiCompatibility';
+import {PostBlock,ServiceCatalogItem,SiteTemplate} from './siteBlocks';
 
 // Web panelin kökü: mobil API tabanından türetilir (ör. https://dentalai.tr).
 export const WEB_BASE=API_BASE.replace(/\/api\/mobile\/v1\/?$/,'');
@@ -13,6 +14,26 @@ export type SiteOverview=
    seo_score:number;seo_grade:string;service_count:number;appointment_form_enabled:boolean;
    new_appointments:number;appointments_total:number;posts_published:number}};
 export type SiteAppointment={id:number;name:string;phone:string;topic:string;note:string|null;status:string;created_at:string|null};
+
+export type SiteContent={
+ site_name:string;
+ hero:{title:string;subtitle:string;cta_label:string};
+ about_title:string;about_text:string;
+ services:{key:string;title:string;description:string}[];
+ hours:{days:string;time:string}[];
+ contact:{phone:string;email:string;address:string;city:string;district:string};
+ social:{instagram:string;whatsapp:string};
+ seo:{title:string;description:string};
+}
+
+export type SitePostRow={
+ id:number;slug:string;title:string;excerpt:string;status:'DRAFT'|'PUBLISHED';
+ published_at:string|null;updated_at:string|null;ai_generated:boolean;blocks:PostBlock[];
+}
+
+export type SiteContentResponse={
+ content:SiteContent;template:SiteTemplate;ai_text_ok:boolean;ai_available:boolean;
+}
 
 export function siteUrl(overview:Extract<SiteOverview,{has_site:true}>):string|null{
  if(overview.site.domain_status==="ACTIVE"&&overview.site.custom_domain)return `https://${overview.site.custom_domain}`;
@@ -43,3 +64,119 @@ export async function setSiteAppointmentStatus(token:string,id:number,action:'ok
 }
 export function isSiteFeatureUnavailable(error:unknown):boolean{return error instanceof ApiError&&(isMissingApiRoute404(error)||e404(error))}
 function e404(error:unknown){return error instanceof ApiError&&error.status===404}
+
+// ---------------------------------------------------------------------------
+// V62: uygulama içi site akışı — şablon galerisi, kurulum, içerik, blog, yayın.
+// ---------------------------------------------------------------------------
+
+function assert(condition:unknown,message:string):void{if(!condition)throw Error(message)}
+
+export async function getSiteTemplates(token:string):Promise<{templates:SiteTemplate[];services:ServiceCatalogItem[]}>{
+ const value=await request<{templates:SiteTemplate[];services:ServiceCatalogItem[]}>('/site/templates',token);
+ assert(Array.isArray(value?.templates)&&Array.isArray(value?.services)&&value.templates.length>0,'Şablon listesi alınamadı.');
+ for(const t of value.templates){
+  assert(typeof t?.id==='string'&&typeof t?.name==='string'&&t.palette&&typeof t.palette.deep==='string','Şablon bilgisi doğrulanamadı.');
+ }
+ return value;
+}
+
+export async function createSite(token:string,templateId:string,serviceKeys:string[]):Promise<SiteContentResponse&{slug:string}>{
+ const value=await request<SiteContentResponse&{ok:boolean;slug:string}>('/site/create',token,{method:'POST',body:JSON.stringify({template_id:templateId,service_keys:serviceKeys})});
+ assert(value?.ok===true&&typeof value.slug==='string'&&value.content&&value.template,'Site kurulum yanıtı doğrulanamadı.');
+ return value;
+}
+
+function assertContent(value:SiteContentResponse):void{
+ assert(value?.content&&value.content.hero&&Array.isArray(value.content.services)&&value.template,'Site içeriği doğrulanamadı.');
+}
+
+export async function getSiteContent(token:string):Promise<SiteContentResponse>{
+ const value=await request<SiteContentResponse>('/site/content',token);
+ assertContent(value);
+ return value;
+}
+
+export async function saveSiteContent(token:string,payload:Record<string,unknown>):Promise<{seo_score:number;seo_grade:string;content:SiteContent;template:SiteTemplate}>{
+ const value=await request<{ok:boolean;seo_score:number;seo_grade:string;content:SiteContent;template:SiteTemplate}>('/site/content',token,{method:'POST',body:JSON.stringify(payload)});
+ assert(value?.ok===true&&typeof value.seo_score==='number'&&value.content,'İçerik kayıt yanıtı doğrulanamadı.');
+ return value;
+}
+
+function assertPost(value:SitePostRow&{ok?:boolean}):void{
+ assert(Number.isSafeInteger(value?.id)&&value.id>0&&typeof value.title==='string'&&Array.isArray(value.blocks),'Yazı verisi doğrulanamadı.');
+ for(const b of value.blocks){
+  assert(b&&typeof b.type==='string'&&['paragraph','heading','subheading','bullets','image'].includes(b.type),'Yazı blokları doğrulanamadı.');
+ }
+}
+
+export async function getSitePosts(token:string):Promise<SitePostRow[]>{
+ const value=await request<{items:SitePostRow[]}>('/site/posts',token);
+ assert(Array.isArray(value?.items),'Yazı listesi alınamadı.');
+ value.items.forEach(assertPost);
+ return value.items;
+}
+
+export async function saveSitePost(token:string,post:{id?:number;title:string;blocks:PostBlock[];ai_generated?:boolean}):Promise<SitePostRow>{
+ const path=post.id?`/site/posts/${post.id}`:'/site/posts';
+ const value=await request<SitePostRow&{ok:boolean}>(path,token,{method:'POST',body:JSON.stringify({title:post.title,blocks:post.blocks,ai_generated:post.ai_generated})});
+ assert(value?.ok===true,'Yazı kayıt yanıtı doğrulanamadı.');
+ assertPost(value);
+ return value;
+}
+
+export async function setSitePostStatus(token:string,id:number,action:'yayinla'|'geri-al'|'sil'):Promise<{ok:boolean;status:string}>{
+ const value=await request<{ok:boolean;status:string}>(`/site/posts/${id}/status`,token,{method:'POST',body:JSON.stringify({action})});
+ assert(value?.ok===true&&typeof value.status==='string','Yazı işlem yanıtı doğrulanamadı.');
+ return value;
+}
+
+export async function publishSite(token:string):Promise<{site_path:string}>{
+ const value=await request<{ok:boolean;site_path:string;status:string}>('/site/publish',token,{method:'POST'});
+ assert(value?.ok===true&&typeof value.site_path==='string','Yayın yanıtı doğrulanamadı.');
+ return value;
+}
+
+export async function refreshSiteAiText(token:string):Promise<SiteContentResponse&{ai_texts:boolean}>{
+ const value=await request<SiteContentResponse&{ok:boolean;ai_texts:boolean}>('/site/ai-text',token,{method:'POST'});
+ assert(value?.ok===true&&value.content&&value.template,'AI metin yanıtı doğrulanamadı.');
+ return value;
+}
+
+export async function requestSiteAiPostDraft(token:string,topic:string):Promise<{blocks:PostBlock[]}>{
+ const value=await request<{ok:boolean;blocks:PostBlock[];ai_generated:boolean}>('/site/ai-post-draft',token,{method:'POST',body:JSON.stringify({topic})});
+ assert(value?.ok===true&&Array.isArray(value.blocks)&&value.blocks.length>0,'AI taslak yanıtı doğrulanamadı.');
+ return value;
+}
+
+export async function uploadSiteImage(token:string,file:{uri:string;name:string;type:string}):Promise<{url:string}>{
+ // Çok parçalı yükleme: XHR (ilerleme + otomatik sınır) — Node testlerde fetch yolu.
+ if(typeof XMLHttpRequest==='function'){
+  return new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();
+   const form=new FormData();
+   form.append('file',{uri:file.uri,name:file.name,type:file.type} as any);
+   const fail=(error:unknown)=>reject(error instanceof ApiError?error:new ApiError(503,'Görsel yüklenemedi; bağlantıyı kontrol edin.'));
+   xhr.open('POST',API_BASE+'/site/upload-image');
+   xhr.withCredentials=false;
+   xhr.setRequestHeader('Authorization','Bearer '+token);
+   xhr.timeout=120000;
+   xhr.onerror=()=>fail(new ApiError(503,'Görsel yüklenemedi; bağlantıyı kontrol edin.'));
+   xhr.ontimeout=()=>fail(new ApiError(508,'Görsel yükleme zaman aşımına uğradı.'));
+   xhr.onload=()=>{
+    try{
+     const data=JSON.parse(xhr.responseText||'{}');
+     if(xhr.status<200||xhr.status>=300)throw new ApiError(xhr.status,typeof data?.detail==='string'?data.detail:'Görsel yüklenemedi.');
+     if(data?.ok!==true||typeof data?.url!=='string'||!data.url.startsWith('/s/'))throw new ApiError(502,'Görsel kayıt yanıtı doğrulanamadı.');
+     resolve({url:data.url});
+    }catch(error){fail(error)}
+   };
+   xhr.send(form);
+  });
+ }
+ const form=new FormData();
+ form.append('file',{uri:file.uri,name:file.name,type:file.type} as any);
+ const response=await fetch(API_BASE+'/site/upload-image',{method:'POST',body:form,credentials:'omit',headers:{Authorization:'Bearer '+token}});
+ const data=await response.json().catch(()=>({}) as any);
+ if(!response.ok||data?.ok!==true||typeof data?.url!=='string')throw new ApiError(response.status,typeof data?.detail==='string'?data.detail:'Görsel yüklenemedi.');
+ return{url:data.url};
+}
