@@ -63,7 +63,7 @@ services:
     plan: starter
     autoDeployTrigger: "off"
     buildCommand: pip install -r requirements-web.lock
-    preDeployCommand: python -m app.migrate
+    preDeployCommand: python -m app.migrate && python -m app.site_bundle_refresh_v68
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /readyz
     envVars:
