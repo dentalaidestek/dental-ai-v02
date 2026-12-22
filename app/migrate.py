@@ -172,6 +172,28 @@ def _ensure_foto_fikir_job_table(engine):
             index.create(connection, checkfirst=True)
 
 
+def _ensure_site_web_tables(engine):
+    """Create the additive Hekim Web Sitesi tables without changing schema revision.
+
+    siteproject/sitepost/domainorder/siteevent were introduced after the current
+    baseline revision and init_db() never runs on Render, so these tables must be
+    ensured through the same small, serialized compatibility path used for the
+    material-upload receipt and Foto Fikir tables. Without it every web-sitem
+    endpoint fails with UndefinedTable on existing Render/Neon databases.
+    """
+    from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject
+
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048246)'))
+        for model in (SiteProject, SitePost, DomainOrder, SiteEvent):
+            table = model.__table__
+            table.create(connection, checkfirst=True)
+            for index in table.indexes:
+                index.create(connection, checkfirst=True)
+
+
 def _approved_anamnesis_has_unique_provenance(connection):
     """Require one immutable source-analysis/field pair per ledger entry."""
     constraints = inspect(connection).get_unique_constraints("approvedanamnesis")
@@ -238,6 +260,7 @@ def require_schema(engine,*,require_study=False):
     _ensure_foto_fikir_job_table(engine)
     _ensure_material_upload_receipt_table(engine)
     _ensure_academic_pdf_revision_table(engine)
+    _ensure_site_web_tables(engine)
     _ensure_expert_device_challenge_columns(engine)
     if require_study:
         inspector=inspect(engine)
@@ -465,6 +488,7 @@ def _upgrade_program_query_indexes(main):
 
     logger.warning('migration.program_query_indexes complete revision=%s', PROGRAM_QUERY_INDEX_REVISION)
     return True
+
 
 
 
@@ -879,6 +903,7 @@ def _upgrade_program_reminder_pending_index(main):
 
 
 
+
 def _upgrade_approved_anamnesis_schema(main):
     """Create the append-only approved anamnesis ledger and backfill all legacy reviews.
 
@@ -1099,7 +1124,7 @@ def _apply_baseline():
                     "CREATE INDEX IF NOT EXISTS ix_studyindexchunk_dental_fts "
                     "ON studyindexchunk USING GIN "
                     "(to_tsvector('simple', coalesce(section_title,'') || ' ' || "
-                    "coalesce(text_content,'') || ' ' || coalesce(retrieval_terms,'')))"
+                    "coalesce(text_content,'') || ' ' || coalesce(retrieval_terms,''))"
                 ))
             for ddl in (
                 "CREATE INDEX IF NOT EXISTS ix_realtimeevent_user_cursor ON realtimeevent(user_id, id)",
@@ -1137,6 +1162,7 @@ def apply():
     # state (fresh databases already create it through init_db()).
     _ensure_material_upload_receipt_table(main.engine)
     _ensure_academic_pdf_revision_table(main.engine)
+    _ensure_site_web_tables(main.engine)
 
 
 if __name__ == '__main__':

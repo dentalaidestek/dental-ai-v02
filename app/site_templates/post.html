@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ post.title }} | {{ content.site_name }}</title>
+<meta name="description" content="{{ post.excerpt or content.seo.description }}">
+<link rel="canonical" href="{{ post.url }}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ post.title }} | {{ content.site_name }}">
+<meta property="og:description" content="{{ post.excerpt }}">
+<meta property="og:url" content="{{ post.url }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='{{ t.palette.deep }}'/%3E%3Cpath d='M16 8c-3 0-4.6 1.6-4.6 1.6S9.8 8 7 8c0 3 1 4.4 1 7.6 0 4 .9 8.4 2.6 8.4 1.6 0 1.5-3.8 2.8-3.8s1.2 3.8 2.8 3.8c1.7 0 2.6-4.4 2.6-8.4 0-3.2 1-4.6 1-7.6-2.8 0-4.4 1.6-4.4 1.6S19 8 16 8Z' fill='{{ t.palette.gold }}'/%3E%3C/svg%3E">
+<style>
+:root{
+  --deep:{{ t.palette.deep }};--accent:{{ t.palette.accent }};--accent-hover:{{ t.palette.accent_hover }};
+  --mint:{{ t.palette.mint }};--bg:{{ t.palette.bg }};--alt:{{ t.palette.alt }};
+  --ink:{{ t.palette.ink }};--muted:{{ t.palette.muted }};--line:{{ t.palette.line }};--gold:{{ t.palette.gold }};
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.container{width:min(100% - 2.5rem,760px);margin-inline:auto;padding:2.5rem 0 4rem}
+.back{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;color:var(--muted);margin-bottom:2rem;font-size:.92rem}
+.back:hover{color:var(--accent)}
+.post-header{border-bottom:1px solid var(--line);padding-bottom:1.4rem;margin-bottom:1.8rem}
+.post-date{color:var(--muted);font-size:.85rem;margin-bottom:.4rem;display:block}
+h1.post-title{color:var(--deep);font-size:clamp(1.6rem,3.5vw,2.2rem);line-height:1.25;letter-spacing:-.4px}
+.article-body h2{color:var(--deep);margin:1.6rem 0 .6rem;font-size:1.25rem}
+.article-body h3{color:var(--deep);margin:1.3rem 0 .5rem;font-size:1.08rem}
+.article-body p{color:#3a4643;margin-bottom:.9rem}
+.article-body ul{margin:0 0 1rem 1.3rem}
+.article-body li{margin-bottom:.4rem}
+.notice{background:var(--mint);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;color:var(--deep);font-size:.9rem;margin:1.6rem 0}
+.site-footer{border-top:1px solid var(--line);background:var(--alt);padding:1.6rem 0}
+.site-footer small{color:var(--muted);display:block;text-align:center;font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="{{ base }}/">← {{ content.site_name }} ana sayfaya dön</a>
+  <header class="post-header">
+    {% if post.published_at %}<span class="post-date">{{ post.published_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+    <h1 class="post-title">{{ post.title }}</h1>
+  </header>
+  <article class="article-body">
+    {{ post.body_html|safe }}
+  </article>
+  <div class="notice">Bu yazı bilgilendirme amaçlıdır; tanı ve tedavi için hekim muayenesi gereklidir.</div>
+</div>
+<footer class="site-footer">
+  <small>© {{ year }} {{ content.site_name }}. Tüm hakları saklıdır.</small>
+</footer>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<main id="siteBlogList">
+<style>
+#siteBlogList{max-width:880px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.sbl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.sbl-head h1{font-size:22px;color:#0b2341;margin:0}
+#siteBlogList .sbl-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+#siteBlogList .sbl-btn:hover{background:#f3f7fc}
+#siteBlogList .sbl-btn-primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.sbl-card{background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:16px 18px;margin-bottom:12px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.sbl-card h2{font-size:16px;color:#0b2341;margin:0 0 4px}
+.sbl-card .meta{font-size:12px;color:#63748a;margin:0 0 6px}
+.sbl-card p{margin:0;font-size:13px;color:#27425f}
+.sbl-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;background:#fbf1dc;color:#9a6700}
+.sbl-badge.ok{background:#e5f3ec;color:#16784b}
+.sbl-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sbl-empty{color:#63748a;font-size:14px;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:16px}
+</style>
+
+<div class="sbl-head">
+  <h1>Blog Yazıları</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="sbl-btn" href="/web-sitem/seo">SEO Raporu</a>
+    <a class="sbl-btn sbl-btn-primary" href="/web-sitem/blog/yeni">+ Yeni Yazı</a>
+  </div>
+</div>
+
+{% if posts %}
+  {% for post in posts %}
+  <div class="sbl-card">
+    <div style="flex:1 1 380px">
+      <h2><a href="/web-sitem/blog/{{ post.id }}">{{ post.title }}</a></h2>
+      <div class="meta">{{ status_tr[post.status] }} · {{ post.published_at.strftime('%d.%m.%Y') if post.published_at else 'yayınlanmadı' }} · /blog/{{ post.slug }}</div>
+      <p>{{ post.excerpt or '' }}</p>
+    </div>
+    <div class="sbl-actions" data-post="{{ post.id }}">
+      <a class="sbl-btn" href="/web-sitem/blog/{{ post.id }}">Düzenle</a>
+      {% if post.status == 'PUBLISHED' %}
+      <button class="sbl-btn act" data-action="geri-al">Yayından Al</button>
+      {% else %}
+      <button class="sbl-btn act sbl-btn-primary" data-action="yayinla">Yayınla</button>
+      {% endif %}
+      <button class="sbl-btn act" data-action="sil" style="color:#b42318">Sil</button>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="sbl-empty">Henüz yazı yok. "Yeni Yazı" ile başlayın; dilerseniz AI taslağı isteyin.</div>
+{% endif %}
+
+<script>
+(function(){
+  document.querySelectorAll('.sbl-actions').forEach(function(box){
+    box.addEventListener('click', function(e){
+      var btn = e.target.closest('.act');
+      if (!btn) return;
+      if (btn.dataset.action === 'sil' && !confirm('Yazı silinsin mi?')) return;
+      fetch('/web-sitem/blog/' + box.dataset.post + '/durum', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: btn.dataset.action})
+      }).then(function(r){ return r.json(); }).then(function(){ location.reload(); });
+    });
+  });
+})();
+</script>
+</main>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block content %}
+<main id="siteEdit">
+<style>
+#siteEdit{max-width:980px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.se-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.se-head h1{font-size:22px;color:#0b2341;margin:0}
+.se-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.se-tab{border:1px solid #e1e7ef;background:#fff;color:#27425f;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;cursor:pointer}
+.se-tab.active{background:#0b2341;border-color:#0b2341;color:#fff}
+.se-pane{display:none}
+.se-pane.active{display:block}
+.se-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:16px}
+.se-panel h2{margin:0 0 12px;font-size:16px;color:#0b2341}
+.se-field{margin-bottom:12px}
+.se-field label{display:block;font-size:12px;font-weight:700;color:#63748a;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.se-field input[type=text],.se-field input[type=url],.se-field textarea{width:100%;border:1px solid #e1e7ef;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;color:#12233b;background:#fff}
+.se-field textarea{min-height:90px;resize:vertical}
+.se-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.se-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.se-grid2,.se-grid3{grid-template-columns:1fr}}
+.se-svc{border:1px solid #e1e7ef;border-radius:13px;padding:10px 12px;margin-bottom:10px;background:#fbfdfe}
+.se-svc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.se-svc-head label{font-size:14px;font-weight:600;color:#0b2341;margin:0}
+.se-svc textarea{width:100%;border:1px solid #e1e7ef;border-radius:10px;padding:8px 11px;font-size:13px;min-height:56px;resize:vertical;font-family:inherit;color:#12233b}
+.se-svc.unchecked{opacity:.55}
+.se-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.se-btn:hover{background:#f3f7fc}
+.se-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
+.se-btn-accent{background:#2563eb;border-color:#2563eb;color:#fff}
+.se-msg{display:none;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+.se-msg.ok{display:block;background:#e5f3ec;color:#16784b;border:1px solid #c4e7d5}
+.se-msg.bad{display:block;background:#fdeceb;color:#8f1f16;border:1px solid #f2c1bd}
+.se-tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 6px;padding:0;list-style:none}
+.se-tpl{border:2px solid #e1e7ef;border-radius:12px;cursor:pointer;padding:0;overflow:hidden;text-align:left;background:#fbfdfe}
+.se-tpl .colors{height:40px;display:flex}
+.se-tpl .colors span{flex:1}
+.se-tpl b{display:block;padding:8px 10px 2px;font-size:13px;color:#0b2341}
+.se-tpl small{display:block;padding:0 10px 8px;font-size:11px;color:#63748a}
+.se-tpl.active{border-color:#2563eb}
+</style>
+
+<div class="se-head">
+  <h1>Site İçeriğini Düzenle</h1>
+  <div>
+    <button class="se-btn" id="previewBtn">Önizle (yeni sekme)</button>
+    <button class="se-btn se-btn-primary" id="saveBtn">Kaydet</button>
+    <button class="se-btn se-btn-accent" id="publishBtn">Kaydet + Yayınla</button>
+  </div>
+</div>
+<div id="seMsg" class="se-msg"></div>
+
+<div class="se-tabs">
+  <button class="se-tab active" data-pane="genel">Genel</button>
+  <button class="se-tab" data-pane="hizmetler">Hizmetler</button>
+  <button class="se-tab" data-pane="iletisim">İletişim & Saatler</button>
+  <button class="se-tab" data-pane="seo">SEO & Yorumlar</button>
+</div>
+
+<form id="editForm">
+  <div class="se-pane active" data-pane="genel">
+    <div class="se-panel">
+      <h2>Görünüm</h2>
+      <ul class="se-tpl-grid" id="tplGrid">
+        {% for tid, tpl in templates_by_id.items() %}
+        <li>
+          <div class="se-tpl{% if tid == site.template_id %} active{% endif %}" data-tpl="{{ tid }}" role="button" tabindex="0">
+            <div class="colors"><span style="background:{{ tpl.palette.deep }}"></span><span style="background:{{ tpl.palette.accent }}"></span><span style="background:{{ tpl.palette.mint }}"></span><span style="background:{{ tpl.palette.gold }}"></span></div>
+            <b>{{ tpl.name }}</b><small>{{ tpl.description }}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <input type="hidden" name="template_id" id="template_id" value="{{ site.template_id }}">
+    </div>
+    <div class="se-panel">
+      <h2>Genel</h2>
+      <div class="se-grid2">
+        <div class="se-field"><label>Site adı</label><input type="text" name="site_name" value="{{ content.site_name or '' }}"></div>
+        <div class="se-field"><label>Açılış başlığı</label><input type="text" name="hero_title" value="{{ content.hero.title or '' }}"></div>
+      </div>
+      <div class="se-field"><label>Açılış tanıtım cümlesi</label><textarea name="hero_subtitle">{{ content.hero.subtitle or '' }}</textarea></div>
+      <div class="se-grid2">
+        <div class="se-field"><label>Buton yazısı</label><input type="text" name="cta_label" value="{{ content.hero.cta_label or 'Randevu Al' }}"></div>
+        <div class="se-field"><label>Hakkında bölüm başlığı</label><input type="text" name="about_title" value="{{ content.about_title or 'Hakkımızda' }}"></div>
+      </div>
+      <div class="se-field"><label>Hakkında metni</label><textarea name="about_text" style="min-height:130px">{{ content.about_text or '' }}</textarea></div>
+    </div>
+  </div>
+
+  <div class="se-pane" data-pane="hizmetler">
+    <div class="se-panel">
+      <h2>Hizmetler</h2>
+      <p style="font-size:13px;color:#63748a;margin:0 0 12px">İşaretli hizmetler sitede kart olarak görünür. Açıklamaları düzenleyebilirsiniz.</p>
+      <div id="svcList">
+      {% for svc in services %}
+        {% set current = (content.services | selectattr('key', 'equalto', svc.key) | list) | first %}
+        <div class="se-svc{% if not current %} unchecked{% endif %}">
+          <div class="se-svc-head">
+            <input type="checkbox" class="svc-on" data-key="{{ svc.key }}" {% if current %}checked{% endif %}>
+            <label>{{ svc.title }}</label>
+          </div>
+          <textarea class="svc-desc" data-key="{{ svc.key }}" placeholder="{{ svc.default }}">{{ (current.description if current else svc.default) }}</textarea>
+        </div>
+      {% endfor %}
+      </div>
+      <button type="button" class="se-btn" id="aiRegen">{% if ai_available %}AI metinlerini yenile{% else %}AI metinleri (sunucuda kapalı){% endif %}</button>
+    </div>
+  </div>
+
+  <div class="se-pane" data-pane="iletisim">
+    <div class="se-panel">
+      <h2>İletişim</h2>
+      <div class="se-grid2">
+        <div class="se-field"><label>Telefon</label><input type="text" name="phone" value="{{ content.contact.phone or '' }}"></div>
+        <div class="se-field"><label>E-posta</label><input type="text" name="email" value="{{ content.contact.email or '' }}"></div>
+      </div>
+      <div class="se-field"><label>Adres</label><input type="text" name="address" value="{{ content.contact.address or '' }}"></div>
+      <div class="se-grid2">
+        <div class="se-field"><label>İl</label><input type="text" name="city" value="{{ content.contact.city or '' }}"></div>
+        <div class="se-field"><label>İlçe</label><input type="text" name="district" value="{{ content.contact.district or '' }}"></div>
+      </div>
+      <div class="se-grid2">
+        <div class="se-field"><label>Instagram (kullanıcı adı veya tam bağlantı)</label><input type="text" name="instagram" value="{{ content.social.instagram or '' }}"></div>
+        <div class="se-field"><label>WhatsApp bağlantısı</label><input type="text" name="whatsapp" value="{{ content.social.whatsapp or '' }}"></div>
+      </div>
+    </div>
+    <div class="se-panel">
+      <h2>Çalışma saatleri</h2>
+      <div id="hoursList">
+        {% for i in [1,2,3,4] %}
+        {% set row = content.hours[i-1] if content.hours and content.hours|length >= i else None %}
+        <div class="se-grid2 se-hour-row" style="margin-bottom:8px">
+          <input type="text" class="h-days" placeholder="Günler (ör. Pazartesi – Cuma)" value="{{ row.days if row else '' }}">
+          <input type="text" class="h-time" placeholder="Saat (ör. 09:00 – 19:00)" value="{{ row.time if row else '' }}">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="se-pane" data-pane="seo">
+    <div class="se-panel">
+      <h2>SEO</h2>
+      <div class="se-field"><label>Sayfa başlığı (Google'da görünen)</label><input type="text" name="seo_title" value="{{ content.seo.title or '' }}"></div>
+      <div class="se-field"><label>Meta açıklaması (~155 karakter)</label><textarea name="seo_description">{{ content.seo.description or '' }}</textarea></div>
+      <div class="se-field"><label>Google Analytics kimliği (opsiyonel, ör. G-XXXX)</label><input type="text" name="analytics_id" value="{{ content.analytics_id or '' }}"></div>
+      <div style="border-top:1px solid #eef2f7;margin:14px 0;padding-top:14px">
+        <button type="button" class="se-btn se-btn-accent" id="seoAuditBtn">SEO Uyumunu Denetle</button>
+        <span style="font-size:12px;color:#63748a;margin-left:8px">Hosting denetim araçları gibi: yüzde puan + eksik listesi (kaydetmeden çalışır)</span>
+        <div id="seoAuditBox" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div class="se-panel">
+      <h2>Hasta yorumları</h2>
+      <p style="font-size:13px;color:#63748a;margin:0 0 12px">Gerçek, izinli yorumlar ekleyin; en fazla 3 tanesi sitede görünür.</p>
+      {% for i in [1,2,3] %}
+      {% set row = content.reviews[i-1] if content.reviews and content.reviews|length >= i else None %}
+      <div class="se-grid2 se-review-row" style="margin-bottom:8px">
+        <input type="text" class="r-author" placeholder="İsim" value="{{ row.author if row else '' }}">
+        <input type="text" class="r-text" placeholder="Yorum" value="{{ row.text if row else '' }}">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</form>
+
+<script>
+(function(){
+  var form = document.getElementById('editForm');
+  var msg = document.getElementById('seMsg');
+  var msgTimer = null;
+
+  function say(text, ok){
+    msg.className = 'se-msg ' + (ok ? 'ok' : 'bad');
+    msg.textContent = text;
+    clearTimeout(msgTimer);
+    if (ok) msgTimer = setTimeout(function(){ msg.className = 'se-msg'; }, 4000);
+  }
+  function val(sel){ return form.querySelector(sel) ? form.querySelector(sel).value : ''; }
+
+  document.querySelectorAll('.se-tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('.se-tab').forEach(function(t){ t.classList.remove('active'); });
+      document.querySelectorAll('.se-pane').forEach(function(p){ p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.querySelector('.se-pane[data-pane="' + tab.dataset.pane + '"]').classList.add('active');
+    });
+  });
+
+  var tplGrid = document.getElementById('tplGrid');
+  tplGrid.addEventListener('click', function(e){
+    var card = e.target.closest('.se-tpl');
+    if (!card) return;
+    tplGrid.querySelectorAll('.se-tpl').forEach(function(c){ c.classList.remove('active'); });
+    card.classList.add('active');
+    document.getElementById('template_id').value = card.dataset.tpl;
+  });
+
+  form.addEventListener('change', function(e){
+    var box = e.target.closest ? e.target.closest('.svc-on') : null;
+    if (box) box.closest('.se-svc').classList.toggle('unchecked', !box.checked);
+  });
+
+  function collect(){
+    var hours = [];
+    form.querySelectorAll('.se-hour-row').forEach(function(row){
+      var d = row.querySelector('.h-days').value.trim(), t = row.querySelector('.h-time').value.trim();
+      if (d && t) hours.push({days: d, time: t});
+    });
+    var reviews = [];
+    form.querySelectorAll('.se-review-row').forEach(function(row){
+      var a = row.querySelector('.r-author').value.trim(), t = row.querySelector('.r-text').value.trim();
+      if (a && t) reviews.push({author: a, text: t});
+    });
+    var services = [];
+    form.querySelectorAll('.se-svc').forEach(function(block){
+      var on = block.querySelector('.svc-on').checked;
+      if (!on) return;
+      services.push({key: block.querySelector('.svc-on').dataset.key,
+                     description: block.querySelector('.svc-desc').value.trim()});
+    });
+    return {
+      template_id: document.getElementById('template_id').value,
+      site_name: val('[name=site_name]'), hero_title: val('[name=hero_title]'),
+      hero_subtitle: val('[name=hero_subtitle]'), cta_label: val('[name=cta_label]'),
+      about_title: val('[name=about_title]'), about_text: val('[name=about_text]'),
+      phone: val('[name=phone]'), email: val('[name=email]'), address: val('[name=address]'),
+      city: val('[name=city]'), district: val('[name=district]'),
+      instagram: val('[name=instagram]'), whatsapp: val('[name=whatsapp]'),
+      seo_title: val('[name=seo_title]'), seo_description: val('[name=seo_description]'),
+      analytics_id: val('[name=analytics_id]'),
+      hours: hours, reviews: reviews, services: services
+    };
+  }
+
+  function save(publishAfter){
+    var btn = publishAfter ? document.getElementById('publishBtn') : document.getElementById('saveBtn');
+    btn.disabled = true;
+    fetch('/web-sitem/duzenle-kaydet', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(collect())
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (!data.ok) throw new Error(data.error || 'Kaydedilemedi.');
+      if (publishAfter) {
+        return fetch('/web-sitem/yayinla', {method: 'POST'}).then(function(r){ return r.json(); });
+      }
+      return data;
+    }).then(function(data){
+      if (publishAfter && !data.ok) throw new Error(data.error || 'Yayınlanamadı.');
+      say(publishAfter ? 'Kaydedildi ve yayınlandı. Siteyi /s/ adresinde görebilirsiniz.' : 'Kaydedildi.', true);
+    }).catch(function(err){
+      say(err.message || 'Beklenmeyen hata.', false);
+    }).then(function(){
+      btn.disabled = false;
+    });
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', function(){ save(false); });
+  document.getElementById('publishBtn').addEventListener('click', function(){ save(true); });
+  document.getElementById('previewBtn').addEventListener('click', function(){
+    fetch('/web-sitem/duzenle-kaydet', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())
+    }).then(function(){ window.open('/web-sitem/onizleme', '_blank'); });
+  });
+  document.getElementById('aiRegen').addEventListener('click', function(){
+    var btn = this; btn.disabled = true; btn.textContent = 'AI yazıyor…';
+    fetch('/web-sitem/ai-yenile', {method: 'POST'}).then(function(r){ return r.json(); }).then(function(data){
+      if (data.ok) { say('AI metinleri güncellendi; yeniden yükleniyor.', true); setTimeout(function(){ location.reload(); }, 900); }
+      else { say(data.error || 'AI şu an kullanılamıyor.', false); btn.disabled = false; btn.textContent = 'AI metinlerini yenile'; }
+    }).catch(function(){ say('Bağlantı hatası.', false); btn.disabled = false; btn.textContent = 'AI metinlerini yenile'; });
+  });
+
+  // SEO canlı denetim: formdaki anlık değerlerle, kaydetmeden.
+  var auditBtn = document.getElementById('seoAuditBtn');
+  var auditBox = document.getElementById('seoAuditBox');
+  auditBtn.addEventListener('click', function(){
+    auditBtn.disabled = true; auditBtn.textContent = 'Denetleniyor…';
+    auditBox.innerHTML = '<div style="font-size:13px;color:#63748a">Denetleniyor…</div>';
+    fetch('/web-sitem/seo/analiz', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(collect())
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (!data.ok) throw new Error(data.error || 'Analiz yapılamadı.');
+      var report = data.report;
+      var colors = {good:'#16784b', ok:'#2f7d44', warn:'#d99100', bad:'#b42318'};
+      var icons = {ok:'✓', warn:'!', error:'✕'};
+      var html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">' +
+        '<span style="font-size:30px;font-weight:800;color:' + (colors[report.level] || '#16784b') + '">' + report.score + '%</span>' +
+        '<span><b style="display:block;font-size:14px;color:#0b2341">' + report.grade + '</b>' +
+        '<small style="color:#63748a">' + report.counts.ok + ' uygun · ' + report.counts.warn + ' uyarı · ' + report.counts.error + ' hata</small></span>' +
+        '<a href="/web-sitem/seo" target="_blank" rel="noopener" style="margin-left:auto;font-size:13px;font-weight:600;color:#2563eb">Detaylı rapor ↗</a></div>';
+      report.categories.forEach(function(cat){
+        cat.checks.forEach(function(chk){
+          if (chk.status === 'ok') return;
+          html += '<div style="display:flex;gap:8px;padding:7px 0;border-top:1px solid #f0f4f8">' +
+            '<span style="width:20px;height:20px;flex:0 0 20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:' +
+            (chk.status === 'warn' ? '#fbf1dc;color:#9a6700' : '#fbe3e0;color:#b42318') + '">' + icons[chk.status] + '</span>' +
+            '<div style="font-size:13px"><b style="color:#1c3250">' + chk.label + '</b> — <span style="color:#5b6b80">' + chk.detail + '</span>' +
+            (chk.fix ? '<div style="color:#1f5fa8;font-size:12px;margin-top:2px">Çözüm: ' + chk.fix + '</div>' : '') + '</div></div>';
+        });
+      });
+      if (report.counts.warn + report.counts.error === 0) {
+        html += '<div style="font-size:13px;color:#16784b;background:#e5f3ec;border-radius:10px;padding:9px 12px;margin-top:6px">Tüm kontroller uygun. Tebrikler!</div>';
+      }
+      auditBox.innerHTML = html;
+    }).catch(function(err){
+      auditBox.innerHTML = '<div style="font-size:13px;color:#8f1f16">' + (err.message || 'Analiz yapılamadı.') + '</div>';
+    }).then(function(){ auditBtn.disabled = false; auditBtn.textContent = 'SEO Uyumunu Denetle'; });
+  });
+})();
+</script>
+</main>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<main id="sitePanel">
+<style>
+#sitePanel{max-width:920px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.sp-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#0b2341 0%,#18355b 78%,#24507f 100%);color:#fff;border-radius:18px;padding:clamp(18px,3vw,26px);margin-bottom:16px}
+body .sp-hero h1{margin:0;font-size:clamp(19px,3vw,24px);color:#fff}
+body .sp-hero small{display:block;color:#d9e4f2;font-size:13px;margin-top:4px}
+#sitePanel .sp-link{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:11px;padding:8px 14px;font-size:13px;font-weight:600;text-decoration:none}
+.sp-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:16px}
+.sp-panel h2{margin:0 0 10px;font-size:16px;color:#0b2341}
+.sp-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sp-badge{border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;background:#eef2f7;color:#5a6b80}
+.sp-badge.ok{background:#e5f3ec;color:#16784b}
+.sp-badge.warn{background:#fbf1dc;color:#9a6700}
+.sp-badge.bad{background:#fbe3e0;color:#b42318}
+.sp-badge.info{background:#e8eef9;color:#2b5cad}
+.sp-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+#sitePanel .sp-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+#sitePanel .sp-btn:hover{background:#f3f7fc}
+#sitePanel .sp-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
+#sitePanel .sp-btn-primary:hover{background:#071a31}
+#sitePanel .sp-btn-accent{background:#2563eb;border-color:#2563eb;color:#fff}
+#sitePanel .sp-btn-accent:hover{background:#1d4ed8}
+.sp-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 14px}
+.sp-kv div{background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:10px 12px}
+.sp-kv small{display:block;color:#63748a;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.sp-kv b{font-size:14px;color:#0b2341;word-break:break-word}
+table.sp-table{width:100%;border-collapse:collapse;font-size:13px}
+.sp-table th{text-align:left;color:#63748a;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid #e1e7ef}
+.sp-table td{padding:9px 10px;border-bottom:1px solid #eef2f7}
+.sp-empty{color:#63748a;font-size:13px;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:12px 14px}
+</style>
+
+{% set tpl_names = {'klinik': 'Klasik Klinik', 'modern': 'Modern Minimal', 'kisisel': 'Kişisel Marka'} %}
+<div class="sp-hero">
+  <div>
+    <h1>Web Sitem</h1>
+    <small>Şablon: {{ tpl_names.get(site.template_id, site.template_id) }}</small>
+  </div>
+  {% if site.status == 'PUBLISHED' %}
+  <a class="sp-link" href="/s/{{ site.slug }}" target="_blank" rel="noopener">Siteyi gör ↗</a>
+  {% endif %}
+</div>
+
+<div class="sp-panel">
+  <div class="sp-badges">
+    <span class="sp-badge {{ 'ok' if site.status == 'PUBLISHED' else ('bad' if site.status == 'SUSPENDED' else 'warn') }}">Site: {{ status_tr[site.status] or site.status }}</span>
+    <span class="sp-badge {{ 'ok' if site.domain_status == 'ACTIVE' else 'info' if site.domain_status == 'NONE' else 'warn' }}">Alan adı: {{ status_tr[site.domain_status] or site.domain_status }}</span>
+    <span class="sp-badge {{ 'ok' if site.ai_text_ok else '' }}">{{ 'AI metinleri hazır' if site.ai_text_ok else 'Varsayılan metinler' }}</span>
+  </div>
+  <div class="sp-kv">
+    <div><small>Önizleme adresi</small><b>/s/{{ site.slug }}</b></div>
+    {% if site.domain_status == 'ACTIVE' and site.custom_domain %}<div><small>Alan adınız</small><b>https://{{ site.custom_domain }}</b></div>{% endif %}
+    <div><small>Son yayın</small><b>{{ site.published_at.strftime('%d.%m.%Y %H:%M') if site.published_at else '—' }}</b></div>
+    <div><small>Yayın sürümü</small><b>v{{ site.bundle_version }}</b></div>
+    <div id="seoScoreCard"><small>SEO uyumu</small><b><a href="/web-sitem/seo" id="seoScoreLink" style="color:#2563eb;text-decoration:none">Raporu gör ↗</a></b></div>
+  </div>
+  <div class="sp-actions">
+    <a class="sp-btn sp-btn-accent" href="/web-sitem/duzenle">İçeriği Düzenle</a>
+    <button class="sp-btn sp-btn-primary" id="publishBtn">{{ 'Yeniden Yayınla' if site.status == 'PUBLISHED' else 'Yayınla' }}</button>
+    <a class="sp-btn" href="/web-sitem/onizleme" target="_blank" rel="noopener">Taslağı Önizle</a>
+    <a class="sp-btn" href="/web-sitem/blog">Blog Yazıları</a>
+    <a class="sp-btn" href="/web-sitem/alan-adi">Alan Adı (.com)</a>
+    <a class="sp-btn" href="/web-sitem/seo">SEO Uyumu</a>
+  </div>
+  <div id="spMsg" class="sp-empty" style="display:none;margin:0"></div>
+</div>
+
+<div class="sp-panel">
+  <h2>Blog yazıları</h2>
+  {% if posts %}
+  <table class="sp-table">
+    <thead><tr><th>Başlık</th><th>Durum</th><th>Tarih</th></tr></thead>
+    <tbody>
+      {% for post in posts %}
+      <tr>
+        <td><a href="/web-sitem/blog/{{ post.id }}">{{ post.title }}</a></td>
+        <td><span class="sp-badge {{ 'ok' if post.status == 'PUBLISHED' else 'warn' }}">{{ status_tr[post.status] }}</span></td>
+        <td>{{ post.published_at.strftime('%d.%m.%Y') if post.published_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="sp-empty">Henüz blog yazısı yok. İlk yazınızı AI taslağıyla dakikalar içinde oluşturabilirsiniz.</div>
+  {% endif %}
+</div>
+
+<div class="sp-panel">
+  <h2>Son hareketler</h2>
+  {% if events %}
+  <table class="sp-table">
+    <tbody>
+      {% for event in events %}
+      <tr><td>{{ event.created_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ event.actor_role }}</td><td>{{ event.action }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="sp-empty">Hareket kaydı yok.</div>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  var btn = document.getElementById('publishBtn');
+  var msg = document.getElementById('spMsg');
+  btn.addEventListener('click', function(){
+    btn.disabled = true; btn.textContent = 'Yayınlanıyor…';
+    fetch('/web-sitem/yayinla', {method:'POST', headers:{'X-Requested-With':'site-panel'}})
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if (data.ok) { msg.style.display='block'; msg.className='sp-empty';
+          msg.textContent = 'Yayınlandı: ' + (data.preview_url || '');
+          setTimeout(function(){ location.reload(); }, 900);
+        } else { msg.style.display='block'; msg.textContent = data.error || 'Yayınlanamadı.'; btn.disabled=false; btn.textContent='Yayınla'; }
+      })
+      .catch(function(){ msg.style.display='block'; msg.textContent='Bağlantı hatası.'; btn.disabled=false; btn.textContent='Yayınla'; });
+  });
+
+  // SEO uyum puanını çek ve karta yaz (hosting denetim aracı yüzdesi gibi).
+  fetch('/web-sitem/seo/puan').then(function(r){ return r.json(); }).then(function(data){
+    if (!data.ok) return;
+    var colors = {good:'#16784b', ok:'#2f7d44', warn:'#9a6700', bad:'#b42318'};
+    var link = document.getElementById('seoScoreLink');
+    link.textContent = '%' + data.score + ' · ' + data.grade + ' ↗';
+    link.style.color = colors[data.level] || '#2563eb';
+  }).catch(function(){ /* puan gösterimi opsiyonel */ });
+})();
+</script>
+</main>
+{% endblock %}

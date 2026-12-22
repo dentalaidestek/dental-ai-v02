@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+<main id="siteWizard">
+<style>
+#siteWizard{max-width:880px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.sw-hero{background:linear-gradient(135deg,#0b2341 0%,#18355b 78%,#24507f 100%);color:#fff;border-radius:18px;padding:clamp(18px,3vw,30px);margin-bottom:18px}
+body .sw-hero h1{margin:0 0 8px;font-size:clamp(20px,3.4vw,27px);line-height:1.15;color:#fff}
+body .sw-hero p{margin:0;color:#dce6f2;max-width:64ch}
+.sw-panel{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,22px);margin-bottom:16px}
+.sw-panel h2{margin:0 0 6px;font-size:17px;color:#0b2341}
+.sw-panel>p{margin:0 0 12px;color:#63748a;font-size:13px}
+.sw-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;list-style:none;padding:0;margin:0 0 18px}
+.sw-steps li{background:#f2f6fb;border:1px solid #e1e7ef;border-radius:14px;padding:10px 12px;font-size:12px;color:#63748a}
+.sw-steps b{display:block;font-size:14px;color:#0b2341;margin-bottom:2px}
+.sw-tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0 0 14px;padding:0;list-style:none}
+.sw-tpl{border:2px solid #e1e7ef;border-radius:14px;background:#fbfdfe;cursor:pointer;overflow:hidden;text-align:left;padding:0}
+.sw-tpl .sw-tpl-colors{height:64px;display:flex}
+.sw-tpl .sw-tpl-colors span{flex:1}
+.sw-tpl .sw-tpl-body{padding:10px 12px}
+.sw-tpl b{display:block;font-size:14px;color:#0b2341;margin-bottom:3px}
+.sw-tpl small{font-size:12px;color:#63748a;line-height:1.4;display:block}
+.sw-tpl.active{border-color:#2563eb;box-shadow:inset 0 0 0 1px #2563eb}
+.sw-tpl input{position:absolute;opacity:0;pointer-events:none}
+.sw-svc-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.sw-chip{border:1px solid #e1e7ef;background:#f7fafd;border-radius:999px;padding:7px 13px;font-size:13px;color:#27425f;cursor:pointer;user-select:none}
+.sw-chip input{margin-right:5px;vertical-align:-1px}
+.sw-chip.on{background:#eef3fa;border-color:#2563eb;color:#1f3f76}
+.sw-note{background:#eef4fb;border:1px solid #c9d8ea;border-radius:12px;padding:10px 14px;font-size:13px;color:#27425f;margin:0 0 14px}
+.sw-note.bad{background:#fdeceb;border-color:#f2c1bd;color:#8f1f16}
+.sw-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.sw-btn:hover{background:#f3f7fc}
+.sw-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
+.sw-btn-primary:hover{background:#071a31}
+@media(max-width:700px){.sw-steps{grid-template-columns:1fr}}
+</style>
+<div class="sw-hero">
+  <h1>Hekim Web Sitenizi Oluşturun</h1>
+  <p>Şablonu seçin, hizmetlerinizi işaretleyin; siteniz profil bilgilerinizle otomatik hazırlanır.
+     Yayından sonra dilerseniz kendi .com alan adınızı sipariş edebilirsiniz.</p>
+</div>
+
+<ol class="sw-steps">
+  <li><b>1. Şablon</b>Klinik görünümünüzü seçin</li>
+  <li><b>2. Hizmetler</b>Vereceğiniz tedavileri işaretleyin</li>
+  <li><b>3. Yayın</b>Düzenleyin, önizleyin, yayınlayın</li>
+</ol>
+
+{% if not profile_ready %}
+<div class="sw-note bad">Uzman profiliniz henüz tam değil; site yine kurulur ancak telefon/unvan gibi
+bilgileri düzenleme sayfasından girmeniz gerekir.</div>
+{% endif %}
+
+<form method="post" action="/web-sitem/olustur" id="createForm">
+  <div class="sw-panel">
+    <h2>1 · Şablon seçin</h2>
+    <p>Görünümü daha sonra içerik sayfasından değiştirebilirsiniz.</p>
+    <ul class="sw-tpl-grid">
+      {% for tid, tpl in templates_by_id.items() %}
+      <li>
+        <label class="sw-tpl{% if loop.first %} active{% endif %}" data-tpl="{{ tid }}">
+          <div class="sw-tpl-colors">
+            <span style="background:{{ tpl.palette.deep }}"></span>
+            <span style="background:{{ tpl.palette.accent }}"></span>
+            <span style="background:{{ tpl.palette.mint }}"></span>
+            <span style="background:{{ tpl.palette.gold }}"></span>
+          </div>
+          <div class="sw-tpl-body">
+            <b>{{ tpl.name }}</b>
+            <small>{{ tpl.description }}</small>
+          </div>
+          <input type="radio" name="template_id" value="{{ tid }}" {% if loop.first %}checked{% endif %}>
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="sw-panel">
+    <h2>2 · Hizmetlerinizi seçin</h2>
+    <p>Seçtikleriniz sitenize kart olarak eklenir; açıklamaları AI hazırlar (kullanılamıyorsa hazır metinler kullanılır).</p>
+    <div class="sw-svc-chips">
+      {% for service in services %}
+      <label class="sw-chip{% if loop.index <= 5 %} on{% endif %}">
+        <input type="checkbox" class="svc-input" value="{{ service.key }}" {% if loop.index <= 5 %}checked{% endif %}> {{ service.title }}
+      </label>
+      {% endfor %}
+    </div>
+    <button type="submit" class="sw-btn sw-btn-primary">Sitemi Hazırla →</button>
+  </div>
+</form>
+
+<script>
+(function(){
+  var form = document.getElementById('createForm');
+  form.addEventListener('submit', function(e){
+    var keys = [];
+    form.querySelectorAll('.svc-input:checked').forEach(function(cb){ keys.push(cb.value); });
+    var input = document.createElement('input');
+    input.type = 'hidden'; input.name = 'service_keys'; input.value = keys.join(',');
+    form.appendChild(input);
+  });
+  form.querySelectorAll('.sw-tpl').forEach(function(card){
+    card.addEventListener('click', function(){
+      form.querySelectorAll('.sw-tpl').forEach(function(c){ c.classList.remove('active'); });
+      card.classList.add('active');
+      card.querySelector('input[type=radio]').checked = true;
+    });
+  });
+})();
+</script>
+</main>
+{% endblock %}

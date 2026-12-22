@@ -1,0 +1,262 @@
+"""Yayınlanmış hekim sitelerinin sunumu.
+
+İki sunum yolu:
+1. Yol tabanlı önizleme: https://app/s/{slug} — yayınlanmış siteler herkese açık.
+2. Özel alan adı: Host başlığı aktif bir custom_domain'e eşleşirse statik
+   paket o alan adından servis edilir (middleware, DNS tarafına dokunmaz).
+
+Paket DB'de (SiteProject.bundle_json) tutulur; bellek içi kısa TTL'li
+önbellek ile DB baskısı düşürülür.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from collections import OrderedDict
+from typing import Optional
+
+from fastapi.responses import HTMLResponse, Response
+
+from app.site_web_models import SiteProject
+
+_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+_DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{0,188}[a-z0-9]$")
+
+_CACHE_TTL_SECONDS = 60
+_DOMAIN_CACHE_MAX_ENTRIES = 4096
+_bundle_cache: dict[str, tuple[float, dict]] = {}
+_cache_lock = threading.Lock()
+_domain_cache: OrderedDict[str, tuple[float, Optional[int]]] = OrderedDict()
+_domain_lock = threading.Lock()
+
+# site_web_api.register() çağrısında doldurulur (dairesel içe aktarmayı önler).
+_main_module = None
+
+
+def set_main_module(module) -> None:
+    global _main_module
+    _main_module = module
+
+_HEADERS_BASE = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
+# Yol tabanlı önizleme Google'da app domain'i altında indekslenmesin.
+_HEADERS_PREVIEW_NOINDEX = {**_HEADERS_BASE, "X-Robots-Tag": "noindex, nofollow"}
+
+
+def _content_type_for(path: str) -> str:
+    if path.endswith(".xml"):
+        return "application/xml; charset=utf-8"
+    if path.endswith(".txt"):
+        return "text/plain; charset=utf-8"
+    return "text/html; charset=utf-8"
+
+
+def _get_site_by_slug(session, slug: str) -> Optional[SiteProject]:
+    if not _SLUG_RE.match(slug or ""):
+        return None
+    from sqlmodel import select
+
+    return session.exec(select(SiteProject).where(SiteProject.slug == slug)).first()
+
+
+def _get_site_by_domain(session, host: str) -> Optional[SiteProject]:
+    from sqlmodel import select
+
+    host = (host or "").strip().lower()
+    if not host or not _DOMAIN_RE.match(host):
+        return None
+    now = time.monotonic()
+    with _domain_lock:
+        cached = _domain_cache.get(host)
+        if cached and now - cached[0] < _CACHE_TTL_SECONDS:
+            site_id = cached[1]
+        else:
+            site_id = None
+            if len(_domain_cache) < _DOMAIN_CACHE_MAX_ENTRIES:
+                site = session.exec(
+                    select(SiteProject).where(SiteProject.custom_domain == host, SiteProject.domain_status == "ACTIVE")
+                ).first()
+                if site:
+                    site_id = site.id
+                _domain_cache[host] = (now, site_id)
+            else:
+                # Önbellek dolu (host-sprey): bilinmeyen host'lar DB'ye inmez.
+                _domain_cache[host] = (now, None)
+                _domain_cache.move_to_end(host)
+                _domain_cache.popitem(last=False)
+    if site_id is None:
+        return None
+    return session.get(SiteProject, site_id)
+
+
+def _load_bundle(site: SiteProject) -> dict:
+    """Yayın paketini kısa TTL ile önbellekten ver; bozuksa boş sözlük."""
+    now = time.monotonic()
+    with _cache_lock:
+        cached = _bundle_cache.get(str(site.id))
+        if cached and now - cached[0] < _CACHE_TTL_SECONDS and cached[1].get("_v") == site.bundle_version:
+            return cached[1]
+    try:
+        bundle = json.loads(site.bundle_json or "{}")
+        if not isinstance(bundle, dict):
+            bundle = {}
+    except Exception:
+        bundle = {}
+    bundle["_v"] = site.bundle_version
+    with _cache_lock:
+        _bundle_cache[str(site.id)] = (now, bundle)
+        if len(_bundle_cache) > 500:
+            _bundle_cache.pop(next(iter(_bundle_cache)))
+    return bundle
+
+
+def _serve_file(bundle: dict, path: str, *, headers: dict, status_ok: int = 200) -> Response:
+    path = (path or "").strip().strip("/")
+    if path in ("", "index.html"):
+        file_path = "index.html"
+    elif path == "sitemap.xml" or path == "robots.txt":
+        file_path = path
+    elif path.startswith("blog/") and path.endswith(".html"):
+        file_path = path
+    else:
+        file_path = path.rstrip("/") + ".html" if "/" in path else None
+
+    if not file_path or file_path not in bundle:
+        return HTMLResponse(
+            "<!doctype html><meta charset='utf-8'><title>Sayfa bulunamadı</title>"
+            "<p style='font-family:sans-serif;padding:3rem;text-align:center'>"
+            "Aradığınız sayfa bulunamadı. <a href='./'>Ana sayfaya dönün</a>.</p>",
+            status_code=404,
+            headers={**headers, "Cache-Control": "no-store"},
+        )
+    body = bundle[file_path]
+    if not isinstance(body, str):
+        return HTMLResponse("Sayfa içerik hatası.", status_code=500, headers=headers)
+    return Response(
+        content=body,
+        status_code=status_ok,
+        media_type=_content_type_for(file_path),
+        headers={**headers, "Cache-Control": "public, max-age=120"},
+    )
+
+
+def serve_site_response(session, site: SiteProject, path: str, *, preview_mode: bool) -> Response:
+    """Paketen tek dosya servis et (path preview ve custom domain ortak kullanan)."""
+    if site.status != "PUBLISHED":
+        return HTMLResponse("Site henüz yayınlanmadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    bundle = _load_bundle(site)
+    if not bundle or "index.html" not in bundle:
+        return HTMLResponse("Site paketi hazırlanıyor.", status_code=404, headers={"Cache-Control": "no-store"})
+    headers = _HEADERS_PREVIEW_NOINDEX if preview_mode else dict(_HEADERS_BASE)
+    return _serve_file(bundle, path, headers=headers)
+
+
+def invalidate_bundle_cache(site_id: int) -> None:
+    with _cache_lock:
+        _bundle_cache.pop(str(site_id), None)
+    with _domain_lock:
+        _domain_cache.clear()
+
+
+class SiteHostMiddleware:
+    """Özel alan adından gelen istekleri doğrudan site paketine yönlendirir.
+
+    Yalnızca ACTIVE durumlu kayıtlı domain host'ları yakalar; app domain'i,
+    statik dosyalar ve sağlık uçları hiçbir zaman eşleşmediği için akış
+    değişmez. Saf ASGI: websocket/streaming akışını bozmaz. Yalnız GET
+    istekleri paketten servis edilir; POST'lar app rotalarına düşer.
+    """
+
+    def __init__(self, app, engine_provider):
+        self.app = app
+        # Lambda: test monkeypatch'leri istek anında devreye girsin.
+        self._engine_provider = engine_provider
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method", "GET") != "GET":
+            # Yalnız GET statik paketten servis edilir; POST'lar (randevu formu
+            # gibi) app rotalarına düşer.
+            await self.app(scope, receive, send)
+            return
+        headers = scope.get("headers") or []
+        host = ""
+        for key, value in headers:
+            if key == b"host":
+                host = value.decode("latin-1", "ignore")
+                break
+        host = host.split(":", 1)[0].strip().lower()
+        if not host:
+            await self.app(scope, receive, send)
+            return
+
+        from starlette.concurrency import run_in_threadpool
+        from sqlmodel import Session
+
+        engine = self._engine_provider()
+        if engine is None:
+            await self.app(scope, receive, send)
+            return
+
+        def lookup():
+            try:
+                with Session(engine) as s:
+                    return _get_site_by_domain(s, host)
+            except Exception:
+                return None
+
+        site = await run_in_threadpool(lookup)
+        if site is None:
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "/").lstrip("/")
+
+        def serve():
+            with Session(engine) as s:
+                fresh = s.get(SiteProject, site.id)
+                if fresh is None:
+                    return None
+                return serve_site_response(s, fresh, path, preview_mode=False)
+
+        response = await run_in_threadpool(serve)
+        if response is None:
+            await self.app(scope, receive, send)
+            return
+        await response(scope, receive, send)
+
+
+def _serve_profile_photo(session, site: SiteProject) -> Response:
+    """Hekimin profil fotoğrafını object storage'dan (R2/yerel) servis eder."""
+    from app import object_storage
+
+    if site.status != "PUBLISHED":
+        return HTMLResponse("Site henüz yayınlanmadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    main_mod = _main_module
+    if main_mod is None:
+        return Response("Fotoğraf kullanılamıyor.", status_code=404, headers={"Cache-Control": "no-store"})
+
+    user = session.get(main_mod.User, site.user_id)
+    photo_path = getattr(user, "profile_photo_path", None) if user else None
+    if not photo_path:
+        return Response("Fotoğraf bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    try:
+        local = object_storage.ensure_local(photo_path)
+        data = local.read_bytes()
+    except Exception:
+        return Response("Fotoğraf bulunamadı.", status_code=404, headers={"Cache-Control": "no-store"})
+    media = "image/jpeg"
+    lower = photo_path.lower()
+    if lower.endswith(".png"):
+        media = "image/png"
+    elif lower.endswith(".webp"):
+        media = "image/webp"
+    return Response(
+        content=data,
+        media_type=media,
+        headers={**_HEADERS_BASE, "Cache-Control": "public, max-age=3600"},
+    )

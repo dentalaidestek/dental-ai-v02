@@ -1,0 +1,605 @@
+"""Hekim web sitesi üretim hattı: prefill + AI anlatı + statik paket render.
+
+İlkeler:
+- Olgusal alanlar (telefon, adres, unvan, kurum) veritabanından kelimesi
+  kelimesine kopyalanır; LLM bu alanlara ASLA dokunmaz.
+- LLM yalnızca anlatı metinleri üretir: hero alt başlık, hakkımda, hizmet
+  açıklamaları, SEO açıklaması, blog taslağı. AI erişilemezse şablonun
+  güvenli varsayılan metinleri kullanılır; site yine kurulur.
+- Paket (bundle) saf statiktir: {dosya_yolu: içerik} sözlüğü DB'de saklanır,
+  sunum katmanı (site_host) olduğu gibi servis eder.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+from urllib.parse import quote
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from app.site_web_models import SitePost, SiteProject
+
+_TEMPLATE_DIR = Path(__file__).parent / "site_templates"
+
+# ---------------------------------------------------------------------------
+# Şablon kataloğu: üç hazır görünüm. Aynı yapı, farklı palet/typografi.
+# ---------------------------------------------------------------------------
+
+TEMPLATES: dict[str, dict] = {
+    "klinik": {
+        "name": "Klasik Klinik",
+        "description": "Sakin ve güven veren klinik tanıtımı; yeşil-çamtonu palet, net bölümler.",
+        "palette": {
+            "deep": "#0c352f", "accent": "#12907e", "accent_hover": "#0d7264",
+            "mint": "#e7f5f1", "bg": "#ffffff", "alt": "#f3f9f7",
+            "ink": "#1c2b28", "muted": "#5b6b67", "line": "#dbe8e3", "gold": "#f2b544",
+        },
+        "hero_style": "split",
+    },
+    "modern": {
+        "name": "Modern Minimal",
+        "description": "Lacivert-slate tonlarında sade, teknoloji odaklı modern görünüm.",
+        "palette": {
+            "deep": "#0f172a", "accent": "#2563eb", "accent_hover": "#1d4ed8",
+            "mint": "#e8eefc", "bg": "#ffffff", "alt": "#f4f7fd",
+            "ink": "#111827", "muted": "#4b5563", "line": "#d8e0ee", "gold": "#f59e0b",
+        },
+        "hero_style": "center",
+    },
+    "kisisel": {
+        "name": "Kişisel Marka",
+        "description": "Hekim odaklı kişisel marka; sıcak nötr tonlar, serif başlıklar.",
+        "palette": {
+            "deep": "#3a2e2a", "accent": "#b4785e", "accent_hover": "#99614a",
+            "mint": "#f6efe9", "bg": "#fffdfb", "alt": "#faf5f1",
+            "ink": "#2c2320", "muted": "#6b5f59", "line": "#e8ddd5", "gold": "#c9a24b",
+        },
+        "hero_style": "personal",
+    },
+}
+
+# ---------------------------------------------------------------------------
+# Hizmet kataloğu: hekim seçer, AI açıklamayı yazar; varsayılanlar güvenli.
+# ---------------------------------------------------------------------------
+
+SERVICE_CATALOG: list[dict] = [
+    {"key": "implant", "title": "İmplant Tedavisi",
+     "default": "Eksik dişlerin yerine titanyum implantlarla kalıcı ve doğal görünümlü çözümler sunuyoruz."},
+    {"key": "ortodonti", "title": "Ortodonti",
+     "default": "Şeffaf plak ve tel tedavileriyle hem çocuk hem yetişkin hastalarda düzgün diş dizilimi sağlıyoruz."},
+    {"key": "estetik", "title": "Estetik Diş Hekimliği",
+     "default": "Porselen lamineler, zirkonyum kuronlar ve bonding ile gülüşünüzü tasarlıyoruz."},
+    {"key": "kanal", "title": "Kanal Tedavisi",
+     "default": "Mikroskop destekli, konforlu endodontik tedavilerle dişlerinizi kurtarıyoruz."},
+    {"key": "protez", "title": "Protetik Tedaviler",
+     "default": "Hareketli ve sabit protezlerle çiğneme fonksiyonunu ve estetiği geri kazandırıyoruz."},
+    {"key": "pedodonti", "title": "Çocuk Diş Hekimliği",
+     "default": "Çocukların diş hekimi korkusunu yenmesi için oyunlaştırılmış, sabırlı yaklaşım uyguluyoruz."},
+    {"key": "temizlik", "title": "Diş Temizliği ve Bakım",
+     "default": "Düzenli diş taşı temizliği ve polisaj ile ağız sağlığınızı koruyoruz."},
+    {"key": "periodontoloji", "title": "Diş Eti Tedavileri",
+     "default": "Diş eti kanaması ve çekilmesinde erken tanı ile ilerlemeyi durduruyoruz."},
+    {"key": "cerrahi", "title": "Çene Cerrahisi",
+     "default": "Gömülü yirmilik dişler ve cerrahi işlemler için güvenli, planlı yaklaşım uyguluyoruz."},
+    {"key": "acil", "title": "Acil Diş Hekimliği",
+     "default": "Ani diş ağrısı ve travmalarda aynı gün içinde hızlı müdahale imkânı sağlıyoruz."},
+]
+
+DEFAULT_ABOUT = (
+    "Hastalarımızı her ziyaretinde dinler, tedavi planını şeffaf biçimde birlikte "
+    "belirleriz. Amacımız; güven veren, ölçülü ve güncel bilimsel yaklaşımla "
+    "ağız ve diş sağlığınızı uzun vadede korumaktır."
+)
+DEFAULT_HERO_SUBTITLE = (
+    "Modern donanım, dürüst tedavi planı ve konforlu bir klinik deneyimi."
+)
+DEFAULT_SEO_DESCRIPTION = (
+    "{site_name}: {city} bölgesinde modern donanımlı diş kliniği. Randevu ve "
+    "bilgi için {phone}."
+)
+
+MAX_TEXT_LEN = 4000
+
+
+def _utcnow_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+
+
+# ---------------------------------------------------------------------------
+# Slug: Türkçe karakter duyarlı, güvenli, benzersizleştirilebilir.
+# ---------------------------------------------------------------------------
+
+_TR_MAP = str.maketrans({
+    "ç": "c", "Ç": "c", "ğ": "g", "Ğ": "g", "ı": "i", "I": "i", "İ": "i",
+    "ö": "o", "Ö": "o", "ş": "s", "Ş": "s", "ü": "u", "Ü": "u",
+})
+
+
+def slugify(value: str, max_len: int = 40) -> str:
+    value = unicodedata.normalize("NFKC", (value or "").strip())
+    value = value.translate(_TR_MAP).lower()
+    value = re.sub(r"[^a-z0-9]+", "-", value).strip("-")
+    return re.sub(r"-{2,}", "-", value)[:max_len].strip("-") or "site"
+
+
+def unique_site_slug(session, base: str) -> str:
+    """Kullanıcı adından türeyen kısa, benzersiz ve okunabilir slug."""
+    from sqlmodel import select
+
+    base = slugify(base)
+    if not base:
+        base = "site"
+    candidate = base
+    for attempt in range(2, 100):
+        exists = session.exec(select(SiteProject).where(SiteProject.slug == candidate)).first()
+        if not exists:
+            return candidate
+        candidate = f"{base}-{attempt}"
+    return f"{base}-{_utcnow_naive().strftime('%y%m%d%H%M')}"
+
+
+# ---------------------------------------------------------------------------
+# Prefill: olgusal alanlar DB'den kelimesi kelimesine.
+# ---------------------------------------------------------------------------
+
+def prefill_content(
+    *,
+    user,
+    expert_profile=None,
+    clinic_profile=None,
+    professional_title: Optional[str] = None,
+    template_id: str = "klinik",
+    service_keys: Optional[list[str]] = None,
+) -> dict:
+    """ExpertProfile/ClinicProfile'dan olgusal prefill; anlatı alanları şablon varsayılanı."""
+
+    display_name = (user.display_name or "").strip() if user else ""
+    professional_title = (professional_title or "").strip()
+    titles = [t for t in (professional_title, getattr(expert_profile, "academic_title", None) or "") if t]
+
+    clinic_name = (getattr(clinic_profile, "name", "") or "").strip() if clinic_profile else ""
+    institution = (getattr(expert_profile, "institution", "") or "").strip() if expert_profile else ""
+    # Tercih sırası: klinik profili adı -> uzman kurumu -> hekim adından türetme.
+    site_name = clinic_name or institution or ((display_name + " Diş Kliniği") if display_name else "Diş Kliniğim")
+
+    city = (getattr(clinic_profile, "city", "") or "").strip() if clinic_profile else ""
+    district = (getattr(clinic_profile, "district", "") or "").strip() if clinic_profile else ""
+    address = (getattr(clinic_profile, "address", "") or "").strip() if clinic_profile else ""
+    clinic_phone = (getattr(clinic_profile, "phone", "") or "").strip() if clinic_profile else ""
+    profile_phone = (getattr(expert_profile, "phone", "") or "").strip() if expert_profile else ""
+
+    chosen = [s for s in SERVICE_CATALOG if not service_keys or s["key"] in set(service_keys)]
+    if not chosen:
+        chosen = SERVICE_CATALOG[:5]
+
+    named_clinic = bool(clinic_name or institution)
+    if named_clinic:
+        # Gerçek bir klinik/kurum adı varsa açılışta o görünür.
+        hero_title = site_name
+    elif titles and display_name:
+        hero_title = f"{titles[0]} {display_name}".strip()
+    else:
+        hero_title = site_name
+
+    about_seed = (getattr(expert_profile, "bio", "") or "").strip() if expert_profile else ""
+    institution = (getattr(expert_profile, "institution", "") or "").strip() if expert_profile else ""
+    about_text = about_seed or DEFAULT_ABOUT
+    if institution and about_seed and institution not in about_seed:
+        about_text = f"{about_text} ({institution})"
+
+    phone = profile_phone or clinic_phone
+    email = (getattr(user, "email", "") or "").strip() if user else ""
+    seo_description = DEFAULT_SEO_DESCRIPTION.format(
+        site_name=site_name, city=city or "Türkiye", phone=phone or "kliniğimizi arayabilirsiniz"
+    )[:300]
+
+    content = {
+        "site_name": site_name,
+        "template_id": template_id,
+        "hero": {
+            "title": hero_title,
+            "subtitle": DEFAULT_HERO_SUBTITLE,
+            "cta_label": "Randevu Al",
+        },
+        "about_title": "Hakkımızda",
+        "about_text": about_text,
+        "services": [
+            {"key": s["key"], "title": s["title"], "description": s["default"]}
+            for s in chosen
+        ],
+        "hours": [
+            {"days": "Pazartesi – Cuma", "time": "09:00 – 19:00"},
+            {"days": "Cumartesi", "time": "10:00 – 16:00"},
+        ],
+        "contact": {
+            "phone": phone,
+            "email": email,
+            "address": address,
+            "city": city,
+            "district": district,
+        },
+        "social": {"instagram": "", "whatsapp": ""},
+        "reviews": [],
+        "seo": {
+            "title": f"{site_name} | {city or 'Diş Kliniği'}",
+            "description": seo_description,
+        },
+        "credentials": {
+            "display_name": display_name,
+            "professional_title": professional_title,
+            "academic_title": (getattr(expert_profile, "academic_title", "") or "").strip() if expert_profile else "",
+            "institution": institution,
+            "specialty": (getattr(expert_profile, "specialty", "") or "").strip() if expert_profile else "",
+            "publications_text": (getattr(expert_profile, "publications_text", "") or "").strip() if expert_profile else "",
+        },
+    }
+    return content
+
+
+# ---------------------------------------------------------------------------
+# AI anlatı metinleri: yalnızca serbest metin alanları.
+# ---------------------------------------------------------------------------
+
+_AI_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "hero_subtitle": {"type": "STRING"},
+        "about_text": {"type": "STRING"},
+        "seo_description": {"type": "STRING"},
+        "service_descriptions": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "key": {"type": "STRING"},
+                    "description": {"type": "STRING"},
+                },
+                "required": ["key", "description"],
+            },
+        },
+    },
+    "required": ["hero_subtitle", "about_text", "seo_description", "service_descriptions"],
+}
+
+
+def _clean_text(value, max_len: int = MAX_TEXT_LEN) -> str:
+    value = re.sub(r"\s+", " ", (value or "")).strip()
+    return value[:max_len]
+
+
+def ai_enhance_content(ask_ai_fn, content: dict) -> tuple[dict, bool]:
+    """LLM anlatı metinlerini günceller; olgusal alanlara dokunmaz.
+
+    ask_ai_fn kullanılamaz veya hata verirse içerik olduğu gibi döner ve
+    False döner; site kurulmaya devam eder.
+    """
+    if ask_ai_fn is None:
+        return content, False
+
+    service_menu = "\n".join(f"- {s['key']}: {s['title']}" for s in content["services"])
+    name = content.get("site_name", "")
+    city = (content.get("contact", {}) or {}).get("city", "")
+    phone = (content.get("contact", {}) or {}).get("phone", "")
+
+    prompt = f"""Bir diş kliniği web sitesi için TÜRKÇE tanıtım metinleri üret.
+Klinik/hekim: {name or 'Diş kliniği'}{(' — ' + city) if city else ''}.
+Bu hasta karşılama metinleri samimi, dürüst ve abartısız olmalı; tıbbi iddia
+içermemeli (en iyi, garantili gibi ifadeler yasak), kanuna aykırı reklam
+tıbbi vaat içermemeli. Telefon: yalnızca metinde verilen biçimiyle geçebilir.
+
+Mevcut hizmet listesi (anahtar: başlık):
+{service_menu}
+
+Üretilecekler:
+1) hero_subtitle: 1-2 cümle kısa tanıtım (maks 160 karakter).
+2) about_text: 3-5 cümle hakkımızda paragrafı.
+3) seo_description: maks 155 karakter meta açıklaması.
+4) service_descriptions: her hizmet anahtarı için 1-2 cümle açıklama.
+
+Yanıtı yalnızca istenen JSON şemasıyla ver."""
+
+    try:
+        raw = ask_ai_fn(prompt, response_schema=_AI_RESPONSE_SCHEMA)
+        data = json.loads(raw)
+    except Exception:
+        return content, False
+
+    if not isinstance(data, dict):
+        return content, False
+
+    ok = False
+    subtitle = _clean_text(data.get("hero_subtitle"), 300)
+    about = _clean_text(data.get("about_text"))
+    seo = _clean_text(data.get("seo_description"), 300)
+
+    if subtitle:
+        content["hero"]["subtitle"] = subtitle
+        ok = True
+    if about and len(about) >= 80:
+        content["about_text"] = about
+    if seo:
+        content["seo"]["description"] = seo
+    if phone and phone not in (content["seo"]["description"] or ""):
+        # SEO metninde telefon kaybolduysa olgusal bilgiyi geri ekle.
+        content["seo"]["description"] = (seo + f" Tel: {phone}").strip()[:300]
+
+    by_key = {}
+    for item in data.get("service_descriptions") or []:
+        if isinstance(item, dict) and isinstance(item.get("key"), str) and item.get("description"):
+            by_key[item["key"].strip()] = _clean_text(item["description"], 600)
+    for service in content["services"]:
+        improved = by_key.get(service["key"])
+        if improved and len(improved) >= 40:
+            service["description"] = improved
+            ok = True
+    return content, ok
+
+
+def ai_draft_post(ask_ai_fn, topic: str, site_name: str) -> Optional[str]:
+    """Blog taslağı: konu -> 6-10 paragrafsız, 350-600 kelimelik bilgilendirici yazı."""
+    if ask_ai_fn is None:
+        return None
+    topic = _clean_text(topic, 300)
+    if not topic:
+        return None
+    prompt = f"""\"{site_name or 'Diş kliniği'}\" web sitesi için TÜRKÇE bilgilendirici
+blog yazısı taslağı yaz. Konu: {topic}
+
+Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme yap,
+\"hekiminize danışın\" cümlesi geçir; garantili sonuç/en iyi gibi iddialar yok;
+350-600 kelime; başlıklar için satır başına \"## \" kullan; madde için \"- \" kullan."""
+    try:
+        text = ask_ai_fn(prompt)
+    except Exception:
+        return None
+    text = (text or "").strip()
+    return text[:20000] or None
+
+
+# ---------------------------------------------------------------------------
+# Basit güvenli metin -> HTML (blog gövdesi; bağımlılık eklemeden).
+# ---------------------------------------------------------------------------
+
+def render_body_html(text: str) -> str:
+    import html as _html
+
+    lines = (text or "").splitlines()
+    out, bullets = [], []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            if bullets:
+                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+                bullets = []
+            continue
+        if stripped.startswith("### "):
+            if bullets:
+                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+                bullets = []
+            out.append(f"<h3>{_html.escape(stripped[4:])}</h3>")
+        elif stripped.startswith("## "):
+            if bullets:
+                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+                bullets = []
+            out.append(f"<h2>{_html.escape(stripped[3:])}</h2>")
+        elif stripped.startswith("- "):
+            bullets.append(_html.escape(stripped[2:]))
+        else:
+            if bullets:
+                out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+                bullets = []
+            out.append(f"<p>{_html.escape(stripped)}</p>")
+    if bullets:
+        out.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+    return "\n".join(out) or "<p></p>"
+
+
+# ---------------------------------------------------------------------------
+# Statik paket render.
+# ---------------------------------------------------------------------------
+
+_env = Environment(
+    loader=FileSystemLoader(str(_TEMPLATE_DIR)),
+    autoescape=select_autoescape(["html", "xml"]),
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
+_env.globals["render_body_html"] = render_body_html
+_env.filters["quote"] = quote
+
+
+def _hours_schema_spec(hours: list[dict]) -> list[dict]:
+    day_map = {
+        "pzt": "Monday", "sal": "Tuesday", "çar": "Wednesday", "car": "Wednesday",
+        "per": "Thursday", "cum": "Friday", "cmt": "Saturday", "sat": "Saturday",
+        "paz": "Sunday", "sun": "Sunday",
+    }
+    # Demet günler (ör. "Pazartesi – Cuma") JSON-LD için ayrıştırılamaz;
+    # şemaya sadece tek gün satırları eklenir, geri kalanı sayfada görünür.
+    specs = []
+    for row in hours or []:
+        days_low = (row.get("days") or "").lower()
+        opens, closes = "", ""
+        match = re.search(r"(\d{1,2}[:.]\d{2})\s*[–-]\s*(\d{1,2}[:.]\d{2})", row.get("time") or "")
+        if match:
+            opens = match.group(1).replace(".", ":")
+            closes = match.group(2).replace(".", ":")
+        days = [day_map[key] for key in day_map if key in days_low]
+        if opens and closes and days:
+            specs.append({"days": days, "opens": opens, "closes": closes})
+    return specs
+
+
+def _json_ld(content: dict, base_url: str) -> str:
+    contact = content.get("contact") or {}
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Dentist",
+        "name": content.get("site_name"),
+        "url": base_url,
+    }
+    if contact.get("phone"):
+        data["telephone"] = contact["phone"]
+    if contact.get("address") or contact.get("city"):
+        address = {"@type": "PostalAddress", "addressCountry": "TR"}
+        if contact.get("address"):
+            address["streetAddress"] = contact["address"]
+        if contact.get("district"):
+            address["addressLocality"] = contact["district"]
+        elif contact.get("city"):
+            address["addressLocality"] = contact["city"]
+        if contact.get("city"):
+            address["addressRegion"] = contact["city"]
+        data["address"] = address
+    specs = _hours_schema_spec(content.get("hours") or [])
+    if specs:
+        data["openingHoursSpecification"] = [
+            {"@type": "OpeningHoursSpecification", "dayOfWeek": s["days"], "opens": s["opens"], "closes": s["closes"]}
+            for s in specs
+        ]
+    # <script> bloğuna gömme güvenliği: tag-breakout ve satır ayırıcıları kaçışla.
+    raw = json.dumps(data, ensure_ascii=False)
+    return raw.replace("<", "\\u003c").replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def _xml_escape(value: str) -> str:
+    return (value or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def public_base_url(content: dict, site: SiteProject) -> str:
+    """Canonical taban: aktif özel domain varsa onu, yoksa /s/slug adresini kullan."""
+    domain = (site.custom_domain or "").strip().lower()
+    if site.domain_status == "ACTIVE" and domain:
+        return f"https://{domain}"
+    return f"/s/{site.slug}"
+
+
+def whatsapp_href(raw: Optional[str]) -> str:
+    """WhatsApp alanını tıklanabilir bağlantıya normalleştirir.
+
+    Kullanıcı '+90 555 ...' biçiminde telefon da girebilir, hazır 'wa.me/…'
+    bağlantısı da; ham telefon href'e yazılırsa tarayıcı göreli yol olarak
+    çözümler ve düğme kırık olur.
+    """
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    lowered = value.lower()
+    if lowered.startswith(("http://", "https://")):
+        return value
+    if lowered.startswith(("wa.me/", "api.whatsapp.com/")):
+        return "https://" + value
+    digits = "".join(ch for ch in value if ch.isdigit())
+    if digits:
+        return f"https://wa.me/{digits}"
+    return value
+
+
+def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> dict:
+    """{dosya_yolu: içerik} statik paketi üretir (index, blog, sitemap, robots, 404)."""
+    template_id = content.get("template_id") or site.template_id or "klinik"
+    template_def = TEMPLATES.get(template_id, TEMPLATES["klinik"])
+    base = public_base_url(content, site)
+
+    published_posts = [
+        {
+            "slug": p.slug,
+            "title": p.title,
+            "excerpt": p.excerpt or "",
+            "body_html": render_body_html(p.body_text),
+            "published_at": p.published_at,
+            "url": f"{base}/blog/{p.slug}",
+        }
+        for p in posts if p.status == "PUBLISHED"
+    ]
+    published_posts.sort(key=lambda item: item["published_at"] or _utcnow_naive(), reverse=True)
+
+    context = {
+        "content": content,
+        "t": template_def,
+        "base": base,
+        "site_slug": site.slug,
+        "json_ld": _json_ld(content, base),
+        "whatsapp_href": whatsapp_href((content.get("social") or {}).get("whatsapp")),
+        "posts": published_posts,
+        "year": _utcnow_naive().year,
+    }
+
+    bundle: dict[str, str] = {}
+    bundle["index.html"] = _env.get_template("site.html").render(**context)
+    for post in published_posts:
+        ctx = dict(context)
+        ctx["post"] = post
+        bundle[f"blog/{post['slug']}.html"] = _env.get_template("post.html").render(**ctx)
+
+    urls = [base + "/"] + [p["url"] for p in published_posts]
+    today = _utcnow_naive().strftime("%Y-%m-%d")
+    sitemap_items = "\n".join(
+        "  <url><loc>" + _xml_escape(u) + "</loc><lastmod>" + today + "</lastmod></url>"
+        for u in urls
+    )
+    bundle["sitemap.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + sitemap_items + "\n</urlset>"
+    )
+    bundle["robots.txt"] = "User-agent: *\nAllow: /\nSitemap: " + base + "/sitemap.xml\n"
+    return bundle
+
+
+# ---------------------------------------------------------------------------
+# Alan adı doğrulama + RDAP müsaitlik kontrolü (anahtar gerektirmez).
+# ---------------------------------------------------------------------------
+
+_DOMAIN_RE = re.compile(r"^(?=.{3,63}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
+
+
+def validate_domain_name(raw: str) -> tuple[str, Optional[str]]:
+    """'ad.com' -> normalize; geçersizse hata mesajı döner. Yalnız .com (ilk faz)."""
+    name = (raw or "").strip().lower()
+    if name.startswith("http://") or name.startswith("https://"):
+        name = name.split("//", 1)[1]
+    name = name.split("/", 1)[0].strip(".")
+    if not name:
+        return "", "Alan adı boş olamaz."
+    if "@" in name:
+        return "", "Alan adı e-posta değil; örn. drdemet.com gibi yazın."
+    if not name.endswith(".com"):
+        if "." in name and name.rsplit(".", 1)[-1].isalpha():
+            return "", "İlk fazda yalnızca .com uzantılı alan adları destekleniyor."
+        name = name + ".com"
+    label = name[:-4]
+    if not _DOMAIN_RE.match(label):
+        return "", "Geçersiz alan adı: yalnızca harf, rakam ve tire kullanılabilir (başta/sonda tire olamaz)."
+    return name, None
+
+
+def check_domain_availability(domain: str) -> tuple[str, Optional[str]]:
+    """Verisign RDAP ile .com müsaitlik kontrolü.
+
+    Dönüş: (durum, mesaj); durum: available | taken | unknown.
+    Anahtar gerektirmez; ağ hatası 'unknown' döner ve sipariş yine açılabilir.
+    """
+    import urllib.error
+    import urllib.request
+
+    url = "https://rdap.verisign.com/com/v1/domain/" + quote(domain)
+    request = urllib.request.Request(url, headers={"Accept": "application/rdap+json", "User-Agent": "DentalAI-SiteBuilder/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=6) as response:
+            if response.status == 200:
+                return "taken", "Bu alan adı alınmış görünüyor."
+            return "unknown", None
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return "available", None
+        if exc.code == 429:
+            return "unknown", None
+        return "unknown", None
+    except Exception:
+        return "unknown", None

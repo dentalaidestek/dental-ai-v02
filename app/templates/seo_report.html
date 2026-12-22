@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block content %}
+<main id="seoReport">
+<style>
+#seoReport{max-width:940px;margin:0 auto;padding:clamp(14px,3vw,28px);font-size:15px;color:#12233b}
+.sr-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#0b2341 0%,#18355b 78%,#24507f 100%);color:#fff;border-radius:18px;padding:clamp(18px,3vw,26px);margin-bottom:16px}
+body .sr-hero h1{margin:0;font-size:clamp(19px,3vw,24px);color:#fff}
+body .sr-hero small{display:block;color:#d9e4f2;font-size:13px;margin-top:4px}
+.sr-top{display:grid;grid-template-columns:230px 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:720px){.sr-top{grid-template-columns:1fr}}
+.sr-scorecard{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:20px;text-align:center}
+.sr-ring{position:relative;width:150px;height:150px;margin:0 auto 8px}
+.sr-ring svg{transform:rotate(-90deg)}
+.sr-ring .track{fill:none;stroke:#eef2f7;stroke-width:12}
+.sr-ring .bar{fill:none;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.sr-ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sr-ring .val b{font-size:34px;line-height:1;color:#0b2341}
+.sr-ring .val small{font-size:11px;color:#63748a;margin-top:3px}
+.sr-grade{display:inline-block;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+.sr-grade.good{background:#e5f3ec;color:#16784b}.sr-grade.ok{background:#eaf6ee;color:#2f7d44}
+.sr-grade.warn{background:#f6e8c8;color:#7c5300}.sr-grade.bad{background:#fbe3e0;color:#b42318}
+.sr-counts{display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sr-count{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700}
+.sr-count.ok{background:#e5f3ec;color:#146c43}.sr-count.warn{background:#f6e8c8;color:#7c5300}.sr-count.error{background:#f9dcD8;color:#9c1d13}
+.sr-summary{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,20px)}
+.sr-summary h2{margin:0 0 8px;font-size:16px;color:#0b2341}
+.sr-summary p{margin:0 0 10px;font-size:13px;color:#4c5d72;line-height:1.55}
+.sr-bars{display:grid;gap:9px}
+.sr-bar-row{display:grid;grid-template-columns:170px 1fr 52px;align-items:center;gap:10px;font-size:13px}
+@media(max-width:600px){.sr-bar-row{grid-template-columns:1fr}}
+.sr-bar-row b{font-size:13px;color:#27425f}
+.sr-bar{height:9px;background:#eef2f7;border-radius:99px;overflow:hidden}
+.sr-bar span{display:block;height:100%;border-radius:99px}
+.sr-bar-row small{color:#63748a;font-weight:700;text-align:right}
+.sr-cat{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:clamp(14px,2.6vw,20px);margin-bottom:14px}
+.sr-cat h3{margin:0 0 12px;font-size:15px;color:#0b2341;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sr-cat h3 small{color:#63748a;font-weight:600}
+.sr-check{display:flex;gap:10px;padding:10px 0;border-top:1px solid #f0f4f8}
+.sr-check:first-of-type{border-top:0}
+.sr-ico{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+.sr-ico.ok{background:#e5f3ec;color:#16784b}.sr-ico.warn{background:#fbf1dc;color:#9a6700}.sr-ico.error{background:#fbe3e0;color:#b42318}
+.sr-check-body{flex:1;min-width:0}
+.sr-check-body b{display:block;font-size:14px;color:#1c3250}
+.sr-check-body .d{font-size:12.5px;color:#5b6b80;margin-top:2px;word-break:break-word}
+.sr-check-body .f{font-size:12.5px;color:#1f5fa8;background:#f0f6fd;border:1px solid #d7e6f6;border-radius:9px;padding:5px 9px;margin-top:6px}
+.sr-pts{font-size:12px;color:#8296ab;white-space:nowrap;font-weight:700}
+.sr-posts{margin-top:4px}
+.sr-post{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:13px 16px;margin-bottom:10px;flex-wrap:wrap}
+.sr-post b{font-size:14px;color:#0b2341}
+.sr-post .kw{font-size:12px;color:#63748a;display:block;margin-top:2px}
+.sr-post .issues{font-size:12px;color:#9a6700}
+.sr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+#seoReport .sr-btn{display:inline-flex;align-items:center;gap:6px;border-radius:11px;border:1px solid #e1e7ef;background:#fff;color:#12233b;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+#seoReport .sr-btn:hover{background:#f3f7fc}
+#seoReport .sr-btn-primary{background:#0b2341;border-color:#0b2341;color:#fff}
+.sr-empty{color:#63748a;font-size:13px;background:#f7fafd;border:1px solid #e1e7ef;border-radius:12px;padding:12px 14px}
+</style>
+
+<div class="sr-hero">
+  <div>
+    <h1>SEO Uyum Raporu</h1>
+    <small>{{ site.site_name or 'Siteniz' }} — ana sayfa ve blog yazılarının arama motoru uyumu</small>
+  </div>
+  <a class="sr-btn" href="/web-sitem/duzenle">İçeriği Düzenle</a>
+</div>
+
+<div class="sr-top">
+  <div class="sr-scorecard">
+    <div class="sr-ring">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle class="track" cx="75" cy="75" r="63"></circle>
+        <circle class="bar" cx="75" cy="75" r="63" stroke="{% if report.level == 'good' %}#16784b{% elif report.level == 'ok' %}#2f7d44{% elif report.level == 'warn' %}#d99100{% else %}#b42318{% endif %}"
+                stroke-dasharray="396" stroke-dashoffset="{{ 396 - (396 * report.score / 100) | round | int }}"></circle>
+      </svg>
+      <div class="val"><b>{{ report.score }}%</b><small>SEO uyumu</small></div>
+    </div>
+    <span class="sr-grade {{ report.level }}">{{ report.grade }}</span>
+    <div class="sr-counts">
+      <span class="sr-count ok">{{ report.counts.ok }} uygun</span>
+      <span class="sr-count warn">{{ report.counts.warn }} uyarı</span>
+      <span class="sr-count error">{{ report.counts.error }} hata</span>
+    </div>
+  </div>
+  <div class="sr-summary">
+    <h2>Genel durum</h2>
+    <p>Rapor, sitenizin güncel içeriğinden anlık olarak hesaplanır — yayınlamadan önce de
+       çalışır. Her kategori ağırlıklı bir uyum yüzdesine toplanır; uyarı ve hataların
+       yanında nasıl düzelteceğiniz yazar. Hedef: %85 ve üzeri.</p>
+    <div class="sr-bars">
+      {% for cat in report.categories %}
+      {% set cat_pct = (100 * cat.points / cat.max) | round | int %}
+      <div class="sr-bar-row">
+        <b>{{ cat.name }}</b>
+        <div class="sr-bar"><span style="width:{{ cat_pct }}%;background:{% if cat_pct >= 90 %}#16784b{% elif cat_pct >= 75 %}#4c9a63{% elif cat_pct >= 50 %}#d99100{% else %}#b42318{% endif %}"></span></div>
+        <small>{{ cat.points }}/{{ cat.max }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    {% if report.keyword %}<p style="margin:12px 0 0">Hedef anahtar kelime: <b>{{ report.keyword }}</b></p>{% endif %}
+  </div>
+</div>
+
+<div class="sr-actions">
+  <button class="sr-btn sr-btn-primary" onclick="location.reload()">Raporu Yenile</button>
+  <a class="sr-btn" href="/web-sitem/onizleme" target="_blank" rel="noopener">Siteyi Önizle</a>
+  <a class="sr-btn" href="/web-sitem">Panele Dön</a>
+</div>
+
+{% for cat in report.categories %}
+<div class="sr-cat">
+  <h3>{{ cat.name }} <small>{{ cat.points }} / {{ cat.max }} puan</small></h3>
+  {% for chk in cat.checks %}
+  <div class="sr-check">
+    <span class="sr-ico {{ chk.status }}">{% if chk.status == 'ok' %}✓{% elif chk.status == 'warn' %}!{% else %}✕{% endif %}</span>
+    <div class="sr-check-body">
+      <b>{{ chk.label }}</b>
+      <div class="d">{{ chk.detail }}</div>
+      {% if chk.status != 'ok' and chk.fix %}<div class="f">Nasıl düzeltilir: {{ chk.fix }}</div>{% endif %}
+    </div>
+    <span class="sr-pts">{{ chk.points }}/{{ chk.max_points }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<div class="sr-cat sr-posts">
+  <h3>Blog yazılarının SEO uyumu <small>{{ post_reports | length }} yazı</small></h3>
+  {% if post_reports %}
+    {% for post, pr in post_reports %}
+    <div class="sr-post">
+      <div style="flex:1 1 300px">
+        <b><a href="/web-sitem/blog/{{ post.id }}">{{ post.title }}</a></b>
+        <span class="kw">Hedef kelime: {{ pr.keyword or '—' }} · /blog/{{ post.slug }}</span>
+        {% set issues = pr.counts.warn + pr.counts.error %}
+        <span class="issues">{% if issues %}{{ pr.counts.warn }} uyarı, {{ pr.counts.error }} hata{% else %}Tüm kontroller uygun{% endif %}</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="sr-grade {{ pr.level }}">{{ pr.score }}%</span>
+        <a class="sr-btn" href="/web-sitem/blog/{{ post.id }}">Düzenle</a>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="sr-empty">Henüz blog yazısı yok. İlk yazınızı ekleyip SEO uyumunu editörde anlık görebilirsiniz.</div>
+  {% endif %}
+</div>
+</main>
+{% endblock %}
