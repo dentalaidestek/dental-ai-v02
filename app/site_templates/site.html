@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- dentalai-site-v2 -->
+<!-- dentalai-site-v3 -->
 <meta charset="UTF-8">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
+<meta name="supported-color-schemes" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ content.seo.title or content.site_name }}</title>
 <meta name="description" content="{{ content.seo.description }}">
@@ -132,9 +132,92 @@ section{padding:4rem 0}
 @media(max-width:640px){.appt-form{grid-template-columns:1fr}}
 .mobile-cta-bar{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--accent);color:#fff;text-align:center;padding:.9rem;font-weight:700;display:none}
 @media(max-width:860px){.mobile-cta-bar{display:block}body{padding-bottom:3.2rem}}
+
+/* ------------------------------------------------------------------ */
+/* Şablonlara özel düzenler: hero, tipografi ve bölüm kurgusu. Şablonlar */
+/* yalnızca renk değil, GERÇEKTEN farklı yerleşimlerle çıkar.           */
+/* ------------------------------------------------------------------ */
+.hero-center{max-width:780px;margin:0 auto;text-align:center}
+.hero-personal{max-width:800px;margin:0 auto;text-align:center}
+.avatar-round{width:150px;height:150px;border-radius:50%;object-fit:cover;margin:0 auto 1.3rem;display:block;border:4px solid var(--gold)}
+.monogram-round{width:150px;height:150px;border-radius:50%;margin:0 auto 1.3rem;display:grid;place-items:center;background:var(--deep);color:var(--gold);font-size:3rem;font-weight:800;border:4px solid var(--gold)}
+.ornament{width:130px;height:2px;background:var(--gold);margin:1.15rem auto;position:relative}
+.ornament::after{content:'◆';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--gold);background:var(--mint);padding:0 9px;font-size:.62rem;line-height:1}
+.personal-cred{color:var(--muted);margin-bottom:1.5rem;font-style:italic}
+.hero-grid-boutique{grid-template-columns:.9fr 1.1fr}
+/* Modern: koyu bantlı ortalanmış hero, keskin köşeler, büyük harf bölüm başlıkları */
+.tpl-modern .hero{background:linear-gradient(160deg,var(--deep) 0%,var(--accent) 135%);padding:4.8rem 0 5.2rem}
+.tpl-modern .hero-kicker{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.32);color:#fff}
+.tpl-modern .hero h1{color:#fff}
+.tpl-modern .hero .lead{color:rgba(255,255,255,.82);margin-inline:auto}
+.tpl-modern .hero-actions,.tpl-modern .hero-badges{justify-content:center}
+.tpl-modern .hero-badges span{color:rgba(255,255,255,.85)}
+.tpl-modern .hero-badges svg{stroke:var(--gold)}
+.tpl-modern .btn-ghost{border-color:rgba(255,255,255,.55);color:#fff}
+.tpl-modern .site-header{background:rgba(15,23,42,.96)}
+.tpl-modern .brand,.tpl-modern .nav-links a{color:#fff}
+.tpl-modern .brand small{color:rgba(255,255,255,.68)}
+.tpl-modern .card{border-radius:10px;border-top:3px solid var(--accent)}
+.tpl-modern .card .num{border-radius:6px;background:var(--deep);color:#fff}
+.tpl-modern .section-head h2{letter-spacing:1.6px;text-transform:uppercase;font-size:1.3rem}
+.tpl-modern .about-wrap{grid-template-columns:1fr;justify-items:center;text-align:center;max-width:780px;margin:0 auto}
+.tpl-modern .about-wrap .hours{width:100%}
+/* Kişisel: serif tipografi, ortalanmış kimlik, liste biçimli hizmetler */
+.tpl-kisisel{font-family:Georgia,'Times New Roman',serif}
+.tpl-kisisel .hero{padding:5rem 0}
+.tpl-kisisel .hero h1{font-size:clamp(2rem,4.4vw,3rem);font-weight:600}
+.tpl-kisisel .hero .lead{margin-inline:auto}
+.tpl-kisisel .grid-3{grid-template-columns:1fr;gap:0}
+.tpl-kisisel .card{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:1.15rem 0}
+.tpl-kisisel .card .num{display:none}
+.tpl-kisisel .card h3{font-size:1.2rem}
+.tpl-kisisel .about-wrap{grid-template-columns:1fr;text-align:center;justify-items:center;max-width:760px;margin:0 auto}
+.tpl-kisisel .about-wrap h2{font-size:2rem;font-weight:600}
+.tpl-kisisel .about-wrap>div>p{font-style:italic}
+.tpl-kisisel .hours{width:100%}
+.tpl-kisisel .post-list{grid-template-columns:1fr}
+.tpl-kisisel .post-card{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:1.2rem 0}
+.tpl-kisisel .cta-band h2{font-weight:600}
+/* Butik: koyu zemin, altın vurgular, görsel sola dizilmiş hero */
+.tpl-butik{color-scheme:dark}
+.tpl-butik .site-header{background:rgba(23,19,16,.96)}
+.tpl-butik .brand,.tpl-butik .nav-links a{color:var(--ink)}
+.tpl-butik .brand small{color:var(--muted)}
+.tpl-butik .nav-cta{background:var(--gold);color:var(--deep)}
+.tpl-butik .hero{background:linear-gradient(120deg,var(--deep) 0%,#2a2118 100%)}
+.tpl-butik .hero h1{color:#fff}
+.tpl-butik .hero .lead,.tpl-butik .hero-badges span{color:var(--muted)}
+.tpl-butik .hero-badges svg{stroke:var(--gold)}
+.tpl-butik .hero-kicker{background:transparent;border-color:var(--gold);color:var(--gold)}
+.tpl-butik .btn-ghost{border-color:var(--gold);color:var(--gold)}
+.tpl-butik .avatar-card{background:var(--alt);border-color:var(--gold);border-radius:6px}
+.tpl-butik .avatar-card .caption{border-top-color:var(--line)}
+.tpl-butik .avatar-card .caption small{color:var(--muted)}
+.tpl-butik .float-chip{background:var(--alt);color:var(--ink)}
+.tpl-butik .monogram{background:linear-gradient(140deg,var(--gold),#8a6d2f);color:var(--deep)}
+.tpl-butik .section-head h2,.tpl-butik .about-wrap h2{color:var(--gold)}
+.tpl-butik .grid-3{grid-template-columns:repeat(2,1fr);gap:1.2rem}
+@media(max-width:640px){.tpl-butik .grid-3{grid-template-columns:1fr}}
+.tpl-butik .card{background:var(--alt);border-color:var(--line);border-radius:6px}
+.tpl-butik .card .num{background:transparent;color:var(--gold);font-family:Georgia,'Times New Roman',serif;font-size:1.5rem}
+.tpl-butik .hours{background:var(--alt);border-color:var(--line)}
+.tpl-butik .hours th{background:transparent;color:var(--gold)}
+.tpl-butik .hours td:last-child{color:var(--gold)}
+.tpl-butik .post-list{grid-template-columns:1fr}
+.tpl-butik .post-card{background:var(--alt);border-color:var(--line);border-radius:6px}
+.tpl-butik .post-card .date,.tpl-butik .post-card a.read{color:var(--gold)}
+.tpl-butik .cta-band{background:linear-gradient(120deg,#2a2118,var(--deep));border:1px solid var(--gold)}
+.tpl-butik .contact-item{background:var(--alt);border-color:var(--line);border-radius:6px}
+.tpl-butik .contact-item .ic{background:transparent}
+.tpl-butik .contact-item svg{stroke:var(--gold)}
+.tpl-butik .contact-item small{color:var(--muted)}
+.tpl-butik .appt-form input,.tpl-butik .appt-form select,.tpl-butik .appt-form textarea{border-color:rgba(201,162,75,.45);background:rgba(201,162,75,.08);color:var(--ink)}
+.tpl-butik .appt-form input::placeholder,.tpl-butik .appt-form textarea::placeholder{color:var(--muted)}
+.tpl-butik .appt-form button{background:var(--gold);color:var(--deep)}
+.tpl-butik .site-footer{border-top-color:var(--line)}
 </style>
 </head>
-<body>
+<body class="tpl-{{ t.id }}">
 <header class="site-header">
   <div class="container nav-row">
     <a href="#top" class="brand">
@@ -154,6 +237,74 @@ section{padding:4rem 0}
   </div>
 </header>
 
+{% if t.id == 'modern' %}
+<section class="hero" id="top">
+  <div class="container hero-center">
+    <span class="hero-kicker">✓ {{ content.credentials.specialty or 'Diş Hekimliği' }}</span>
+    <h1>{{ content.hero.title }}</h1>
+    <p class="lead">{{ content.hero.subtitle }}</p>
+    <div class="hero-actions">
+      <a href="#randevu" class="btn btn-primary">{{ content.hero.cta_label or 'Randevu Al' }}</a>
+      {% if content.contact.phone %}<a href="tel:{{ content.contact.phone|replace(' ','') }}" class="btn btn-ghost">{{ content.contact.phone }}</a>{% endif %}
+    </div>
+    <div class="hero-badges">
+      {% if content.contact.city %}<span><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ content.contact.city }}{% if content.contact.district %} / {{ content.contact.district }}{% endif %}</span>{% endif %}
+      {% if content.hours %}<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ content.hours[0].days }} {{ content.hours[0].time }}</span>{% endif %}
+      <span><svg viewBox="0 0 24 24"><path d="M12 3 14 7.5 19 8.4 15.5 11.8 16.4 17 12 14.6 7.6 17 8.5 11.8 5 8.4 10 7.5Z"/></svg>Güvenilir hizmet</span>
+    </div>
+  </div>
+</section>
+{% elif t.id == 'kisisel' %}
+<section class="hero" id="top">
+  <div class="container hero-personal">
+    {% if content.photo_url %}
+    <img class="avatar-round" src="{{ content.photo_url }}" alt="{{ content.site_name }}">
+    {% else %}
+    <div class="monogram-round">{{ (content.site_name or 'D')[:2]|upper }}</div>
+    {% endif %}
+    <h1>{{ content.hero.title }}</h1>
+    <div class="ornament"></div>
+    <p class="lead">{{ content.hero.subtitle }}</p>
+    <p class="personal-cred">{% if content.credentials.academic_title or content.credentials.professional_title %}{{ content.credentials.academic_title or content.credentials.professional_title }} · {% endif %}{{ content.credentials.specialty or 'Diş Hekimliği' }}{% if content.contact.city %} · {{ content.contact.city }}{% endif %}</p>
+    <div class="hero-actions">
+      <a href="#randevu" class="btn btn-primary">{{ content.hero.cta_label or 'Randevu Al' }}</a>
+      {% if content.contact.phone %}<a href="tel:{{ content.contact.phone|replace(' ','') }}" class="btn btn-ghost">{{ content.contact.phone }}</a>{% endif %}
+    </div>
+    <div class="hero-badges">
+      {% if content.contact.city %}<span><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ content.contact.city }}{% if content.contact.district %} / {{ content.contact.district }}{% endif %}</span>{% endif %}
+      {% if content.hours %}<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ content.hours[0].days }} {{ content.hours[0].time }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+{% elif t.id == 'butik' %}
+<section class="hero" id="top">
+  <div class="container hero-grid hero-grid-boutique">
+    <div class="hero-visual">
+      <div class="avatar-card">
+        {% if content.photo_url %}<img src="{{ content.photo_url }}" alt="{{ content.site_name }}">
+        {% else %}<div class="monogram">{{ (content.site_name or 'D')[:2]|upper }}</div>{% endif %}
+        <div class="caption">
+          <strong>{{ content.credentials.display_name or content.site_name }}</strong>
+          <small>{{ content.credentials.academic_title or content.credentials.professional_title or 'Diş Hekimliği' }}</small>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="hero-kicker">✓ {{ content.credentials.specialty or 'Diş Hekimliği' }}</span>
+      <h1>{{ content.hero.title }}</h1>
+      <p class="lead">{{ content.hero.subtitle }}</p>
+      <div class="hero-actions">
+        <a href="#randevu" class="btn btn-primary">{{ content.hero.cta_label or 'Randevu Al' }}</a>
+        {% if content.contact.phone %}<a href="tel:{{ content.contact.phone|replace(' ','') }}" class="btn btn-ghost">{{ content.contact.phone }}</a>{% endif %}
+      </div>
+      <div class="hero-badges">
+        {% if content.contact.city %}<span><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ content.contact.city }}{% if content.contact.district %} / {{ content.contact.district }}{% endif %}</span>{% endif %}
+        {% if content.hours %}<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ content.hours[0].days }} {{ content.hours[0].time }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% else %}
 <section class="hero" id="top">
   <div class="container hero-grid">
     <div>
@@ -184,6 +335,7 @@ section{padding:4rem 0}
     </div>
   </div>
 </section>
+{% endif %}
 
 <section id="hizmetler">
   <div class="container">

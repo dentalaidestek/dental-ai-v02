@@ -1554,7 +1554,7 @@ def _refresh_stale_published_bundles(engine) -> None:
             for site in sites:
                 try:
                     bundle = json.loads(site.bundle_json or "{}")
-                    if "dentalai-site-v2" in (bundle.get("index.html") or ""):
+                    if "dentalai-site-v3" in (bundle.get("index.html") or ""):
                         continue
                     content = json.loads(site.content_json or "{}")
                     content["template_id"] = site.template_id
@@ -1566,7 +1566,7 @@ def _refresh_stale_published_bundles(engine) -> None:
                     )
                     site.bundle_version += 1
                     s.add(site)
-                    _audit(s, site, None, "BUNDLE_REFRESHED", {"reason": "dentalai-site-v2"})
+                    _audit(s, site, None, "BUNDLE_REFRESHED", {"reason": "dentalai-site-v3"})
                 except Exception:  # noqa: BLE001 - tek site hatası diğerlerini durdurmaz
                     continue
             s.commit()

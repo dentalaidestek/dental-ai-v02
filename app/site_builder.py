@@ -27,11 +27,13 @@ from app.site_web_models import SitePost, SiteProject
 _TEMPLATE_DIR = Path(__file__).parent / "site_templates"
 
 # ---------------------------------------------------------------------------
-# Şablon kataloğu: üç hazır görünüm. Aynı yapı, farklı palet/typografi.
+# Şablon kataloğu: dört hazır görünüm — düzen (hero, tipografi, bölüm
+# kurgusu) şablon başına GERÇEKTEN farklıdır; palet yalnızca renk verir.
 # ---------------------------------------------------------------------------
 
 TEMPLATES: dict[str, dict] = {
     "klinik": {
+        "id": "klinik",
         "name": "Klasik Klinik",
         "description": "Sakin ve güven veren klinik tanıtımı; yeşil-çamtonu palet, net bölümler.",
         "palette": {
@@ -43,6 +45,7 @@ TEMPLATES: dict[str, dict] = {
         "hero_style": "split",
     },
     "modern": {
+        "id": "modern",
         "name": "Modern Minimal",
         "description": "Lacivert-slate tonlarında sade, teknoloji odaklı modern görünüm.",
         "palette": {
@@ -53,6 +56,7 @@ TEMPLATES: dict[str, dict] = {
         "hero_style": "center",
     },
     "kisisel": {
+        "id": "kisisel",
         "name": "Kişisel Marka",
         "description": "Hekim odaklı kişisel marka; sıcak nötr tonlar, serif başlıklar.",
         "palette": {
@@ -62,6 +66,18 @@ TEMPLATES: dict[str, dict] = {
         },
         # accent, beyaz düğme metniyle WCAG AA (≥4.5:1) verecek şekilde koyu.
         "hero_style": "personal",
+    },
+    "butik": {
+        "id": "butik",
+        "name": "Butik Karanlık",
+        "description": "Koyu zemin, altın vurgulu lüks butik sunum; görsel ağırlıklı.",
+        "palette": {
+            "deep": "#171310", "accent": "#7a4a22", "accent_hover": "#663d1c",
+            "mint": "#2b241c", "bg": "#1e1a15", "alt": "#26211b",
+            "ink": "#f2ebdd", "muted": "#c3b8a3", "line": "#3b332a", "gold": "#c9a24b",
+        },
+        # accent, beyaz düğme metniyle WCAG AA (≥4.5:1) verecek şekilde koyu bronz.
+        "hero_style": "boutique",
     },
 }
 

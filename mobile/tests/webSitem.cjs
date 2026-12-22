@@ -92,7 +92,7 @@ test('yeni site uçları: doğrulama hem katı hem açıklayıcı',async()=>{
  try{
   global.fetch=async()=>new Response(JSON.stringify({templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS}),{status:200});
   const catalog=await api.getSiteTemplates('t');
-  assert.equal(catalog.templates.length,3);
+  assert.equal(catalog.templates.length,4);
   global.fetch=async()=>new Response(JSON.stringify({ok:true,slug:'a-b',content:{site_name:'X',hero:{title:'',subtitle:'',cta_label:''},about_title:'',about_text:'',services:[],hours:[],contact:{phone:'',email:'',address:'',city:'',district:''},social:{instagram:'',whatsapp:''},seo:{title:'',description:''}},template:TEMPLATE_FALLBACKS[1]}),{status:200});
   const created=await api.createSite('t','modern',['implant']);
   assert.equal(created.template.name,'Modern Minimal');
@@ -138,7 +138,7 @@ test('şablon galerisi: üç hazır şablon kartı ve Seç düğmeleri; web yön
   templates:TEMPLATE_FALLBACKS,services:SERVICE_FALLBACKS,selected:null,chosen:{},
   onSelectTemplate:()=>{},onToggleService:()=>{},onCreate:()=>{},onBack:()=>{},creating:false,error:''}))});
  const json=tree.toJSON(),flat=texts(json).join(' ');
- for(const id of['klinik','modern','kisisel']){
+ for(const id of['klinik','modern','kisisel','butik']){
   assert.ok(findByLabel(json,`şablon-seç-${id}`),`${id} seçim düğmesi`);
   assert.ok(findByLabel(json,`şablon-önizleme-${id}`),`${id} mini önizlemesi`);
  }
@@ -471,4 +471,67 @@ test('request: ağ hatasında (istek hiç ulaşmadı) POST, örn. oturum açma, 
   assert.equal(calls.length,2,'ana adreste ağ hatası + yedek uçta başarı');
   assert.ok(calls[1].startsWith('https://dental-ai-v02.onrender.com/'),'giriş yedeğe gider');
  }finally{global.fetch=original}
+});
+
+// ---- 12) V66: yazı odaklı editör (başlık kutusu + geniş yazı alanı) ----------
+test('yazı alanı dönüşümü: işaretli satırlar bloklara gidip geri döner',()=>{
+ const {blocksToWritableText,writableTextToBlocks}=siteBlocks;
+ const blocks=[
+  {type:'heading',text:'Diş Eti Kanaması'},
+  {type:'paragraph',text:'Diş eti kanaması çoğu zaman zararsızdır.'},
+  {type:'subheading',text:'Ne Zaman Ciddidir?'},
+  {type:'bullets',items:['Uzun süren kanama','Diş etinde şişlik']},
+  {type:'image',url:'/s/cihan-akak/g/klinik.jpg',alt:'Klinik'},
+ ];
+ const text=blocksToWritableText(blocks);
+ assert.equal(text,'## Diş Eti Kanaması\nDiş eti kanaması çoğu zaman zararsızdır.\n### Ne Zaman Ciddidir?\n- Uzun süren kanama\n- Diş etinde şişlik\n![Klinik](asset:klinik.jpg)');
+ const back=writableTextToBlocks(text,'cihan-akak');
+ assert.deepEqual(back,blocks,'dönüşüm kayıpsız iki yönlüdür');
+});
+
+test('WriteEditor adım 1: başlık kutusu, geniş yazı alanı, işaret düğmeleri ve AI satırı',async()=>{
+ let body=null,title=null,next=false;
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
+  step:1,title:'T',body:'İlk satır\nİkinci satır',
+  onTitleChange:v=>title=v,onBodyChange:v=>body=v,onAddImage:()=>{},imageBusy:false,
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
+  onNext:()=>next=true,onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''}))});
+ const json=tree.toJSON();
+ const titleInput=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-başlığı');
+ const bodyInput=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
+ assert.ok(titleInput,'başlık kutusu ayrı');
+ assert.ok(bodyInput,'yazı kutusu ayrı ve geniş');
+ assert.ok(bodyInput.props.multiline,'yazı alanı çok satırlı');
+ const bodyStyle=Array.isArray(bodyInput.props.style)?Object.assign({},...bodyInput.props.style):bodyInput.props.style;
+ assert.ok(bodyStyle.minHeight>=280,'yazı alanına genişlik/high tanımlı');
+ assert.ok(findByLabel(json,'yazı-başlık-isareti')&&findByLabel(json,'yazı-alt-baslik-isareti')&&findByLabel(json,'yazı-madde-isareti'),'işaret düğmeleri');
+ assert.ok(findByLabel(json,'ai-taslak-üret'),'AI taslak düğmesi');
+ await renderer.act(async()=>{findByLabel(json,'yazı-devam').props.onPress()});
+ assert.equal(next,true,'Devam: SEO ve Yayınla düğmesi çalışır');
+ // İşaret düğmesi imlecin satırına ## koyar.
+ const bodyJson=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
+ await renderer.act(async()=>{bodyJson.props.onSelectionChange({nativeEvent:{selection:{start:10,end:10}}})});
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onPress()});
+ assert.equal(body,'İlk satır\n## İkinci satır','## işareti imlecin satırına eklenir');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('WriteEditor adım 2: SEO kontrolleri ikinci adımda, kaydet/yayınla düğmeleri',async()=>{
+ let saved=false,published=false;
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
+  step:2,title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',body:'',
+  onTitleChange:()=>{},onBodyChange:()=>{},onAddImage:()=>{},imageBusy:false,
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,
+  seoBlocks:[{type:'heading',text:'Belirtiler'}],
+  onNext:()=>{},onBack:()=>{},onSave:()=>saved=true,onPublish:()=>published=true,saving:false,error:''}))});
+ const json=tree.toJSON(),flat=texts(json).join(' ');
+ assert.ok(flat.includes('Başlık 30–70 karakter'),'SEO kontrol listesi adım 2de');
+ assert.ok(!findByLabel(json,'yazı-metni'),'adım 2de yazı alanı gösterilmez');
+ assert.ok(findByLabel(json,'yazı-kaydet')&&findByLabel(json,'yazı-kaydet-yayınla'),'kaydet ve yayınla düğmeleri');
+ await renderer.act(async()=>{findByLabel(json,'yazı-kaydet').props.onPress()});
+ await renderer.act(async()=>{findByLabel(json,'yazı-kaydet-yayınla').props.onPress()});
+ assert.equal(saved&&published,true);
+ await renderer.act(async()=>{tree.unmount()});
 });

@@ -5,9 +5,10 @@ import {useIsFocused} from '@react-navigation/native';
 import {ApiError} from './api';
 import {
  PostBlock,ServiceCatalogItem,SITE_COLORS as C,SiteTemplate,TEMPLATE_FALLBACKS,SERVICE_FALLBACKS,
+ assetKeyFromSiteUrl,blocksToWritableText,writableTextToBlocks,
 } from './siteBlocks';
 import {
- BlockEditor,BlogListView,ContentEditor,PreviewPost,SiteContentData,SitePreviewModal,SeoChecklist,TemplateGallery,Btn,
+ BlogListView,ContentEditor,PreviewPost,SiteContentData,SitePreviewModal,TemplateGallery,Btn,WriteEditor,
 } from './siteScreens';
 import {
  SiteAppointment,SiteContent,SiteOverview,SitePostRow,webBase,
@@ -87,7 +88,9 @@ export default function NativeWebSitem({token}:{token:string}){
  const[savingContent,setSavingContent]=useState(false),[contentError,setContentError]=useState('');
  const[aiTextBusy,setAiTextBusy]=useState(false);
  const[posts,setPosts]=useState<SitePostRow[]>([]);
- const[postDraft,setPostDraft]=useState<{id?:number;title:string;blocks:PostBlock[];ai_generated:boolean}|null>(null);
+ const[postDraft,setPostDraft]=useState<{id?:number;title:string;ai_generated:boolean}|null>(null);
+ const[postText,setPostText]=useState('');
+ const[postStep,setPostStep]=useState<1|2>(1);
  const[savingPost,setSavingPost]=useState(false),[postBusyId,setPostBusyId]=useState<number|null>(null),[postError,setPostError]=useState('');
  const[aiTopic,setAiTopic]=useState(''),[aiDraftBusy,setAiDraftBusy]=useState(false);
  const[imageBusy,setImageBusy]=useState(false);
@@ -209,29 +212,32 @@ export default function NativeWebSitem({token}:{token:string}){
 
  function openPostEditor(id?:number){
   setPostError('');
-  if(id===undefined){setPostDraft({title:'',blocks:[{type:'paragraph',text:''}],ai_generated:false});setAiTopic('')}
+  if(id===undefined){setPostDraft({title:'',ai_generated:false});setPostText('')}
   else{
    const row=posts.find(p=>p.id===id);
    if(!row)return;
-   const blocks=row.blocks.length>0?row.blocks:[{type:'paragraph',text:''} as PostBlock];
-   setPostDraft({id:row.id,title:row.title,blocks,ai_generated:row.ai_generated});
-   setAiTopic('');
+   setPostDraft({id:row.id,title:row.title,ai_generated:row.ai_generated});
+   setPostText(blocksToWritableText(row.blocks));
   }
+  setPostStep(1);setAiTopic('');
   setView('post');
  }
 
  async function savePost(publishAfter?:boolean){
   const draft=postDraft;
   if(!draft||savingPost)return;
-  if(!draft.title.trim()){setPostError('Yazı için bir başlık yazın.');return}
-  if(draft.blocks.every(b=>b.type!=='image'&&(b.type==='bullets'?(b.items||[]).every(i=>!i.trim()):(b.text||'').trim()===''))){setPostError('Yazıya en az bir dolu blok ekleyin.');return}
+  if(!draft.title.trim()){setPostError('Yazı için bir başlık yazın.');setPostStep(1);return}
+  const slug=overview?.has_site?overview.site.slug:'site';
+  const blocks=writableTextToBlocks(postText,slug);
+  const hasContent=blocks.some(b=>b.type==='image'||(b.type==='bullets'?(b.items||[]).some(i=>i.trim()):(b.text||'').trim()));
+  if(!hasContent){setPostError('Yazıya en az bir paragraf, başlık veya görsel ekleyin.');setPostStep(1);return}
   setSavingPost(true);setPostError('');
   try{
-   const saved=await saveSitePost(token,{id:draft.id,title:draft.title.trim(),blocks:draft.blocks,ai_generated:draft.ai_generated});
+   const saved=await saveSitePost(token,{id:draft.id,title:draft.title.trim(),blocks,ai_generated:draft.ai_generated});
    if(!mounted.current)return;
    if(publishAfter)await setSitePostStatus(token,saved.id,'yayinla');
    if(!mounted.current)return;
-   setPostDraft(null);await loadPosts();await load();setView('blog');
+   setPostDraft(null);setPostText('');setPostStep(1);await loadPosts();await load();setView('blog');
   }catch(e){if(mounted.current)setPostError(friendlyError(e,'Yazı kaydedilemedi. Tekrar deneyin.'))}
   finally{if(mounted.current)setSavingPost(false)}
  }
@@ -262,13 +268,15 @@ export default function NativeWebSitem({token}:{token:string}){
   try{
    const result=await requestSiteAiPostDraft(token,topic);
    if(!mounted.current||!postDraft)return;
-   setPostDraft({...postDraft,blocks:[...postDraft.blocks,...result.blocks],ai_generated:true});
+   const draftText=blocksToWritableText(result.blocks);
+   if(draftText)setPostText(prev=>prev.trim()?prev+'\n\n'+draftText:draftText);
+   setPostDraft({...postDraft,ai_generated:true});
    setAiTopic('');
   }catch(e){if(mounted.current)setPostError(friendlyError(e,'AI taslağı üretilemedi. Kendiniz de yazabilirsiniz.'))}
   finally{if(mounted.current)setAiDraftBusy(false)}
  }
 
- async function addImageBlock(){
+ async function addImageToText(){
   if(imageBusy)return;
   try{
    const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -278,8 +286,10 @@ export default function NativeWebSitem({token}:{token:string}){
    const asset=result.assets[0];
    setImageBusy(true);
    const uploaded=await uploadSiteImage(token,{uri:asset.uri,name:asset.fileName||'gorsel.jpg',type:asset.mimeType||'image/jpeg'});
-   if(!mounted.current||!postDraft)return;
-   setPostDraft({...postDraft,blocks:[...postDraft.blocks,{type:'image',url:uploaded.url,alt:''}]});
+   if(!mounted.current)return;
+   const key=assetKeyFromSiteUrl(uploaded.url);
+   if(!key){setPostError('Görsel yüklenemedi; tekrar deneyin.');return}
+   setPostText(prev=>prev.trim()?prev+'\n![Görsel](asset:'+key+')':'![Görsel](asset:'+key+')');
   }catch(e){if(mounted.current)setPostError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
   finally{if(mounted.current)setImageBusy(false)}
  }
@@ -398,28 +408,26 @@ export default function NativeWebSitem({token}:{token:string}){
    <View style={s.backRow}>
     <Pressable accessibilityRole="button" accessibilityLabel="bloga-dön" onPress={()=>setView('blog')}><Text style={s.backText}>← Yazılara Dön</Text></Pressable>
    </View>
-   <View style={s.card}>
-    <Text style={s.fieldLabelSmall}>YAZI BAŞLIĞI</Text>
-    <TextInput accessibilityLabel="yazı-başlığı" style={s.titleInput} value={postDraft.title} onChangeText={v=>setPostDraft({...postDraft,title:v})} placeholder="örn. Diş Eti Kanaması Ne Zaman Tehlikeli?"/>
-   </View>
-   <BlockEditor
-    blocks={postDraft.blocks}
-    onChange={blocks=>setPostDraft({...postDraft,blocks})}
-    onAddImage={()=>void addImageBlock()}
+   <WriteEditor
+    step={postStep}
+    title={postDraft.title}
+    body={postText}
+    onTitleChange={v=>setPostDraft({...postDraft,title:v})}
+    onBodyChange={setPostText}
+    onAddImage={()=>void addImageToText()}
     imageBusy={imageBusy}
-    imageBaseUrl={webBase()}/>
-   <View style={s.card}>
-    <Text style={s.title}>AI Taslağı</Text>
-    <Text style={s.meta}>Konuyu yazın; taslak bloklara dönüştürülüp eklenir, sonra serbestçe düzenlersiniz.</Text>
-    <TextInput accessibilityLabel="ai-konu" style={s.titleInput} value={aiTopic} onChangeText={setAiTopic} placeholder="örn. diş eti kanaması ne zaman tehlikeli"/>
-    <Btn label={aiDraftBusy?'Taslak üretiliyor…':'AI Taslağı Üret'} onPress={()=>void requestAiDraft()} busy={aiDraftBusy} accessibilityLabel="ai-taslak-üret"/>
-   </View>
-   <SeoChecklist title={postDraft.title}blocks={postDraft.blocks}/>
-   {!!postError&&<Text accessibilityRole="alert" style={s.error}>{postError}</Text>}
-   <View style={s.rowBtns}>
-    <Btn label={savingPost?'Kaydediliyor…':'Taslak Olarak Kaydet'} onPress={()=>void savePost()} busy={savingPost} variant="outline" accessibilityLabel="yazı-kaydet"/>
-    <Btn label={savingPost?'…':'Kaydet ve Yayınla'} onPress={()=>void savePost(true)} busy={savingPost} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
-   </View>
+    aiTopic={aiTopic}
+    onAiTopicChange={setAiTopic}
+    onAiDraft={()=>void requestAiDraft()}
+    aiDraftBusy={aiDraftBusy}
+    seoBlocks={writableTextToBlocks(postText,overview?.has_site?overview.site.slug:'site')}
+    onNext={()=>setPostStep(2)}
+    onBack={()=>setPostStep(1)}
+    onSave={()=>void savePost()}
+    onPublish={()=>void savePost(true)}
+    saving={savingPost}
+    error={postError}
+   />
   </>}
 
   {!!error&&overview!==null&&view==='dashboard'&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}

@@ -64,6 +64,52 @@ export function seoChecklist(title:string,blocks:PostBlock[]):{label:string;ok:b
 }
 
 // ---------------------------------------------------------------------------
+// V66 yazı odaklı editör: bloklar ↔ tek geniş metin alanı.
+// Yazı alanında satır başı işaretleri: "## " başlık, "### " alt başlık,
+// "- " madde, "![açıklama](asset:anahtar)" görsel. Sunucu body_text'i aynı
+// işaretlerle saklar; dönüşüm iki yönlü ve kayıpsızdır.
+// ---------------------------------------------------------------------------
+
+export function assetKeyFromSiteUrl(url:string):string{
+ const match=/^\/s\/([a-z0-9][a-z0-9-]{0,79})\/g\/([A-Za-z0-9._-]{1,120})$/.exec((url||'').trim());
+ return match?match[2]:'';
+}
+
+export function blocksToWritableText(blocks:PostBlock[]):string{
+ const lines:string[]=[];
+ for(const block of blocks.slice(0,200)){
+  if(block.type==='heading')lines.push('## '+(block.text||'').trim());
+  else if(block.type==='subheading')lines.push('### '+(block.text||'').trim());
+  else if(block.type==='paragraph')lines.push((block.text||'').trim());
+  else if(block.type==='bullets')for(const item of block.items||[])lines.push('- '+item);
+  else if(block.type==='image'){
+   const key=assetKeyFromSiteUrl(block.url);
+   if(key)lines.push(`![${block.alt||''}](asset:${key})`);
+  }
+ }
+ return lines.join('\n');
+}
+
+export function writableTextToBlocks(text:string,siteSlug:string):PostBlock[]{
+ const blocks:PostBlock[]=[];
+ let bullets:string[]=[];
+ const flushBullets=()=>{if(bullets.length){blocks.push({type:'bullets',items:bullets});bullets=[]}};
+ for(const rawLine of (text||'').replace(/\r/g,'').split('\n')){
+  const line=rawLine.trim();
+  if(!line){flushBullets();continue}
+  const asset=/^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})\)$/.exec(line);
+  if(asset){flushBullets();blocks.push({type:'image',url:`/s/${siteSlug}/g/${asset[2]}`,alt:asset[1]});continue}
+  if(/^###\s+/.test(line)){flushBullets();blocks.push({type:'subheading',text:line.replace(/^###\s+/,'').slice(0,300)});continue}
+  if(/^##\s+/.test(line)){flushBullets();blocks.push({type:'heading',text:line.replace(/^##\s+/,'').slice(0,300)});continue}
+  if(/^[-•*]\s+/.test(line)){bullets.push(line.replace(/^[-•*]\s+/,'').slice(0,600));continue}
+  flushBullets();
+  blocks.push({type:'paragraph',text:line.slice(0,4000)});
+ }
+ flushBullets();
+ return blocks;
+}
+
+// ---------------------------------------------------------------------------
 // Uygulama paleti: her metin/zemin çifti WCAG AA (≥4.5:1) sağlar.
 // TEST: SITE_TEXT_BG_PAIRS içindeki hiçbir çift 4.5:1 altına düşmemelidir —
 // beyaz üstüne beyaz, siyah üstüne siyah türü hatalar burada yakalanır.
@@ -92,7 +138,7 @@ export type SiteTemplatePalette={
  ink:string;muted:string;line:string;gold:string};
 
 export type SiteTemplate={
- id:string;name:string;description:string;palette:SiteTemplatePalette;hero_style:'split'|'center'|'personal'};
+ id:string;name:string;description:string;palette:SiteTemplatePalette;hero_style:'split'|'center'|'personal'|'boutique'};
 
 /** Sunucudan şablon listesi gec gelirse galeri yine açılsın: aynı paletler. */
 export const TEMPLATE_FALLBACKS:SiteTemplate[]=[
@@ -102,6 +148,8 @@ export const TEMPLATE_FALLBACKS:SiteTemplate[]=[
   palette:{deep:'#0f172a',accent:'#2563eb',accent_hover:'#1d4ed8',mint:'#e8eefc',bg:'#ffffff',alt:'#f4f7fd',ink:'#111827',muted:'#4b5563',line:'#d8e0ee',gold:'#f59e0b'}},
  {id:'kisisel',name:'Kişisel Marka',description:'Hekim odaklı kişisel marka; sıcak nötr tonlar, serif başlıklar.',hero_style:'personal',
   palette:{deep:'#3a2e2a',accent:'#8f5a44',accent_hover:'#7a4a38',mint:'#f6efe9',bg:'#fffdfb',alt:'#faf5f1',ink:'#2c2320',muted:'#6b5f59',line:'#e8ddd5',gold:'#c9a24b'}},
+ {id:'butik',name:'Butik Karanlık',description:'Koyu zemin, altın vurgulu lüks butik sunum; görsel ağırlıklı.',hero_style:'boutique',
+  palette:{deep:'#171310',accent:'#7a4a22',accent_hover:'#663d1c',mint:'#2b241c',bg:'#1e1a15',alt:'#26211b',ink:'#f2ebdd',muted:'#c3b8a3',line:'#3b332a',gold:'#c9a24b'}},
 ];
 
 export type ServiceCatalogItem={key:string;title:string;default:string};

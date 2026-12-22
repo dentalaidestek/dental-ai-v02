@@ -677,9 +677,9 @@ def test_blok_serilestirme_gidis_donus(site_env):
 def test_mobil_akis_sablon_galerisinden_yayina(site_env):
     mobile = _bearer(_client(site_env), 1)
 
-    # 1) Şablon galerisi verisi: üç şablon + hizmet kataloğu.
+    # 1) Şablon galerisi verisi: dört şablon + hizmet kataloğu.
     catalog = mobile.get("/api/mobile/v1/site/templates").json()
-    assert [t["id"] for t in catalog["templates"]] == ["klinik", "modern", "kisisel"]
+    assert [t["id"] for t in catalog["templates"]] == ["klinik", "modern", "kisisel", "butik"]
     assert all({"name", "description", "palette", "hero_style"} <= set(t) for t in catalog["templates"])
     assert len(catalog["services"]) == 10
 
@@ -874,16 +874,16 @@ def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
     with Session(main.engine) as s:
         site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
         bundle = json.loads(site.bundle_json)
-        bundle["index.html"] = bundle["index.html"].replace("<!-- dentalai-site-v2 -->", "")
+        bundle["index.html"] = bundle["index.html"].replace("<!-- dentalai-site-v3 -->", "")
         site.bundle_json = json.dumps(bundle, ensure_ascii=False)
         s.add(site)
         s.commit()
     index = client.get(f"/s/{slug}").text
-    assert "dentalai-site-v2" not in index
+    assert "dentalai-site-v3" not in index
     # Yenileme: işaret geri gelir, içerik korunur.
     site_web_api._refresh_stale_published_bundles(main.engine)
     index = client.get(f"/s/{slug}").text
-    assert "dentalai-site-v2" in index
+    assert "dentalai-site-v3" in index
     assert "Blog yazıları hazırlanıyor" in index
     assert site_builder.render_bundle  # içe aktarma zinciri sağlam
     # İdempotent: işaretli paket ikinci çağrıda değişmez.
@@ -894,3 +894,44 @@ def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
     with Session(main.engine) as s:
         site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
         assert site.bundle_version == version_before, "işaretli paket yenilenmez"
+
+
+def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
+    """Şablonlar yalnızca palet değil, YERLEŞİM değiştirir.
+
+    Aynı içerik dört şablonla render edilir; her paketin gövde sınıfı,
+    hero kurgusu ve hizmet bölümü birbirinden farklıdır. Renk swap'ı
+    "tek tip şablon" gerilemesini (kullanıcı şikâyeti) bu test yakalar.
+    """
+    client = _client(site_env)
+    _create_site(site_env, client)
+    slug = _slug_of(site_env)
+    with Session(main.engine) as s:
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
+        content = json.loads(site.content_json)
+        content["template_id"] = site.template_id
+        posts = s.exec(
+            select(SitePost).where(SitePost.site_project_id == site.id)
+        ).all()
+        markers = {}
+        for template_id in ("klinik", "modern", "kisisel", "butik"):
+            site.template_id = template_id
+            content["template_id"] = template_id
+            bundle = site_builder.render_bundle(site, content, posts)
+            index = bundle["index.html"]
+            assert f'<body class="tpl-{template_id}">' in index, template_id
+            markers[template_id] = index
+        # Hero kurguları farklıdır: split / centered / personal / boutique.
+        assert '<div class="container hero-grid">' in markers["klinik"]
+        assert '<div class="container hero-center">' not in markers["klinik"]
+        assert '<div class="container hero-center">' in markers["modern"]
+        assert '<div class="container hero-grid">' not in markers["modern"]
+        assert '<div class="container hero-personal">' in markers["kisisel"]
+        assert '<div class="container hero-grid">' not in markers["kisisel"]
+        assert '<div class="container hero-grid hero-grid-boutique">' in markers["butik"]
+        # Hizmet bölümü yerleşimi farklıdır: butik 2 sütun, kişisel liste.
+        assert ".tpl-butik .grid-3{grid-template-columns:repeat(2,1fr)" in markers["butik"]
+        assert ".tpl-kisisel .grid-3{grid-template-columns:1fr" in markers["kisisel"]
+        # Üst çubuk modern/butik şablonlarda koyudur.
+        assert ".tpl-modern .site-header{background:rgba(15,23,42,.96)}" in markers["modern"]
+        s.rollback()

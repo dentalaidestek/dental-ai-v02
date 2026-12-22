@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- dentalai-site-v2 -->
+<!-- dentalai-site-v3 -->
 <meta charset="UTF-8">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
+<meta name="supported-color-schemes" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ post.title }} | {{ content.site_name }}</title>
 <meta name="description" content="{{ post.excerpt or content.seo.description }}">
@@ -32,15 +32,21 @@ a{color:var(--accent);text-decoration:none}
 h1.post-title{color:var(--deep);font-size:clamp(1.6rem,3.5vw,2.2rem);line-height:1.25;letter-spacing:-.4px}
 .article-body h2{color:var(--deep);margin:1.6rem 0 .6rem;font-size:1.25rem}
 .article-body h3{color:var(--deep);margin:1.3rem 0 .5rem;font-size:1.08rem}
-.article-body p{color:#3a4643;margin-bottom:.9rem}
+.article-body p{color:var(--muted);margin-bottom:.9rem}
 .article-body ul{margin:0 0 1rem 1.3rem}
 .article-body li{margin-bottom:.4rem}
-.notice{background:var(--mint);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;color:var(--deep);font-size:.9rem;margin:1.6rem 0}
+.notice{background:var(--mint);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;color:var(--ink);font-size:.9rem;margin:1.6rem 0}
+/* Şablonlara özel yazı sayfası: butik koyu zemin + altın başlık, kişisel serif. */
+.tpl-butik h1.post-title,.tpl-butik .article-body h2,.tpl-butik .article-body h3{color:var(--gold)}
+.tpl-butik .notice{background:var(--alt);color:var(--ink)}
+.tpl-butik .site-footer{border-top-color:var(--line)}
+.tpl-kisisel{font-family:Georgia,'Times New Roman',serif}
+.tpl-kisisel h1.post-title{font-weight:600}
 .site-footer{border-top:1px solid var(--line);background:var(--alt);padding:1.6rem 0}
 .site-footer small{color:var(--muted);display:block;text-align:center;font-size:.85rem}
 </style>
 </head>
-<body>
+<body class="tpl-{{ t.id }}">
 <div class="container">
   <a class="back" href="{{ base }}/">← {{ content.site_name }} ana sayfaya dön</a>
   <header class="post-header">

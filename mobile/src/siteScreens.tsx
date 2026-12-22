@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {ActivityIndicator,Image,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {
  BLOCK_LABELS,BLOCK_TYPE_ORDER,SITE_COLORS as C,PostBlock,ServiceCatalogItem,SiteTemplate,
@@ -42,20 +42,42 @@ function Chip({label,active,onPress}:{label:string;active?:boolean;onPress:()=>v
 // ---------------------------------------------------------------------------
 
 function TemplateMini({template}:{template:SiteTemplate}){
- const p=template.palette;
+ // Mini tel kafes: şablonun hero kurgusunu (split/center/personal/boutique)
+ // küçük ölçekte de olsa GERÇEKTEN farklı çizer — yalnızca renk değil.
+ const p=template.palette,style=template.hero_style;
+ const cardBg=style==='boutique'?p.alt:p.bg;
+ const cardBorder=style==='boutique'?p.gold:p.line;
  return <View style={s.mini} accessibilityLabel={`şablon-önizleme-${template.id}`}>
   <View style={[s.miniTop,{backgroundColor:p.deep}]}>
-   <View style={[s.miniLogo,{backgroundColor:p.accent}]}/>
-   <View style={[s.miniCta,{backgroundColor:p.accent}]}><View style={[s.miniCtaText,{backgroundColor:'#FFFFFF'}]}/></View>
+   <View style={[s.miniLogo,{backgroundColor:style==='boutique'?p.gold:p.accent}]}/>
+   <View style={[s.miniCta,{backgroundColor:style==='boutique'?p.gold:p.accent}]}><View style={[s.miniCtaText,{backgroundColor:'#FFFFFF'}]}/></View>
   </View>
-  <View style={[s.miniHero,{backgroundColor:p.mint}]}>
+  {style==='center'&&<View style={[s.miniHero,{backgroundColor:p.mint,alignItems:'center',paddingVertical:16}]}>
+   <View style={[s.miniLine,{backgroundColor:p.ink,width:'72%'}]}/>
+   <View style={[s.miniLine,{backgroundColor:p.muted,width:'52%',marginBottom:0}]}/>
+   <View style={[s.miniCenterCta,{backgroundColor:p.accent}]}/>
+  </View>}
+  {style==='personal'&&<View style={[s.miniHero,{backgroundColor:p.mint,alignItems:'center',paddingVertical:14}]}>
+   <View style={[s.miniRound,{backgroundColor:p.deep,borderColor:p.gold}]}/>
+   <View style={[s.miniLine,{backgroundColor:p.ink,width:'64%'}]}/>
+   <View style={[s.miniOrnament,{backgroundColor:p.gold}]}/>
+   <View style={[s.miniLine,{backgroundColor:p.muted,width:'50%',marginBottom:0}]}/>
+  </View>}
+  {style==='boutique'&&<View style={[s.miniHero,{backgroundColor:p.bg,flexDirection:'row'}]}>
+   <View style={[s.miniAvatar,{backgroundColor:p.gold}]}/>
+   <View style={{flex:1,marginLeft:10,justifyContent:'center',gap:6}}>
+    <View style={[s.miniLine,{backgroundColor:p.ink}]}/>
+    <View style={[s.miniLine,{backgroundColor:p.muted,width:'62%',marginBottom:0}]}/>
+   </View>
+  </View>}
+  {style==='split'&&<View style={[s.miniHero,{backgroundColor:p.mint}]}>
    <View style={[s.miniLine,{backgroundColor:p.ink}]}/>
    <View style={[s.miniLine,{backgroundColor:p.muted,width:'62%'}]}/>
-  </View>
-  <View style={[s.miniBody,{backgroundColor:p.bg}]}>
-   <View style={[s.miniCard,{backgroundColor:p.bg,borderColor:p.line}]}/>
-   <View style={[s.miniCard,{backgroundColor:p.alt,borderColor:p.line}]}/>
-   <View style={[s.miniCard,{backgroundColor:p.bg,borderColor:p.line}]}/>
+  </View>}
+  <View style={[s.miniBody,{backgroundColor:p.bg,gap:style==='personal'?4:8}]}>
+   <View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>
+   <View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>
+   {style!=='boutique'&&<View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>}
   </View>
  </View>;
 }
@@ -107,10 +129,30 @@ export function SitePreviewModal({visible,onClose,template,content,posts,sitePat
       <Text style={s.previewBrand} numberOfLines={1}>{content.site_name||'Diş Kliniği'}</Text>
       <View style={[s.previewCta,{backgroundColor:p.accent}]}><Text style={s.previewCtaText}>{content.hero.cta_label||'Randevu Al'}</Text></View>
      </View>
-     <View style={[s.previewHero,{backgroundColor:p.mint}]}>
-      <Text style={[s.previewHeroTitle,{color:p.ink}]}>{content.hero.title}</Text>
-      {!!content.hero.subtitle&&<Text style={[s.previewHeroSub,{color:p.muted}]}>{content.hero.subtitle}</Text>}
-     </View>
+     {template.hero_style==='center'
+      ?<View style={[s.previewHero,{backgroundColor:p.deep,alignItems:'center'}]}>
+        <Text style={[s.previewHeroTitle,{color:'#FFFFFF',textAlign:'center'}]}>{content.hero.title}</Text>
+        {!!content.hero.subtitle&&<Text style={[s.previewHeroSub,{color:'rgba(255,255,255,0.82)',textAlign:'center'}]}>{content.hero.subtitle}</Text>}
+       </View>
+      :template.hero_style==='personal'
+      ?<View style={[s.previewHero,{backgroundColor:p.mint,alignItems:'center'}]}>
+        <View style={[s.previewMonogram,{backgroundColor:p.deep,borderColor:p.gold}]}><Text style={[s.previewMonogramText,{color:p.gold}]}>{(content.site_name||'D').slice(0,2).toUpperCase()}</Text></View>
+        <Text style={[s.previewHeroTitle,{color:p.ink,textAlign:'center'}]}>{content.hero.title}</Text>
+        <View style={[s.previewOrnament,{backgroundColor:p.gold}]}/>
+        {!!content.hero.subtitle&&<Text style={[s.previewHeroSub,{color:p.muted,textAlign:'center'}]}>{content.hero.subtitle}</Text>}
+       </View>
+      :template.hero_style==='boutique'
+      ?<View style={[s.previewHero,{backgroundColor:p.bg,flexDirection:'row',gap:12}]}>
+        <View style={[s.previewBoutiqueVisual,{backgroundColor:p.gold}]}/>
+        <View style={{flex:1,justifyContent:'center'}}>
+         <Text style={[s.previewHeroTitle,{color:'#FFFFFF'}]}>{content.hero.title}</Text>
+         {!!content.hero.subtitle&&<Text style={[s.previewHeroSub,{color:p.muted}]}>{content.hero.subtitle}</Text>}
+        </View>
+       </View>
+      :<View style={[s.previewHero,{backgroundColor:p.mint}]}>
+        <Text style={[s.previewHeroTitle,{color:p.ink}]}>{content.hero.title}</Text>
+        {!!content.hero.subtitle&&<Text style={[s.previewHeroSub,{color:p.muted}]}>{content.hero.subtitle}</Text>}
+       </View>}
      {!!content.about_text&&<View style={[s.previewSection,{backgroundColor:p.bg}]}>
       <Text style={[s.previewSectionTitle,{color:p.ink}]}>{content.about_title||'Hakkımızda'}</Text>
       <Text style={[s.previewBody,{color:p.muted}]}>{content.about_text}</Text>
@@ -224,6 +266,82 @@ export function BlockEditor({blocks,onChange,onAddImage,imageBusy,imageBaseUrl}:
 function convertBlock(block:PostBlock,type:'paragraph'|'heading'|'subheading'):Partial<PostBlock>{
  const source=(block as {text?:string}).text||'';
  return{type,text:source};
+}
+
+// ---------------------------------------------------------------------------
+// V66 yazı odaklı editör: Adım 1 = başlık kutusu + geniş yazı alanı (satır
+// işaretleri ## / ### / - ile), düzenli AI taslağı; Adım 2 = SEO ve yayınla.
+// Blok düzenleyici hâlâ export edilir; sunum bu basit akışla değişti.
+// ---------------------------------------------------------------------------
+
+export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onAddImage,imageBusy,aiTopic,onAiTopicChange,onAiDraft,aiDraftBusy,seoBlocks,onNext,onBack,onSave,onPublish,saving,error}:{step:1|2;title:string;body:string;onTitleChange:(v:string)=>void;onBodyChange:(v:string)=>void;onAddImage:()=>void;imageBusy:boolean;aiTopic:string;onAiTopicChange:(v:string)=>void;onAiDraft:()=>void;aiDraftBusy:boolean;seoBlocks:PostBlock[];onNext:()=>void;onBack:()=>void;onSave:()=>void;onPublish:()=>void;saving:boolean;error:string}){
+ const selectionRef=useRef({start:0,end:0});
+ function insertMarker(marker:string){
+  const {start}=selectionRef.current;
+  const before=body.slice(0,start),after=body.slice(start);
+  const lineStart=before.lastIndexOf('\n')+1;
+  const existing=before.slice(lineStart).replace(/^(#{1,3}\s+|[-•*]\s+)/,'');
+  onBodyChange(before.slice(0,lineStart)+marker+existing+after);
+ }
+ if(step===2){
+  return <View>
+   <View style={s.card}>
+    <Text style={s.title}>SEO ve Yayın</Text>
+    <Text style={s.meta}>Yazı arama motorlarında nasıl görünsün? Aşağıdaki kontroller tamamsanız yayınlamaya hazırsınız.</Text>
+    <SeoChecklistInline title={title} blocks={seoBlocks}/>
+   </View>
+   {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+   <View style={s.rowBtns}>
+    <Btn label="← Yazıya Dön" onPress={onBack} variant="outline" accessibilityLabel="yazı-geri-don"/>
+    <Btn label={saving?'Kaydediliyor…':'Taslak Olarak Kaydet'} onPress={onSave} busy={saving} variant="outline" accessibilityLabel="yazı-kaydet"/>
+    <Btn label={saving?'…':'Kaydet ve Yayınla'} onPress={onPublish} busy={saving} variant="primary" accessibilityLabel="yazı-kaydet-yayınla"/>
+   </View>
+  </View>;
+ }
+ return <View>
+  <View style={s.card}>
+   <Text style={s.fieldLabelSmall}>YAZI BAŞLIĞI</Text>
+   <TextInput accessibilityLabel="yazı-başlığı" style={s.titleInput} value={title} onChangeText={onTitleChange} placeholder="örn. Diş Eti Kanaması Ne Zaman Tehlikeli?" placeholderTextColor={C.faint} maxLength={160}/>
+  </View>
+  <View style={s.writeCard}>
+   <TextInput
+    accessibilityLabel="yazı-metni"
+    style={s.bodyInput}
+    value={body}
+    onChangeText={onBodyChange}
+    onSelectionChange={({nativeEvent:{selection}})=>{selectionRef.current=selection}}
+    multiline
+    placeholder={'Yazınızı buraya yazın…\n\nBölüm başlığı için satır başına ## yazın.\nAlt başlık için ### ve madde için - kullanın.'}
+    placeholderTextColor={C.faint}
+   />
+  </View>
+  <View style={s.markerRow}>
+   <Btn label="## Başlık" onPress={()=>insertMarker('## ')} variant="outline" accessibilityLabel="yazı-başlık-isareti"/>
+   <Btn label="### Alt Başlık" onPress={()=>insertMarker('### ')} variant="outline" accessibilityLabel="yazı-alt-baslik-isareti"/>
+   <Btn label="- Madde" onPress={()=>insertMarker('- ')} variant="outline" accessibilityLabel="yazı-madde-isareti"/>
+   <Btn label={imageBusy?'Görsel yükleniyor…':'+ Görsel'} onPress={onAddImage} variant="outline" busy={imageBusy} accessibilityLabel="yazı-gorsel-ekle"/>
+  </View>
+  <View style={s.card}>
+   <Text style={s.title}>AI Taslağı</Text>
+   <Text style={s.meta}>Konuyu yazın; taslak yazı alanına eklenir, dilediğiniz gibi düzenlersiniz.</Text>
+   <View style={s.aiRow}>
+    <TextInput accessibilityLabel="ai-konu" style={[s.titleInput,{marginTop:0,flex:1,minHeight:46}]} value={aiTopic} onChangeText={onAiTopicChange} placeholder="örn. diş eti kanaması ne zaman tehlikeli" placeholderTextColor={C.faint}/>
+    <Btn label={aiDraftBusy?'Üretiliyor…':'Üret'} onPress={onAiDraft} busy={aiDraftBusy} accessibilityLabel="ai-taslak-üret"/>
+   </View>
+  </View>
+  {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+  <Btn label="Devam: SEO ve Yayınla →" onPress={onNext} variant="primary" accessibilityLabel="yazı-devam"/>
+ </View>;
+}
+
+function SeoChecklistInline({title,blocks}:{title:string;blocks:PostBlock[]}){
+ const items=seoChecklist(title,blocks);
+ return <View style={{marginTop:6}}>
+  {items.map((item,i)=><View key={i} style={s.checkRow}>
+   <Text style={item.ok?s.checkOk:s.checkWarn}>{item.ok?'✓':'!'}</Text>
+   <Text style={s.checkLabel}>{item.label}{!item.ok&&!!item.hint?` — ${item.hint}`:''}</Text>
+  </View>)}
+ </View>;
 }
 
 export function SeoChecklist({title,blocks}:{title:string;blocks:PostBlock[]}){
@@ -366,8 +484,13 @@ const s=StyleSheet.create({
  miniCtaText:{height:5,width:26,borderRadius:3,opacity:.9},
  miniHero:{padding:14},
  miniLine:{height:8,borderRadius:4,width:'84%',marginBottom:6},
+ miniCenterCta:{width:64,height:8,borderRadius:999,marginTop:8},
+ miniRound:{width:34,height:34,borderRadius:17,borderWidth:2,marginBottom:8},
+ miniOrnament:{width:44,height:2,borderRadius:1,marginBottom:8},
+ miniAvatar:{width:46,height:52,borderRadius:4},
  miniBody:{flexDirection:'row',gap:8,padding:12},
  miniCard:{flex:1,height:44,borderRadius:10,borderWidth:1},
+ miniListRow:{height:14,borderRadius:7,borderBottomWidth:1},
  // Ön izleme modalı
  previewBackdrop:{flex:1,backgroundColor:'rgba(7,27,53,0.66)',alignItems:'center',justifyContent:'center',padding:18},
  previewFrame:{width:'94%',maxHeight:'86%',borderRadius:22,backgroundColor:C.card,overflow:'hidden'},
@@ -379,6 +502,10 @@ const s=StyleSheet.create({
  previewHero:{padding:18},
  previewHeroTitle:{fontSize:19,fontWeight:'800',lineHeight:26},
  previewHeroSub:{fontSize:13,lineHeight:19,marginTop:6},
+ previewMonogram:{width:56,height:56,borderRadius:28,borderWidth:3,alignItems:'center',justifyContent:'center',marginBottom:10},
+ previewMonogramText:{fontWeight:'900',fontSize:18},
+ previewOrnament:{width:56,height:2,borderRadius:1,marginTop:8},
+ previewBoutiqueVisual:{width:52,height:76,borderRadius:4},
  previewSection:{padding:18},
  previewSectionTitle:{fontSize:16,fontWeight:'800',marginBottom:8},
  previewBody:{fontSize:12.5,lineHeight:19},
@@ -400,8 +527,15 @@ const s=StyleSheet.create({
  imagePreview:{width:'100%',height:150,borderRadius:10,backgroundColor:C.page},
  pasteFrame:{width:'92%',borderRadius:18,backgroundColor:C.card,padding:16},
  pasteInput:{minHeight:150},
+ // V66 yazı odaklı editör
+ writeCard:{borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.card,paddingHorizontal:4,paddingVertical:4},
+ bodyInput:{backgroundColor:C.card,borderRadius:12,color:C.ink,fontSize:15.5,lineHeight:24,minHeight:300,paddingHorizontal:12,paddingVertical:12,textAlignVertical:'top'},
+ markerRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:10},
+ aiRow:{flexDirection:'row',gap:10,marginTop:10,alignItems:'center'},
  field:{marginTop:10},
  fieldLabel:{color:C.muted,fontWeight:'700',fontSize:12,marginBottom:4},
+ fieldLabelSmall:{color:C.muted,fontWeight:'800',fontSize:11},
+ titleInput:{backgroundColor:C.page,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10,color:C.ink,fontSize:15,minHeight:46,marginTop:8},
  fieldMultiline:{minHeight:90},
  serviceRow:{marginTop:10,gap:8},
  hoursRow:{flexDirection:'row',gap:8,alignItems:'center',marginTop:8},
