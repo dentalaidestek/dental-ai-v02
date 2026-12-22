@@ -10,7 +10,7 @@ import {
  BlockEditor,BlogListView,ContentEditor,PreviewPost,SiteContentData,SitePreviewModal,SeoChecklist,TemplateGallery,Btn,
 } from './siteScreens';
 import {
- SiteAppointment,SiteContent,SiteOverview,SitePostRow,WEB_BASE,
+ SiteAppointment,SiteContent,SiteOverview,SitePostRow,webBase,
  createSite,getSiteAppointments,getSiteContent,getSiteOverview,getSitePosts,getSiteTemplates,
  publishSite,refreshSiteAiText,requestSiteAiPostDraft,saveSiteContent,saveSitePost,setSiteAppointmentStatus,
  setSitePostStatus,siteUrl,uploadSiteImage,
@@ -389,7 +389,7 @@ export default function NativeWebSitem({token}:{token:string}){
     onNew={()=>openPostEditor()}
     onSetStatus={(post,action)=>void postStatus(post.id,action)}
     onDelete={post=>void postStatus(post.id,'sil')}
-    onViewOnSite={post=>open(WEB_BASE+`/s/${overview?.has_site?overview.site.slug:''}/blog/${post.slug}`)}
+    onViewOnSite={post=>open(webBase()+`/s/${overview?.has_site?overview.site.slug:''}/blog/${post.slug}`)}
     busyId={postBusyId}/>
    {!!postError&&postDraft===null&&<Text accessibilityRole="alert" style={s.error}>{postError}</Text>}
   </>}
@@ -407,7 +407,7 @@ export default function NativeWebSitem({token}:{token:string}){
     onChange={blocks=>setPostDraft({...postDraft,blocks})}
     onAddImage={()=>void addImageBlock()}
     imageBusy={imageBusy}
-    imageBaseUrl={WEB_BASE}/>
+    imageBaseUrl={webBase()}/>
    <View style={s.card}>
     <Text style={s.title}>AI Taslağı</Text>
     <Text style={s.meta}>Konuyu yazın; taslak bloklara dönüştürülüp eklenir, sonra serbestçe düzenlersiniz.</Text>

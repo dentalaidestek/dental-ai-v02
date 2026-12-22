@@ -1,6 +1,16 @@
-import { ApiError } from "./api";
+import { ApiError, NetworkApiError } from "./api";
 import {revalidateSession} from './sessionExpiry';
 const BASE = "https://dentalai.tr";
+// Aynı servisin doğrudan ucu: ana adrese (Cloudflare/IPv6) cihazdan erişilemediğinde
+// paylaşımlar yedek uca yönlenir; oturum boyunca çalışan uç hatırlanır.
+const FALLBACK_BASE = "https://dental-ai-v02.onrender.com";
+let activeSocialBase = BASE;
+
+function isRecoverableSocialError(error: unknown): boolean {
+  const status = error instanceof ApiError ? error.status : 0;
+  return status === 502 || status === 503 || status === 504 ||
+    (status >= 500 && status !== 501);
+}
 export const socialUrl = (path: string) =>
   path.startsWith("/")
     ? BASE +
@@ -154,10 +164,11 @@ export async function socialRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  // Sunucu uyku modundan uyanırken (ücretsiz barındırma) ters proxy 5xx HTML
-  // sayfası döndürebilir; istemci bunu "Yanıt okunamadı" olarak görür. Güvenle
-  // yeniden denenebilen istekler (okuma + gönderi/görsel oluşturma) için bir
-  // otomatik deneme daha yapılır: ilk istek servisi uyandırır, ikincisi alır.
+  // Sunucu aşırı yüklenirken veya cihazın ana adrese yolu bozukken (IPv6,
+  // CDN engeli) 5xx/ağ hatası alınabilir. Güvenle yeniden denenebilen
+  // istekler (okuma, gönderi/görsel oluşturma) önce aynı uçta bir kez
+  // denenir; tekrar başarısızsa yedek doğrudan uca geçilir ve oturum
+  // boyunca orası kullanılır.
   const method = (init.method || "GET").toUpperCase();
   const isUpload = init.body instanceof FormData;
   const idempotentShare = method === "POST" && /\/posts\/?$/.test(path);
@@ -167,19 +178,28 @@ export async function socialRequest<T>(
     isUpload ||
     idempotentShare;
   try {
-    return await socialRequestOnce<T>(token, path, init);
+    return await socialRequestOnce<T>(token, path, init, activeSocialBase);
   } catch (error) {
-    const status = error instanceof ApiError ? error.status : 0;
-    const retriable =
-      status === 502 ||
-      status === 503 ||
-      status === 504 ||
-      status >= 500 && status !== 501;
-    if (retryable && retriable) {
+    // Ağ hatası (istek hiçbir sunucuya ulaşmadı): yöntemden bağımsız olarak
+    // yedek uca düşer — hiç işlemeyen bir yorum yazma isteği de güvenle
+    // yollandığından tekrar sakıncalı değildir.
+    if (error instanceof NetworkApiError && activeSocialBase !== FALLBACK_BASE) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      return socialRequestOnce<T>(token, path, init);
+      activeSocialBase = FALLBACK_BASE;
+      return socialRequestOnce<T>(token, path, init, activeSocialBase);
     }
-    throw error;
+    if (!retryable || !isRecoverableSocialError(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    try {
+      return await socialRequestOnce<T>(token, path, init, activeSocialBase);
+    } catch (retryError) {
+      if (!isRecoverableSocialError(retryError)) throw retryError;
+      if (activeSocialBase !== FALLBACK_BASE) {
+        activeSocialBase = FALLBACK_BASE;
+        return socialRequestOnce<T>(token, path, init, activeSocialBase);
+      }
+      throw retryError;
+    }
   }
 }
 
@@ -187,6 +207,7 @@ async function socialRequestOnce<T>(
   token: string,
   path: string,
   init: RequestInit = {},
+  socialBase: string = BASE,
 ): Promise<T> {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),init.body instanceof FormData?90000:45000);
@@ -195,7 +216,7 @@ async function socialRequestOnce<T>(
   if(externalSignal?.aborted)controller.abort();
   else externalSignal?.addEventListener("abort",abort,{once:true});
   try {
-  const response = await fetch(BASE + "/api/expert-social" + path, {
+  const response = await fetch(socialBase + "/api/expert-social" + path, {
     ...init,
     signal:controller.signal,
     credentials: "omit",
@@ -240,7 +261,7 @@ async function socialRequestOnce<T>(
   return body as T;
   }catch(error){
     if(controller.signal.aborted&&!externalSignal?.aborted)throw new ApiError(408,"Dental Akış yanıt vermedi. Bağlantınızı kontrol edip tekrar deneyin.");
-    if(error instanceof TypeError)throw new ApiError(503,"Dental Akış sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edin.");
+    if(error instanceof TypeError)throw new NetworkApiError("Dental Akış sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edin.");
     throw error;
   }finally{clearTimeout(timeout);externalSignal?.removeEventListener("abort",abort)}
 }

@@ -24,6 +24,7 @@ function apiHarness() {
   const exports = {};
   const requireStub = (name) => {
     if (name === './api') return { ApiError: class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }, API_BASE: 'https://dentalai.tr/api/mobile/v1' };
+    if (name === './apiBase') return { currentApiBase: () => 'https://dentalai.tr/api/mobile/v1' };
     if (name === './sessionExpiry') return { revalidateSession: async () => {} };
     if (name === './apiCompatibility') return { MISSING_API_ROUTE_MESSAGE: 'Sunucu güncellenmeli.' };
     throw Error('unexpected require ' + name);

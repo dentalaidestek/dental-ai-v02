@@ -417,3 +417,58 @@ test('request: 4xx hataları otomatik denenmez (yanlış istemci tekrarı engell
   assert.equal(calls,1,'4xx istemci hatası yeniden denenmez');
  }finally{global.fetch=original}
 });
+
+// ---- 11) V64: ana adres erişilemezse yedek doğrudan uca geçiş -----------
+test('request: ana adres kalıcı 5xx verirse yedek uca geçilir ve oturum boyunca orası kullanılır',async()=>{
+ const api=require('../src/api.ts'),original=global.fetch;const calls=[];
+ try{
+  global.fetch=async(url)=>{
+   calls.push(String(url));
+   if(calls.length<=2)return new Response('<html>Bad gateway</html>',{status:502});
+   return new Response(JSON.stringify({has_site:false}),{status:200});
+  };
+  const overview=await require('../src/siteApi.ts').getSiteOverview('token');
+  assert.equal(overview.has_site,false);
+  assert.equal(calls.length,3,'ana adreste iki deneme + yedek uçta başarı');
+  assert.ok(calls[2].startsWith('https://dental-ai-v02.onrender.com/'),'üçüncü istek yedek uca gider');
+  assert.ok(calls[0].startsWith('https://dentalai.tr/'),'ilk istek ana adrese gider');
+  // Oturum boyunca çalışan uç hatırlanır: sonraki istek doğrudan yedeğe gider.
+  await api.getMe('token');
+  assert.equal(calls.length,4);
+  assert.ok(calls[3].startsWith('https://dental-ai-v02.onrender.com/'),'aktif uç hatırlanır');
+ }finally{global.fetch=original}
+});
+
+test('socialRequest: ana adres kalıcı 5xx verirse paylaşımlar yedek uca düşer',async()=>{
+ const api=require('../src/socialApi.ts'),original=global.fetch;const calls=[];
+ try{
+  global.fetch=async(url)=>{
+   calls.push(String(url));
+   if(calls.length<=2)return new Response('<html>Bad gateway</html>',{status:502,headers:{'content-type':'text/html'}});
+   return new Response(JSON.stringify({id:9}),{status:200});
+  };
+  const uploaded=await api.uploadSocialImage('token',{uri:'file:///tmp/y.jpg',name:'y.jpg',type:'image/jpeg'});
+  assert.equal(uploaded.id,9);
+  assert.equal(calls.length,3,'iki ana deneme + yedek uç');
+  assert.ok(calls[2].startsWith('https://dental-ai-v02.onrender.com/'),'görsel yüklemesi yedek uca gider');
+ }finally{global.fetch=original}
+});
+
+test('request: ağ hatasında (istek hiç ulaşmadı) POST, örn. oturum açma, yedek uca düşer',async()=>{
+ // Önceki test aktif ucu yedeğe çevirmiş olabilir: modülü taze yükleyip
+ // birincil uçtan başlat (uygulama yeniden başlamasını taklit eder).
+ delete require.cache[require.resolve('../src/apiBase.ts')];
+ delete require.cache[require.resolve('../src/api.ts')];
+ const api=require('../src/api.ts'),original=global.fetch;const calls=[];
+ try{
+  global.fetch=async(url)=>{
+   calls.push(String(url));
+   if(String(url).startsWith('https://dentalai.tr/'))throw new TypeError('network');
+   return new Response(JSON.stringify({access_token:'tok',token_type:'Bearer',expires_at:'2026-12-23T00:00:00'}),{status:200});
+  };
+  const result=await api.login('dr-test','sifre');
+  assert.equal(result.access_token,'tok','giriş yedek uçtan tamamlandı');
+  assert.equal(calls.length,2,'ana adreste ağ hatası + yedek uçta başarı');
+  assert.ok(calls[1].startsWith('https://dental-ai-v02.onrender.com/'),'giriş yedeğe gider');
+ }finally{global.fetch=original}
+});

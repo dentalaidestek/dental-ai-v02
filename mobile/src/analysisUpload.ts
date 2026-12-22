@@ -1,4 +1,5 @@
 import {ApiError,request} from './api';
+import {currentApiBase} from './apiBase';
 import {ANALYSIS_MAX_IMAGES,normalizeAnalysisImages} from './analysisApi';
 import {revalidateSession} from './sessionExpiry';
 export type UploadImage={uri:string;name:string;type:string;encryptedUri?:string;previewUri?:string;legacyUri?:string};
@@ -36,7 +37,7 @@ export function uploadAnalysis(token:string,intent:UploadIntent,progress:(percen
   const finish=(error?:Error,receipt?:UploadReceipt)=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',cancel);error?reject(error):resolve(receipt!)};
   const uncertain=()=>new ApiError(408,'Aktarım sonucu belirsiz. Yüklemeniz korunuyor; kayıt durumu kontrol edilecek.');
   const cancel=()=>{try{xhr.abort()}finally{finish(uncertain())}},timer=setTimeout(cancel,600000);
-  xhr.open('POST','https://dentalai.tr/api/mobile/v1/analyses');xhr.withCredentials=false;xhr.timeout=600000;xhr.setRequestHeader('Authorization','Bearer '+token);xhr.setRequestHeader('Cookie','');
+  xhr.open('POST',currentApiBase()+'/analyses');xhr.withCredentials=false;xhr.timeout=600000;xhr.setRequestHeader('Authorization','Bearer '+token);xhr.setRequestHeader('Cookie','');
   if(xhr.upload)xhr.upload.onprogress=e=>{if(!settled&&e.lengthComputable&&e.total>0)progress(Math.max(0,Math.min(100,Math.round(e.loaded/e.total*100))),Math.max(0,e.loaded),Math.max(0,e.total))};
   xhr.onerror=()=>finish(uncertain());xhr.ontimeout=cancel;xhr.onabort=()=>finish(uncertain());
   xhr.onload=()=>{void(async()=>{try{if(xhr.status===401)await revalidateSession(token);let r:any;try{r=JSON.parse(xhr.responseText)}catch{throw new ApiError(502,'Yükleme yanıtı okunamadı; yüklemeniz korundu.')}if(xhr.status<200||xhr.status>=300)throw new ApiError(xhr.status,typeof r.detail==='string'?r.detail:'Görüntü yüklenemedi. Kayıt durumunu kontrol edin.');finish(undefined,validReceipt(r,intent.patientId))}catch(e){finish(e instanceof Error?e:new Error('Aktarım doğrulanamadı.'))}})()};

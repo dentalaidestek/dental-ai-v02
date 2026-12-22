@@ -1,6 +1,7 @@
 // KlinikArkadaşım istemcisi: mevcut api.ts taşıma kurallarını (401 yenileme,
 // 404 rota uyarısı, Türkçe hata eşlemesi) yeniden kullanır.
-import {ApiError, API_BASE} from './api';
+import {ApiError} from './api';
+import {currentApiBase} from './apiBase';
 import {revalidateSession} from './sessionExpiry';
 import {MISSING_API_ROUTE_MESSAGE} from './apiCompatibility';
 
@@ -9,7 +10,7 @@ async function req<T>(path:string,token:string,init:RequestInit={}):Promise<T>{
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),30000);
  try{
-  const r=await fetch(API_BASE+path,{...init,credentials:"omit",headers,signal:controller.signal});
+  const r=await fetch(currentApiBase()+path,{...init,credentials:"omit",headers,signal:controller.signal});
   const raw=await r.text();let b:any={};
   try{b=raw?JSON.parse(raw):{}}catch{
    if(r.ok)throw new ApiError(502,"Veri alınamadı. Bağlantınızı kontrol edip tekrar deneyin.");
@@ -119,7 +120,7 @@ export const TR_CITIES:string[]=[
 
 export function clinicImageSource(path?:string|null,token?:string):{uri:string;headers?:{Authorization:string}}|null{
  if(!path)return null;
- return {uri:API_BASE.replace("/api/mobile/v1","")+path,headers:token?{Authorization:"Bearer "+token}:undefined};
+ return {uri:currentApiBase().replace("/api/mobile/v1","")+path,headers:token?{Authorization:"Bearer "+token}:undefined};
 }
 
 // === Klinik sahipliği ve klinikler ===

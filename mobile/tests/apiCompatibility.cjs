@@ -24,6 +24,7 @@ function loadApi(status,body){
  const exports={};
  const dependencies={
   './sessionExpiry':{reportSessionExpiry:()=>{},revalidateSession:async()=>{}},
+  './apiBase':{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1',switchToFallbackBase:()=>false,isFallbackBaseActive:()=>false,activeBaseRoot:()=>'https://dentalai.tr',API_BASE:'https://dentalai.tr/api/mobile/v1',FALLBACK_API_BASE:'https://dental-ai-v02.onrender.com/api/mobile/v1'},
   './patientDirectoryPresentation':{normalizePatientDirectorySearch:value=>String(value).trim().replace(/\\s+/g,' ')},
   './dashboardPresentation':{isDashboardProgramEvent:()=>true},
   './apiCompatibility':compatibility,

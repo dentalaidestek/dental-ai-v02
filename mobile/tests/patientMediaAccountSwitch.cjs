@@ -80,6 +80,7 @@ function mountMedia(getMedia, options={}){
   if(name==='./NativeAnalysisUpload')return {default:props=>React.createElement('NativeAnalysisUpload',props)};
   if(name==='expo-file-system/legacy')return {getInfoAsync:async uri=>({uri,exists:true,size:1064,isDirectory:()=>false})};
   if(name==='./sessionExpiry')return {revalidateSession:async()=>{}};
+  if(name==='./apiBase')return {currentApiBase:()=>'https://dentalai.tr/api/mobile/v1',switchToFallbackBase:()=>false,isFallbackBaseActive:()=>false,activeBaseRoot:()=>'https://dentalai.tr',API_BASE:'https://dentalai.tr/api/mobile/v1',FALLBACK_API_BASE:'https://dental-ai-v02.onrender.com/api/mobile/v1'};
   if(name==='./appResumeRefresh'||name==='./uploadLimits'||name==='./clinicalMediaPicker'||name==='./clinicalMediaBatch'||name==='./clinicalMediaRecovery'||name==='./analysisApi'||name==='./analysisComposerPresentation'||name==='./apiCompatibility'||name==='./patientMediaSelection')return loadSrcModule(name.slice(2),requireChain);
   throw Error('Unexpected import '+name);
  };

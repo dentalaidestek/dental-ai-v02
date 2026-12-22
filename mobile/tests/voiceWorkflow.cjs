@@ -83,7 +83,7 @@ test('voice draft is account-patient bound, expires, and appends each segment on
 test('native audio transport sends binary recording with consent and validates receipt',async()=>{
  const exports={},calls=[];const source=ts.transpileModule(fs.readFileSync(require.resolve('../src/nativeVoiceAudio.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
  const filesystem={cacheDirectory:'file:///cache/',getInfoAsync:async()=>({exists:true,size:1024}),FileSystemUploadType:{BINARY_CONTENT:0},createUploadTask:(...args)=>{calls.push(args);return{uploadAsync:async()=>({status:200,body:JSON.stringify({ok:true,revision:'a'.repeat(64),transcript:'Synthetic speech'})}),cancelAsync:async()=>{}}}};
- vm.runInNewContext(source,{exports,setTimeout,clearTimeout,require:n=>n==='expo-file-system/legacy'?filesystem:n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):n==='./api'?{ApiError:class extends Error{constructor(status,message){super(message);this.status=status}}}:{revalidateSession:async()=>{}}});
+ vm.runInNewContext(source,{exports,setTimeout,clearTimeout,require:n=>n==='expo-file-system/legacy'?filesystem:n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):n==='./api'?{ApiError:class extends Error{constructor(status,message){super(message);this.status=status}}}:n==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1'}:{revalidateSession:async()=>{}}});
  const result=await exports.transcribeNativeRecording('token',8,'file:///cache/audio.m4a','voice-workflow-audio-00000001');assert.equal(result.transcript,'Synthetic speech');assert.equal(calls[0][2].headers['X-Voice-Consent'],'yes');assert.equal(calls[0][2].headers['Content-Type'],'audio/mp4');assert.equal(calls[0][2].headers.Cookie,'');assert.equal(calls[0][2].uploadType,0);
 });
 
@@ -138,6 +138,7 @@ function nativeVoiceAudioModule(files,transcribe){
   require:n=>n==='expo-file-system/legacy'?filesystem:n==='expo-audio'?audio:
    n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):
    n==='./api'?{ApiError:class extends Error{constructor(status,message){super(message);this.status=status}}}:
+   n==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1'}:
    n==='./sessionExpiry'?{revalidateSession:async()=>{}}:(()=>{throw Error('Unexpected nativeVoiceAudio dependency: '+n)})()
  });
  if(typeof transcribe==='function')exports.transcribeNativeRecording=transcribe;
@@ -438,7 +439,7 @@ test('exam entry never extracts during live transcription and persists the check
 
 test('native audio timeout rejects even if the platform upload never settles',async()=>{
  const exports={};let expire,cancelled=0;const code=ts.transpileModule(fs.readFileSync(require.resolve('../src/nativeVoiceAudio.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
- vm.runInNewContext(code,{exports,Error,setTimeout:fn=>{expire=fn;return 1},clearTimeout(){},require:n=>n==='expo-file-system/legacy'?{cacheDirectory:'file:///cache/',getInfoAsync:async()=>({exists:true,size:1024}),FileSystemUploadType:{BINARY_CONTENT:0},createUploadTask:()=>({uploadAsync:()=>new Promise(()=>{}),cancelAsync:async()=>{cancelled++}})}:n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):n==='./api'?{ApiError:class extends Error{constructor(status,message){super(message);this.status=status}}}:{revalidateSession:async()=>{}}});const result=exports.transcribeNativeRecording('A',8,'file:///cache/record.m4a','voice-workflow-timeout-00000001');await new Promise(r=>setImmediate(r));expire();await assert.rejects(result,/yerel kayıt/);assert.equal(cancelled,1);
+ vm.runInNewContext(code,{exports,Error,setTimeout:fn=>{expire=fn;return 1},clearTimeout(){},require:n=>n==='expo-file-system/legacy'?{cacheDirectory:'file:///cache/',getInfoAsync:async()=>({exists:true,size:1024}),FileSystemUploadType:{BINARY_CONTENT:0},createUploadTask:()=>({uploadAsync:()=>new Promise(()=>{}),cancelAsync:async()=>{cancelled++}})}:n==='./voiceAudioImport'?require('../src/voiceAudioImport.ts'):n==='./api'?{ApiError:class extends Error{constructor(status,message){super(message);this.status=status}}}:n==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1'}:{revalidateSession:async()=>{}}});const result=exports.transcribeNativeRecording('A',8,'file:///cache/record.m4a','voice-workflow-timeout-00000001');await new Promise(r=>setImmediate(r));expire();await assert.rejects(result,/yerel kayıt/);assert.equal(cancelled,1);
 });
 test('unreadable approval intent blocks a new clinical write',async()=>{
  const map=new Map([['dai.voice.apply.1.8','not valid JSON']]),h=approvalUI(async()=>{throw Error('must not send')},map);let tree;await renderer.act(async()=>tree=renderer.create(React.createElement(h.Component,{token:'A',userId:1,patientId:8,review,labels:{}})));assert.equal(button(tree,'Seçili Bilgileri Kaydet').props.disabled,true);assert.ok(text(tree.toJSON()).includes('Hasta geçmişini kontrol edin'));await renderer.act(async()=>tree.unmount());
@@ -503,7 +504,7 @@ test('native extraction processes web-sized chunks sequentially and resumes afte
   const payload={ok:true,revision,review:{fields:{chief_complaint:{value,quote:'evidence '+calls.length}},teeth:[],communication:[{category:'PATIENT_RESPONSE',quote:'communication '+calls.length,observation:'observation '+calls.length,suggestion:'suggestion'}],decision_barriers:[{category:'COST',quote:'barrier '+calls.length,observation:'barrier observation'}],follow_up_questions:[{quote:'same quote',question:'same question',reason:'reason',priority:'CLARIFY_NOW',resolved:false}],uncertain:'uncertain '+calls.length,literature_topics:[],source_requests:[]}};
   return{status:200,ok:true,text:async()=>JSON.stringify(payload)};
  };
- vm.runInNewContext(code,{exports,fetch:fakeFetch,setTimeout,clearTimeout,AbortController,Error,require:n=>n==='./sessionExpiry'?{revalidateSession:async()=>{}}:n==='./voiceSession'?require('../src/voiceSession.ts'):{}});
+ vm.runInNewContext(code,{exports,fetch:fakeFetch,setTimeout,clearTimeout,AbortController,Error,require:n=>n==='./sessionExpiry'?{revalidateSession:async()=>{}}:n==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1'}:n==='./voiceSession'?require('../src/voiceSession.ts'):{}});
  const transcript='a'.repeat(25000);let saved;
  await assert.rejects(exports.extractVoice('token',8,transcript,{onCheckpoint:async value=>{saved=value;if(value.cursor===1)throw Error('Synthetic interruption')}}),/Synthetic interruption/);
  assert.equal(calls.length,1);assert.equal(saved.cursor,1);saved.review.follow_up_questions[0].resolved=true;
@@ -516,7 +517,7 @@ test('native extraction processes web-sized chunks sequentially and resumes afte
 test('native extraction refuses to merge chunks across a patient revision change',async()=>{
  const exports={},calls=[],first='a'.repeat(64),changed='b'.repeat(64),code=ts.transpileModule(fs.readFileSync(require.resolve('../src/voiceApi.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
  const fakeFetch=async(_url,init)=>{const body=JSON.parse(init.body);calls.push(body);const payload={ok:true,revision:calls.length===1?first:changed,review:{fields:{chief_complaint:{value:'Synthetic complaint '+calls.length,quote:'Synthetic evidence'}},teeth:[],communication:[],decision_barriers:[],follow_up_questions:[],literature_topics:[],source_requests:[]}};return{status:200,ok:true,text:async()=>JSON.stringify(payload)}};
- vm.runInNewContext(code,{exports,fetch:fakeFetch,setTimeout,clearTimeout,AbortController,Error,require:n=>n==='./sessionExpiry'?{revalidateSession:async()=>{}}:n==='./voiceSession'?require('../src/voiceSession.ts'):{}});
+ vm.runInNewContext(code,{exports,fetch:fakeFetch,setTimeout,clearTimeout,AbortController,Error,require:n=>n==='./sessionExpiry'?{revalidateSession:async()=>{}}:n==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1'}:n==='./voiceSession'?require('../src/voiceSession.ts'):{}});
  let checkpoint;await assert.rejects(exports.extractVoice('token',8,'a'.repeat(25000),{onCheckpoint:async value=>{checkpoint=value}}),/Hasta dosyası görüşme sırasında değişti/);
  assert.equal(calls.length,2);assert.equal(checkpoint.cursor,1);assert.equal(checkpoint.revision,first);
 });

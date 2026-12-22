@@ -502,6 +502,10 @@ test('comment page normalizer binds rows to the post/thread and requires a stric
 });
 
 test('native reply pagination requests ten rows while root comments retain thirty',async()=>{
+ // Ağ hatası senaryosunu izleyen önceki test aktif ucu yedeğe çevirmiş olabilir:
+ // modülü taze yükleyip birincil uçtan başlat (uygulama yeniden başlaması).
+ delete require.cache[require.resolve('../src/socialApi.ts')];
+ const api=require('../src/socialApi.ts');
  const original=global.fetch,calls=[];
  const row=(id,parent_id=null)=>({id,post_id:9,parent_id,author_id:7,author_name:'Expert',text:'Clinical comment',status:'PUBLISHED',version:1,owned:false,liked:false,like_count:0,reply_count:0,created_at:'2026-11-21T06:00:00Z'});
  try{

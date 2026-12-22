@@ -1,9 +1,12 @@
-import {request,ApiError,API_BASE} from './api';
+import {request,ApiError,API_BASE,activeBaseRoot} from './api';
 import {isMissingApiRoute404} from './apiCompatibility';
 import {PostBlock,ServiceCatalogItem,SiteTemplate} from './siteBlocks';
 
 // Web panelin kökü: mobil API tabanından türetilir (ör. https://dentalai.tr).
 export const WEB_BASE=API_BASE.replace(/\/api\/mobile\/v1\/?$/,'');
+// Ana adres cihazdan erişilemezse istekler yedek uca geçer; site bağlantıları
+// (Siteyi Aç, Sitede Gör) da o an çalışan ucun kökünden açılır.
+export function webBase():string{return activeBaseRoot();}
 
 export type SiteOverview=
  |{has_site:false}
@@ -38,9 +41,9 @@ export type SiteContentResponse={
 
 export function siteUrl(overview:Extract<SiteOverview,{has_site:true}>):string|null{
  if(overview.site.domain_status==="ACTIVE"&&overview.site.custom_domain)return `https://${overview.site.custom_domain}`;
- return WEB_BASE+overview.site.site_path;
+ return webBase()+overview.site.site_path;
 }
-export function editorUrl():string{return WEB_BASE+'/web-sitem';}
+export function editorUrl():string{return webBase()+'/web-sitem';}
 
 export async function getSiteOverview(token:string):Promise<SiteOverview>{
  const value=await request<SiteOverview>('/site/overview',token);

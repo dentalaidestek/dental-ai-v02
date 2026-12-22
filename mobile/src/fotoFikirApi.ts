@@ -2,9 +2,7 @@
 // olduğundan socialApi.ts'teki kendi istek yardımcısı deseni izlenir.
 import { ApiError } from "./api";
 import { revalidateSession } from './sessionExpiry';
-
-const FF_SITE = "https://dentalai.tr";
-const FF_BASE = FF_SITE + "/api/foto-fikir";
+import { activeBaseRoot } from './apiBase';
 
 // Tek noktadan kullanıcı dostu hata metinleri: ekrana yalnızca bu kısa Türkçe
 // cümleler çıkar. Durum kodu, adres, ham JSON gibi teknik detaylar yalnızca
@@ -75,7 +73,7 @@ async function ffRequest<T>(token: string, path: string, init: RequestInit = {},
   if (externalSignal?.aborted) controller.abort();
   else externalSignal?.addEventListener("abort", abort, { once: true });
   try {
-    const response = await fetch(FF_BASE + path, {
+    const response = await fetch(activeBaseRoot() + "/api/foto-fikir" + path, {
       ...init,
       signal: controller.signal,
       credentials: "omit",
@@ -115,7 +113,7 @@ async function ffRequest<T>(token: string, path: string, init: RequestInit = {},
 // başlıkla açılır; başka hiçbir adrese oturum belirteci gönderilmez.
 export function ffImageSource(token: string, path: string): { uri: string; headers?: { Authorization: string } } {
   if (typeof path !== "string" || !path.startsWith("/uploads/foto_fikir/")) return { uri: path };
-  return { uri: FF_SITE + path, headers: { Authorization: "Bearer " + token } };
+  return { uri: activeBaseRoot() + path, headers: { Authorization: "Bearer " + token } };
 }
 
 export const getFFBootstrap = async (t: string): Promise<FFBootstrap> => {

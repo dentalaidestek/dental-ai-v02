@@ -3,6 +3,7 @@ import {createAudioPlayer} from 'expo-audio';
 import {isVoiceAudioExtensionForMime,normalizeVoiceAudioMime} from './voiceAudioImport';
 import {ApiError} from './api';
 import {revalidateSession} from './sessionExpiry';
+import {currentApiBase} from './apiBase';
 
 export class VoiceAsrError extends Error {
  constructor(readonly code:string,readonly status:number,message:string){
@@ -11,7 +12,6 @@ export class VoiceAsrError extends Error {
 }
 
 const REQUEST_KEY=/^[A-Za-z0-9_-]{16,96}$/;
-const BASE='https://dentalai.tr/api/mobile/v1';
 const VOICE_FILE=/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.(m4a|mp3|wav|webm|ogg)$/i;
 
 export function isPrivateVoiceRecordingUri(
@@ -113,7 +113,7 @@ export async function transcribeNativeRecording(
  if(size>8*1024*1024)
   throw Error('Bu kayıt beklenenden uzun kaldı. Kesilen bölümü kaldırıp konuşmaya devam edin.');
  const task=FileSystem.createUploadTask(
-  BASE+'/patients/'+patientId+'/voice-exam/audio',
+  currentApiBase()+'/patients/'+patientId+'/voice-exam/audio',
   uri,
   {
    httpMethod:'POST',

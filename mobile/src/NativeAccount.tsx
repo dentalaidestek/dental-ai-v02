@@ -6,6 +6,7 @@ import {ActivityIndicator,Alert,AppState,Image,Pressable,RefreshControl,ScrollVi
 import {useIsFocused} from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import {User} from './api';
+import {activeBaseRoot} from './apiBase';
 import * as SecureStore from 'expo-secure-store';
 import {Account,accountAction,getAccount} from './authApi';
 import {useRealtime} from './realtime';
@@ -54,7 +55,7 @@ export default function NativeAccount({token,user,onChanged,signOut,onMessages,o
  const heading=(key:string,title:string)=><Pressable accessibilityRole="button" accessibilityState={{expanded:section===key}} onPress={()=>toggle(key)} style={s.head}><View style={[s.headAccent,section===key&&s.headAccentOpen]}/><Text style={s.title}>{title}</Text><Text style={s.chev}>{section===key?'⌃':'⌄'}</Text></Pressable>;
  return <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void load()}/>}>
  <View style={[s.card,s.profileCard]}>
-  <View style={s.avatarRing}>{data?.photo_url?<Image key={photoRenderKey} source={{uri:'https://dentalai.tr'+data.photo_url,headers:{Authorization:'Bearer '+token}}} style={{width:82,height:82,borderRadius:41}}/>:<View style={{width:82,height:82,borderRadius:41,backgroundColor:'#E8F0FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:'#1769AA'}}>{live.display_name?.[0]||'D'}</Text></View>}</View>
+  <View style={s.avatarRing}>{data?.photo_url?<Image key={photoRenderKey} source={{uri:activeBaseRoot()+data.photo_url,headers:{Authorization:'Bearer '+token}}} style={{width:82,height:82,borderRadius:41}}/>:<View style={{width:82,height:82,borderRadius:41,backgroundColor:'#E8F0FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:'#1769AA'}}>{live.display_name?.[0]||'D'}</Text></View>}</View>
   <Text style={s.profileName}>{live.display_name}</Text>
   <Text style={s.profileTitle}>{live.professional_title||'Diş hekimliği kullanıcısı'}</Text>
   {button('Profil Fotoğrafını Değiştir',()=>void photo(),false,uncertain,'outline')}

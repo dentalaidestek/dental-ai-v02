@@ -1,3 +1,4 @@
+import {currentApiBase} from "./apiBase";
 type Listener={token:string;notify:()=>void;notified:boolean};
 const listeners=new Set<Listener>();
 export function subscribeSessionExpiry(token:string,notify:()=>void):()=>void{
@@ -20,7 +21,7 @@ export function revalidateSession(token:string):Promise<SessionHealth>{
  const deadline=new Promise<SessionHealth>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve("unavailable")},10000)});
  const read=(async():Promise<SessionHealth>=>{
   try{
-   const response=await fetch("https://dentalai.tr/api/mobile/v1/me",{headers:{Authorization:"Bearer "+token},credentials:"omit",signal:controller.signal});
+   const response=await fetch(currentApiBase()+"/me",{headers:{Authorization:"Bearer "+token},credentials:"omit",signal:controller.signal});
    if(response.status===401)return "expired";
    if(!response.ok)return "unavailable";
    const body=JSON.parse(await response.text());

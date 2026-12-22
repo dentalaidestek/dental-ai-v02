@@ -5,7 +5,13 @@ import {isDashboardProgramEvent} from './dashboardPresentation';
 import type {DashboardProgramEvent} from './dashboardPresentation';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
-export const API_BASE = "https://dentalai.tr/api/mobile/v1";
+import {currentApiBase, switchToFallbackBase} from './apiBase';
+export {API_BASE} from './apiBase';
+export {activeBaseRoot, currentApiBase} from './apiBase';
+
+function isRecoverableApiError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status >= 500 || error.status === 408) && error.status !== 501;
+}
 
 // Yeni cihaz doğrulaması için kalıcı anonim cihaz kimliği: ham değer sunucuya
 // bearer kimliği gibi gönderilir, sunucuda yalnızca hash'i saklanır. İlk
@@ -38,24 +44,46 @@ export class ApiError extends Error {
  constructor(status:number,message:string,duplicatePatientId?:number){super(message);this.name="ApiError";this.status=status;this.duplicatePatientId=duplicatePatientId;}
 }
 
+// Ağ seviyesi hatası: istek hiçbir sunucuya ulaşamadı (DNS/bağlantı/IPv6).
+// Sunucudan gelen 5xx'ten ayrı tutulur — hiç ulaşmamış bir POST bile yedek
+// uca güvenle gönderilebilir (ilk sunucu isteği işlemedi).
+export class NetworkApiError extends ApiError {
+ constructor(message:string="İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin."){super(503,message);this.name="NetworkApiError";}
+}
+
 export async function request<T>(path:string,token?:string,options:RequestInit={}):Promise<T>{
- // Sunucu uyku modundan uyanırken (ücretsiz barındırma) ters proxy tek seferlik
- // 5xx dönebilir. Okuma (GET) istekleri güvenle bir kez otomatik denenir:
- // ilk deneme servisi uyandırır, ikincisi yanıt alır — kullanıcı hata görmez.
+ // Sunucu uyanırken/aşırı yüklenirken veya cihazın ana adrese yolu bozukken
+ // (IPv6/CDN) gelen 5xx/408/ağ hatasında önce aynı uçta bir kez denenir;
+ // tekrar başarısızsa yedek doğrudan uca geçilir ve oturum boyunca orası
+ // kullanılır. Okuma (GET) ve güvenli yazma istekleri için geçerlidir.
+ // Ağ hatası (istek hiç ulaşmadı) yöntemden bağımsız yedeğe düşer: oturum
+ // açma gibi yazma istekleri de ana adres erişilemezken çalışabilsin.
  const method=(options.method||"GET").toUpperCase();
  const retryable=method==="GET"||method==="HEAD";
  try{
-  return await requestOnce<T>(path,token,options);
+  return await requestOnce<T>(currentApiBase(),path,token,options);
  }catch(error){
-  if(retryable&&error instanceof ApiError&&(error.status>=500||error.status===408)&&error.status!==501){
+  if(error instanceof NetworkApiError&&switchToFallbackBase()){
    await new Promise(resolve=>setTimeout(resolve,1200));
-   return requestOnce<T>(path,token,options);
+   return requestOnce<T>(currentApiBase(),path,token,options);
+  }
+  if(retryable&&isRecoverableApiError(error)){
+   await new Promise(resolve=>setTimeout(resolve,1200));
+   try{
+    return await requestOnce<T>(currentApiBase(),path,token,options);
+   }catch(retryError){
+    if(!isRecoverableApiError(retryError))throw retryError;
+    if(switchToFallbackBase()){
+     return requestOnce<T>(currentApiBase(),path,token,options);
+    }
+    throw retryError;
+   }
   }
   throw error;
  }
 }
 
-async function requestOnce<T>(path:string,token?:string,options:RequestInit={}):Promise<T>{
+async function requestOnce<T>(apiBase:string,path:string,token?:string,options:RequestInit={}):Promise<T>{
  // A stalled mobile connection must not leave clinical screens loading forever.
  const controller=new AbortController();
  // Academic answers can take longer than a normal list request.
@@ -68,7 +96,7 @@ async function requestOnce<T>(path:string,token?:string,options:RequestInit={}):
  else externalSignal?.addEventListener("abort",abort,{once:true});
  try{
   const deviceId=await daiDeviceId();
-  const response=await fetch(API_BASE+path,{...options,credentials:"omit",signal:controller.signal,headers:{"Content-Type":"application/json",...(deviceId?{"X-Device-Id":deviceId}:{}),...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});
+  const response=await fetch(apiBase+path,{...options,credentials:"omit",signal:controller.signal,headers:{"Content-Type":"application/json",...(deviceId?{"X-Device-Id":deviceId}:{}),...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});
   const raw=await response.text();let body:any={};
   try{body=raw?JSON.parse(raw):{}}catch{
    // A reverse proxy or expired web session may return HTML with HTTP 200.
@@ -80,7 +108,7 @@ async function requestOnce<T>(path:string,token?:string,options:RequestInit={}):
   return body as T;
  }catch(error){
   if(controller.signal.aborted&&!externalSignal?.aborted)throw new ApiError(408,"Bağlantı zaman aşımına uğradı. İnternetinizi kontrol edip tekrar deneyin.");
-  if(error instanceof TypeError)throw new ApiError(503,"İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.");
+  if(error instanceof TypeError)throw new NetworkApiError();
   throw error;
  }finally{
   clearTimeout(timeout);
@@ -347,7 +375,7 @@ function uploadPatientMediaViaXHR(token:string,patientId:number,form:FormData,on
   let timeoutId:any;
   const finishError=(error:unknown)=>{clearTimeout(timeoutId);reject(error instanceof ApiError?error:new ApiError(503,"Görüntü aktarım bağlantısı kesildi. Yeniden denemeden önce galerisini kontrol edin."))};
   timeoutId=setTimeout(()=>{xhr.abort();finishError(new ApiError(503,"Görüntü aktarım bağlantısı kesildi. Yeniden denemeden önce galerisini kontrol edin."))},120000);
-  xhr.open("POST",API_BASE+`/patients/${patientId}/media`);
+  xhr.open("POST",currentApiBase()+`/patients/${patientId}/media`);
   xhr.withCredentials=false;
   xhr.setRequestHeader("Authorization","Bearer "+token);
   if(onProgress)xhr.upload.onprogress=event=>{onProgress({loaded:event.loaded,total:event.total,lengthComputable:!!event.lengthComputable})};
@@ -402,7 +430,7 @@ export const uploadPatientMedia=async(
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),120000);
  try{
-  const response=await fetch(API_BASE+`/patients/${patientId}/media`,{method:"POST",body,credentials:"omit",headers:{Authorization:"Bearer "+token},signal:controller.signal});
+  const response=await fetch(currentApiBase()+`/patients/${patientId}/media`,{method:"POST",body,credentials:"omit",headers:{Authorization:"Bearer "+token},signal:controller.signal});
   const raw=await response.text();let data:any={};
   try{data=raw?JSON.parse(raw):{}}catch{
    if(response.ok)throw new ApiError(502,"Sunucu beklenen klinik görüntü yanıtını göndermedi.");

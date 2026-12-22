@@ -18,7 +18,7 @@ function loadApi(){
  const exports={};
  vm.runInNewContext(compile('../src/api.ts'),{
   exports,fetch:global.fetch,AbortController,setTimeout,clearTimeout,Error,JSON,Number,Date,Math,
-  require:()=>({reportSessionExpiry(){},revalidateSession:async()=>{}})
+  require:name=>name==='./apiBase'?{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1',switchToFallbackBase:()=>false}:({reportSessionExpiry(){},revalidateSession:async()=>{}})
  });
  return exports;
 }

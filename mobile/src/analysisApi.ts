@@ -2,8 +2,7 @@ import {Patient,ApiError} from "./api";
 import {ANALYSIS_MAX_IMAGES} from "./uploadLimits";
 export {ANALYSIS_MAX_IMAGES} from "./uploadLimits";
 import {revalidateSession} from './sessionExpiry';
-
-const API_BASE="https://dentalai.tr/api/mobile/v1";
+import {currentApiBase} from './apiBase';
 
 
 async function call<T>(path:string,token:string,options:RequestInit={}):Promise<T>{
@@ -11,7 +10,7 @@ async function call<T>(path:string,token:string,options:RequestInit={}):Promise<
   const timeout=setTimeout(abort,options.body instanceof FormData?120000:30000);
   if(external?.aborted)controller.abort();else external?.addEventListener('abort',abort,{once:true});
   try{
-    const response=await fetch(API_BASE+path,{...options,credentials:"omit",signal:controller.signal,headers:{Authorization:"Bearer "+token,...(options.headers||{})}});
+    const response=await fetch(currentApiBase()+path,{...options,credentials:"omit",signal:controller.signal,headers:{Authorization:"Bearer "+token,...(options.headers||{})}});
     const raw=await response.text();let body:any={};try{body=raw?JSON.parse(raw):{}}catch{if(response.ok)throw new ApiError(502,"Veri alınamadı. Lütfen tekrar deneyin.")}
     if(!response.ok){if(response.status===401)await revalidateSession(token);throw new ApiError(response.status,typeof body?.detail==="string"?body.detail:(typeof body?.detail?.message==="string"?body.detail.message:"İstek başarısız."));}
     if(!raw.trim()||!body||typeof body!=="object"||Array.isArray(body))throw new ApiError(502,"Geçersiz analiz yanıtı alındı; lütfen tekrar deneyin.");

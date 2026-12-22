@@ -1,13 +1,13 @@
 import {revalidateSession} from './sessionExpiry';
 import {splitVoiceTranscript,VOICE_TEXT_LIMIT,VOICE_TEXT_BYTE_LIMIT,voiceUtf8Bytes} from './voiceSession';
+import {currentApiBase} from './apiBase';
 // Voice endpoints live under the mobile mount only (web spellings differ:
 // /voice-exams/anonymous vs /voice-exam/anonymous; the web text endpoint rejects
 // request_key). Hitting the bare origin 404'd anonymous creation and 422'd every
 // chunk extraction — commit 7a26b1de regression.
-const BASE="https://dentalai.tr/api/mobile/v1";
 async function send<T>(token:string,path:string,payload?:unknown,method:"GET"|"POST"="POST"):Promise<T>{
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),150000);
- try{const response=await fetch(BASE+path,{method,credentials:"omit",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(method==="GET"?{"Cache-Control":"no-store"}:{})},...(method==="GET"?{}:{body:JSON.stringify(payload)}),signal:controller.signal});
+ try{const response=await fetch(currentApiBase()+path,{method,credentials:"omit",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(method==="GET"?{"Cache-Control":"no-store"}:{})},...(method==="GET"?{}:{body:JSON.stringify(payload)}),signal:controller.signal});
  if(response.status===401)await revalidateSession(token);
  if(response.status===429)throw Error("Klinik değerlendirme hizmeti şu anda yoğun. Metniniz korunuyor; biraz sonra tekrar deneyin.");
  if(response.status>=500)throw Error("Klinik değerlendirme hizmetine şu anda ulaşılamıyor. Metniniz korunuyor; daha sonra tekrar deneyin.");
@@ -205,7 +205,7 @@ export async function transcribeVoiceAudio(token:string,patientId:number,audio:B
  if(!audio||!Number.isFinite(audio.size)||audio.size<100||audio.size>MAX_AUDIO_BYTES)throw Error("Ses kaydı 100 bayttan büyük ve en fazla 8 MB olmalıdır.");
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),150000);
  try{
-  const response=await fetch(BASE+`/patients/${patientId}/voice-exam/audio`,{method:"POST",headers:{"Content-Type":contentType,"X-Voice-Consent":"yes","X-Voice-Request-Key":requestKey,"Cache-Control":"no-store",Authorization:"Bearer "+token},body:audio,signal:controller.signal});
+  const response=await fetch(currentApiBase()+`/patients/${patientId}/voice-exam/audio`,{method:"POST",headers:{"Content-Type":contentType,"X-Voice-Consent":"yes","X-Voice-Request-Key":requestKey,"Cache-Control":"no-store",Authorization:"Bearer "+token},body:audio,signal:controller.signal});
   if(response.status===401)await revalidateSession(token);
   if(response.status===429||response.status>=500)throw Error("Ses yazıya çevrilemedi; hizmet şu anda yoğun. Yerel kaydı silmeden tekrar deneyin.");
   const raw=await response.text();let body:Record<string,unknown>;

@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
+import {activeBaseRoot} from './apiBase';
 import {academicFilePath,pdfStructure,savePdfRevision,elaboratePdf,pdfToSource,PdfStructure} from './academicApi';
 import {revalidateSession} from './sessionExpiry';
 import NativeAcademicPdfEditor from './NativeAcademicPdfEditor';
@@ -36,7 +37,7 @@ export default function NativeAcademicFile({token,course,path,name,mime='applica
   const safe=academicFilePath(course,path);if(!FS.cacheDirectory)throw Error('Dosya önbelleği kullanılamıyor.');
   const destination=FS.cacheDirectory+'dai-academic-'+Crypto.randomUUID()+(mime==='application/pdf'?'.pdf':'.img');
   local.current=destination;
-  const download_=FS.createDownloadResumable('https://dentalai.tr'+safe,destination,{headers:{Authorization:'Bearer '+token,Cookie:''}});task.current=download_;
+  const download_=FS.createDownloadResumable(activeBaseRoot()+safe,destination,{headers:{Authorization:'Bearer '+token,Cookie:''}});task.current=download_;
   const expired=new Promise<never>((_,reject)=>{setTimeout(()=>{void download_.pauseAsync().catch(()=>{});reject(Error('Dosya aktarımı zaman aşımına uğradı.'))},(size||0)>50*1024*1024?600000:180000)});
   const result=await Promise.race([download_.downloadAsync(),expired]);
   if(result?.status===401)await revalidateSession(token);

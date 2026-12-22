@@ -24,6 +24,7 @@ function loadApi(fetchImpl){
   exports,
   require:name=>{
    if(name==='./sessionExpiry')return{reportSessionExpiry(){},revalidateSession:async()=>{}};
+   if(name==='./apiBase')return{currentApiBase:()=>'https://dentalai.tr/api/mobile/v1',switchToFallbackBase:()=>false,isFallbackBaseActive:()=>false,activeBaseRoot:()=>'https://dentalai.tr',API_BASE:'https://dentalai.tr/api/mobile/v1',FALLBACK_API_BASE:'https://dental-ai-v02.onrender.com/api/mobile/v1'};
    if(name==='./patientDirectoryPresentation')return directoryPresentation;
    if(name==='./dashboardPresentation')return dashboardPresentation;
    if(name==='./apiCompatibility')return compatibility;
