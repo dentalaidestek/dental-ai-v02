@@ -2,13 +2,13 @@
   "expo": {
     "name": "DENTAL AI",
     "slug": "dental-ai",
-    "version": "0.2.5",
+    "version": "0.2.6",
     "orientation": "portrait",
     "scheme": "dentalai",
     "userInterfaceStyle": "light",
     "android": {
       "package": "tr.dentalai.app",
-      "versionCode": 63,
+      "versionCode": 64,
       "allowBackup": false,
       "usesCleartextTraffic": false,
       "blockedPermissions": [
@@ -26,14 +26,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Hasta görüntülerini ve paylaşım fotoğraflarını seçmek için fotoğraf erişimi kullanılır.",
-          "cameraPermission": "Hasta görüntüsünü çekmek için kamera erişimi kullanılır.",
-          "microphonePermission": "Dental AI yalnızca izninizle video kaydederken mikrofonu kullanır."
+          "cameraPermission": "Hasta görüntüsü çekmek için kamera erişimi kullanılır.",
+          "microphonePermission": "Dental AI yalnızca izninizle video kaydederken mikrofon kullanılır."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Dental AI sesli muayenede yalnızca izninizle mikrofonu kullanır.",
+          "microphonePermission": "Dental AI sesli muayenede yalnızca izninizle mikrofon kullanılır.",
           "recordAudioAndroid": true
         }
       ],

@@ -91,7 +91,7 @@ test('kategori ekranı: üst bar, giriş kartı, kartlar ve dalgalar referans ta
  assert.ok(waveSvg&&JSON.stringify(waveSvg).includes('#F4F7FE'),'iki katman dalga (#F4F7FE + #E9F1FE)');
  // 6) Sayfa zemini
  assert.ok(flat.includes('#FCFCFD'),'sayfa zemini #FCFCFD');
- await renderer.act(async()=>tree.unmount());
+ await renderer.act(async()=>{tree.unmount()});
 });
 
 test('sosyal kategorisi: 4 kart, doğru ikon adları ve metinler',async()=>{
@@ -103,5 +103,24 @@ test('sosyal kategorisi: 4 kart, doğru ikon adları ve metinler',async()=>{
  for(const expected of ['KlinikArkadaşım','Foto Fikir','Instagram Profili','Dental Akış','Sosyal Diş Hekimliği bölümündeki özelliklerden birini seç.'])
   assert.ok(texts.includes(expected),`metin: ${expected}`);
  assert.equal(cards(all(json)).length,4,'tam 4 kart');
- await renderer.act(async()=>tree.unmount());
+ await renderer.act(async()=>{tree=unmount()});
+});
+
+test('diş yapay zekâsı kategorisi: Web Sitem kartı Akademik AI ve Dental AI kartlarının altında',()=>{
+ // Kullanıcı sözleşmesi: Web Sitem girişi Diş Yapay Zekâsı kategori sayfasında,
+ // Akademik AI ve Dental AI kartlarının altındaki üçüncü kart; küre çizgi ikonu
+ // ve WebSitem yığınına giden hedef ile.
+ const start=app.indexOf('name="DentalAICategory"');
+ assert.ok(start>0,'App.tsx içinde DentalAICategory ekranı kayıtlı');
+ const slice=app.slice(start,app.indexOf('name="PatientsEntry"'));
+ const academic=slice.indexOf('title:"Akademik AI"');
+ const dental=slice.indexOf('title:"Dental AI"');
+ const web=slice.indexOf('title:"Web Sitem"');
+ assert.ok(academic>=0,'Akademik AI kartı tanımlı');
+ assert.ok(dental>=0,'Dental AI kartı tanımlı');
+ assert.ok(web>=0,'Web Sitem kartı tanımlı');
+ assert.ok(academic<dental&&dental<web,'Web Sitem kartı Akademik AI ve Dental AI kartlarının altında');
+ assert.ok(slice.includes('target:"WebSitem"'),'Web Sitem kartı WebSitem ekranını açar');
+ assert.ok(slice.includes('icon:"globe"'),'Web Sitem kartında küre çizgi ikonu (emoji değil)');
+ assert.ok(app.includes('<Stack.Screen name="WebSitem"'),'WebSitem yığını kayıtlı kalmaya devam eder');
 });
