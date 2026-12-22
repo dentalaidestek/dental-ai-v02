@@ -40,17 +40,17 @@ import NativeFotoFikir from"./src/NativeFotoFikir";
 import NativeInstagramProfile from"./src/NativeInstagramProfile";
 import NativeToothChart from"./src/NativeToothChart";
 import VoiceExamEntry from "./src/VoiceExamEntry";
-import NativeSupportRequests from "./src/NativeSupportRequests";
-import NativeWebSitem from "./src/NativeWebSitem";
+import NativeSupportRequests from"./src/NativeSupportRequests";
+import NativeWebSitem from"./src/NativeWebSitem";
 import {CategoryIcon,CategoryWaves,BrandTooth,BackArrowIcon} from "./src/categoryIcons";
-import {LEGAL_DOCS,type LegalDoc} from "./src/legalContent";
+import {LEGAL_DOCS,type LegalDoc} from"./src/legalContent";
 import{Academic,AnalysisHistory,ConsultationChat,Consultations,ExpertDirectory,Notifications,NewConsultation}from"./src/ModernScreens";
 import{RealtimeProvider,useRealtime}from"./src/realtime";
 
 import{getNotificationUnreadCount,getMessagesUnreadCount,getAnalysisHistory,AnalysisHistory as AnalysisHistoryItem}from"./src/modernApi";
 import{getProfessionalUnreadCount}from"./src/clinicApi";
 import {shouldRefreshHomeUnread} from "./src/notificationRefresh";
-import{dashboardGreetingForHour,dashboardProfessionalName,parseDashboardProgramSnapshot,applyDashboardProgramSnapshot,dashboardUpcomingRows} from"./src/dashboardPresentation";
+import {dashboardGreetingForHour,dashboardProfessionalName,parseDashboardProgramSnapshot,applyDashboardProgramSnapshot,dashboardUpcomingRows} from "./src/dashboardPresentation";
 import{claimNativePushDeviceForSession,refreshNativePushRegistration,requestNativePushPermissionOnEntry,subscribeToNativePushResponses,unregisterNativePushForLogout}from"./src/nativePush";
 
 const C={navy:"#071B35",bg:"#F5F7FA",white:"#FFF",text:"#102033",muted:"#718096",line:"#E5EAF0",soft:"#EEF3F8",red:"#B42318",green:"#16803C"};
@@ -88,7 +88,7 @@ function flushPendingAcademicRoute(){
  notificationNavigationRef.navigate("Academic",{courseId});
 }
 function openAcademicLink(url:string){
- const match=/^(?:dentalai:\/\/academic\/course|https?:\/\/(?:www\.)?dentalai\.tr\/notes\/courses)\/([0-9]+)(?:\/$|\?)/.exec(url)||/^(?:dentalai:\/\/academic\/course|https?:\/\/(?:www\.)?dentalai\.tr\/notes\/courses)\/([0-9]+)/.exec(url);
+ const match=/^(?:dentalai:\/\/academic\/course|https?:\/\/(?:www\.)?dentalai\.tr\/notes\/courses)\/([0-9]+)(?:\/|$)/.exec(url);
  if(match)navigateAcademicCourse(Number(match[1]));
 }
 
@@ -252,7 +252,7 @@ function Home({token,user}:{token:string;user:User}){
    <HomeFeature title="Klinik" description="Program, hastalar, diş şemaları ve sesli muayene." asset="patients_clinic.webp" tint="#EDF8F5" onPress={()=>nav.navigate("ClinicCategory",{showVoiceExam:["DOCTOR","ADMIN"].includes(String(user.role||"").toUpperCase())&&d?.voice_exam_enabled!==false})}/>
    <HomeFeature title="Sosyal Diş Hekimliği" description="Foto Fikir ve mesleki paylaşımlar için Dental Akış." asset="dental_flow.webp?v=20261109-1" tint="#F7F2F9" onPress={()=>nav.navigate("SocialCategory")}/>
    <HomeFeature title="Diş Yapay Zekâsı" description="Akademik AI ve Dental AI araçlarına eriş." asset="ai_xray.webp" tint="#EEF4FD" onPress={()=>nav.navigate("DentalAICategory")}/>
-   <HomeFeature title="Uzmandan Destek Al" description="Vakanız için doğrulanmış bir uzmandan ikinci görüş alın." asset="expert_consult.webp" tint="##F3F6FC" onPress={()=>nav.navigate("ExpertDirectory")} photo/>
+   <HomeFeature title="Uzmandan Destek Al" description="Vakanız için doğrulanmış bir uzmandan ikinci görüş alın." asset="expert_consult.webp" tint="#F3F6FC" onPress={()=>nav.navigate("ExpertDirectory")} photo/>
   </View>
   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:12}}>
    <Text style={s.section}>{programTitle}</Text>
@@ -295,6 +295,7 @@ function Home({token,user}:{token:string;user:User}){
     <Text style={s.cardSub}>{item.tooth_number?"Diş "+item.tooth_number+" · ":""}{patientAnalysisHistoryStatus({status:item.status,is_voice_review:(item as any).is_voice_review})}</Text>
     <Text style={s.cardSub}>{new Date(item.created_at).toLocaleString("tr-TR")}</Text>
    </View>
+   <Icon n="chevron"/>
   </Pressable>)}
   {!recentAnalyses.length&&!(d?.recent_analyses||[]).length&&<View style={s.card}>
    <Text style={s.cardSub}>Henüz klinik analiz yok.</Text>
@@ -415,17 +416,15 @@ function PatientDetailScreen({token,userId,route,navigation}:{token:string;userI
 }
 
 function AI({token,userId,patientId}:{token:string;userId:number;patientId?:number}){return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Dental AI" sub="Görüntü analizi"/><NativeDentalAI key={patientId||"new-analysis"} token={token} userId={userId} initialPatientId={patientId}/></ScrollView>}
-function Program({token,userId,route}:{token:string;userId:number;route?:any}){const eventId=Number.isSafeInteger(route?.params?.eventId)&&route.params.eventId>0?route.params.eventId:undefined;const openRequestId=Number.isSafeInteger(route?.params?.openRequestId)?route.params.openRequestId:0;const programRenderKey=useSessionRenderKey(`${token}:${userId}:${openRequestId}`);return <NativeProgram key={programRenderKey} token={token} userId={user.id} initialEventId={eventId}/>;
-}
+function Program({token,userId,route}:{token:string;userId:number;route?:any}){const eventId=Number.isSafeInteger(route?.params?.eventId)&&route.params.eventId>0?route.params.eventId:undefined;const openRequestId=Number.isSafeInteger(route?.params?.openRequestId)?route.params.openRequestId:0;const programRenderKey=useSessionRenderKey(`${token}:${userId}:${openRequestId}`);return <NativeProgram key={programRenderKey} token={token} userId={userId} initialEventId={eventId}/>;}
 
-function Profile({user,signOut,token,onUserChanged}:{user:User;signOut:()=>void;token:string;onUserChanged:(user:User)=>void}){const nav:any=useNavigation();const accountRenderKey=useSessionRenderKey(`${token}:${user.id}`);return <NativeAccount key={accountRenderKey} token={token} user={user} onChanged={onUserChanged} signOut={signOut} onMessages={()=>nav.navigate("Consultations")} onNotifications={()=>nav.navigate("Notifications")} onExperts={()=>nav.navigate("ExpertDirectory")} onAcademic={()=>nav.navigate("Academic")} onHistory={()=>nav.navigate("AnalysisHistory")} onPublicProfile={()=>nav.navigate("ExpertProfile",{id:user.id,name:user.display_name})} onExpertProfile={id=>nav.navigate("ExpertProfile",{id})} onClinics={()=>nav.navigate("ClinicMyClinics")} onWebSitem={()=>nav.navigate("WebSitem")}/>;
-}
+function Profile({user,signOut,token,onUserChanged}:{user:User;signOut:()=>void;token:string;onUserChanged:(user:User)=>void}){const nav:any=useNavigation();const accountRenderKey=useSessionRenderKey(`${token}:${user.id}`);return <NativeAccount key={accountRenderKey} token={token} user={user} onChanged={onUserChanged} signOut={signOut} onMessages={()=>nav.navigate("Consultations")} onNotifications={()=>nav.navigate("Notifications")} onExperts={()=>nav.navigate("ExpertDirectory")} onAcademic={()=>nav.navigate("Academic")} onHistory={()=>nav.navigate("AnalysisHistory")} onPublicProfile={()=>nav.navigate("ExpertProfile",{id:user.id,name:user.display_name})} onExpertProfile={id=>nav.navigate("ExpertProfile",{id})} onClinics={()=>nav.navigate("ClinicMyClinics")} onWebSitem={()=>nav.navigate("WebSitem")}/>;}
 
 const Tabs=createBottomTabNavigator(),Stack=createNativeStackNavigator();
 // initialRouteName lets category entry points (PatientsEntry) start the nested
 // patient navigator at the requested screen (ToothChartBrowser) instead of always
 // opening the patient list; the tab's own stack keeps the default start screen.
-function PatientStack({token,userId,initialRouteName}:{token:string;userId:number;initialRouteName?:string}){return <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="PatientsList" options={{title:"Hastalar",headerShown:false}}>{(p:any)=> <Patients token={token} route={p.route}/>}</Stack.Screen><Stack.Screen name="ToothChartBrowser" options={{title:"Diş Şeması"}}>{(p:any)=><Patients token={token} route={p.route} chartMode/>}</Stack.Screen><Stack.Screen name="PatientDetail" options={{title:"Hasta"}}>{(p:any)=> <PatientDetailScreen {...p} token={token} userId={userId}/>}</Stack.Screen><Stack.Screen name="ToothChart" options={{title:"Diş Şeması"}}>{(p:any)=><View style={[s.page,{padding:0}]}><NativeToothChart token={token} userId={userId} patientId={p.route.params.id}/></View>}</Stack.Screen><Stack.Screen name="NewPatient" options={{title:"Yeni Hasta"}}>{({navigation}:any)=><NewPatient token={token} onCreated={(p)=>{navigation.replace("PatientDetail",{id:p.id})}}/>}</Stack.Screen></Stack.Navigator>}
+function PatientStack({token,userId,initialRouteName}:{token:string;userId:number;initialRouteName?:string}){return <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="PatientsList" options={{title:"Hastalar",headerShown:false}}>{(p:any)=> <Patients token={token} route={p.route}/>}</Stack.Screen><Stack.Screen name="ToothChartBrowser" options={{title:"Diş Şeması"}}>{(p:any)=><Patients token={token} route={p.route} chartMode/>}</Stack.Screen><Stack.Screen name="PatientDetail" options={{title:"Hasta"}}>{(p:any)=><PatientDetailScreen {...p} token={token} userId={userId}/>}</Stack.Screen><Stack.Screen name="ToothChart" options={{title:"Diş Şeması"}}>{(p:any)=><View style={[s.page,{padding:0}]}><NativeToothChart token={token} userId={userId} patientId={p.route.params.id}/></View>}</Stack.Screen><Stack.Screen name="NewPatient" options={{title:"Yeni Hasta"}}>{({navigation}:any)=><NewPatient token={token} onCreated={(p)=>{navigation.replace("PatientDetail",{id:p.id})}}/>}</Stack.Screen></Stack.Navigator>}
 function MessagesTabScreen({token,userId,navigation,onClear,onFocusRef}:{token:string;userId:number;navigation:any;onClear:()=>void;onFocusRef:{current:boolean}}){
  const focused=useIsFocused();
  useEffect(()=>{onFocusRef.current=focused;if(focused)onClear()},[focused,onClear,onFocusRef]);
@@ -452,11 +451,11 @@ function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;sig
   if(type==="CLINIC_MESSAGE_CREATED"&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
  },[lastEvent]);
  useEffect(()=>{
-  if(!lastEvent||String(lastEvent.event_type||lastEvent.type)!=="CASE_READ")return;
+  if(!lastEvent||String(lastEvent.event_type||lastEvent.type||"")!=="CASE_READ")return;
   // CASE_READ: re-seed from the authoritative unread-count endpoints. The
   // consultation seed replaces the badge, the professional seed is added on
   // top, so the combined total always equals authoritative counts.
-  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).then(()=>getProfessionalUnreadCount(token)).then(r=>{if(live)setMsgUnread(value=>Math.min(99,value+(Number(r.count)||0))}).catch(()=>{});
+  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).then(()=>getProfessionalUnreadCount(token)).then(r=>{if(live)setMsgUnread(value=>Math.min(99,value+(Number(r.count)||0)))}).catch(()=>{});
   return()=>{live=false};
  },[lastEvent,token]);
  return <Tabs.Navigator screenOptions={{headerShown:false,tabBarActiveTintColor:C.navy,tabBarInactiveTintColor:C.muted,tabBarHideOnKeyboard:true,tabBarStyle:{paddingTop:7,borderTopColor:C.line},tabBarLabelStyle:{fontSize:11,fontWeight:"700"}}}>
@@ -489,7 +488,7 @@ function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut
 <Stack.Screen name="InstagramProfile" options={{title:"Instagram Profili"}}>{()=> <SessionScope scope={`${token}:${user.id}:instagram`}>{renderKey=><NativeInstagramProfile key={renderKey} token={token} userId={user.id}/>}</SessionScope>}</Stack.Screen>
 <Stack.Screen name="DentalFlow" options={{title:"Dental Akış"}}>{({navigation})=><DentalFlow token={token} user={user} navigation={navigation}/>}</Stack.Screen><Stack.Screen name="SocialAdmin" options={{title:"Dental Akış Moderasyonu"}}>{()=> <SessionScope scope={`${token}:${user.id}:social-admin`}>{renderKey=><NativeSocialAdmin key={renderKey} token={token} user={user}/>}</SessionScope>}</Stack.Screen><Stack.Screen name="ExpertProfile" options={{title:"Uzman Profili"}}>{({route,navigation}:any)=><SessionScope scope={`${token}:${user.id}:expert:${route.params.id}`}>{renderKey=><NativeExpertProfile key={renderKey} token={token} user={user} navigation={navigation} expertId={route.params.id} patientId={route.params.patientId}/>}</SessionScope>}</Stack.Screen><Stack.Screen name="ExpertManagement" options={{title:"Uzman Profilimi Yönet"}}>{({navigation}:any)=><SessionScope scope={`${token}:${user.id}:expert-management`}>{renderKey=><ScrollView style={s.page} contentContainerStyle={{padding:16,paddingBottom:40}}><NativeProfessional key={renderKey} token={token} mode="expert" onChanged={()=>{void getMe(token).then(result=>onUserChanged(result.user)).catch(()=>Alert.alert("Profil yenilenemedi","Bilgiler kaydedildi; güncel hesap bilgileri için profilinizi yeniden açın."))}} onPublicProfile={()=>navigation.navigate("ExpertProfile",{id:user.id})}/></ScrollView>}</SessionScope>}</Stack.Screen><Stack.Screen name="AnalysisResult" options={{title:"Analiz Sonucu"}}>{({route}:any)=><ScrollView style={s.page} contentContainerStyle={{padding:18}}><NativeDentalAI token={token} userId={user.id} initialAnalysisId={route.params.id}/></ScrollView>}</Stack.Screen><Stack.Screen name="Program" options={{title:"Programım"}}>{({route,navigation}:any)=>route.params?.patientId?<SessionScope scope={`${token}:${user.id}:patient-appointment:${route.params.patientId}`}>{renderKey=><NativePatientAppointment key={renderKey} token={token} userId={user.id} patientId={route.params.patientId} onSaved={()=>navigation.goBack()}/>}</SessionScope>:<Program token={token} userId={user.id} route={route}/>}</Stack.Screen><Stack.Screen name="Notifications" options={{title:"Bildirimler"}}>{({route}:any)=> <Notifications token={token} initialNoticeId={route.params?.noticeId}/>}</Stack.Screen><Stack.Screen name="SupportRequests" options={{title:"Destek Taleplerim"}}>{({route}:any)=> <NativeSupportRequests token={token} userId={user.id} initialTicketId={route.params?.ticketId}/>}</Stack.Screen><Stack.Screen name="WebSitem" options={{title:"Web Sitem"}}>{()=> <SessionScope scope={`${token}:${user.id}:web-sitem`}>{renderKey=><NativeWebSitem key={renderKey} token={token}/>}</SessionScope>}</Stack.Screen><Stack.Screen name="AnalysisHistory" options={{title:"Analiz Geçmişi"}}>{()=> <AnalysisHistory token={token}/>}</Stack.Screen><Stack.Screen name="Academic" options={{headerShown:false}}>{({navigation,route}:any)=> <SessionScope scope={`${token}:${user.id}:academic`}>{renderKey=><NativeAcademic key={renderKey} token={token} userId={user.id} initialCourseId={route?.params?.courseId} onExit={()=>navigation.goBack()}/>}</SessionScope>}</Stack.Screen><Stack.Screen name="FotoFikir" options={{title:"Foto Fikir — İçerik stüdyosu"}}>{({navigation}:any)=> <SessionScope scope={`${token}:${user.id}:foto-fikir`}>{renderKey=><NativeFotoFikir key={renderKey} token={token} onInstagram={()=>navigation.navigate("InstagramProfile")}/>}</SessionScope>}</Stack.Screen><Stack.Screen name="VoiceExam" options={{title:"Sesli Muayene"}}>{({route}:any)=> <VoiceExamEntry token={token} userId={user.id} initialPatientId={route.params?.patientId}/>}</Stack.Screen><Stack.Screen name="ExpertDirectory" options={{title:"Uzmandan Destek Al"}}>{(p:any)=><ExpertDirectory token={token} navigation={p.navigation} patientId={p.route.params?.patientId}/>}</Stack.Screen><Stack.Screen name="NewConsultation" options={{title:"Yeni Danışmanlık"}}>{(p:any)=><NewConsultation key={user.id+":"+(p.route.params?.expert?.user_id||0)+":"+(p.route.params?.patientId||0)} token={token} userId={user.id} route={p.route} navigation={p.navigation}/>}</Stack.Screen><Stack.Screen name="Consultations" options={{title:"Danışmanlıklar"}}>{(p:any)=><Consultations token={token} userId={user.id} navigation={p.navigation}/>}</Stack.Screen><Stack.Screen name="ConsultationChat" options={{title:"Vaka Görüşmesi"}}>{(p:any)=><ConsultationChat token={token} route={p.route} userId={user.id}/>}</Stack.Screen><Stack.Screen name="MediaGallery" options={{title:"Hasta Medyası"}}>{(p:any)=>{const patientId=resolvePatientMediaRouteId(p.route.params?.patientId);return patientId===null?<View style={{flex:1,justifyContent:"center",padding:24}}><Text style={{color:C.red}}>Geçersiz hasta kimliği.</Text></View>:<SessionScope scope={`${token}:${user.id}:media:${patientId}`}>{renderKey=><NativePatientMedia key={renderKey} token={token} userId={user.id} patientId={patientId} onAnalysis={id=>p.navigation.navigate("AnalysisResult",{id})}/>}</SessionScope>}}</Stack.Screen>
 <Stack.Screen name="ClinicFriendHome" options={{title:"KlinikArkadaşım"}}>{(p:any)=><ClinicFriendHome token={token} user={user} navigation={p.navigation}/>}</Stack.Screen>
-<Stack.Screen name="ClinicJobListings" options={{title:"İş İlanları"}}>{(p:any)=><ClinicJobListings token={p.navigation}/>}</Stack.Screen>
+<Stack.Screen name="ClinicJobListings" options={{title:"İş İlanları"}}>{(p:any)=><ClinicJobListings token={token} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicListingDetail" options={{title:"İlan Detayı"}}>{(p:any)=><ClinicListingDetail token={token} user={user} route={p.route} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicListingCreate" options={{title:"İş İlanı Oluştur"}}>{(p:any)=><ClinicListingCreate token={token} user={user} route={p.route} navigation={p.navigation}/>}</Stack.Screen>
 <Stack.Screen name="ClinicMyListings" options={{title:"İlanlarım"}}>{(p:any)=><ClinicMyListings token={token} user={user} route={p.route} navigation={p.navigation}/>}</Stack.Screen>
@@ -546,7 +545,7 @@ function AppContent(){
  },[session?.token,session?.user.id]);
  const restore=useCallback(async()=>{
   setBoot(true);setBootError("");
-  try{setSession(await restoreStoredSession(SecureStore,getMe)}
+  try{setSession(await restoreStoredSession(SecureStore,getMe))}
   catch{setBootError("Oturum kontrol edilemedi. Bağlantınızı kontrol edip tekrar deneyin.")}
   finally{setBoot(false)}
  },[]);
