@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, create_engine
+from sqlmodel import Session, create_engine, select
 
 import app.migrate as migrate_module
 from app.migrate import _ensure_site_web_tables
@@ -25,6 +25,11 @@ EXPECTED_COLUMNS = {
                     "years", "status", "receipt_path"},
     "siteevent": {"id", "site_project_id", "actor_user_id", "actor_role",
                   "action", "created_at"},
+    # V60 randevu formu: mobil /site/overview ve /site/appointments uçları
+    # bu tabloyu sorgular; ensure listesinde unutulursa canlı Neon DB'de
+    # UndefinedTable 500 döner (Web Sitem ekranı açılmaz).
+    "siteappointment": {"id", "site_project_id", "name", "phone", "topic",
+                        "note", "status", "created_at"},
 }
 
 # SQLModel Field(unique=True) değeri tekil INDEX olarak kurulur: ikinci site
@@ -34,6 +39,9 @@ EXPECTED_INDEXES = {
     "sitepost": {"ix_sitepost_site_project_id"},
     "domainorder": {"ix_domainorder_site_project_id"},
     "siteevent": {"ix_siteevent_site_project_id"},
+    "siteappointment": {"ix_siteappointment_site_project_id",
+                        "ix_siteappointment_status",
+                        "ix_siteappointment_created_at"},
 }
 
 
@@ -58,7 +66,13 @@ def test_ensure_site_web_tables_is_idempotent_and_writable(tmp_path):
     # Render her açılışta require_schema ile bu yardımcıyı çağırır; ikinci
     # çağrı hata vermemeli (checkfirst=True idempotentlik sözleşmesi).
     _ensure_site_web_tables(engine)
-    from app.site_web_models import DomainOrder, SiteEvent, SitePost, SiteProject
+    from app.site_web_models import (
+        DomainOrder,
+        SiteAppointment,
+        SiteEvent,
+        SitePost,
+        SiteProject,
+    )
 
     with Session(engine) as session:
         project = SiteProject(user_id=9, slug="sehir-dis-klinigi", template_id="klinik")
@@ -70,8 +84,17 @@ def test_ensure_site_web_tables_is_idempotent_and_writable(tmp_path):
                                 domain_name="sehirdisklinigi.com"))
         session.add(SiteEvent(site_project_id=project.id, actor_user_id=9,
                               action="SITE_CREATED"))
+        # Randevu talebi yazıp geri okumak, canlıda UndefinedTable ile patlayan
+        # mobil overview/randevular sorgusunun şema tarafını kanıtlar.
+        session.add(SiteAppointment(site_project_id=project.id, name="Hasta Adı",
+                                    phone="05551112233", topic="Kontrol"))
         session.commit()
         assert session.get(SiteProject, project.id) is not None
+        saved = session.exec(
+            select(SiteAppointment).where(
+                SiteAppointment.site_project_id == project.id)
+        ).first()
+        assert saved is not None and saved.status == "NEW"
 
         # Tekil sözleşmeler: aynı kullanıcı ve aynı slug tekrar edilemez.
         session.add(SiteProject(user_id=9, slug="baska-bir-site"))
