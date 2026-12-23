@@ -28,6 +28,8 @@ export type SiteContent={
  contact:{phone:string;email:string;address:string;city:string;district:string};
  social:{instagram:string;whatsapp:string};
  seo:{title:string;description:string};
+ // V69: sitede blog bölümü görünsün mü? Eski sunucularda yoktur → görünür.
+ show_blog?:boolean;
 }
 
 export type SitePostRow={

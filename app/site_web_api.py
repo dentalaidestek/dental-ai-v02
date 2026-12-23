@@ -472,6 +472,11 @@ def _apply_content_update(site: SiteProject, payload: dict) -> dict:
         cleaned_services.append({"key": base["key"], "title": base["title"], "description": desc})
     if cleaned_services:
         content["services"] = cleaned_services
+    # V69: blog bölümü kaldırma/geri ekleme anahtarı. Yazılar SILINMEZ; yalnızca
+    # sitede bölüm görünür/lüğü değişir. Eksik alan = dokunma (geriye uyumluluk);
+    # true/false dışındaki değerler yok sayılır. Paket bu anahtara göre render edilir.
+    if "show_blog" in payload:
+        content["show_blog"] = bool(payload.get("show_blog"))
     return content
 
 

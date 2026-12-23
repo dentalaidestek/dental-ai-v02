@@ -3,6 +3,7 @@ import {ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,Styl
 import * as ImagePicker from 'expo-image-picker';
 import {useIsFocused} from '@react-navigation/native';
 import {ApiError} from './api';
+import {activeBaseRoot} from './apiBase';
 import {
  PostBlock,ServiceCatalogItem,SITE_COLORS as C,SiteTemplate,TEMPLATE_FALLBACKS,SERVICE_FALLBACKS,
  assetKeyFromSiteUrl,blocksToWritableText,writableTextToBlocks,
@@ -53,6 +54,8 @@ function contentToDraft(content:SiteContent):SiteContentData{
   contact:{phone:contact.phone||'',email:contact.email||'',address:contact.address||'',city:contact.city||'',district:contact.district||''},
   social:{instagram:social.instagram||'',whatsapp:social.whatsapp||''},
   seo:{title:seo.title||'',description:seo.description||''},
+  // V69: alan eski içeriklerde yoktur; varsayılan görünür (geriye uyumluluk).
+  show_blog:content?.show_blog!==false,
  };
 }
 function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:string):Record<string,unknown>{
@@ -65,6 +68,7 @@ function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:stri
   instagram:draft.social.instagram,whatsapp:draft.social.whatsapp,
   seo_title:draft.seo.title,seo_description:draft.seo.description,
   hours:draft.hours,services:draft.services,reviews,analytics_id:analyticsId,
+  show_blog:draft.show_blog!==false,
  };
 }
 
@@ -97,6 +101,8 @@ export default function NativeWebSitem({token}:{token:string}){
  const[coverBusy,setCoverBusy]=useState(false),[deletingSite,setDeletingSite]=useState(false);
  const[previewVisible,setPreviewVisible]=useState(false);
  const mounted=useRef(true),generation=useRef(0);
+ // V69: yazı alanındaki son imleç/selection konumu — görsel ekleme buraya yazar.
+ const imageCursorRef=useRef<{start:number;end:number}>({start:0,end:0});
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
 
  const loadPosts=useCallback(async()=>{
@@ -298,7 +304,18 @@ export default function NativeWebSitem({token}:{token:string}){
    if(!url)return;
    const key=assetKeyFromSiteUrl(url);
    if(!key){setPostError('Görsel yüklenemedi; tekrar deneyin.');return}
-   setPostText(prev=>prev.trim()?prev+'\n![Görsel](asset:'+key+')':'![Görsel](asset:'+key+')');
+   // V69: görsel artık yazının SONUNA değil imlecin olduğu konuma eklenir.
+   // imageCursorRef, WriteEditor'daki metin alanının son bilinen seçimini
+   // taşır (onSelectionChange ile güncellenir). Alan hiç odaklanmadıysa
+   // (start=0) eski davranış korunur: sona satır başı ile eklenir.
+   const marker=`![Görsel](asset:${key})`;
+   const cursor=imageCursorRef.current;
+   if(cursor&&cursor.end>0){
+    const before=postText.slice(0,cursor.end),after=postText.slice(cursor.end);
+    setPostText(before+(before&&!before.endsWith('\n')?'\n':'')+marker+'\n'+after.replace(/^\n+/,''));
+   }else{
+    setPostText(prev=>prev.trim()?prev+'\n'+marker:marker);
+   }
   }catch(e){if(mounted.current)setPostError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
   finally{if(mounted.current)setImageBusy(false)}
  }
@@ -480,6 +497,7 @@ export default function NativeWebSitem({token}:{token:string}){
     body={postText}
     onTitleChange={v=>setPostDraft({...postDraft,title:v})}
     onBodyChange={setPostText}
+    onBodySelectionChange={selection=>{imageCursorRef.current=selection}}
     onAddImage={()=>void addImageToText()}
     imageBusy={imageBusy}
     coverUrl={postDraft.cover_url}
@@ -491,6 +509,8 @@ export default function NativeWebSitem({token}:{token:string}){
     onAiDraft={()=>void requestAiDraft()}
     aiDraftBusy={aiDraftBusy}
     seoBlocks={writableTextToBlocks(postText,overview?.has_site?overview.site.slug:'site')}
+    siteSlug={overview?.has_site?overview.site.slug:'site'}
+    imageBaseUrl={activeBaseRoot()}
     onNext={()=>setPostStep(2)}
     onBack={()=>setPostStep(1)}
     onSave={()=>void savePost()}

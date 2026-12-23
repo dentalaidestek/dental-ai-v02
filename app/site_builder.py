@@ -411,9 +411,22 @@ def render_body_html(text: str, asset_prefix: str = "") -> str:
             alt = _html.escape(asset.group(1))
             key = _html.escape(asset.group(2), quote=True)
             prefix = _html.escape(asset_prefix or "", quote=True)
+            # V69: "@w80" eki → görsel genişlik yüzdesi (40-100 aralığı).
+            # Genişlik yazının ortasında ayarlanabilir; küçük görseller ortalanır.
+            raw_width = asset.group(3)
+            width_pct = 100
+            if raw_width:
+                try:
+                    candidate = int(raw_width)
+                    if 40 <= candidate <= 100:
+                        width_pct = candidate
+                except ValueError:
+                    pass
+            margin = "0 auto" if width_pct < 100 else "0"
             out.append(
                 f'<img src="{prefix}/g/{key}" alt="{alt}" loading="lazy" '
-                'style="max-width:100%;height:auto;border-radius:12px">'
+                f'style="max-width:{width_pct}%;width:{width_pct}%;height:auto;'
+                f'border-radius:12px;display:block;margin:{margin}">'
             )
             continue
         if stripped.startswith("### "):
@@ -440,7 +453,8 @@ def render_body_html(text: str, asset_prefix: str = "") -> str:
 # çözümler — tek doğru kaynak body_text kalır, web editörü değişmez.
 # ---------------------------------------------------------------------------
 
-_ASSET_MARKER_RE = re.compile(r"^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})\)$")
+# V69: "@w80" ekiyle genişlik yüzdeli görsel satırı (mobil editörden gelir).
+_ASSET_MARKER_RE = re.compile(r"^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})(?:@w(\d{1,3}))?\)$")
 _ASSET_URL_RE = re.compile(r"^/s/([a-z0-9][a-z0-9-]{0,79})/g/([A-Za-z0-9._-]{1,120})$")
 
 
@@ -634,10 +648,17 @@ def whatsapp_href(raw: Optional[str]) -> str:
 
 
 def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> dict:
-    """{dosya_yolu: içerik} statik paketi üretir (index, blog, sitemap, robots, 404)."""
+    """{dosya_yolu: içerik} statik paketi üretir (index, blog, sitemap, robots, 404).
+
+    V69: content["show_blog"] False ise site sahibi blog bölümünü KALDIRMIŞTIR —
+    index.html'de blog bölümü render edilmez (t Şablonu if show_blog ile), blog
+    yazısı sayfaları ve sitemap girdileri de pakete girmez. Tek doğru kaynak
+    content'tir; alan eksikse varsayılan True'dur (geriye dönük uyumluluk).
+    """
     template_id = content.get("template_id") or site.template_id or "klinik"
     template_def = TEMPLATES.get(template_id, TEMPLATES["klinik"])
     base = public_base_url(content, site)
+    show_blog = bool(content.get("show_blog", True))
 
     published_posts = [
         {
@@ -650,7 +671,7 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
             "url": f"{base}/blog/{p.slug}",
         }
         for p in posts if p.status == "PUBLISHED"
-    ]
+    ] if show_blog else []
     published_posts.sort(key=lambda item: item["published_at"] or _utcnow_naive(), reverse=True)
 
     context = {
@@ -661,6 +682,7 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
         "json_ld": _json_ld(content, base),
         "whatsapp_href": whatsapp_href((content.get("social") or {}).get("whatsapp")),
         "posts": published_posts,
+        "show_blog": show_blog,
         "year": _utcnow_naive().year,
     }
 

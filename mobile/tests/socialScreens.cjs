@@ -215,11 +215,16 @@ test('Dental Flow composer previews HTTPS links and sends the owner-scoped previ
  const link=nodes(tree).find(n=>n.props?.accessibilityLabel==='Bağlantı');assert.ok(link);
  link.props.onChangeText('https://example.org/article');
  tree=h.render('Composer',props);
- const preview=nodes(tree).find(n=>text(n)==='Önizlemeyi getir');assert.ok(preview);
- await preview.props.onPress();await tick();tree=h.render('Composer',props);
- assert.deepEqual(h.previews,['https://example.org/article']);
- assert.ok(text(tree).includes('Example title'));
- const publish=nodes(tree).find(n=>text(n)==='Paylaş');assert.ok(publish);
+ // V69 tek buton sözleşmesi: ayrı 'Önizlemeyi getir' YOKTUR; 'Önizle'
+ // butonu link önizlemesini otomatik alır VE gönderi önizleme penceresini açar.
+ assert.ok(!nodes(tree).some(n=>text(n)==='Önizlemeyi getir'),"ayrı 'Önizlemeyi getir' düğmesi kaldırıldı");
+ assert.ok(!nodes(tree).some(n=>text(n)==='Önizlemeyi yenile'),"ayrı 'Önizlemeyi yenile' düğmesi kaldırıldı");
+ const previewButton=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Önizle');assert.ok(previewButton,'Önizle düğmesi var');
+ await previewButton.props.onPress();await tick();await tick();tree=h.render('Composer',props);
+ assert.deepEqual(h.previews,['https://example.org/article'],'Önizle link önizlemesini otomatik alır');
+ const sheet=nodes(tree).find(n=>n.props?.title==='Gönderi önizleme');assert.ok(sheet,'önizleme penceresi açılır');
+ assert.ok(text(sheet).includes('Example title'),'pencerede link kartı görünür');
+ const publish=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='Paylaş');assert.ok(publish);
  await publish.props.onPress();await tick();await tick();
  assert.equal(h.posts.length,1);
  assert.equal(h.posts[0].preview_id,77);
