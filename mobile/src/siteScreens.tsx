@@ -26,11 +26,11 @@ export type SiteContentData={
 
 export type PreviewPost={title:string;excerpt:string;published_at:string|null}
 
-export function Btn({label,onPress,onLongPress,variant='soft',busy,disabled,accessibilityLabel}:{label:string;onPress:()=>void;onLongPress?:()=>void;variant?:'primary'|'soft'|'outline'|'danger';busy?:boolean;disabled?:boolean;accessibilityLabel?:string}){
+export function Btn({label,onPress,onLongPress,variant='soft',busy,disabled,accessibilityLabel,small,fill}:{label:string;onPress:()=>void;onLongPress?:()=>void;variant?:'primary'|'soft'|'outline'|'danger';busy?:boolean;disabled?:boolean;accessibilityLabel?:string;small?:boolean;fill?:boolean}){
  const styles=variant==='primary'?[s.btn,s.btnPrimary]:variant==='outline'?[s.btn,s.btnOutline]:variant==='danger'?[s.btn,s.btnDanger]:[s.btn];
  const text=variant==='primary'?s.btnPrimaryText:variant==='outline'?s.btnOutlineText:variant==='danger'?s.btnDangerText:s.btnSoftText;
- return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} disabled={busy||disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={[...styles,disabled?{opacity:.55}:null]}>
-  {busy?<ActivityIndicator color={variant==='primary'?'#FFFFFF':C.accent}/>:<Text style={text}>{label}</Text>}
+ return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} disabled={busy||disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={[...styles,small?s.btnSmall:null,fill?s.btnFill:null,disabled?{opacity:.55}:null]}>
+  {busy?<ActivityIndicator color={variant==='primary'?'#FFFFFF':C.accent}/>:<Text style={small?[text,s.btnSmallText]:text} numberOfLines={small?1:undefined}>{label}</Text>}
  </Pressable>;
 }
 
@@ -271,23 +271,55 @@ function convertBlock(block:PostBlock,type:'paragraph'|'heading'|'subheading'):P
  return{type,text:source};
 }
 
-// V69: görsel satırı — metin alanında "jpg yazısı" yerine GERÇEK görsel.
-// Genişlik tutamacı (◤..◢) satır içindeki @w işaretine yazar; görsel o yüzde
-// gösterilir. Kaldırma, yazı satırları arasından bu satırı siler.
-const IMAGE_WIDTHS=[40,60,80,100];
-export function EditorImageLine({url,alt,imageBaseUrl,onChangeWidth,onRemove}:{url:string;alt:string;imageBaseUrl?:string;onChangeWidth:(width:number)=>void;onRemove:()=>void}){
+// V70: görsel satırı — 68'in tek-alan yazımına V69'un "gerçek görsel"
+// görünümü. Yüzde düğmeleri KALDIRILDI: boyut, sağ alt köşe tutamacından
+// parmakla çekilerek ayarlanır (%20–%100 canlı önizleme, bırakınca @w
+// işaretine yazılır). Sağ üstteki ✕ görseli siler; görselin altında hiçbir
+// yazı/düğme satırı kalmaz. Sürükleme RN'in doğal View responder sistemiyle
+// yapılır (ek bağımlılık yok).
+const IMAGE_MIN_PERCENT=20,IMAGE_MAX_PERCENT=100;
+export function EditorImageLine({url,alt,initialWidth,imageBaseUrl,onChangeWidth,onRemove}:{url:string;alt:string;initialWidth:number;imageBaseUrl?:string;onChangeWidth:(width:number)=>void;onRemove:()=>void}){
  const imageUri=imageBaseUrl&&url.startsWith('/')?imageBaseUrl+url:url;
- const widthMatch=/@w(\d+)$/.exec(url);
- const [width,setShownWidth]=useState<number>(widthMatch?Number(widthMatch[1]):100);
- function applyWidth(next:number){
-  setShownWidth(next);
-  onChangeWidth(next);
+ // V70 kök düzeltme: genişlik URL'de değil AYRI prop'ta gelir (@w işareti
+ // body satırında durur; %60'lık bir görsel artık gerçekten %60 başlar).
+ const [width,setShownWidth]=useState<number>(Math.min(IMAGE_MAX_PERCENT,Math.max(IMAGE_MIN_PERCENT,initialWidth)));
+ // Sürüklemeyi %'ye çevirmek için parça (iç) genişliği ve canlı değer.
+ const wrapWidthRef=useRef(0),liveWidthRef=useRef(width),dragStartRef=useRef(width),dragStartXRef=useRef(0),draggingRef=useRef(false);
+ function beginDrag(e:{nativeEvent:{pageX?:number;touches?:{pageX?:number}[]}}){
+  draggingRef.current=true;
+  dragStartRef.current=liveWidthRef.current;
+  dragStartXRef.current=Number(e.nativeEvent.pageX??e.nativeEvent.touches?.[0]?.pageX)||0;
  }
- return <View style={s.editorImageWrap} accessibilityLabel="blog-görsel-satırı">
-  <Image source={{uri:imageUri}} style={[s.editorImage,{width:(width+'%') as `${number}%`}]} resizeMode="cover" accessibilityLabel="blog-görseli"/>
-  <View style={s.editorImageTools}>
-   {IMAGE_WIDTHS.map(w=><Btn key={w} label={w===100?'Tam':w+'%'} onPress={()=>applyWidth(w)} variant={width===w?'soft':'outline'} accessibilityLabel={`görsel-genişlik-${w}`}/>)}
-   <Btn label="✕ Kaldır" onPress={onRemove} variant="danger" accessibilityLabel="görsel-kaldır"/>
+ function moveDrag(e:{nativeEvent:{pageX?:number;touches?:{pageX?:number}[]}}){
+  if(!draggingRef.current||wrapWidthRef.current<=0)return;
+  const pageX=Number(e.nativeEvent.pageX??e.nativeEvent.touches?.[0]?.pageX);
+  if(!Number.isFinite(pageX))return;
+  const delta=Math.round((pageX-dragStartXRef.current)/wrapWidthRef.current*100);
+  const next=Math.min(IMAGE_MAX_PERCENT,Math.max(IMAGE_MIN_PERCENT,dragStartRef.current+delta));
+  if(next!==liveWidthRef.current){liveWidthRef.current=next;setShownWidth(next)}
+ }
+ function endDrag(){
+  if(!draggingRef.current)return;
+  draggingRef.current=false;
+  if(liveWidthRef.current!==dragStartRef.current)onChangeWidth(liveWidthRef.current);
+ }
+ return <View style={s.editorImageWrap} onLayout={e=>{wrapWidthRef.current=Math.max(0,e.nativeEvent.layout.width-16)}} accessibilityLabel="blog-görsel-satırı">
+  <View style={[s.editorImageBox,{width:(width+'%') as `${number}%`}]}
+   onStartShouldSetResponder={()=>false}
+   onMoveShouldSetResponder={()=>false}>
+   <Image source={{uri:imageUri}} style={s.editorImage} resizeMode="cover" accessibilityLabel="blog-görseli"/>
+   <Pressable accessibilityRole="button" accessibilityLabel="görsel-kaldır" accessibilityHint="Görseli yazıdan siler." onPress={onRemove} style={s.editorImageClose}>
+    <Text style={s.editorImageCloseText}>✕</Text>
+   </Pressable>
+   <View style={s.editorImageHandle} accessibilityLabel="görsel-boyut-tutamacı"
+    onStartShouldSetResponder={()=>true}
+    onMoveShouldSetResponder={()=>true}
+    onResponderGrant={beginDrag}
+    onResponderMove={moveDrag}
+    onResponderRelease={endDrag}
+    onResponderTerminate={endDrag}>
+    <Text style={s.editorImageHandleIcon}>◢</Text>
+   </View>
   </View>
  </View>;
 }
@@ -300,58 +332,64 @@ export function EditorImageLine({url,alt,imageBaseUrl,onChangeWidth,onRemove}:{u
 
 export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onBodySelectionChange,onAddImage,imageBusy,coverUrl,coverBusy,onPickCover,onRemoveCover,aiTopic,onAiTopicChange,onAiDraft,aiDraftBusy,seoBlocks,onNext,onBack,onSave,onPublish,saving,error,siteSlug,imageBaseUrl}:{step:1|2;title:string;body:string;onTitleChange:(v:string)=>void;onBodyChange:(v:string)=>void;onBodySelectionChange?:(selection:{start:number;end:number})=>void;onAddImage:()=>void;imageBusy:boolean;coverUrl:string;coverBusy:boolean;onPickCover:()=>void;onRemoveCover:()=>void;aiTopic:string;onAiTopicChange:(v:string)=>void;onAiDraft:()=>void;aiDraftBusy:boolean;seoBlocks:PostBlock[];onNext:()=>void;onBack:()=>void;onSave:()=>void;onPublish:()=>void;saving:boolean;error:string;siteSlug?:string;imageBaseUrl?:string}){
  const selectionRef=useRef({start:0,end:0});
- // V69: görseller metin alanında "![...](asset:x)" SATIRLARI olarak durur;
- // yazma deneyimi için alan satır satır render edilir: metin satırları normal
- // TextInput parçaları, görsel satırları gerçek Image + boyut tutamacıdır.
- // Odak/kelime akışı korunur: her parça kendi metnini yönetir, imleç imleci
- // takip eden parçaya yerleşir. Boş satırlar da parça olarak kalır (satır
- // sonu yapısı kaybolmaz). focusIndex=null → hiçbir parça odaklı değil.
+ // V70: 68'in TEK YAZI ALANI geri döndü. Gövde satırlara bölünür; ardışık
+ // metin satırları TEK multiline yazım alanı olarak birleşir (metin parçası),
+ // görsel satırları bu alanların ARASINDA gerçek Image olarak görünür.
+ // Kullanıcı 68'deki gibi tek alanda akıcı yazar; görsel de artık "jpg
+ // yazısı" değil gerçekten görünür ve imlecin olduğu yere eklenir.
  const lines=useMemo(()=>body.split('\n'),[body]);
  const [focusIndex,setFocusIndex]=useState<number|null>(null);
  const IMAGE_LINE=/^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})(?:@w(\d{1,3}))?\)$/;
- // Bir parçanın metni değişince gövdeyi satır satır yeniden kurar.
- function setLine(index:number,value:string){
+ const offsetOf=(arr:string[],line:number)=>arr.slice(0,line).reduce((sum,l)=>sum+l.length+1,0);
+ // Parçalar satır sırasına göre birleşik tek dizide durur: metin parçası =
+ // bir veya daha fazla ardışık metin/boş satır, görsel parçası = tek satır.
+ type Piece={kind:'text';start:number;end:number;text:string;offset:number;ordinal:number}|{kind:'image';line:number;alt:string;key:string;width:number};
+ const pieces=useMemo<Piece[]>(()=>{
+  const items:Piece[]=[];
+  let start=-1,ordinal=0;
+  const pushText=(from:number,to:number)=>{items.push({kind:'text',start:from,end:to,text:lines.slice(from,to+1).join('\n'),offset:offsetOf(lines,from),ordinal:ordinal++})};
+  lines.forEach((line,i)=>{
+   const m=IMAGE_LINE.exec(line);
+   if(m){
+    if(start>=0){pushText(start,i-1);start=-1}
+    items.push({kind:'image',line:i,alt:m[1],key:m[2],width:Number(m[3]??100)});
+   }else if(start<0)start=i;
+  });
+  if(start>=0)pushText(start,lines.length-1);
+  return items;
+ },[lines]);
+ const textCount=pieces.reduce((sum,p)=>sum+(p.kind==='text'?1:0),0);
+ // Odaklı metin parçasının son bilinen yerel imleci — işaret düğmeleri bunu
+ // kullanır. Hiç odak yoksa ilk satır kabul edilir.
+ const localSelectionRef=useRef({start:0,end:0});
+ function setPieceText(piece:{start:number;end:number},value:string){
   const next=lines.slice();
-  next[index]=value;
+  next.splice(piece.start,piece.end-piece.start+1,...value.split('\n'));
   onBodyChange(next.join('\n'));
  }
- // Enter'a basılınca (submitEditing) o satırın altına yeni boş paragraf satırı
- // eklenir; klavye akmaya devam eder.
- function splitLine(index:number){
-  const next=lines.slice();
-  next.splice(index+1,0,'');
-  onBodyChange(next.join('\n'));
-  setFocusIndex(index+1);
+ // İmlecin GLOBAL satırı: odaklı parçada son imleç konumu; odak yoksa 0.
+ function cursorLineOf(){
+  const piece=pieces.find(p=>p.kind==='text'&&p.ordinal===focusIndex);
+  if(!piece||piece.kind!=='text')return 0;
+  return piece.start+piece.text.slice(0,localSelectionRef.current.start).split('\n').length-1;
  }
- // V69 longPress sözleşmesi: basılı tutulan işaret düğmesi, ODAKLI satırın
- // (yoksa imlecin bulunduğu satırın) altına yeni işaretli satır açar.
+ // longPress sözleşmesi korunur: basılı tutulan işaret düğmesi, odaklı
+ // parçanın imleç satırının altına yeni işaretli satır açar.
  function insertLineBelow(marker:string){
-  const cursorLine=selectionRef.current.start>0
-   ?body.slice(0,selectionRef.current.start).split('\n').length-1
-   :0;
-  const target=focusIndex??cursorLine;
+  const target=cursorLineOf();
   const next=lines.slice();
   next.splice(target+1,0,marker);
   onBodyChange(next.join('\n'));
-  setFocusIndex(target+1);
  }
  function insertMarker(marker:string){
-  // V69 satır kipinde ODAKLI satırın başına uygulanır; tek alan kipinde
-  // imleç (selection) konumundaki satıra uygulanır. Odak yoksa ilk satır.
-  const singleLine=lines.length===1&&!IMAGE_LINE.test(lines[0]);
-  if(!singleLine){
-   const target=focusIndex??(selectionRef.current.start>0?body.slice(0,selectionRef.current.start).split('\n').length-1:0);
-   const next=lines.slice();
-   next[target]=marker+next[target].replace(/^(#{1,3}\s+|[-•*]\s+)/,'');
-   onBodyChange(next.join('\n'));
-   return;
-  }
-  const {start}=selectionRef.current;
-  const before=body.slice(0,start),after=body.slice(start);
-  const lineStart=before.lastIndexOf('\n')+1;
-  const existing=before.slice(lineStart).replace(/^(#{1,3}\s+|[-•*]\s+)/,'');
-  onBodyChange(before.slice(0,lineStart)+marker+existing+after);
+  // Dokunulan işaret, imlecin (odaklı parçanın son imleci, yoksa ilk satır)
+  // bulunduğu satırın başına yazılır; eski işaret temizlenir.
+  const target=cursorLineOf();
+  const next=lines.slice();
+  next[target]=marker+next[target].replace(/^(#{1,3}\s+|[-•*]\s+)/,'');
+  onBodyChange(next.join('\n'));
  }
+
  if(step===2){
   return <View>
    <View style={s.card}>
@@ -390,41 +428,27 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onBodySe
    <TextInput accessibilityLabel="yazı-başlığı" style={s.titleInput} value={title} onChangeText={onTitleChange} placeholder="örn. Diş Eti Kanaması Ne Zaman Tehlikeli?" placeholderTextColor={C.faint} maxLength={160}/>
   </View>
   <View style={s.writeCard}>
-   {/* V69: satır satır düzenleme — görsel satırları gerçek görsel olarak
-       görünür ve köşe tutamacından genişlikleri ayarlanabilir; metin satırları
-       normal yazım alanı gibi davranır. Alan hiç satır içermiyorsa tek boş
-       parça tek TextInput gibi çalışır. */}
-   {lines.length===1&&!IMAGE_LINE.test(lines[0])
-    ?<TextInput
-      accessibilityLabel="yazı-metni"
+   {/* V70: tek alan yazımı — ardışık metin satırları 68'deki gibi TEK geniş
+       yazım alanı; görsel satırları arada gerçek görsel olarak görünür.
+       Görselin sağ üst ✕'i siler, sağ alt köşesi parmakla çekilerek
+       boyutlanır; görselin altında yazı/düğme satırı yoktur. */}
+   {pieces.map(piece=>{
+    if(piece.kind==='text')return <TextInput
+      key={`t${piece.start}`}
+      accessibilityLabel={textCount===1?'yazı-metni':`yazı-metni-${piece.ordinal+1}`}
       style={s.bodyInput}
-      value={body}
-      onChangeText={onBodyChange}
-      onSelectionChange={({nativeEvent:{selection}})=>{selectionRef.current=selection;onBodySelectionChange?.(selection)}}
+      value={piece.text}
+      onChangeText={value=>setPieceText(piece,value)}
+      onFocus={()=>setFocusIndex(piece.ordinal)}
+      onSelectionChange={({nativeEvent:{selection}})=>{localSelectionRef.current=selection;const global={start:piece.offset+selection.start,end:piece.offset+selection.end};selectionRef.current=global;onBodySelectionChange?.(global)}}
       multiline
-      placeholder={'Yazınızı buraya yazın…\n\nBölüm başlığı için satır başına ## yazın.\nAlt başlık için ### ve madde için - kullanın.'}
+      placeholder={piece.start===0?'Yazınızı buraya yazın…\n\nBölüm başlığı için satır başına ## yazın.\nAlt başlık için ### ve madde için - kullanın.':''}
       placeholderTextColor={C.faint}
-     />
-    :lines.map((line,index)=>{
-      const match=IMAGE_LINE.exec(line);
-      if(!match)return <TextInput
-        key={index}
-        accessibilityLabel={`yazı-satır-${index+1}`}
-        style={s.lineInput}
-        value={line}
-        onChangeText={value=>setLine(index,value)}
-        onFocus={()=>setFocusIndex(index)}
-        onSelectionChange={({nativeEvent:{selection}})=>{selectionRef.current={start:selection.start+lines.slice(0,index).join('\n').length+(index>0?1:0),end:selection.end+lines.slice(0,index).join('\n').length+(index>0?1:0)};onBodySelectionChange?.(selectionRef.current)}}
-        onSubmitEditing={({nativeEvent:{text}})=>{if(text.trim()==='')splitLine(index)}}
-        blurOnSubmit={false}
-        placeholder={index===0?'Yazınızı buraya yazın… Bölüm başlığı için ## yazın':''}
-        placeholderTextColor={C.faint}
-        multiline={false}
-       />;
-      // Görsel satırı: gerçek görsel + genişlik tutamacı (V69 boyutlandırma).
-      const slug=siteSlug||'site';
-      return <EditorImageLine key={index} url={`/s/${slug}/g/${match[2]}`} alt={match[1]} imageBaseUrl={imageBaseUrl} onChangeWidth={width=>setLine(index,`![${match[1]}](asset:${match[2]}@w${width})`)} onRemove={()=>{const next=lines.slice();next.splice(index,1);onBodyChange(next.join('\n'))}}/>;
-     })}
+     />;
+    // Görsel satırı: gerçek görsel + ✕ silme + köşeden boyutlandırma (V70).
+    const slug=siteSlug||'site';
+    return <EditorImageLine key={`i${piece.line}`} url={`/s/${slug}/g/${piece.key}`} alt={piece.alt} initialWidth={piece.width} imageBaseUrl={imageBaseUrl} onChangeWidth={width=>{const next=lines.slice();next[piece.line]=`![${piece.alt}](asset:${piece.key}@w${width})`;onBodyChange(next.join('\n'))}} onRemove={()=>{const next=lines.slice();next.splice(piece.line,1);onBodyChange(next.join('\n'))}}/>;
+   })}
   </View>
   <View style={s.markerRow}>
    {/* V69: işaret düğmeleri iki kip — dokunma imlecin/odaklı satırın başına
@@ -436,7 +460,7 @@ export function WriteEditor({step,title,body,onTitleChange,onBodyChange,onBodySe
    <Btn label="- Madde" onPress={()=>insertMarker('- ')} onLongPress={()=>insertLineBelow('- ')} variant="outline" accessibilityLabel="yazı-madde-isareti"/>
    <Btn label={imageBusy?'Görsel yükleniyor…':'+ Görsel'} onPress={onAddImage} onLongPress={onAddImage} variant="outline" busy={imageBusy} accessibilityLabel="yazı-gorsel-ekle"/>
   </View>
-  <Text style={s.markerHint}>Dokununca imlecin satırına uygulanır · BASILI TUTUNCA odaklı satırın altına yeni satır ekler. Görsel de imlecin olduğu yere eklenir.</Text>
+  <Text style={s.markerHint}>Dokununca imlecin satırına uygulanır · BASILI TUTUNCA odaklı satırın altına yeni satır ekler. Görsel imlecin olduğu yere eklenir; sağ üst ✕ siler, sağ alt köşesinden tutup çekerek küçültüp genişletebilirsiniz.</Text>
   <View style={s.card}>
    <Text style={s.title}>AI Taslağı</Text>
    <Text style={s.meta}>Konuyu yazın; taslak yazı alanına eklenir, dilediğiniz gibi düzenlersiniz.</Text>
@@ -506,12 +530,13 @@ export function BlogListView({posts,onOpen,onNew,onSetStatus,onDelete,onViewOnSi
    {busyId===post.id
     ?<ActivityIndicator style={{marginTop:8}}/>
     :<View style={s.blockActions}>
-      <Btn label="Düzenle" onPress={()=>onOpen(post.id)} variant="outline" accessibilityLabel={`düzenle-${post.id}`}/>
+      {/* V70: satır eylem düğmeleri küçültüldü — Sil dahil hepsi TEK satıra sığar. */}
+      <Btn label="Düzenle" small fill onPress={()=>onOpen(post.id)} variant="outline" accessibilityLabel={`düzenle-${post.id}`}/>
       {post.status==='PUBLISHED'
-       ?<Btn label="Yayından Al" onPress={()=>onSetStatus(post,'geri-al')} variant="outline"/>
-       :<Btn label="Yayınla" onPress={()=>onSetStatus(post,'yayinla')} variant="soft" accessibilityLabel={`yazı-yayınla-${post.id}`}/>}
-      {post.status==='PUBLISHED'&&onViewOnSite?<Btn label="Sitede Gör" onPress={()=>onViewOnSite(post)} variant="outline" accessibilityLabel={`sitede-gör-${post.id}`}/>:null}
-      <Btn label="Sil" onPress={()=>onDelete(post)} variant="danger"/>
+       ?<Btn label="Yayından Al" small fill onPress={()=>onSetStatus(post,'geri-al')} variant="outline"/>
+       :<Btn label="Yayınla" small fill onPress={()=>onSetStatus(post,'yayinla')} variant="soft" accessibilityLabel={`yazı-yayınla-${post.id}`}/>}
+      {post.status==='PUBLISHED'&&onViewOnSite?<Btn label="Sitede Gör" small fill onPress={()=>onViewOnSite(post)} variant="outline" accessibilityLabel={`sitede-gör-${post.id}`}/>:null}
+      <Btn label="Sil" small fill onPress={()=>onDelete(post)} variant="danger"/>
      </View>}
   </View>)}
  </View>;
@@ -599,6 +624,10 @@ const s=StyleSheet.create({
  serviceGrid:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:12},
  creating:{flexDirection:'row',alignItems:'center',gap:10,marginTop:14},
  btn:{padding:11,minHeight:42,borderRadius:11,backgroundColor:C.accentSoft,alignItems:'center',justifyContent:'center',marginTop:8,minWidth:88},
+ // V70: dar satırlarda küçük düğme — blog listesinde Sil dahil tek satıra sığar.
+ btnSmall:{minHeight:34,paddingHorizontal:9,paddingVertical:7,minWidth:0,marginTop:0,borderRadius:9},
+ btnSmallText:{fontSize:12},
+ btnFill:{flex:1},
  btnPrimary:{backgroundColor:C.primary},
  btnOutline:{backgroundColor:C.card,borderWidth:1,borderColor:C.accentText},
  btnDanger:{backgroundColor:C.dangerSoft},
@@ -657,7 +686,7 @@ const s=StyleSheet.create({
  blockKindLabel:{color:C.muted,fontWeight:'800',fontSize:11,letterSpacing:.4},
  blockTypeRow:{flexDirection:'row',flexWrap:'wrap',gap:6,flex:1},
  blockInput:{backgroundColor:C.page,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,paddingVertical:8,color:C.ink,fontSize:14,minHeight:44,textAlignVertical:'top'},
- blockActions:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:8},
+ blockActions:{flexDirection:'row',flexWrap:'nowrap',gap:6,marginTop:8},
  imageBlock:{gap:8},
  imagePreview:{width:'100%',height:150,borderRadius:10,backgroundColor:C.page},
  pasteFrame:{width:'92%',borderRadius:18,backgroundColor:C.card,padding:16},
@@ -665,12 +694,15 @@ const s=StyleSheet.create({
  // V66 yazı odaklı editör
  writeCard:{borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.card,paddingHorizontal:4,paddingVertical:4},
  bodyInput:{backgroundColor:C.card,borderRadius:12,color:C.ink,fontSize:15.5,lineHeight:24,minHeight:300,paddingHorizontal:12,paddingVertical:12,textAlignVertical:'top'},
- // V69 satır satır yazma alanı: metin satırı parçaları — aralarındaki 1px
- // çizgi tüm metin akışını tek alan gibi gösterir; minHeight satır yüksekliği.
- lineInput:{backgroundColor:C.card,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,color:C.ink,fontSize:15.5,lineHeight:24,minHeight:44,paddingHorizontal:12,paddingVertical:10,textAlignVertical:'center'},
- editorImageWrap:{paddingHorizontal:8,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,alignItems:'center'},
- editorImage:{height:170,borderRadius:12,backgroundColor:C.page},
- editorImageTools:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:8,alignItems:'center',justifyContent:'center'},
+ // V70 görsel satırı: gerçek görsel + sağ üst ✕ + sağ alt köşe tutamacı.
+ // Görselin altında yazı/düğme satırı YOKTUR.
+ editorImageWrap:{paddingHorizontal:8,paddingVertical:10},
+ editorImageBox:{alignSelf:'stretch'},
+ editorImage:{width:'100%',aspectRatio:1.6,borderRadius:12,backgroundColor:C.page},
+ editorImageClose:{position:'absolute',top:6,right:6,width:30,height:30,borderRadius:15,backgroundColor:'rgba(7,27,53,0.72)',alignItems:'center',justifyContent:'center'},
+ editorImageCloseText:{color:'#FFFFFF',fontSize:15,fontWeight:'900',lineHeight:18},
+ editorImageHandle:{position:'absolute',bottom:6,right:6,width:30,height:30,borderRadius:15,backgroundColor:'rgba(7,27,53,0.72)',alignItems:'center',justifyContent:'center'},
+ editorImageHandleIcon:{color:'#FFFFFF',fontSize:13,fontWeight:'900',lineHeight:15},
  markerRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:10},
  markerHint:{color:C.muted,fontSize:11.5,marginTop:8,lineHeight:16},
  aiRow:{flexDirection:'row',gap:10,marginTop:10,alignItems:'center'},
