@@ -28,13 +28,18 @@ function component(api,file='NativePatientProfile',storage=new Map()){
  const secure={getItemAsync:async key=>storage.has(key)?storage.get(key):null,setItemAsync:async(key,value)=>storage.set(key,value),deleteItemAsync:async key=>storage.delete(key)};
  let sequence=0;const focusState={current:true};
  const alertCalls=[];
+ // V70: profil Randevu/AI'ı useNavigation ile kendi içinde çözer; test,
+ // navigate çağrılarını bu stub üzerinden doğrular.
+ const navigateCalls=[];
+ const navStub={navigate:(...args)=>navigateCalls.push(args)};
  const native={StyleSheet:{create:s=>s},AppState:{addEventListener:()=>({remove(){}})},Platform:{OS:'android'},Alert:{alert:(title,message,buttons)=>alertCalls.push({title,message,buttons})},...Object.fromEntries(['Modal','ActivityIndicator','KeyboardAvoidingView','Pressable','RefreshControl','ScrollView','Text','TextInput','View'].map(s=>[s,s])),ScrollView:props=>React.createElement('ScrollView',props,props.refreshControl,props.children)},exports={};
  const endpoints={getPatient:async()=>patient(8),getPatientTreatments:async()=>({items:[],next_cursor:null}),createTreatment:async()=>({ok:true,treatment_id:7,edit_revision:'d'.repeat(64),replayed:false}),updateTreatment:async()=>({ok:true,treatment_id:7,edit_revision:'d'.repeat(64),replayed:false}),...api};
- loadModuleRealm(code,exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='@react-navigation/native'?{useIsFocused:()=>focusState.current}:name==='./api'?endpoints:name==='./clinicalDate'?{clinicalDate:(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,parseClinicalDate:value=>/^\d{4}-\d{2}-\d{2}$/.test(value)}:name==='./realtime'?{useRealtime:()=>({lastEvent:null})}:name==='expo-secure-store'?secure:name==='expo-crypto'?{randomUUID:()=>`synthetic-treatment-request-${String(++sequence).padStart(8,'0')}`}:name==='./socialDraft'?{chunkedDraftStore:raw=>raw}:name==='./treatmentMutation'?intentExports:name==='./patientDeleteIntent'?deleteIntentExports:name==='./patientTreatmentPresentation'?patientTreatmentExports:name==='./patientTreatmentHistoryExpansion'?historyExpansionExports:name==='./patientProfilePresentation'?presentationExports:name==='./useSessionRenderKey'?useSessionRenderKeyExports:name==='./sessionRenderKey'?sessionRenderKeyExports:{default:'Child'});
+ loadModuleRealm(code,exports,name=>name==='react'?{...React,default:React}:name==='react-native'?native:name==='@react-navigation/native'?{useIsFocused:()=>focusState.current,useNavigation:()=>navStub}:name==='./api'?endpoints:name==='./clinicalDate'?{clinicalDate:(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,parseClinicalDate:value=>/^\d{4}-\d{2}-\d{2}$/.test(value)}:name==='./realtime'?{useRealtime:()=>({lastEvent:null})}:name==='expo-secure-store'?secure:name==='expo-crypto'?{randomUUID:()=>`synthetic-treatment-request-${String(++sequence).padStart(8,'0')}`}:name==='./socialDraft'?{chunkedDraftStore:raw=>raw}:name==='./treatmentMutation'?intentExports:name==='./patientDeleteIntent'?deleteIntentExports:name==='./patientTreatmentPresentation'?patientTreatmentExports:name==='./patientTreatmentHistoryExpansion'?historyExpansionExports:name==='./patientProfilePresentation'?presentationExports:name==='./useSessionRenderKey'?useSessionRenderKeyExports:name==='./sessionRenderKey'?sessionRenderKeyExports:{default:'Child'});
  const Original=exports.default;
  const Wrapped=props=>React.createElement(Original,{userId:1,...props});
  Wrapped.storage=storage;
  Wrapped.alertCalls=alertCalls;
+ Wrapped.navigateCalls=navigateCalls;
  Wrapped.focusState=focusState;
  return Wrapped;
 }
@@ -73,9 +78,9 @@ test('three-way profile merge adopts unrelated server edits and reports same-fie
  assert.equal(merged.conflicts[0].currentValue,'Kırık');
 });
 
-test('patient profile quick-action tiles are accessible and retain their native actions',async()=>{
+test('patient profile quick-action tiles are accessible; Randevu/AI navigate from the profile itself (V70)',async()=>{
  const calls=[];
- const routed={...actions,chart:()=>calls.push('chart'),analysis:()=>calls.push('analysis'),appointment:()=>calls.push('appointment')};
+ const routed={...actions,chart:()=>calls.push('chart')};
  const Profile=component({getPatient:async()=>patient(8)});let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Profile,{token:'one',patientId:8,actions:routed}))});
  const expected=['Diş Şeması','AI Analiz','Randevu','Tedavi'];
@@ -88,8 +93,17 @@ test('patient profile quick-action tiles are accessible and retain their native 
   const styles=Array.isArray(tile.props.style)?tile.props.style.flat(Infinity):[tile.props.style];
   assert.ok(styles.some(style=>style&&style.minHeight>=44),'every action tile must retain a 44pt touch target');
  }
- for(const tile of tiles.slice(0,3))await renderer.act(async()=>tile.props.onPress());
- assert.deepEqual(calls,['chart','analysis','appointment']);
+ // V70: Randevu ve AI profilin içinde useNavigation ile çözülür. Hasta
+ // profili PatientsEntry (tek ebeveyn) yolundan açıldığında App.tsx'in
+ // 2 seviyeli root() tanımsız kalıyor ve düğmeler sessizce çalışmıyordu;
+ // navigate eylemi kök stack'e kadar yukarı taşınır.
+ await renderer.act(async()=>tiles[1].props.onPress());
+ assert.deepEqual(Profile.navigateCalls.at(-1),['AppTabs',{screen:'AI',params:{patientId:8}}],'AI: AppTabs/AI patientId ile açılır');
+ await renderer.act(async()=>tiles[2].props.onPress());
+ assert.deepEqual(Profile.navigateCalls.at(-1),['Program',{patientId:8}],'Randevu: root stack Program patientId ile randevu formunu açar');
+ // Diş Şeması App.tsx'in actions'ından yönlendirilmeye devam eder (kendisi zaten güvenli).
+ await renderer.act(async()=>tiles[0].props.onPress());
+ assert.deepEqual(calls,['chart'],'chart actions.chart ile çalışmaya devam eder');
  await renderer.act(async()=>tiles[3].props.onPress());
  assert.ok(text(tree.toJSON()).includes('Yeni tedavi kaydı'),'treatment tile must open the existing treatment editor');
  await renderer.act(async()=>tree.unmount());
@@ -709,7 +723,7 @@ test('missing or no-longer-owned patient exits the stale profile route safely',a
 });
 
 test('pending patient deletion makes nested clinical media and analysis surfaces read-only',async()=>{
- const storage=new Map([['dai.patient-delete.v1.1.8',JSON.stringify(deleteIntentExports.createPatientDeleteIntent(1,8,'synthetic-patient-delete-0005'))]]);
+ const storage=new Map([['dai.patient-delete.v1.1.8',JSON.stringify(deleteIntentExports.createPatientDeleteIntent(1,8,'synthetic-patient-delete-0005')]]]);
  const Profile=component({getPatient:async()=>patient(8)},'NativePatientProfile',storage);let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Profile,{token:'one',patientId:8,actions}));await Promise.resolve();await Promise.resolve()});
  const children=tree.root.findAllByType('Child');
@@ -933,7 +947,7 @@ test('native patient edit controls match the web patient_detail field contract',
  const form=web.split('<form class="patient-info-edit-form"',2)[1]?.split('</form>',1)[0]||'';
  const webKeys=[...form.matchAll(/<(input|textarea)\b([^>]*)>/gi)]
   .filter(([,tag,attributes])=>tag.toLowerCase()==='textarea'||! /\btype\s*=\s*["']hidden["']/i.test(attributes))
-  .map(([,tag,attributes])=>attributes.match(/\bname\s*=\s*["']([^"']+)["']/i)?.[1])
+  .map(([,tag,attributes])=>attributes.match(/\bname\s*=\s*["']([^"']+)['"]/i)?.[1])
   .filter(Boolean);
  assert.ok(!webKeys.includes('expected_revision'),'hidden optimistic revision is not an editable profile field');
  assert.deepEqual(nativeKeys,webKeys,'native editable fields and ordering must match the canonical web form');
