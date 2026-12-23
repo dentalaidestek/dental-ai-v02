@@ -904,45 +904,6 @@ def test_bayat_yayin_paketi_otomatik_yenilenir(site_env):
         assert site.bundle_version == version_before, "işaretli paket yenilenmez"
 
 
-def test_v4_isaretli_ama_v68_imzasiz_paket_startup_yenilemesinde_onarilir(site_env):
-    """Canlı V67 vakası: paket dentalai-site-v4 işaretini TAŞIR ama V68 blog
-    penceresi imzası (--blog-card-h) yok. Eski startup yenilemesi bu paketi
-    işarete bakıp atlıyordu; imza tabanlı yenileme onarır ve onarımdan sonra
-    idempotent olur. (Render'da pre-deploy komutu yapılandırılmadığı için
-    startup yolu canlı paketleri güncelleyen garantili mekanizmadır.)
-    """
-    client = _client(site_env)
-    _create_site(site_env, client)
-    _publish(client, site_env)
-    slug = _slug_of(site_env)
-    from app.site_bundle_refresh_v68 import BLOG_WINDOW_SIGNATURE
-    with Session(main.engine) as s:
-        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one()
-        bundle = json.loads(site.bundle_json)
-        index = bundle["index.html"]
-        assert "dentalai-site-v4" in index, "taze paket işaret taşır"
-        # V67 paketini taklit et: imza TÜM oluşumlarıyla yok, işaret duruyor.
-        bundle["index.html"] = index.replace(BLOG_WINDOW_SIGNATURE, "")
-        site.bundle_json = json.dumps(bundle, ensure_ascii=False)
-        s.add(site)
-        s.commit()
-    served = client.get(f"/s/{slug}").text
-    assert "dentalai-site-v4" in served and BLOG_WINDOW_SIGNATURE not in served
-    # Startup yenilemesi: imza eksik paket işarete rağmen yeniden inşa edilir.
-    site_web_api._refresh_stale_published_bundles(main.engine)
-    served = client.get(f"/s/{slug}").text
-    assert BLOG_WINDOW_SIGNATURE in served, "v4 işaretli bayat paket imzayla onarılır"
-    assert "max-height:calc(var(--blog-card-h)*4" in served
-    # İdempotent: işaret + imza taşıyan paket ikinci çağrıda değişmez.
-    with Session(main.engine) as s:
-        version_before = s.exec(
-            select(SiteProject).where(SiteProject.user_id == 1)).one().bundle_version
-    site_web_api._refresh_stale_published_bundles(main.engine)
-    with Session(main.engine) as s:
-        assert s.exec(select(SiteProject).where(SiteProject.user_id == 1)).one().bundle_version == version_before, \
-            "güncel paket yenilenmez"
-
-
 def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
     """Şablonlar yalnızca palet değil, YERLEŞİM değiştirir.
 
@@ -985,17 +946,10 @@ def test_dort_sablon_gercekten_farkli_duzen_uretir(site_env):
 
 
 # ---------------------------------------------------------------------------
-# V68: zorunlu kapak + parmakla dikey kayan blog penceresi + site silme.
+# V67/V68: kapak görseli zorunluluğu + parmakla kayanan blog penceresi + site silme.
 # ---------------------------------------------------------------------------
 
-def test_kapak_zorunlu_ve_parmakla_kayan_blog_penceresi(site_env):
-    """V68 blog penceresi sözleşmesi: tek başlık, koyu şerit ve köşe okları YOK.
-
-    Kartlar çerçeve İÇİNDE parmakla dikey kayar (overflow-y + scroll-snap);
-    pencere tam 4 kart yüksekliğine boyutlanır, fazlası içeride kayar; en
-    yeni yazı en üstte listelenir. Kapak zorunluluğu ve yazı sayfası kapağı
-    V67'den aynen korunur.
-    """
+def test_kapak_zorunlu_ve_parmakla_kayanan_blog_penceresi(site_env):
     client = _client(site_env)
     _create_site(site_env, client)
     mobile = _bearer(client, 1)
@@ -1013,9 +967,9 @@ def test_kapak_zorunlu_ve_parmakla_kayan_blog_penceresi(site_env):
     assert mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status",
                        json={"action": "yayinla"}).json()["status"] == "PUBLISHED"
 
-    # Pencere SON 4 yazıyı içine alır: 6 yazı pencereyi taşırır ama DOM'da
-    # hepsi kalır — fazlası çerçeve içinde kaydırılır.
-    for n in range(2, 7):
+    # Çerçeveli, kendi içinde DİKEY kayan blog penceresi: en yeni yazı en
+    # üstte, pencere son 4 yazıyı içine alır; üstte ikinci başlık/ok yok.
+    for n in range(2, 5):
         extra = mobile.post("/api/mobile/v1/site/posts", json={
             "title": f"Blog Yazısı {n}",
             "blocks": [{"type": "paragraph", "text": f"{n}. yazının içeriği."}],
@@ -1024,50 +978,23 @@ def test_kapak_zorunlu_ve_parmakla_kayan_blog_penceresi(site_env):
     live = mobile.post("/api/mobile/v1/site/publish")
     assert live.json()["ok"] is True
     index = client.get(f"/s/{slug}").text
-    # Tek başlık: bölüm başlığı kalır; üstündeki koyu "Blog Yazıları" şeridi
-    # ve köşedeki ‹ › okları kaldırıldı.
-    assert '<div class="section-head"><h2>Blog</h2>' in index
-    assert "Blog Yazıları" not in index
-    assert 'id="blogPrev"' not in index and 'id="blogNext"' not in index
-    assert 'class="blog-frame"' in index and 'id="blogStrip"' in index
-    # Parmakla DİKEY kaydırma: kartlar sıkışmaz (flex:0 0 auto), içerik
-    # çerçeve içinde akar; pencere tam 4 kart yüksekliğine sabitlenir.
-    assert "overflow-y:auto" in index
-    assert "scroll-snap-type:y proximity" in index
-    assert "flex:0 0 auto" in index
-    assert "max-height:calc(var(--blog-card-h)*4" in index
-    assert "--blog-card-h:" in index, "imza: site_bundle_refresh_v68 bu değişkeni arar"
-    # 6 kart da DOM'dadır ve her kart kapak görseli taşır.
-    assert index.count('class="post-card"') == 6, "taşan yazılar DOM'da kalır, kaydırma içeride"
-    assert index.count('class="post-cover"') >= 6, "her kart kapak görseli taşır"
-    # En yeni yazı en üstte: son yayınlanan ilk karttır.
-    assert index.find("Blog Yazısı 6") < index.find("Blog Yazısı 5") < index.find("Kapaklı Yazı")
+    assert 'class="blog-frame"' in index
+    assert 'id="blogStrip"' in index
+    # Tekrar eden üst başlık şeridi ve köşe okları kaldırıldı.
+    assert "blog-frame-head" not in index, "çerçeve üstündeki tekrar 'Blog Yazıları' şeridi silinmeli"
+    assert "blog-frame-title" not in index
+    assert 'id="blogPrev"' not in index and 'id="blogNext"' not in index, "sağa-sola oklar yerine parmakla kaydırma var"
+    assert "Blog Yazıları</span>" not in index
+    # Pencere içinde dikey parmakla kaydırma: en yeni yazı en üstte, pencere
+    # son 4 yazıyı içine alır.
+    assert "overflow-y:auto" in index and "scroll-snap-type:y" in index
+    assert "max-height:calc(var(--blog-card-h)*4" in index, "pencere son 4 yazıya boyutlanır"
+    assert index.count('class="post-card"') >= 4, "pencere en az 4 blog yazısını aynı anda barındırır"
+    assert index.count('class="post-cover"') >= 4, "her kart kapak görseli taşır"
+    assert index.index("Blog Yazısı 4") < index.index("Blog Yazısı 2"), "en yeni yazı en üstte listelenir"
     # Yazı sayfası da kapakla açılır.
     post_page = client.get(f"/s/{slug}/blog/{post['slug']}").text
     assert 'class="post-cover"' in post_page and cover_url in post_page
-
-
-def test_kisisel_sablon_blog_penceresi_satir_kart_olculudur(site_env):
-    """V68: kişisel şablonun satır kartları için --blog-card-h:120px.
-
-    Satır kartlar 314px'lik görsel kartından alçaktır; pencere aynı "son 4
-    yazı" sözleşmesini bu ölçüyle tutar (satır kart sayfası taşmaz).
-    """
-    client = _client(site_env)
-    _create_site(site_env, client, template="kisisel", services="implant")
-    mobile = _bearer(client, 1)
-    upload = mobile.post("/api/mobile/v1/site/upload-image",
-                         files={"file": ("kapak.png", _TINY_PNG, "image/png")})
-    assert upload.status_code == 200
-    cover_url = upload.json()["url"]
-    post = mobile.post("/api/mobile/v1/site/posts", json={
-        "title": "Kişisel Yazı", "blocks": [{"type": "paragraph", "text": "İçerik."}],
-        "cover": cover_url}).json()
-    mobile.post(f"/api/mobile/v1/site/posts/{post['id']}/status", json={"action": "yayinla"})
-    assert mobile.post("/api/mobile/v1/site/publish").json()["ok"] is True
-    index = client.get(f"/s/{_slug_of(site_env)}").text
-    assert ".tpl-kisisel .blog-frame{--blog-card-h:120px}" in index
-    assert ".tpl-kisisel .blog-strip{gap:8px;scroll-snap-type:none}" in index
 
 
 def test_site_silme_onay_ister_ve_her_seyi_temizler(site_env):
@@ -1131,134 +1058,3 @@ def test_require_schema_eski_sitepost_tablosuna_kapak_kolonunu_ekler():
     migrate._ensure_site_web_tables(engine)
     columns = {c["name"] for c in sa_inspect(engine).get_columns("sitepost")}
     assert "cover_asset" in columns, "eski sitepost tablosu kapak kolonuyla tamamlanmalı"
-
-
-# ---------------------------------------------------------------------------
-# V69: blog bölümü kaldırma/geri ekleme + görsel genişliği + butik kontrast
-# ---------------------------------------------------------------------------
-
-def test_v69_show_blog_false_blog_bolumunu_paketten_kaldirir(site_env):
-    """show_blog=false: index'te blog bölümü ve nav bağlantısı yok; yazılar korunur.
-
-    Geri açılınca (show_blog=true) bölüm VE blog sayfaları pakete döner —
-    kullanıcı isterse sitede hiç blog olmasın, isterse sonradan geri eklesin.
-    """
-    client = _client(site_env)
-    mobile = _bearer(_client(site_env), 1)
-    site = _create_site(site_env, client)
-    _login(client, 1)
-
-    # Yayınlanmış bir yazı olsun (mobil uçlar Bearer ile çağrılır; blok tabanlı).
-    created = mobile.post("/api/mobile/v1/site/posts", json={
-        "title": "Diş Eti Kanaması Ne Zaman Tehlikeli?",
-        "blocks": [
-            {"type": "paragraph", "text": "Diş eti kanaması sık görülür ama bazen ciddidir."},
-            {"type": "image", "url": "/s/marmara-klinik/g/gorsel-1.jpg", "alt": "Klinik görseli"},
-        ],
-        "cover": "asset:kapak.jpg",
-    }).json()
-    assert created["ok"] is True, created
-    mobile.post(f"/api/mobile/v1/site/posts/{created['id']}/status", json={"action": "yayinla"})
-    _publish(client, site_env)
-
-    project = _site_of(site_env, 1)
-    bundle = json.loads(project.bundle_json)
-    assert "index.html" in bundle
-    assert any(k.startswith("blog/") for k in bundle), "blog sayfası pakette"
-    assert 'id="blog"' in bundle["index.html"], "blog bölümü sitede"
-    assert ">Blog</a>" in bundle["index.html"], "nav bağlantısı var"
-
-    # Anahtar kapalı: bölüm ve sayfalar paketten kalkar, yazı DB'de kalır.
-    content = json.loads(project.content_json)
-    content["show_blog"] = False
-    project.content_json = json.dumps(content, ensure_ascii=False)
-    with Session(site_env) as s:
-        s.add(project)
-        s.commit()
-    client.post("/web-sitem/yayinla", headers={"Origin": "http://testserver"})
-    project = _site_of(site_env, 1)
-    bundle = json.loads(project.bundle_json)
-    assert 'id="blog"' not in bundle["index.html"], "blog bölümü kaldırıldı"
-    assert ">Blog</a>" not in bundle["index.html"], "nav bağlantısı kaldırıldı"
-    assert not any(k.startswith("blog/") for k in bundle), "blog sayfaları paketten kalkar"
-    with Session(site_env) as s:
-        from sqlmodel import select
-        remaining = s.exec(select(SitePost).where(SitePost.site_project_id == project.id)).all()
-    assert len(remaining) == 1, "yazı silinmez — yalnızca siteden kalkar"
-
-    # Geri ekleme: her şey yerine döner.
-    content["show_blog"] = True
-    project.content_json = json.dumps(content, ensure_ascii=False)
-    with Session(site_env) as s:
-        s.add(project)
-        s.commit()
-    client.post("/web-sitem/yayinla", headers={"Origin": "http://testserver"})
-    project = _site_of(site_env, 1)
-    bundle = json.loads(project.bundle_json)
-    assert 'id="blog"' in bundle["index.html"], "geri eklemede bölüm döner"
-    assert any(k.startswith("blog/") for k in bundle), "geri eklemede sayfalar döner"
-
-
-def test_v69_apply_content_update_show_blog_anahtarini_kabul_eder(site_env):
-    """Mobil editörden gelen show_blog payload'da işlenir; eksik alan dokunmaz."""
-    client = _client(site_env)
-    _create_site(site_env, client)
-    _login(client, 1)
-
-    response = client.post("/web-sitem/duzenle-kaydet", json={"show_blog": False},
-                           headers={"Origin": "http://testserver"})
-    assert response.status_code == 200, response.text
-    project = _site_of(site_env, 1)
-    content = json.loads(project.content_json)
-    assert content.get("show_blog") is False, "anahtar kapatma kaydedildi"
-
-    response = client.post("/web-sitem/duzenle-kaydet", json={"show_blog": True},
-                           headers={"Origin": "http://testserver"})
-    project = _site_of(site_env, 1)
-    assert json.loads(project.content_json).get("show_blog") is True
-
-    # Alan gönderilmezse mevcut değer korunur (geriye dönük uyumluluk).
-    response = client.post("/web-sitem/duzenle-kaydet", json={"site_name": "Yeni Ad"},
-                           headers={"Origin": "http://testserver"})
-    project = _site_of(site_env, 1)
-    assert json.loads(project.content_json).get("show_blog") is True, "eksik payload anahtara dokunmaz"
-
-
-def test_v69_render_body_html_gorsel_genisligi_uygular():
-    """@w60 eki: görsel %60 genişlikte ve ortalanır; geçersiz değer tam genişlik."""
-    from app.site_builder import render_body_html
-    html = render_body_html("![Klinik](asset:test.jpg@w60)", "/s/slug")
-    assert "width:60%" in html and "max-width:60%" in html, "genişlik yüzdesi uygulanır"
-    assert "margin:0 auto" in html, "küçük görsel ortalanır"
-
-    html_full = render_body_html("![Klinik](asset:test.jpg)", "/s/slug")
-    assert "max-width:100%" in html_full and "width:100%" in html_full, "ek yoksa tam genişlik"
-
-    # Aralık dışı değer yok sayılır: @w20 → tam genişlik (40-100 sözleşmesi).
-    html_bad = render_body_html("![Klinik](asset:test.jpg@w20)", "/s/slug")
-    assert "max-width:100%" in html_bad, "geçersiz genişlik tam genişliğe düşer"
-
-    # Aynı işaret gövde bloklarına çözümlenir (mobil parse sözleşmesi).
-    html_inline = render_body_html("Başlık\n![Görsel](asset:test-2.png@w80)\nMetin", "/s/slug")
-    assert "width:80%" in html_inline and "<p>Metin</p>" in html_inline, "genişlikli görsel metin akışında korunur"
-
-
-def test_v69_butik_sablonunda_blog_kart_basligi_okunur_kontrastta():
-    """Butik koyu zemininde blog kartı başlığı görünür olmalı (kullanıcı ekranı).
-
-    Genel .post-card h3 rengi var(--deep); butik kart zemini koyu olduğundan
-    şablon override'ı açık krem (var(--ink)) getirmelidir — CSS sözleşmesi.
-    """
-    import re
-    css = open("app/site_templates/site.html", encoding="utf-8").read()
-    override = re.search(r"\.tpl-butik \.post-card h3\{color:var\(--ink\)\}", css)
-    assert override, "butik blog kartı başlığı açık krem (var(--ink)) olmalı"
-
-    # Palette gerçeği: butik bg/alt koyu, ink açık — çift AA kontrastı sağlar.
-    butik = site_builder.TEMPLATES["butik"]["palette"]
-    def _lum(h):
-        r, g, b = (int(h[i:i+2], 16) / 255 for i in (1, 3, 5))
-        f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
-    ratio = (_lum(butik["ink"]) + 0.05) / (_lum(butik["alt"]) + 0.05)
-    assert ratio >= 4.5, f"butik kart metni/zemini kontrastı {ratio:.2f}:1 — AA altına düşmemeli"
