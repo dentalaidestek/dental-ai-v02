@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <!-- dentalai-site-v4 -->
+<!-- dentalai-site-v70 -->
 <meta charset="UTF-8">
 <meta name="color-scheme" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
 <meta name="supported-color-schemes" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
@@ -214,16 +215,18 @@ section{padding:4rem 0}
 .tpl-butik .grid-3{grid-template-columns:repeat(2,1fr);gap:1.2rem}
 @media(max-width:640px){.tpl-butik .grid-3{grid-template-columns:1fr}}
 .tpl-butik .card{background:var(--alt);border-color:var(--line);border-radius:6px}
+/* V70: koyu kahve hizmet kartı zemininde siyah h3 görünmüyordu — beyaz. */
+.tpl-butik .card h3{color:#fff}
 .tpl-butik .card .num{background:transparent;color:var(--gold);font-family:Georgia,'Times New Roman',serif;font-size:1.5rem}
 .tpl-butik .hours{background:var(--alt);border-color:var(--line)}
 .tpl-butik .hours th{background:transparent;color:var(--gold)}
 .tpl-butik .hours td:last-child{color:var(--gold)}
 .tpl-butik .post-card{background:var(--alt);border-color:var(--line);border-radius:6px}
-/* V69 kök sebep: genel .post-card h3 kuralı rengi var(--deep) (#171310, siyaha
-   yakın) bırakıyordu; butik kart zemini var(--alt) (#26211b koyu kahve) olduğundan
-   başlık görünmüyordu. Kalıcı çözüm: butik blog kartı başlığı var(--ink) (açık krem)
-   ve özet paragrafı da açık krem olarak sabitlenir — altın tarih/okuma vurgusu korunur. */
-.tpl-butik .post-card h3{color:var(--ink)}
+/* V70: genel .post-card h3 kuralı rengi var(--deep) (#171310, siyaha yakın)
+   bırakıyordu; butik kart zemini var(--alt) koyu kahve olduğundan başlık
+   görünmüyordu. Kullanıcı isteğiyle butik blog kartı başlığı BEYAZ sabitlenir
+   ve özet paragrafı açık kremde kalır — altın tarih/okuma vurgusu korunur. */
+.tpl-butik .post-card h3{color:#fff}
 .tpl-butik .post-card p{color:var(--ink);opacity:.82}
 .tpl-butik .post-card .date,.tpl-butik .post-card .read{color:var(--gold)}
 .tpl-butik .post-card .post-cover-fallback{background:var(--mint);color:var(--gold)}
