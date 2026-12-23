@@ -480,7 +480,7 @@ test('week calendar groups entries under date headings like web',async()=>{
 });
 
 
-test('week inline-add actions appear after each complete day group and carry the chosen date into the editor',async()=>{
+test('V70: gün sonu inline "＋ Ders ekle" satırı kaldırıldı — ekleme tek program-ekle düğmesinden',async()=>{
  const data=page('week'),base=data.items[0];
  data.items=[
   {...base,key:'1:2030-01-07T10:00',event_id:1,start_local:'2030-01-07T10:00',title:'First day morning'},
@@ -492,28 +492,31 @@ test('week inline-add actions appear after each complete day group and carry the
  let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Program,{token:'token',userId:1}));await tick()});
  const addButtons=tree.root.findAllByType('Pressable').filter(node=>node.findAllByType('Text').some(child=>text(child)==='＋ Ders ekle'));
- assert.equal(addButtons.length,2,'one inline add follows each completed day group');
- await renderer.act(async()=>addButtons[1].props.onPress());
- const editor=tree.root.findByType('NativeProgramEditor');
- assert.equal(editor.props.initialType,'CLASS');
- assert.equal(editor.props.initialDate,'2030-01-08');
+ assert.equal(addButtons.length,0,'inline ders ekle satırı artık render edilmez (kullanıcı istemesiyle V70)');
+ // Kaynak sözleşme: programInlineCreateFor ve inlineAddRow NativeProgram'dan çıktı.
+ const src=fs.readFileSync(require.resolve('../src/NativeProgram.tsx'),'utf8');
+ assert.ok(!src.includes('programInlineCreateFor'),'NativeProgram programInlineCreateFor kullanmaz');
+ assert.ok(!src.includes('inlineAddRow'),'inlineAddRow stili kaldırıldı');
+ // Ana ekleme düğmesi hâlâ listenin altında durur.
+ const mainAdd=tree.root.findAllByType('Pressable').filter(node=>node.props.accessibilityLabel==='program-ekle');
+ assert.equal(mainAdd.length,1,'ekleme listenin altındaki tek program-ekle düğmesinden yapılır');
  await renderer.act(async()=>tree.unmount());
 });
 
-test('week inline add waits for the final cursor page before exposing the last date action',async()=>{
+test('V70: ekleme akışı bozulmadı — program-ekle düğmesi editörü açar',async()=>{
  const data=page('week');
- data.next_cursor='program-cursor-token-00000001';
- data.next_offset=null;
- data.total=51;
  const Program=component('NativeProgram',{getProgram:async()=>data});
  let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Program,{token:'token',userId:1}));await tick()});
- const addButtons=tree.root.findAllByType('Pressable').filter(node=>node.findAllByType('Text').some(child=>text(child)==='＋ Ders ekle'));
- assert.equal(addButtons.length,0,'the current page tail may continue the same date group');
+ const mainAdd=tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityLabel==='program-ekle');
+ assert.ok(mainAdd,'program-ekle düğmesi görünür');
+ await renderer.act(async()=>mainAdd.props.onPress());
+ const editor=tree.root.findByType('NativeProgramEditor');
+ assert.ok(editor,'editör açılır');
  await renderer.act(async()=>tree.unmount());
 });
 
-test('native Program editor applies the inline-add date and preserves the suggested time',async()=>{
+test('native Program editor applies the initial date/type and preserves the suggested time',async()=>{
  const Editor=component('NativeProgramEditor',{});
  let tree;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Editor,{token:'token',userId:1,page:page(),initialType:'CLASS',initialDate:'2030-01-09',onSaved(){},onClose(){}}));await tick()});
