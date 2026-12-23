@@ -96,7 +96,7 @@ function openAcademicLink(url:string){
 function Icon({n,a=false}:{n:string;a?:boolean}){if(n==="messages")return <View style={{width:24,height:24}}><View style={{position:"absolute",left:2,top:3,width:21,height:16,borderWidth:2,borderRadius:4,borderColor:a?C.navy:C.muted}}/><View style={{position:"absolute",left:6,top:16,width:6,height:6,borderLeftWidth:2,borderBottomWidth:2,backgroundColor:C.white,borderColor:a?C.navy:C.muted,transform:[{skewY:"-35deg"}]}}/></View>;const m:any={home:"⌂",patients:"♙",ai:"✦",calendar:"□",profile:"○",plus:"+",search:"⌕",chevron:"›",clock:"◷"};return <Text style={[s.icon,{color:a?C.navy:C.muted}]}>{m[n]||"•"}</Text>}
 function Logo({small=false}){return <View style={[s.logo,{width:small?42:70,height:small?42:70,borderRadius:small?14:22}]}><Text style={{fontSize:small?22:36}}>🦷</Text></View>}
 function Splash(){return <View style={s.splash}><Logo/><Text style={s.brand}>DENTAL AI</Text><Text style={s.splashSub}>Diş hekimliği için akıllı çalışma alanı</Text></View>}
-function Login({done}:{done:(token:string,user:User)=>void}){return <NativeAuth done={done}/>}
+function Login({done}:{done:(token:string,user:User)=>void}){return <NativeAuth done={done}/>;}
 
 function Header({title,sub,action}:{title:string;sub?:string;action?:React.ReactNode}){return <View style={s.header}><View style={{flex:1}}><Text style={s.hTitle}>{title}</Text>{sub&&<Text style={s.hSub}>{sub}</Text>}</View>{action}</View>}
 function Stat({v,l}:{v:any;l:string}){return <View style={s.stat}><Text style={s.statV}>{v}</Text><Text style={s.statL}>{l}</Text></View>}
@@ -141,6 +141,8 @@ function CategoryLanding({title,introIcon,items,showVoiceExam=true}:{title:strin
   if(target==="AI"){nav.navigate("DentalAIEntry");return;}
   nav.navigate(target);
  };
+ // Referans tasarım: beyaz üst barda solda lacivert geri ok, ortada DENTAL AI logosu;
+ // açık mavi giriş kartı (ikon kutusu + başlık + açıklama); altta iki katman süs dalgası.
  return <View style={{flex:1,backgroundColor:"#FCFCFD"}}>
   <View style={{backgroundColor:"#FFFFFF",flexDirection:"row",alignItems:"center",paddingTop:6,paddingBottom:8,paddingHorizontal:10,gap:8}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={()=>nav.goBack()} style={{width:38,height:38,alignItems:"center",justifyContent:"center"}}><BackArrowIcon size={24}/></Pressable>
@@ -181,8 +183,7 @@ function Home({token,user}:{token:string;user:User}){
  const displayName=dashboardProfessionalName(user.professional_title,user.display_name||user.username);
  const load=useCallback(async()=>{
   try{setD(await getDashboard(token));setHomeError("")}
-  catch(e:any){setHomeError(e?.message||"Ana sayfa yüklenemedi.")
-  }
+  catch(e:any){setHomeError(e?.message||"Ana sayfa yüklenemedi.")}
  },[token]);
  // "Son Analizler" reads the real analysis-history first page so the voice-review
  // flag and TR status labels work; the dashboard snapshot stays as fallback.
@@ -212,10 +213,13 @@ function Home({token,user}:{token:string;user:User}){
   ?(typeof programEvent.start_time==="string"?programEvent.start_time:programEvent.start_at?new Date(programEvent.start_at).toLocaleString("tr-TR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Saat belirtilmedi")
   :"";
  const programDetail=programEvent?[programEvent.patient_name,programEvent.type_label||programEvent.event_type].filter(Boolean).join(" · "):"";
+ // Compact "gg.aa · aa:ss · başlık" rows for the next upcoming events; the event
+ // already shown on the program card is excluded so nothing is listed twice.
  const shownProgramEvent=hasProgramSnapshot
   ?(d?.dashboard_event?{title:d.dashboard_event.title,start_time:d.dashboard_event.start_time}:null)
   :(programEvent&&typeof programEvent.title==="string"?{title:programEvent.title,start_at:typeof programEvent.start_at==="string"?programEvent.start_at:undefined}:null);
  const upcomingRows=dashboardUpcomingRows(d?.upcoming_events,shownProgramEvent);
+ // Web topbar menu-toggle parity (base.html #mainMenu): same entries mapped to native screens.
  const menuItems:Array<[string,()=>void]>= [["Hesabım (Profil)",()=>nav.navigate("Profile")],["Programım",()=>nav.navigate("Program")],["Dental Akış",()=>nav.navigate("DentalFlow")],["Diş Şemaları",()=>nav.navigate("Patients",{screen:"ToothChartBrowser"})],["Analiz Geçmişi",()=>nav.navigate("AnalysisHistory")],["Destek Taleplerim",()=>nav.navigate("SupportRequests")],["Hakkımızda",()=>setInfoDoc(LEGAL_DOCS.about)],["İletişim",()=>setInfoDoc(LEGAL_DOCS.contact)],["Kullanım ve Topluluk Kuralları",()=>setInfoDoc(LEGAL_DOCS.rules)],["Gizlilik",()=>setInfoDoc(LEGAL_DOCS.privacy)]];
  if(String(user.role||"").toUpperCase()==="ADMIN")menuItems.push(["Dental Akış Yönetimi",()=>nav.navigate("SocialAdmin")]);
  return <View style={{flex:1}}>
@@ -334,7 +338,7 @@ function Home({token,user}:{token:string;user:User}){
  </View>}
  </View>
 }
-function NewPatient({token,onCreated}:{token:string;onCreated:(p:Patient)=>void}){return <NativeNewPatient token={token} onCreated={onCreated}/>}
+function NewPatient({token,onCreated}:{token:string;onCreated:(p:Patient)=>void}){return <NativeNewPatient token={token} onCreated={onCreated}/>;}
 
 function Patients({token,route,chartMode=false}:{token:string;route?:any;chartMode?:boolean}){
  const nav:any=useNavigation(),[q,setQ]=useState(""),[search,setSearch]=useState("");
@@ -344,6 +348,8 @@ function Patients({token,route,chartMode=false}:{token:string;route?:any;chartMo
   setQ(normalized);
   setSearch(normalized);
  },[q]);
+ // Match the web directory's live filtering while debouncing network-backed
+ // pagination so a long patient register does not trigger a request per key.
  useEffect(()=>{
   const normalized=normalizePatientDirectorySearch(q);
   if(normalized===search)return;
@@ -410,31 +416,46 @@ function PatientDetailScreen({token,userId,route,navigation}:{token:string;userI
 }
 
 function AI({token,userId,patientId}:{token:string;userId:number;patientId?:number}){return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Dental AI" sub="Görüntü analizi"/><NativeDentalAI key={patientId||"new-analysis"} token={token} userId={userId} initialPatientId={patientId}/></ScrollView>}
-function Program({token,userId,route}:{token:string;userId:number;route?:any}){const eventId=Number.isSafeInteger(route?.params?.eventId)&&route.params.eventId>0?route.params.eventId:undefined;const openRequestId=Number.isSafeInteger(route?.params?.openRequestId)?route.params.openRequestId:0;const programRenderKey=useSessionRenderKey(`${token}:${userId}:${openRequestId}`);return <NativeProgram key={programRenderKey} token={token} userId={userId} initialEventId={eventId}/>}
+function Program({token,userId,route}:{token:string;userId:number;route?:any}){const eventId=Number.isSafeInteger(route?.params?.eventId)&&route.params.eventId>0?route.params.eventId:undefined;const openRequestId=Number.isSafeInteger(route?.params?.openRequestId)?route.params.openRequestId:0;const programRenderKey=useSessionRenderKey(`${token}:${userId}:${openRequestId}`);return <NativeProgram key={programRenderKey} token={token} userId={userId} initialEventId={eventId}/>;}
 
 function Profile({user,signOut,token,onUserChanged}:{user:User;signOut:()=>void;token:string;onUserChanged:(user:User)=>void}){const nav:any=useNavigation();const accountRenderKey=useSessionRenderKey(`${token}:${user.id}`);return <NativeAccount key={accountRenderKey} token={token} user={user} onChanged={onUserChanged} signOut={signOut} onMessages={()=>nav.navigate("Consultations")} onNotifications={()=>nav.navigate("Notifications")} onExperts={()=>nav.navigate("ExpertDirectory")} onAcademic={()=>nav.navigate("Academic")} onHistory={()=>nav.navigate("AnalysisHistory")} onPublicProfile={()=>nav.navigate("ExpertProfile",{id:user.id,name:user.display_name})} onExpertProfile={id=>nav.navigate("ExpertProfile",{id})} onClinics={()=>nav.navigate("ClinicMyClinics")} onWebSitem={()=>nav.navigate("WebSitem")}/>}
 
 const Tabs=createBottomTabNavigator(),Stack=createNativeStackNavigator();
+// initialRouteName lets category entry points (PatientsEntry) start the nested
+// patient navigator at the requested screen (ToothChartBrowser) instead of always
+// opening the patient list; the tab's own stack keeps the default start screen.
 function PatientStack({token,userId,initialRouteName}:{token:string;userId:number;initialRouteName?:string}){return <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{headerTintColor:C.navy,headerShadowVisible:false,headerTitleStyle:{fontWeight:"800"}}}><Stack.Screen name="PatientsList" options={{title:"Hastalar",headerShown:false}}>{(p:any)=> <Patients token={token} route={p.route}/>}</Stack.Screen><Stack.Screen name="ToothChartBrowser" options={{title:"Diş Şeması"}}>{(p:any)=><Patients token={token} route={p.route} chartMode/>}</Stack.Screen><Stack.Screen name="PatientDetail" options={{title:"Hasta"}}>{(p:any)=><PatientDetailScreen {...p} token={token} userId={userId}/>}</Stack.Screen><Stack.Screen name="ToothChart" options={{title:"Diş Şeması"}}>{(p:any)=><View style={[s.page,{padding:0}]}><NativeToothChart token={token} userId={userId} patientId={p.route.params.id}/></View>}</Stack.Screen><Stack.Screen name="NewPatient" options={{title:"Yeni Hasta"}}>{({navigation}:any)=><NewPatient token={token} onCreated={(p)=>{navigation.replace("PatientDetail",{id:p.id})}}/>}</Stack.Screen></Stack.Navigator>}
 function MessagesTabScreen({token,userId,navigation,onClear,onFocusRef}:{token:string;userId:number;navigation:any;onClear:()=>void;onFocusRef:{current:boolean}}){
  const focused=useIsFocused();
  useEffect(()=>{onFocusRef.current=focused;if(focused)onClear()},[focused,onClear,onFocusRef]);
+ // Consultations düğümü burada kurulur: kimlik (token+userId) değişmeden
+ // danışmanlık girişine aktarılır; sekme içi KlinikArkadaşım filtresi
+ // ClinicMessagesSwitch'te aynı kimlikle çalışır.
  return <ClinicMessagesSwitch token={token} navigation={navigation} consultations={<Consultations token={token} userId={userId} navigation={navigation}/>}/>;
 }
 function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;signOut:()=>void;onUserChanged:(user:User)=>void}){
+ // Web paintMessageBadge parity: a red count on the Mesajlar tab that grows with
+ // incoming consultation messages and clears when the tab is opened.
  const[msgUnread,setMsgUnread]=useState(0);
  const messagesFocused=useRef(false);
  const{lastEvent}=useRealtime();
+ // Danışmanlık ve KlinikArkadaşım okunmamışları tek rozette birleşir; her iki
+ // sayaç da yetkili endpointlerden toplanır (web paintMessageBadge paritesi).
  useEffect(()=>{let live=true;Promise.all([getMessagesUnreadCount(token).catch(()=>({count:0})),getProfessionalUnreadCount(token).catch(()=>({count:0}))]).then(([a,b])=>{if(live)setMsgUnread((Number(a.count)||0)+(Number(b.count)||0))});return()=>{live=false}},[token]);
  useEffect(()=>{
   if(!lastEvent)return;
   const type=String(lastEvent.event_type||lastEvent.type||"");
+  // Web parity (base.html): only incoming, non-replay MESSAGE_CREATED bumps the badge.
   if(type==="MESSAGE_CREATED"&&Number(lastEvent.payload?.case_id||0)>0&&lastEvent.payload?.is_outgoing===false&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
+  // KlinikArkadaşım mesajları aynı rozeti büyütür (ayrı sekme sayfası: KlinikArkadaşım filtresi).
   if(type==="CLINIC_MESSAGE_CREATED"&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
  },[lastEvent]);
  useEffect(()=>{
   if(!lastEvent||String(lastEvent.event_type||lastEvent.type||"")!=="CASE_READ")return;
-  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).then(()=>getProfessionalUnreadCount(token)).then(r=>{if(live)setMsgUnread(value=>Math.min(99,value+(Number(r.count)||0))}).catch(()=>{});
+  // CASE_READ: re-seed from the authoritative unread-count endpoints. The
+  // consultation seed replaces the badge, the professional seed is added on
+  // top, so the combined total always equals authoritative counts.
+  let live=true;getMessagesUnreadCount(token).then(r=>{if(live)setMsgUnread(Math.min(99,Number(r.count)||0))}).then(()=>getProfessionalUnreadCount(token)).then(r=>{if(live)setMsgUnread(value=>Math.min(99,value+(Number(r.count)||0)))}).catch(()=>{});
   return()=>{live=false};
  },[lastEvent,token]);
  return <Tabs.Navigator screenOptions={{headerShown:false,tabBarActiveTintColor:C.navy,tabBarInactiveTintColor:C.muted,tabBarHideOnKeyboard:true,tabBarStyle:{paddingTop:7,borderTopColor:C.line},tabBarLabelStyle:{fontSize:11,fontWeight:"700"}}}>
@@ -483,6 +504,8 @@ function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut
 function NotificationPermissionIntro({token,userId}:{token:string;userId:number}){
  const [visible,setVisible]=useState(false),[working,setWorking]=useState(false);
  useEffect(()=>{let mounted=true;void(async()=>{try{const flag=await SecureStore.getItemAsync("dai.notification.intro."+userId);if(mounted&&!flag)setVisible(true)}catch{}})();return()=>{mounted=false}},[userId]);
+ // Kullanıcı isteği: uygulama açılır açılmaz işletim sistemi bildirim izni bir kez istenir.
+ // requestNativePushPermissionOnEntry kendi kalıcı bayrağını tutar; modal bilgilendirmeye devam eder.
  useEffect(()=>{const timer=setTimeout(()=>{void requestNativePushPermissionOnEntry(token,userId)},800);return()=>clearTimeout(timer)},[token,userId]);
  async function finish(){
   if(working)return;setWorking(true);
@@ -538,7 +561,7 @@ function AppContent(){
    try{await unregisterNativePushForLogout(session.token,session.user.id);}
    catch{
     Alert.alert("Cihaz bildirimi kaldırılamadı","Sunucuya ulaşılamadığı için bu cihazın bildirim kaydı doğrulanamadı. Yine de çıkış yaparsanız genel bildirimler bir süre daha gelebilir; klinik içerik gönderilmez.",[
-     {text:"Vazgeç",",style:"cancel"},
+     {text:"Vazgeç",style:"cancel"},
      {text:"Yine de çıkış yap",style:"destructive",onPress:()=>void finishSignOut()}
     ]);
     return;
