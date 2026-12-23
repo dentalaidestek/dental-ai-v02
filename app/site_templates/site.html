@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <!-- dentalai-site-v4 -->
+<!-- dentalai-site-v70: butik hizmet kartı başlıkları açık krem (V70 yenileme imzası) -->
 <meta charset="UTF-8">
 <meta name="color-scheme" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
 <meta name="supported-color-schemes" content="{% if t.id == 'butik' %}dark{% else %}light{% endif %}">
@@ -214,6 +215,12 @@ section{padding:4rem 0}
 .tpl-butik .grid-3{grid-template-columns:repeat(2,1fr);gap:1.2rem}
 @media(max-width:640px){.tpl-butik .grid-3{grid-template-columns:1fr}}
 .tpl-butik .card{background:var(--alt);border-color:var(--line);border-radius:6px}
+/* V70 kök sebep: hizmet kartları (.card) butikte var(--alt) koyu zeminde,
+   ancak .card h3 rengi genel kuralda var(--deep) (siyaha yakın) kalıyordu;
+   hizmet başlıkları koyu zeminde okunmuyordu. V69'daki blog kartı çözümüyle
+   aynı açık krem uygulanır — hizmet kartı h3 + blog kartı h3 birlikte
+   okunur; paketteki dentalai-site-v70 imzası yenileme kapısıdır. */
+.tpl-butik .card h3{color:var(--ink)}
 .tpl-butik .card .num{background:transparent;color:var(--gold);font-family:Georgia,'Times New Roman',serif;font-size:1.5rem}
 .tpl-butik .hours{background:var(--alt);border-color:var(--line)}
 .tpl-butik .hours th{background:transparent;color:var(--gold)}
