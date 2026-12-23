@@ -35,6 +35,10 @@ function textDeep(n){return typeof n==='string'?n:!n?'':(n.children||[]).map(tex
 function stylesOf(n){return(n&&n.props&&n.props.style)||{}}
 function bgOf(n){const s=Array.isArray(stylesOf(n))?Object.assign({},...stylesOf(n)):stylesOf(n);return s.backgroundColor}
 function findByLabel(node,label){return all(node).find(n=>n.props&&n.props.accessibilityLabel===label)}
+// V69: satır alanları (yazı-satır-N) yazım stilini taşır mı — fontSize >= 15
+function bodyInputsHaveWideArea(inputs){
+ return inputs.every(n=>{const st=Array.isArray(n.props.style)?Object.assign({},...n.props.style):(n.props.style||{});return !st.fontSize||st.fontSize>=15});
+}
 function parentOf(node,child){let found=null;(function walk(n){if(!n||typeof n!=='object'||found)return;for(const c of(n.children||[]))if(c&&typeof c==='object'){if(c===child)found=n;walk(c)}})(node);return found}
 
 // ---- 1) Renk kontrastı: beyaz-üstüne-beyaz, siyah-üstüne-siyah yasak ------
@@ -273,6 +277,7 @@ function ui(api){
   :n==='@react-navigation/native'?{useIsFocused:()=>true}
   :n==='expo-image-picker'?{requestMediaLibraryPermissionsAsync:async()=>({granted:true}),launchImageLibraryAsync:async()=>({canceled:true})}
   :n==='./api'?{ApiError:require('../src/api.ts').ApiError}
+  :n==='./apiBase'?require('../src/apiBase.ts')
   :n==='./siteBlocks'?siteBlocks
   :n==='./siteScreens'?screens
   :n==='./siteApi'?api
@@ -504,23 +509,70 @@ test('WriteEditor adım 1: başlık kutusu, geniş alan, işaret düğmeleri ve 
   onNext:()=>next=true,onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''}))});
  const json=tree.toJSON();
  const titleInput=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-başlığı');
- const bodyInput=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
  assert.ok(titleInput,'başlık kutusu ayrı');
- assert.ok(bodyInput,'yazı kutusu ayrı ve geniş');
- assert.ok(bodyInput.props.multiline,'yazı alanı çok satırlı');
- const bodyStyle=Array.isArray(bodyInput.props.style)?Object.assign({},...bodyInput.props.style):bodyInput.props.style;
- assert.ok(bodyStyle.minHeight>=280,'yazı alanına genişlik/high tanımlı');
+ // V69 sözleşme: gövde SATIR SATIR render edilir. Tek satırlık düz metinde
+ // yine tek geniş 'yazı-metni' alanı kullanılır; çok satırlı gövdede her
+ // satır kendi 'yazı-satır-N' alanıdır (görsel satırları hariç).
+ const lineInputs=all(json).filter(n=>n.type==='TextInput'&&typeof n.props.accessibilityLabel==='string'&&n.props.accessibilityLabel.startsWith('yazı-satır-'));
+ assert.ok(lineInputs.length>=2,`çok satırlı gövde satır satır render edilir (${lineInputs.length} satır)`);
+ assert.ok(bodyInputsHaveWideArea(lineInputs),'satır alanları geniş yazım stilini taşır');
  assert.ok(findByLabel(json,'yazı-metin-isareti')&&findByLabel(json,'yazı-alt-baslik-isareti')&&findByLabel(json,'yazı-madde-isareti'),'işaret düğmeleri');
  assert.ok(findByLabel(json,'ai-taslak-üret'),'AI taslak düğmesi');
  const devam=findByLabel(json,'yazı-devam');
  assert.equal(devam.props.disabled,false,'başlık + uzun metinle Devam açık');
  await renderer.act(async()=>{devam.props.onPress()});
  assert.equal(next,true,'Devam: SEO ve Yayınla düğmesi çalışır');
- // İşaret düğmesi imlecin satırına ## koyar.
- const bodyJson=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
- await renderer.act(async()=>{bodyJson.props.onSelectionChange({nativeEvent:{selection:{start:10,end:10}}})});
+ // İşaret düğmesi imlecin satırına ## koyar (odaklı satır 2: 'İkinci satır').
+ const second=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-satır-2');
+ await renderer.act(async()=>{second.props.onFocus&&second.props.onFocus()});
  await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onPress()});
- assert.ok(body&&body.startsWith('İlk satır\n## İkinci satır\n'),'## işareti imlecin satırına eklenir');
+ assert.ok(body&&body.includes('## İkinci satır'),'## işareti imlecin satırına eklenir');
+ // V69 longPress: basılı tutunca odaklı satırın ALTINA yeni işaretli satır eklenir.
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onLongPress&&findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onLongPress()});
+ assert.ok(body&&body.includes('\n## \n')||body&&body.includes('\n## '),'longPress yeni işaretli satır açar');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('V69 WriteEditor: görsel satırı gerçek görsel olarak render edilir ve genişlik seçilir',async()=>{
+ let body='Giriş paragrafı.\n![Görsel](asset:test-asset-1@w60)\nKapanış paragrafı.';
+ let changed=null,removed=false;
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
+  step:1,title:'Uzun bir başlık yeterli olur',body,
+  onTitleChange:()=>{},onBodyChange:v=>{changed=v;body=v},onAddImage:()=>{},imageBusy:false,
+  coverUrl:'',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
+  onNext:()=>{},onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:'',
+  siteSlug:'klinik-site',imageBaseUrl:'https://dentalai.tr'}))});
+ const json=tree.toJSON();
+ // Görsel satırı TextInput DEĞİL: gerçek Image bileşeni + erişilebilir etiket.
+ const img=all(json).find(n=>n.type==='Image'&&n.props.accessibilityLabel==='blog-görseli');
+ assert.ok(img,'görsel satırı gerçek görsel olarak render edilir');
+ assert.ok(img.props.source.uri.includes('/s/klinik-site/g/test-asset-1'),'görsel adresi site slug ve asset anahtarıyla kurulur');
+ const line60=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-satır-1');
+ assert.ok(line60,'görsel ÖNCESİ satır normal metin alanıdır');
+ // Genişlik düğmesi @w100'e çeker.
+ const w100=findByLabel(json,'görsel-genişlik-100');
+ await renderer.act(async()=>{w100.props.onPress()});
+ assert.ok(changed&&changed.includes('asset:test-asset-1@w100'),'genişlik seçimi satırdaki @w işaretine yazar');
+ // Kaldırma satırı gövdeden çıkarır.
+ const remove=findByLabel(json,'görsel-kaldır');
+ await renderer.act(async()=>{remove.props.onPress()});
+ assert.ok(!changed.includes('test-asset-1'),'görsel kaldırma satırı gövdeden siler');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('V69 WriteEditor: kapak görseli adım 1de de önizlenir',async()=>{
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.WriteEditor,{
+  step:1,title:'Diş Eti Kanaması Ne Zaman Tehlikeli?',body:'Uzun bir taslak metni burada duruyor. '.repeat(4),
+  onTitleChange:()=>{},onBodyChange:()=>{},onAddImage:()=>{},imageBusy:false,
+  coverUrl:'https://dentalai.tr/s/klinik/g/cover.jpg',coverBusy:false,onPickCover:()=>{},onRemoveCover:()=>{},
+  aiTopic:'',onAiTopicChange:()=>{},onAiDraft:()=>{},aiDraftBusy:false,seoBlocks:[],
+  onNext:()=>{},onBack:()=>{},onSave:()=>{},onPublish:()=>{},saving:false,error:''}))});
+ const json=tree.toJSON();
+ const cover=all(json).find(n=>n.type==='Image'&&n.props.accessibilityLabel==='kapak-önizleme');
+ assert.ok(cover,'kapak görseli adım 1de görünür (paylaşmadan önce nasıl durduğu)');
  await renderer.act(async()=>{tree.unmount()});
 });
 

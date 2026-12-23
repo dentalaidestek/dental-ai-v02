@@ -75,6 +75,14 @@ export function assetKeyFromSiteUrl(url:string):string{
  return match?match[2]:'';
 }
 
+/** V69: görsel genişlik yüzdesi (40/60/80/100). "@w80" yoksa tam genişlik. */
+export function assetWidthFromKey(key:string):number{
+ const match=/^([A-Za-z0-9._-]{1,120})@w(\d{1,3})$/.exec((key||'').trim());
+ if(!match)return 100;
+ const width=Number(match[2]);
+ return width>=40&&width<=100?width:100;
+}
+
 export function blocksToWritableText(blocks:PostBlock[]):string{
  const lines:string[]=[];
  for(const block of blocks.slice(0,200)){
@@ -97,7 +105,8 @@ export function writableTextToBlocks(text:string,siteSlug:string):PostBlock[]{
  for(const rawLine of (text||'').replace(/\r/g,'').split('\n')){
   const line=rawLine.trim();
   if(!line){flushBullets();continue}
-  const asset=/^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})\)$/.exec(line);
+  // "@w80" genişlik eki V69: görsel satırında opsiyonel; 40-100 aralığı dışı yok sayılır.
+  const asset=/^!\[([^\]]{0,200})\]\(asset:([A-Za-z0-9._-]{1,120})(?:@w(\d{1,3}))?\)$/.exec(line);
   if(asset){flushBullets();blocks.push({type:'image',url:`/s/${siteSlug}/g/${asset[2]}`,alt:asset[1]});continue}
   if(/^###\s+/.test(line)){flushBullets();blocks.push({type:'subheading',text:line.replace(/^###\s+/,'').slice(0,300)});continue}
   if(/^##\s+/.test(line)){flushBullets();blocks.push({type:'heading',text:line.replace(/^##\s+/,'').slice(0,300)});continue}

@@ -219,6 +219,12 @@ section{padding:4rem 0}
 .tpl-butik .hours th{background:transparent;color:var(--gold)}
 .tpl-butik .hours td:last-child{color:var(--gold)}
 .tpl-butik .post-card{background:var(--alt);border-color:var(--line);border-radius:6px}
+/* V69 kök sebep: genel .post-card h3 kuralı rengi var(--deep) (#171310, siyaha
+   yakın) bırakıyordu; butik kart zemini var(--alt) (#26211b koyu kahve) olduğundan
+   başlık görünmüyordu. Kalıcı çözüm: butik blog kartı başlığı var(--ink) (açık krem)
+   ve özet paragrafı da açık krem olarak sabitlenir — altın tarih/okuma vurgusu korunur. */
+.tpl-butik .post-card h3{color:var(--ink)}
+.tpl-butik .post-card p{color:var(--ink);opacity:.82}
 .tpl-butik .post-card .date,.tpl-butik .post-card .read{color:var(--gold)}
 .tpl-butik .post-card .post-cover-fallback{background:var(--mint);color:var(--gold)}
 .tpl-butik .cta-band{background:linear-gradient(120deg,#2a2118,var(--deep));border:1px solid var(--gold)}
@@ -245,7 +251,7 @@ section{padding:4rem 0}
       <li><a href="#hizmetler">Hizmetler</a></li>
       <li><a href="#hakkimizda">Hakkında</a></li>
       {% if content.reviews %}<li><a href="#yorumlar">Hasta Yorumları</a></li>{% endif %}
-      <li><a href="#blog">Blog</a></li>
+      {% if show_blog != false %}<li><a href="#blog">Blog</a></li>{% endif %}
       <li><a href="#iletisim">İletişim</a></li>
     </ul>
     <a href="#randevu" class="nav-cta">{{ content.hero.cta_label or 'Randevu Al' }}</a>
@@ -407,6 +413,10 @@ section{padding:4rem 0}
 </section>
 {% endif %}
 
+{# V69: site sahibi isterse blog bölümü siteden tamamen kalkar (content.show_blog
+   false). Nav'daki "Blog" bağlantısı da aynı koşulla gizlenir; yazılar korunur,
+   anahtar geri açılınca bölüm ve sayfalar yeniden pakete girer. #}
+{% if show_blog != false %}
 <section id="blog" style="background:var(--alt)">
   <div class="container">
     <div class="section-head"><h2>Blog</h2><p>Güncel bilgilendirme yazılarımız.</p></div>
@@ -446,6 +456,7 @@ section{padding:4rem 0}
     </div>
   </div>
 </section>
+{% endif %}
 
 <section id="randevu" style="padding-top:0">
   <div class="container">

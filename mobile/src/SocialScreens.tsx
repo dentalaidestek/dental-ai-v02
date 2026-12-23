@@ -299,6 +299,16 @@ function Composer({
     }
   }
 
+  // V69 tek önizleme butonu: link varsa ve önizleme henüz yoksa/ Bayatsa
+  // önce link önizlemesi alınır (paylaşım aynı önizlemeyi kullanır), ardından
+  // gönderi önizleme penceresi her durumda açılır.
+  async function openPreviewWindow() {
+    if (lock.current || previewBusy || busy || d.draft.attempted) return;
+    const url = d.draft.link.trim();
+    if (url && !d.draft.preview_id) await previewLink();
+    setPreviewWindow(true);
+  }
+
   async function post() {
     if (lock.current || previewBusy) return;
     if (d.draft.attempted) {
@@ -420,11 +430,8 @@ function Composer({
               }}
               style={s.input}
             />
-            <Button
-              title={previewBusy ? "Önizleme alınıyor…" : d.draft.preview_id ? "Önizlemeyi yenile" : "Önizlemeyi getir"}
-              onPress={() => void previewLink()}
-              disabled={busy || previewBusy || d.draft.attempted || !d.draft.link.trim()}
-            />
+            {/* V69: "Önizlemeyi getir" butonu kaldırıldı — link önizlemesi
+                "Önizle" butonunda otomatik alınır (tek buton sözleşmesi). */}
             {d.draft.link.trim() && (
               <Pressable
                 accessibilityRole="link"
@@ -635,9 +642,12 @@ function Composer({
               </Text>
             )}
             <Text style={s.error}>{error || d.error}</Text>
+            {/* V69: link önizlemesi ayrı bir buton değildir; "Önizle" tek
+                butonunda toplanır — link varsa ve önizleme henüz alınımadıysa
+                önce otomatik alınır, sonra gönderi önizleme penceresi açılır. */}
             <Button
               title="Önizle"
-              onPress={() => setPreviewWindow(true)}
+              onPress={() => void openPreviewWindow()}
               disabled={
                 busy ||
                 previewBusy ||
@@ -2340,7 +2350,8 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
   },
   author: { fontSize: 14, fontWeight: "800", color: C.text },
-  verified: { fontSize: 11, fontWeight: "700", color: "#1769AA", marginTop: 2 },
+  // V69: doğrulama rozeti yeşil — uzman profilindeki badge rengiyle aynı ton.
+  verified: { fontSize: 11, fontWeight: "700", color: "#16784B", marginTop: 2 },
   moderationBox: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: "#F0D9A8", backgroundColor: "#FFF9ED", marginVertical: 8, gap: 6 },
   moderationTitle: { color: "#8A4B08", fontSize: 13, fontWeight: "800" },
   moderationAction: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 10, borderRadius: 9, backgroundColor: "#FCECCB" },
