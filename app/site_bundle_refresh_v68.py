@@ -32,6 +32,12 @@ import json
 # değişkenini üretir (blog-strip max-height hesabı --blog-card-h ile yapılır).
 BLOG_WINDOW_SIGNATURE = "--blog-card-h:"
 
+# V70 imzası: butik temada koyu zemin üstündeki siyah kart başlıkları BEYAZA
+# alındı (hizmet kartı h3 + blog kartı h3). Bu HTML yorumu yalnızca V70+
+# şablonuyla üretilen paketlerde bulunur; taşımayan V68/V69 paketleri de
+# bayattır ve aynı yenileme akışıyla onarılır.
+BOUTIQUE_TITLE_SIGNATURE = "dentalai-site-v70"
+
 
 def refresh(engine) -> int:
     """İmza taşımayan yayınlı paketleri yeni şablonla yeniden inşa eder.
@@ -51,7 +57,8 @@ def refresh(engine) -> int:
         ).all()
         for site in sites:
             bundle = json.loads(site.bundle_json or "{}")
-            if BLOG_WINDOW_SIGNATURE in (bundle.get("index.html") or ""):
+            index_html = bundle.get("index.html") or ""
+            if BLOG_WINDOW_SIGNATURE in index_html and BOUTIQUE_TITLE_SIGNATURE in index_html:
                 continue
             try:
                 content = json.loads(site.content_json or "{}")
