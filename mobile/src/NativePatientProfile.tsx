@@ -196,7 +196,7 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
    if(page.items.some(item=>treatmentPageIds.current.has(item.id)))
     throw Error('Tedavi geçmişinde tekrarlanan kayıt algılandı. Mevcut kayıtlar korundu; geçmişi yenileyin.');
    if(page.next_cursor&&(page.next_cursor===cursor||treatmentPageCursors.current.has(page.next_cursor)))
-    throw Error('Tedavi geçmişinde sayfalama döngüsü algılandı. Mevcut kayıtlar korundu; geçmişi yenileyin.');
+    throw Error('Tedavi geçmişi sayfalama döngüsü algılandı. Mevcut kayıtlar korundu; geçmişi yenileyin.');
    page.items.forEach(item=>treatmentPageIds.current.add(item.id));
    treatmentPageCursors.current.add(cursor);
    if(page.next_cursor)treatmentPageCursors.current.add(page.next_cursor);
