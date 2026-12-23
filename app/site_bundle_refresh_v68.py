@@ -1,24 +1,18 @@
-"""V68 blog penceresi dağıtım yenilemesi.
+"""Site paketi dağıtım yenilemesi (V68 blog penceresi → V70 butik beyaz başlıklar).
 
 Render pre-deploy adımı olarak çalışır (render.yaml):
 
     python -m app.migrate && python -m app.site_bundle_refresh_v68
 
-"Parmakla kayan blog penceresi" şablonundan ÖNCE üretilmiş yayınlı site
-paketlerini, dağıtım trafiğe açılmadan önce yeni şablonla yeniden inşa eder.
-Böylece kullanıcı uygulama güncellemesi veya elle yeniden yayınlama yapmadan
-sitedeki yeni blog bölümünü kazanır.
+Yenileme anahtarı İÇERİK İMZASIDIR: imza taşımayan yayınlı paket eski
+şablonla üretilmiştir ve yenilenir. İmza taşıyan paketler atlanır — işlem
+idempotenttir, her dağıtımda yalnızca gerçekten bayat paketler inşa edilir.
 
-Yenileme anahtarı İÇERİK İMZASIDIR: index.html içinde --blog-card-h CSS
-değişkeni yoksa paket eski şablonla üretilmiştir ve yenilenir. İmza taşıyan
-paketler atlanır — işlem idempotenttir, her dağıtımda yalnızca gerçekten
-bayat paketler inşa edilir.
-
-Başlangıçtaki app.site_web_api._refresh_stale_published_bundles iş parçacığı
-v4 işaretine bakar ve v4 işaretli paketlere dokunmaz; bu modül o boşluğu imza
-tabanlı olarak kapatır. İki yenileyici de birbirini bozmaz: v4 işaretli YENİ
-paketler her ikisi tarafından atlanır (churn yok), v4 işaretli ESKİ paketler
-yalnızca burada yenilenir.
+ÖNEMLİ (V70): imza TEK KAYNAKTIR — app.site_web_api'deki startup yenileyicisi
+buradan BLOG_WINDOW_SIGNATURE'ı IMPORT EDER. Sabit değeri V70' görünce
+taşımayan TÜM eski paketler (V67 ve daha öncekiler olduğu gibi V68/V69 blog
+pencereli paketler dahil) startup'ta yeni şablonla otomatik onarılır;
+site_web_api dosyası değişmeden çalışır.
 
 Hata asla dağıtımı bloklamaz: tek site hatası atlanır, beklenmedik durumda
 modül 0 döner ve dağıtım devam eder.
@@ -28,15 +22,11 @@ from __future__ import annotations
 
 import json
 
-# Yeni blog penceresinin ayırt edici imzası: yalnızca V68+ şablonu bu CSS
-# değişkenini üretir (blog-strip max-height hesabı --blog-card-h ile yapılır).
-BLOG_WINDOW_SIGNATURE = "--blog-card-h:"
-
-# V70 imzası: butik temada koyu zemin üstündeki siyah kart başlıkları BEYAZA
-# alındı (hizmet kartı h3 + blog kartı h3). Bu HTML yorumu yalnızca V70+
-# şablonuyla üretilen paketlerde bulunur; taşımayan V68/V69 paketleri de
-# bayattır ve aynı yenileme akışıyla onarılır.
-BOUTIQUE_TITLE_SIGNATURE = "dentalai-site-v70"
+# V70 imzası: butik temada koyu kahve zemin üstündeki siyah kart başlıkları
+# BEYAZA alındı (hizmet kartı h3 + blog kartı h3). Bu HTML yorumu yalnızca
+# V70+ şablonuyla üretilen paketlerde bulunur; taşımayan paketler bayattır.
+# site_web_api._refresh_stale_published_bundles aynı sabiti import eder.
+BLOG_WINDOW_SIGNATURE = "dentalai-site-v70"
 
 
 def refresh(engine) -> int:
@@ -58,7 +48,7 @@ def refresh(engine) -> int:
         for site in sites:
             bundle = json.loads(site.bundle_json or "{}")
             index_html = bundle.get("index.html") or ""
-            if BLOG_WINDOW_SIGNATURE in index_html and BOUTIQUE_TITLE_SIGNATURE in index_html:
+            if BLOG_WINDOW_SIGNATURE in index_html:
                 continue
             try:
                 content = json.loads(site.content_json or "{}")
