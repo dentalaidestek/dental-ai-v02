@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Alert,AppState,BackHandler,FlatList,Modal,PanResponder,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useIsFocused,useNavigation,usePreventRemove} from '@react-navigation/native';
 import {getProgram,ProgramOccurrence,ProgramPage,ProgramView,programAction,checkProgramConflicts,verifyProgramAction} from './programApi';
@@ -32,7 +32,7 @@ function programRangeTitle(view:ProgramView,page:ProgramPage|null):string{
  return a.m===b.m?`${a.d} – ${b.d} ${b.m} ${b.y}`:`${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`;
 }
 function programPeriodLabel(view:ProgramView){return view==='today'?'Bugün':view==='month'?'Bu ay':'Bu hafta'}
-function programEmptyTitle(view:ProgramView){return view==='today'?'Bugüne ait kayıt bulunmuyor':view==='month'?'Bu aya ait kayıt bulunmıyor':'Bu haftaya ait kayıt bulunmuyor'}
+function programEmptyTitle(view:ProgramView){return view==='today'?'Bugüne ait kayıt bulunmuyor':view==='month'?'Bu aya ait kayıt bulunmuyor':'Bu haftaya ait kayıt bulunmuyor'}
 const p=StyleSheet.create({
  topBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:8,backgroundColor:P.card,borderBottomWidth:1,borderBottomColor:P.line},
  topSide:{width:40,height:40,alignItems:'center',justifyContent:'center'},
