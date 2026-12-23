@@ -81,7 +81,7 @@ function TemplateMini({template}:{template:SiteTemplate}){
   <View style={[s.miniBody,{backgroundColor:p.bg,gap:style==='personal'?4:8}]}>
    <View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>
    <View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>
-   {style!=='boutique'&&<View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>
+   {style!=='boutique'&&<View style={[s.miniCard,{backgroundColor:cardBg,borderColor:cardBorder},style==='personal'?s.miniListRow:null]}/>}
   </View>
  </View>;
 }
