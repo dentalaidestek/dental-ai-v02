@@ -227,7 +227,7 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
     const latestForm={first_name:p.first_name||'',last_name:p.last_name||'',phone:p.phone||'',birth_date:p.birth_date||'',tc_kimlik_no:p.tc_kimlik_no||'',address:p.address||'',chief_complaint:p.chief_complaint||''};
     if(!patientProfileEditMatches(patientForm,latestForm)){
      setDetail(latest);setLoadedScope(scope);setRevisionConflict(true);
-     setMutationError('Hasta bilgileri başka bir oturumda değişti. Silma durduruldu; önce güncel kayıtla karşılaştırın.');
+     setMutationError('Hasta bilgileri başka bir oturumda değişti. Silme durduruldu; önce güncel kayıtla karşılaştırın.');
      return;
     }
    }
