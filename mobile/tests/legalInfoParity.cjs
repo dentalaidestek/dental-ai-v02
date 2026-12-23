@@ -27,7 +27,10 @@ test('legal content mirrors the shipped web documents',()=>{
 test('patient profile hosts the quick actions grid; destek entry lives only in Destek Taleplerim',()=>{
  // 435950e1: quick actions grid is back on the patient profile.
  assert.ok(profile.includes('HIZLI İŞLEMLER'));
- assert.match(profile,/const actionHandlers=\{chart:actions\.chart,analysis:actions\.analysis,appointment:actions\.appointment,treatment:newTreatment\};/);
+ // V70: Randevu/AI artık profilin içinde useNavigation ile çözülür —
+ // PatientsEntry (tek ebeveyn) yolunda App.tsx'in 2 seviyeli root() tanımsız
+ // olduğundan düğmeler sessizce çalışmıyordu (kullanıcı logu kök nedeni).
+ assert.match(profile,/const actionHandlers=\{chart:actions\.chart,analysis:analysisAction,appointment:appointmentAction,treatment:newTreatment\};/);
  // V15 (d040129): hasta profilindeki destek kartı tamamen kaldırıldı — alan
  // donduruldu; destek girişi yalnızca Destek Taleplerim ekranında (V14 testi
  // bu geri almadan sonra güncellenmemişti ve fix dalında da kırmızıydı).
