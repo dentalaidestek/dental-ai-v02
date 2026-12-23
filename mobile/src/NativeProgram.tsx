@@ -10,7 +10,6 @@ import { shouldRefreshOnAppResume } from './appResumeRefresh';
 import {useRealtime} from './realtime';
 import NativeProgramEditor from './NativeProgramEditor';
 import {programSwipeDirection} from './programSwipe';
-import {programInlineCreateFor} from './programInlineAdd';
 import useSessionRenderKey from './useSessionRenderKey';
 
 const PROGRAM_TYPE_COLORS:Record<string,string>={
@@ -30,10 +29,10 @@ function programRangeTitle(view:ProgramView,page:ProgramPage|null):string{
  const days=page.days||[];
  if(days.length<2)return page.month_title;
  const a=prettyDay(days[0].date),b=prettyDay(days[days.length-1].date);
- return a.m===b.m?`${a.d} – ${b.d} ${b.m} ${b.y}`:`${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`;
+ return a.m===b.m?`${a.d} – ${b.d} ${a.m} ${a.y}`:`${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`;
 }
 function programPeriodLabel(view:ProgramView){return view==='today'?'Bugün':view==='month'?'Bu ay':'Bu hafta'}
-function programEmptyTitle(view:ProgramView){return view==='today'?'Bugüne ait kayıt bulunmıyor':view==='month'?'Bu aya ait kayıt bulunmıyor':'Bu haftaya ait kayıt bulunmuyor'}
+function programEmptyTitle(view:ProgramView){return view==='today'?'Bugüne ait kayıt bulunmuyor':view==='month'?'Bu aya ait kayıt bulunmıyor':'Bu haftaya ait kayıt bulunmuyor'}
 const p=StyleSheet.create({
  topBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:8,backgroundColor:P.card,borderBottomWidth:1,borderBottomColor:P.line},
  topSide:{width:40,height:40,alignItems:'center',justifyContent:'center'},
@@ -271,7 +270,7 @@ return <View {...calendarPanResponder.panHandlers} style={{flex:1,backgroundColo
       <Text style={p.errorText}>İşlemin sonucu belirsiz. Kaydedilmiş işlem niyetiyle sunucudaki gerçek kaydı doğrulayın.</Text>
       {button('İşlemi sunucuda doğrula',()=>void reconcileUncertain(),!pendingActionRef.current,true)}
     </View>}
-  </>} renderItem={({item,index})=>{const dateKey=item.start_local.slice(0,10);const previousDate=index>0?filteredItems[index-1]?.start_local.slice(0,10):undefined;const nextDate=index<filteredItems.length-1?filteredItems[index+1]?.start_local.slice(0,10):undefined;const isKnownDateEnd=nextDate!==undefined?dateKey!==nextDate:!canLoadMore;const inlineAdd=programInlineCreateFor(view,dateKey);return <View>{dateKey!==previousDate&&<View style={p.dayHeadRow}>
+  </>} renderItem={({item,index})=>{const dateKey=item.start_local.slice(0,10);const previousDate=index>0?filteredItems[index-1]?.start_local.slice(0,10):undefined;return <View>{dateKey!==previousDate&&<View style={p.dayHeadRow}>
       <Text testID={`program-day-heading-${dateKey}`} accessibilityRole="header" style={p.dayHeadText}>{dayTitle(dateKey)}</Text>
       {dateKey===visible?.today&&<View testID={`program-day-today-${dateKey}`} style={p.todayChip}><Text style={p.todayChipText}>Bugün</Text></View>}
     </View>}
@@ -291,7 +290,6 @@ return <View {...calendarPanResponder.panHandlers} style={{flex:1,backgroundColo
       {button(actionId===item.event_id?'İşlemleri kapat':'İşlemler',()=>setActionId(v=>v===item.event_id?null:item.event_id))}
       {actionId===item.event_id&&<View style={p.actionRow}>{button('Düzenle',()=>setEditor({id:item.event_id}),uncertain)}{item.recurrence_rule==='NONE'&&<>{item.status!=='COMPLETED'&&button('Tamamlandı',()=>void act(item,'complete'),uncertain)}{button('Günlere Kopyala',()=>{setCopy(item);setCopyDays([]);setCopyConflictTotal(null)},uncertain)}</>}{button(item.recurrence_rule==='WEEKLY'?'Seriyi Sil':'Sil / İptal',()=>Alert.alert('Program kaydı kaldırılsın mı?',item.recurrence_rule==='WEEKLY'?'Haftalık kaydın tüm tekrarları kaldırılacak.':'Bu kayıt programdan kaldırılacak.',[{text:'Vazgeç',style:'cancel'},{text:'Kaldır',style:'destructive',onPress:()=>void act(item,'delete')}]),uncertain)}</View>}
     </View>
-    {isKnownDateEnd&&inlineAdd&&<View style={p.inlineAddRow}>{button(inlineAdd.label,()=>setEditor({type:inlineAdd.type,initialDate:inlineAdd.date}))}</View>}
   </View>}} ListEmptyComponent={<View style={p.emptyWrap}>
     {loading?<ActivityIndicator/>:<View style={{alignItems:'center'}}>
       <View style={p.cloudWrap}>
