@@ -6,14 +6,18 @@ import {ChatFile,clampChatPoint,fitChatImage} from "./chatFiles";
 type Stroke={color:string;width:number;points:Array<[number,number]>};
 export default function NativeImageEditor({source,visible,onClose,onPrepared,embedded=false}:{source:ImageSourcePropType;visible:boolean;onClose:()=>void;onPrepared:(file:ChatFile)=>void;embedded?:boolean}){
  const [natural,setNatural]=useState({width:1,height:1}),[available,setAvailable]=useState(300),[loaded,setLoaded]=useState(false),[strokes,setStrokes]=useState<Stroke[]>([]),[color,setColor]=useState("#ef4444"),[pen,setPen]=useState(4),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const surface=useRef<View>(null),active=useRef(true),drawing=useRef(false),pointCount=useRef(0);
+ const surface=useRef<View>(null),active=useRef(true),drawing=useRef(false),pointCount=useRef(0),origin=useRef<[number,number]>([0,0]);
  useEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
  useEffect(()=>{if(visible){setLoaded(false);setStrokes([]);pointCount.current=0;drawing.current=false;setError("");setBusy(false)}},[visible]);
  const box=fitChatImage(natural.width,natural.height,available,380);
  const responder=useMemo(()=>PanResponder.create({
   onStartShouldSetPanResponder:()=>loaded&&!busy,onMoveShouldSetPanResponder:()=>loaded&&!busy,
-  onPanResponderGrant:event=>{if(pointCount.current>=2000){setError("Çizim sınırına ulaşıldı. Geri al veya temizle ile devam edebilirsiniz.");return}drawing.current=true;pointCount.current++;const point=clampChatPoint(event.nativeEvent.locationX,event.nativeEvent.locationY,box.width,box.height);setStrokes(previous=>[...previous,{color,width:pen,points:[point]}])},
-  onPanResponderMove:event=>{if(!drawing.current||pointCount.current>=2000)return;pointCount.current++;const point=clampChatPoint(event.nativeEvent.locationX,event.nativeEvent.locationY,box.width,box.height);setStrokes(previous=>previous.map((stroke,index)=>index===previous.length-1?{...stroke,points:[...stroke.points,point]}:stroke))},
+  // V72-D: sürükleme jesti yalnız çizimi etkiler. Başlangıç noktası grant'ta kaydedilir;
+  // sonraki noktalar gestureState dx/dy vektöründen hesaplanır. locationX/locationY taşma
+  // olaylarında (parmak yüzeyden çıkarsa) güvenilir olmadığından nokta sıçrayıp yüzeyin/
+  // arka planın yerleşimini bozmaz; görüntü karesi sabit kalır.
+  onPanResponderGrant:(event,gesture)=>{if(pointCount.current>=2000){setError("Çizim sınırına ulaşıldı. Geri al veya temizle ile devam edebilirsiniz.");return}const x=Number(event.nativeEvent.locationX),y=Number(event.nativeEvent.locationY);if(!Number.isFinite(x)||!Number.isFinite(y)||gesture.numberActiveTouches>1){drawing.current=false;return}origin.current=[x,y];drawing.current=true;pointCount.current++;const point=clampChatPoint(x,y,box.width,box.height);setStrokes(previous=>[...previous,{color,width:pen,points:[point]}])},
+  onPanResponderMove:(event,gesture)=>{if(!drawing.current||pointCount.current>=2000)return;const x=origin.current[0]+gesture.dx,y=origin.current[1]+gesture.dy;if(!Number.isFinite(x)||!Number.isFinite(y)||gesture.numberActiveTouches>1)return;pointCount.current++;const point=clampChatPoint(x,y,box.width,box.height);setStrokes(previous=>previous.map((stroke,index)=>index===previous.length-1?{...stroke,points:[...stroke.points,point]}:stroke))},
   onPanResponderRelease:()=>{drawing.current=false},onPanResponderTerminate:()=>{drawing.current=false},
  }),[loaded,busy,color,pen,box.width,box.height]);
  async function prepare(){
@@ -30,8 +34,11 @@ export default function NativeImageEditor({source,visible,onClose,onPrepared,emb
  <View style={{alignItems:"center",marginVertical:12}}><View ref={surface} collapsable={false} style={{width:box.width,height:box.height,backgroundColor:"white",overflow:"hidden"}} {...responder.panHandlers}>
  <View pointerEvents="none" style={{position:"absolute",width:"100%",height:"100%"}}><Image source={source} resizeMode="stretch" style={{position:"absolute",width:"100%",height:"100%"}} onLoad={event=>{const size=event.nativeEvent.source;if(size.width>0&&size.height>0)setNatural(previous=>previous.width===size.width&&previous.height===size.height?previous:{width:size.width,height:size.height});setLoaded(true)}} onError={()=>{setLoaded(false);setError("Görsel yüklenemedi.")}}/></View>
  {strokes.flatMap((stroke,strokeIndex)=>stroke.points.map((point,index)=>{
-  const previous=stroke.points[Math.max(0,index-1)],dx=point[0]-previous[0],dy=point[1]-previous[1],length=Math.max(stroke.width,Math.hypot(dx,dy));
-  return <View pointerEvents="none" key={strokeIndex+":"+index} style={{position:"absolute",left:(point[0]+previous[0])/2-length/2,top:(point[1]+previous[1])/2-stroke.width/2,width:length,height:stroke.width,backgroundColor:stroke.color,borderRadius:stroke.width/2,transform:[{rotate:Math.atan2(dy,dx)*180/Math.PI+"deg"}]}}/>;
+  const previous=stroke.points[Math.max(0,index-1)],dx=point[0]-previous[0],dy=point[1]-previous[1],distance=Math.hypot(dx,dy),length=Math.max(stroke.width,distance);
+  // V72-D: sıfır uzunluklu dokunuşlar (tap) dönme açısı almaz; yalnız gerçek
+  // hareket eden parçalar döner — nokta gösterimi ve çizgi hassasiyeti doğru kalır.
+  const angle=distance>0?Math.atan2(dy,dx)*180/Math.PI:0;
+  return <View pointerEvents="none" key={strokeIndex+":"+index} style={{position:"absolute",left:(point[0]+previous[0])/2-length/2,top:(point[1]+previous[1])/2-stroke.width/2,width:length,height:stroke.width,backgroundColor:stroke.color,borderRadius:stroke.width/2,transform:[{rotate:angle+"deg"}]}}/>;
  }))}
  </View></View>
  <View style={{flexDirection:"row",gap:10}}><Text style={{padding:12,fontWeight:"800",color:"#071B35"}}>✎ Kalem</Text>{["#ef4444","#16803C","#238DE9","#FFD523"].map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={"Kalem rengi "+value} accessibilityState={{selected:color===value}} disabled={busy} onPress={()=>setColor(value)} style={{height:40,width:40,borderRadius:20,backgroundColor:value,borderWidth:color===value?3:0,borderColor:"#071B35"}}/>)}</View>

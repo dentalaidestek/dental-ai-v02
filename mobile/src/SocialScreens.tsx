@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  ToastAndroid,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -48,6 +49,12 @@ const C = {
 };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "İşlem tamamlanamadı.";
+// V72-D: görsel X düğmesiyle kaldırıldığında kısa bir cihaz bildirimi gösterilir;
+// diğer platformlarda işlem sessizce yok sayılır.
+const notifyImageRemoved = () => {
+  if (Platform.OS === "android")
+    ToastAndroid.show("Görsel kaldırıldı", ToastAndroid.SHORT);
+};
 const fresh = (): Draft => ({
   id: Crypto.randomUUID(),
   text: "",
@@ -150,6 +157,26 @@ function useDraft(userId: number, scope: string) {
   return { draft, ready, error, retryRead: () => { setError(""); setRetry(v => v + 1); }, update, flush: () => queue.current, clear, send };
 }
 
+// V72-C: paylaşım ile "Önizle" penceresi aynı ETKİN kapağı kullanır. Link
+// varken kullanıcı bir kapak seçmediyse dört görselin ilki otomatik kapak olur;
+// aksi halde sunucu OG kapağını beşinci görsel olarak ekler ve gönderi
+// "En fazla dört görsel ekleyin." ile reddedilir. Paylaşım yolu ve önizleme
+// bu fonksiyonu paylaştığı için iki görünüm ayrışamaz.
+function postCoverMediaId(
+  link: string,
+  coverMediaId: number | undefined,
+  mediaIds: number[],
+): number | undefined {
+  if (!link.trim()) return undefined;
+  if (
+    typeof coverMediaId === "number" &&
+    Number.isSafeInteger(coverMediaId) &&
+    mediaIds.includes(coverMediaId)
+  )
+    return coverMediaId;
+  return mediaIds.length === 4 ? mediaIds[0] : undefined;
+}
+
 function Composer({
   token,
   userId,
@@ -184,6 +211,17 @@ function Composer({
       : undefined;
   const previewCoverUrl = selectedCoverId
     ? `/api/expert-social/media/${selectedCoverId}`
+    : d.draft.preview?.cover?.url;
+  // V72-C: gönderinin paylaşılırken kullanacağı ETKİN kapak — seçili kapak
+  // yoksa ve link + dört görsel varsa ilk görsel (postCoverMediaId ile aynı
+  // kural). "Önizle" penceresi bu kapağı ve onu dışlayan galeriyi gösterir.
+  const effectiveCoverId = postCoverMediaId(
+    d.draft.link,
+    d.draft.cover_media_id,
+    d.draft.media_ids,
+  );
+  const previewWindowCoverUrl = effectiveCoverId
+    ? `/api/expert-social/media/${effectiveCoverId}`
     : d.draft.preview?.cover?.url;
 
   useEffect(() => () => {
@@ -295,7 +333,11 @@ function Composer({
     } catch (e) {
       if (request === previewGeneration.current) setError(message(e));
     } finally {
-      if (request === previewGeneration.current) setPreviewBusy(false);
+      // V72-C: meşgul bayrağı HER ZAMAN sıfırlanır. Link alanı bir istek
+      // uçuştayken değişirse nesil sayacı artar; eski yanıtın VERİSİ yok
+      // sayılmaya devam eder (yukarıdaki nesil koruması), ancak "Önizle" ve
+      // "Paylaş" düğmeleri sonsuza dek kilitli kalamaz.
+      setPreviewBusy(false);
     }
   }
 
@@ -306,6 +348,8 @@ function Composer({
     if (lock.current || previewBusy || busy || d.draft.attempted) return;
     const url = d.draft.link.trim();
     if (url && !d.draft.preview_id) await previewLink();
+    // V72-C: önizleme, akış kartı gibi her zaman ilk fotoğraftan başlar.
+    setPreviewPage(0);
     setPreviewWindow(true);
   }
 
@@ -322,15 +366,13 @@ function Composer({
     setError("");
     try {
       const p = await d.send((v) => {
-        const coverMediaId = v.link.trim()
-          ? typeof v.cover_media_id === "number" &&
-            Number.isSafeInteger(v.cover_media_id) &&
-            v.media_ids.includes(v.cover_media_id)
-            ? v.cover_media_id
-            : v.media_ids.length === 4
-              ? v.media_ids[0]
-              : undefined
-          : undefined;
+        // V72-C: kapak kuralı tek yerde tanımlıdır; önizleme penceresi ile
+        // paylaşım aynı postCoverMediaId sonucunu görmek zorundadır.
+        const coverMediaId = postCoverMediaId(
+          v.link,
+          v.cover_media_id,
+          v.media_ids,
+        );
         return api.createPost(token, {
           text: v.text,
           media_ids: v.media_ids,
@@ -351,6 +393,7 @@ function Composer({
   }
 
   function removePhoto(id: number) {
+    notifyImageRemoved();
     void saveMediaIds(d.draft.media_ids.filter((value) => value !== id));
   }
 
@@ -360,9 +403,17 @@ function Composer({
     (!d.draft.text.trim() &&
       !d.draft.media_ids.length &&
       !d.draft.link.trim());
-  const previewGalleryIds = selectedCoverId
-    ? d.draft.media_ids.filter((id) => id !== selectedCoverId)
+  const previewGalleryIds = effectiveCoverId
+    ? d.draft.media_ids.filter((id) => id !== effectiveCoverId)
     : d.draft.media_ids;
+  // V72-C: fotoğraf kaldırılınca (veya kapak değişince) önizleme sayfası yeni
+  // uzunluğa toplanır; sayaç ve nokta göstergesi asla listenin dışına işaret
+  // edemez. Sınır Math.min'li okumalar bunun yalnızca görüntü güvenliğiydi.
+  useEffect(() => {
+    setPreviewPage((p) =>
+      Math.min(p, Math.max(0, previewGalleryIds.length - 1)),
+    );
+  }, [previewGalleryIds.length]);
 
   return (
     <Sheet
@@ -490,18 +541,12 @@ function Composer({
             {d.draft.media_ids.length > 0 &&
               (() => {
                 const count = d.draft.media_ids.length;
-                // Fotoğraf silinince sayfa sınıra toplanır; oklar yalnız GEZİNİR.
+                // V72-D: görsel altı ok satırı ve "Kaldır" düğmesi kaldırıldı.
+                // Karusel kaydırmayla gezilir; her fotoğrafın sağ üst köşesinde
+                // Instagram tarzı X düğmesi o fotoğrafı kaldırır. Fotoğraf
+                // silinince sayfa sınıra toplanır.
                 const active = Math.min(page, count - 1);
                 const currentId = d.draft.media_ids[active];
-                const browse = (target: number) => {
-                  const next = Math.max(0, Math.min(target, count - 1));
-                  setPage(next);
-                  if (carouselWidth)
-                    carouselRef.current?.scrollTo({
-                      x: next * carouselWidth,
-                      animated: true,
-                    });
-                };
                 return (
                   <View
                     style={s.carouselWrap}
@@ -543,6 +588,16 @@ function Composer({
                             resizeMode="cover"
                             style={s.carouselImage}
                           />
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Fotoğrafı kaldır ${index + 1}`}
+                            disabled={busy || d.draft.attempted}
+                            hitSlop={8}
+                            onPress={() => removePhoto(id)}
+                            style={s.thumbRemove}
+                          >
+                            <Text style={s.thumbRemoveText}>×</Text>
+                          </Pressable>
                         </View>
                       ))}
                     </ScrollView>
@@ -556,37 +611,6 @@ function Composer({
                         ))}
                       </View>
                     )}
-                    <View style={s.mediaControls}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Önceki fotoğraf"
-                        disabled={busy || d.draft.attempted || active === 0}
-                        onPress={() => browse(active - 1)}
-                        style={s.mediaControl}
-                      >
-                        <Text style={s.mediaControlText}>‹</Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Fotoğrafı kaldır ${active + 1}`}
-                        disabled={busy || d.draft.attempted}
-                        onPress={() => removePhoto(currentId)}
-                        style={[s.mediaControl, s.mediaRemove]}
-                      >
-                        <Text style={s.mediaRemoveText}>✕ Kaldır</Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Sonraki fotoğraf"
-                        disabled={
-                          busy || d.draft.attempted || active >= count - 1
-                        }
-                        onPress={() => browse(active + 1)}
-                        style={s.mediaControl}
-                      >
-                        <Text style={s.mediaControlText}>›</Text>
-                      </Pressable>
-                    </View>
                     {d.draft.link.trim() && (
                       <Pressable
                         accessibilityRole="button"
@@ -778,9 +802,9 @@ function Composer({
             )}
             {!!d.draft.link.trim() && (
               <View style={s.previewCard}>
-                {previewCoverUrl && (
+                {previewWindowCoverUrl && (
                   <Image
-                    source={api.socialImageSource(previewCoverUrl, token)}
+                    source={api.socialImageSource(previewWindowCoverUrl, token)}
                     style={s.previewImage}
                     resizeMode="cover"
                   />
@@ -2387,11 +2411,9 @@ const s = StyleSheet.create({
   dotRow: { flexDirection: "row", justifyContent: "center", gap: 6, paddingVertical: 8 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#C9D6E4" },
   dotActive: { backgroundColor: C.navy },
-  mediaControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", padding: 5, backgroundColor: "#EEF3F8" },
-  mediaControl: { minWidth: 42, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: "white" },
-  mediaControlText: { color: C.navy, fontSize: 21, fontWeight: "800" },
-  mediaRemove: { minWidth: 110 },
-  mediaRemoveText: { color: "#B42318", fontSize: 14, fontWeight: "800" },
+  // V72-D: Instagram tarzı X düğmesi — köşeye sabit yarı saydam beyaz daire.
+  thumbRemove: { position: "absolute", top: 8, right: 8, width: 32, height: 32, minHeight: 32, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "rgba(255,255,255,0.82)" },
+  thumbRemoveText: { color: "#10233F", fontSize: 19, fontWeight: "900", lineHeight: 22 },
   coverControl: { paddingVertical: 8, paddingHorizontal: 10, alignItems: "center", backgroundColor: "#EEF3F8" },
   coverControlSelected: { backgroundColor: "#DCEAF5" },
   coverControlText: { color: C.navy, fontSize: 11, fontWeight: "700" },
@@ -2456,3 +2478,4 @@ const s = StyleSheet.create({
   comment: { borderBottomWidth: 1, borderColor: C.line, paddingVertical: 12 },
   replies: { paddingLeft: 16, borderLeftWidth: 2, borderColor: C.line },
 });
+
