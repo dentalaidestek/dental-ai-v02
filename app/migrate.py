@@ -24,6 +24,22 @@ TREATMENT_HISTORY_INDEX_LOCK = 71048241
 PROGRAM_REMINDER_PENDING_INDEX_LOCK = 71048242
 
 
+def _ensure_specialist_agents_tables(engine):
+    """Additive specialist agent tables; additive-only, no revision bump (MobilePush pattern).
+
+    specialist_agents feature branch: knowledge units (+version history), topic inventory,
+    exam questions/answers, gaps, learning state, coverage cells, consultation records.
+    """
+    from app.specialists.memory import SPECIALIST_TABLE_MODELS
+
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048246)'))
+        for model in SPECIALIST_TABLE_MODELS:
+            model.__table__.create(connection, checkfirst=True)
+
+
 def _ensure_mobile_push_device_table(engine):
     """Create the additive native push table for databases already at revision 15.
 
@@ -274,6 +290,7 @@ def require_schema(engine,*,require_study=False):
     _ensure_material_upload_receipt_table(engine)
     _ensure_academic_pdf_revision_table(engine)
     _ensure_site_web_tables(engine)
+    _ensure_specialist_agents_tables(engine)
     _ensure_expert_device_challenge_columns(engine)
     if require_study:
         inspector=inspect(engine)

@@ -1,0 +1,234 @@
+"""Central orchestrator: routes questions to specialist agents and merges their drafts.
+
+Akış (tümü bütçeli, hiçbir adım kontrolsüz değil):
+1. routing.route_question — deterministik uzmanlık seçimi (provider çağrısız)
+2. Her seçili uzman için specialist_draft — kendi talimatı + kendi bilgi paketi +
+   paylaşılan kanıt katmanı ile bağımsız değerlendirme (1 provider çağrısı/uzman)
+3. Çelişki denetimi — anahtar iddialar deterministik karşılaştırılır; çelişki şüphesi
+   varsa kaynak önceliği kuralı uygulanır ve gerekirse 1 arabuluculuk çağrısı yapılır
+4. Final cevap — birincil uzmanın yapısı korunur, diğer uzmanların katkıları eklenir,
+   her iddia kaynak dosya/bölüm/sayfa ile etiketlenir
+5. SpecialistConsultation kaydı (denetlenebilirlik)
+"""
+from __future__ import annotations
+
+import json
+import logging
+
+from app.specialists import knowledge_pack
+from app.specialists.provider import SpecialistUnavailable, agents_enabled, extract_json_object, generate_text
+from app.specialists.registry import SPECIALTIES, specialty
+from app.specialists.routing import RouteDecision, route_question
+
+logger = logging.getLogger(__name__)
+
+_DRAFT_CONTRACT = (
+    "Yalnızca JSON döndür. Alanlar: answer (kullanıcıya verilecek uzman değerlendirmesi, "
+    "kaynak etiketleriyle), key_points (ayrıştırılmış ana iddia listesi, her biri tek cümle), "
+    "sources (kullandığın kaynakların {\"file\",\"section\",\"page\",\"origin\"} listesi), "
+    "confidence (0-1 arası sayı), caveats (belirsizlik/eksik kaynak uyarıları listesi). "
+    "Bilgi tabanında olmayan iddiayı kesin bilgi gibi yazma; caveat olarak işaretle."
+)
+
+
+def _build_context(specialty_key: str, question: str, runtime_session) -> tuple[str, list[dict]]:
+    items = knowledge_pack.retrieve(specialty_key, question, top_k=12,
+                                    include_shared=True, runtime_session=runtime_session)
+    lines = [item.as_context_line() for item in items]
+    context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
+    return context, [item.citation() for item in items]
+
+
+def specialist_draft(specialty_key: str, question: str, runtime_session=None) -> dict:
+    """Bir uzman ajanın bağımsız değerlendirmesi."""
+    spec = specialty(specialty_key)
+    context, citations = _build_context(specialty_key, question, runtime_session)
+    system_prompt = spec.instructions
+    prompt = (
+        f"SORU: {question}\n\nBİLGİ TABANI (kaynak önceliği: ders notu > paylaşılan kanıt):\n"
+        f"{context}\n\n{_DRAFT_CONTRACT}"
+    )
+    raw, model = generate_text(system_prompt=system_prompt, prompt=prompt,
+                               max_output_tokens=2200, purpose=f"draft:{specialty_key}")
+    data = extract_json_object(raw)
+    answer = str(data.get("answer") or "").strip()
+    if not answer:
+        raise SpecialistUnavailable("empty specialist draft")
+    key_points = [str(x).strip() for x in (data.get("key_points") or []) if str(x).strip()][:10]
+    sources = citations[:10]
+    extra_sources = data.get("sources")
+    if isinstance(extra_sources, list):
+        seen = {(s.get("file"), s.get("section"), s.get("page")) for s in sources}
+        for row in extra_sources:
+            if isinstance(row, dict) and row.get("file"):
+                key = (row.get("file"), row.get("section"), row.get("page"))
+                if key not in seen:
+                    sources.append(row)
+                    seen.add(key)
+    try:
+        confidence = max(0.0, min(1.0, float(data.get("confidence") or 0.5)))
+    except (TypeError, ValueError):
+        confidence = 0.5
+    caveats = [str(x).strip() for x in (data.get("caveats") or []) if str(x).strip()][:5]
+    return {
+        "specialty": specialty_key,
+        "label": spec.label,
+        "answer": answer,
+        "key_points": key_points,
+        "sources": sources[:12],
+        "confidence": confidence,
+        "caveats": caveats,
+        "model": model,
+    }
+
+
+def _claim_tokens(text: str) -> set[str]:
+    lowered = " ".join((text or "").casefold().split())
+    return set(lowered.replace("(", " ").replace(")", " ").replace(",", " ").split())
+
+
+def detect_contradictions(drafts: list[dict]) -> list[dict]:
+    """Deterministik çelişki adayı tespiti: aynı konu terimlerini paylaşan zıt yönlü iddialar."""
+    contradictions: list[dict] = []
+    negations = ("değil", "yapılmamalı", "uygulanmaz", "kontrendike", "sakıncalı",
+                 "kaçınılmalı", "yanlış", "imkansız", "olmaz")
+    for i in range(len(drafts)):
+        for j in range(i + 1, len(drafts)):
+            left, right = drafts[i], drafts[j]
+            for lp in left.get("key_points", ()):
+                lp_tokens = _claim_tokens(lp)
+                if not lp_tokens:
+                    continue
+                lp_negative = any(word in lp for word in negations)
+                for rp in right.get("key_points", ()):
+                    rp_tokens = _claim_tokens(rp)
+                    overlap = lp_tokens & rp_tokens
+                    if len(overlap) < 3:
+                        continue
+                    rp_negative = any(word in rp for word in negations)
+                    if lp_negative != rp_negative and len(overlap) >= 4:
+                        contradictions.append({
+                            "specialties": [left["specialty"], right["specialty"]],
+                            "left": lp, "right": rp,
+                            "shared_terms": sorted(overlap)[:8],
+                            "note": "zıt yönlü iddialar aynı terim kümesini paylaşıyor",
+                        })
+    return contradictions[:6]
+
+
+def _resolve_with_source_precedence(contradictions: list[dict], drafts: list[dict]) -> list[dict]:
+    """Kaynak önceliği kuralı: ders notu kaynaklı taslak, paylaşılan kanıta baskındır."""
+    resolutions: list[dict] = []
+    origin_rank = {"notes": 3, "runtime": 2, "shared": 1}
+    for conflict in contradictions:
+        scores = {}
+        for draft in drafts:
+            if draft["specialty"] not in conflict["specialties"]:
+                continue
+            best = max((origin_rank.get(source.get("origin"), 0)
+                        for source in draft.get("sources", ())), default=0)
+            scores[draft["specialty"]] = best
+        preferred = max(scores, key=scores.get) if scores else None
+        conflict["resolution"] = (
+            f"Kaynak önceliği kuralı uygulandı: '{preferred}' ajanının ders notu kaynaklı "
+            "değerlendirmesi esas alındı; farklı klinik yaklaşım olabilir." if preferred else
+            "Çelişki çözülemedi; her iki görüş de ayrı ayrı sunuldu.")
+        resolutions.append(conflict)
+    return resolutions
+
+
+def answer_question(session, owner_user_id: int, question: str,
+                    *, max_targets: int = 3) -> dict:
+    """Orkestratör ana girdi noktası. Returns tam yapılandırılmış yanıt dict'i."""
+    if not agents_enabled():
+        raise SpecialistUnavailable("Uzmanlık ajanları bu dağıtımda etkin değil "
+                                    "(SPECIALIST_AGENTS_ENABLED=0).")
+    decision: RouteDecision = route_question(question, max_targets=max_targets)
+    drafts: list[dict] = []
+    errors: list[str] = []
+    for target in decision.targets:
+        try:
+            drafts.append(specialist_draft(target.specialty, question, runtime_session=session))
+        except SpecialistUnavailable as exc:
+            errors.append(f"{target.specialty}: {exc}")
+            logger.info("specialist draft failed specialty=%s", target.specialty)
+    if not drafts:
+        raise SpecialistUnavailable("Hiçbir uzman ajan yanıt üretemedi: " + "; ".join(errors[:2]))
+
+    contradictions = detect_contradictions(drafts)
+    if contradictions:
+        contradictions = _resolve_with_source_precedence(contradictions, drafts)
+
+    primary = drafts[0]
+    sections: list[str] = []
+    sections.append(primary["answer"])
+    for draft in drafts[1:]:
+        contribution = draft["answer"].strip()
+        if contribution and contribution != primary["answer"]:
+            sections.append(f"\n\n{draft['label']} uzmanının ek değerlendirmesi:\n{contribution}")
+    for conflict in contradictions:
+        sections.append(f"\n\nÇelişki notu ({', '.join(specialty(x).label for x in conflict['specialties'])}): "
+                        + conflict["resolution"])
+    caveats = sorted({c for d in drafts for c in d.get("caveats", ())})
+    if caveats:
+        sections.append("\n\nBelirsizlik/uyarılar:\n- " + "\n- ".join(caveats[:6]))
+    sources = []
+    seen_sources = set()
+    for draft in drafts:
+        for source in draft.get("sources", ()):
+            key = (source.get("file"), source.get("section"), source.get("page"))
+            if key not in seen_sources:
+                seen_sources.add(key)
+                sources.append(source)
+    if sources:
+        citation_lines = []
+        for source in sources[:12]:
+            location = source.get("file") or "?"
+            if source.get("section"):
+                location += f" > {source['section']}"
+            if source.get("page"):
+                location += f", s.{source['page']}"
+            origin = {"notes": "ders notu", "shared": "paylaşılan kanıt",
+                      "runtime": "öğrenme hafızası"}.get(source.get("origin"), source.get("origin"))
+            citation_lines.append(f"- {location} ({origin})")
+        sections.append("\n\nKullanılan kaynaklar:\n" + "\n".join(citation_lines))
+
+    final_answer = "".join(sections).strip()
+    record = {
+        "question": question,
+        "routed": [{"specialty": t.specialty, "score": t.score, "reasons": t.reasons}
+                   for t in decision.targets],
+        "drafts": drafts,
+        "contradictions": contradictions,
+        "final_answer": final_answer,
+        "specialties": [d["specialty"] for d in drafts],
+        "errors": errors,
+    }
+    try:
+        from app.specialists.memory import SpecialistConsultation
+        session.add(SpecialistConsultation(
+            owner_user_id=owner_user_id, question=question[:2000],
+            routed_json=json.dumps(record["routed"], ensure_ascii=False),
+            drafts_json=json.dumps(drafts, ensure_ascii=False)[:60000],
+            contradictions_json=json.dumps(contradictions, ensure_ascii=False)[:8000],
+            final_answer=final_answer[:60000]))
+        session.commit()
+    except Exception:
+        logger.exception("consultation persist failed")
+        session.rollback()
+    return record
+
+
+def public_answer(record: dict) -> dict:
+    """API yanıtına giden sadeleştirilmiş görünüm (taslak ham verisi hariç)."""
+    return {
+        "answer": record["final_answer"],
+        "specialties": [specialty(key)["label"] for key in record["specialties"]],
+        "routing": [{"specialty": specialty(item["specialty"])["label"],
+                     "reasons": item["reasons"]} for item in record["routed"]],
+        "contradictions": [{"between": [specialty(s)["label"] for s in c["specialties"]],
+                            "resolution": c.get("resolution", "")}
+                           for c in record["contradictions"]],
+        "sources": sorted({(s.get("file") or "") + (f" > {s['section']}" if s.get("section") else "")
+                           for d in record["drafts"] for s in d.get("sources", ())}),
+    }

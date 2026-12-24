@@ -66,6 +66,13 @@ def run_one(engine):
                 if v2_only_enabled():
                     raise WorkCancelled('ACADEMIC_V2_ONLY')
                 m._index_study_course_background(job.owner_user_id, job.resource_id)
+            elif job.kind == 'SPECIALIST_LEARNING_SLICE':
+                # Bounded examiner loop: one budgeted learning slice per job.
+                from app.specialists.learning_loop import run_learning_slice
+                run_learning_slice(engine, job)
+            elif job.kind == 'SPECIALIST_PACK_IMPORT':
+                from app.specialists.learning_loop import run_pack_import
+                run_pack_import(engine, job)
             else:
                 raise WorkCancelled('UNSUPPORTED_JOB')
             finish(engine, job, status='DONE')

@@ -16157,6 +16157,12 @@ from app.foto_fikir_api import foto_fikir_router
 app.include_router(foto_fikir_router)
 
 
+# Specialist agents: çok uzmanlı orkestre edilmiş akademik yanıtlar + denetim döngüsü.
+# Tüm uçlar auth-gated; öğrenme tetikleri admin-gated; varsayılan kapalı (feature branch).
+from app.specialists_api import router as specialists_router
+app.include_router(specialists_router)
+
+
 @app.get("/foto-fikir", response_class=HTMLResponse)
 def foto_fikir_page(request: Request):
     user = get_current_user(request)
