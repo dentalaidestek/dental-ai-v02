@@ -84,10 +84,10 @@ katmanını en uygun entegrasyon noktalarından eklemektir.
 ```
 app/specialists/                    # yeni paket (mevcut modüllerle aynı stil)
   __init__.py
-  registry.py        # 15 uzmanlık ajanı: talimatlar, sınırlar, klasör eşlemeleri
+  registry.py        # 20 uzmanlık ajanı: talimatlar, sınırlar, klasör eşlemeleri
   routing.py         # deterministik uzmanlık yönlendirme (graf+dilbilim+rag sinyalleri)
   memory.py          # SQLModel tabloları: KnowledgeUnit(+versiyon), TopicInventory,
-                     #   ExamQuestion, ExamAnswer, Gap, LearningState, CoverageSnapshot
+                     #   ExamQuestion, ExamAnswer, Gap, LearningState, CoverageCell, Consultation
   knowledge_pack.py  # specialists_knowledge/ paketlerini yükler + sınırlı retrieval
   orchestrator.py    # çoklu uzman koordinasyonu, çelişki çözümü, kaynaklı final cevap
   examiner.py        # Akademik Denetim Ajanı: 13 soru tipi, değerlendirme, hata sınıflama,
@@ -96,13 +96,14 @@ app/specialists/                    # yeni paket (mevcut modüllerle aynı stil)
   ingest.py          # not paketini yapılandırılmış bilgi birimlerine dönüştürme (bütçeli)
 app/specialists_api.py              # yeni APIRouter (auth+rate limit; admin uçları admin-gated)
 specialists_knowledge/              # repo-seviyesi akademik veri (ham not DEĞİL):
-  manifest.json                     # kaynak dosya manifesti (dosya, uzmanlık, boyut, tip)
-  topic_inventory.json              # her dosyanın ana/alt başlık envanteri
+  manifest.json                     # kaynak dosya manifesti (218 dosya; dosya, uzmanlık, sha1, durum)
+  topic_inventory.json              # 218 dosya / 9.595 alt başlık envanteri
   coverage_matrix.json / .md        # Bilgi Kapsam Matrisi (makine + insan okunur)
   specialties/<key>/units.jsonl     # yapılandırılmış bilgi birimleri (kaynak dosya+bölüm+sayfa)
-scripts/specialists/                # offline üretim hattı (envanter, metin çıkarımı, matris)
-tests/test_specialists_*.py         # CI'ya uygun birim testler
+scripts/specialists/                # offline üretim hattı (envanter, metin çıkarımı, matris, seed)
+tests/test_specialists_*.py         # CI'ya uygun birim testler (23 test)
 .github/workflows/specialists-ci.yml
+scripts/specialists/                # offline üretim hattı (metin çıkarımı, envanter, matris, birim üretimi)
 docs/specialist-agents/             # bu rapor + tasarım notları
 ```
 
@@ -111,7 +112,7 @@ docs/specialist-agents/             # bu rapor + tasarım notları
 Kaynaklar: 4 bağlantı (3 Yandex Disk + 1 SharePoint). İnceleme sonucu:
 
 - `disk.yandex.com.tr/d/ABd9eyE-_-bbWw` → "5. Sınıf" (Adli tıp, Cerrahi Hastalık, Lazer, Toplum ağız ve diş sağlığı, Çene yüz cerrahisi, İlk yardım) — ERİŞİLEBİLİR
-- `disk.yandex.com.tr/d/a2d3W5IsFEO7ow` → "3. Sınıf" (alt kaynak: "ezgininolusturduguonlinekaosları") — ERİŞİLEBİLİR (ayrı yayınlanmış alt klasör, kendi public key'i ile)
+- `disk.yandex.com.tr/d/a2d3W5IsFEO7ow` → "3. Sınıf" (alt kaynak: "ezgininolusturduguonlinekaosları": Anestezi, Cerrahi, Endo, Farma, Oral, Orto, Pato, Pedo, Perio, Protez, Resto) — ERİŞİLEBİLİR (ayrı yayınlanmış alt klasör, kendi public key'i ile)
 - `disk.yandex.com.tr/d/2iPAZVj63exMWw` → "3. Sınıf DHF" (Endodonti, Farmakoloji, Oral Diagnoz ve Radyoloji, Ortodonti, Patoloji, Pedodonti, Periodontoloji, Protetik Diş Tedavisi, Restoratif Diş Tedavisi, Çene Hareketleri ve Oklüzyon) — ERİŞİLEBİLİR
 - `ogratauniedu-my.sharepoint.com/...` → "Notlar 4.sınıf ümo" — **403: kurumsal girişe yönlendiriyor, anonim erişime kapalı.** Kullanıcının ayrıca paylaşması gerekir (herkese açık bağlantı veya dosyaları doğrudan yükleme). Bu klasör kapsam matrisinde "ERİŞİLEMEDİ" olarak raporlanır.
 
