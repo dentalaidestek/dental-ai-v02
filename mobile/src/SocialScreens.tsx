@@ -6,7 +6,7 @@ import {
   Dimensions,
   FlatList,
   Image,
-  KeyboardAvoidingView,
+  Keyboard,
   Linking,
   Modal,
   Platform,
@@ -882,14 +882,59 @@ function Sheet({
   // üst köşeleri yuvarlak (16) beyaz panel; üstte kalan ~%28'lik alan
   // karanlık overlay'dir, tıklayınca panel kapanır. (V76'daki tam ekran
   // pageSheet yerine gerçek alttan-çıkma görünümü.)
-  const winHeight = (() => {
+  // V78: ANDROID KLAVYE DÜZELTMESİ — transparent Modal'da Android Dialog
+  // 'resize' uygulamadığı için V77'de klavye yazma alanını ÖRTÜYORDU.
+  // Artık pencere yüksekliği klavye event'leriyle izlenir: Android'de
+  // klavye açılınca Dimensions.get('window').height zaten klavye dışı
+  // alanı döner; iOS'ta keyboardWillShow ile klavye yüksekliği hesaplanır.
+  // Panel yüksekliği her zaman (klavye içermeyen) görünür alanın %72'si
+  // olduğundan yazma alanı KAÇINILMAZ olarak klavyenin üstünde durur.
+  const [visibleHeight, setVisibleHeight] = useState(() => {
     try {
       return Dimensions.get("window").height || 720;
     } catch {
       return 720;
     }
-  })();
-  const sheetHeight = Math.round(winHeight * 0.72);
+  });
+  useEffect(() => {
+    const update = () => {
+      try {
+        setVisibleHeight(Dimensions.get("window").height || 720);
+      } catch {
+        /* ölçüm başarısızsa son değer kalır */
+      }
+    };
+    // Android: klavye aç/kapa pencere (resize) event'ini ateşler.
+    const listeners = [
+      Dimensions.addEventListener("change", update),
+    ];
+    // iOS: resize yok — klavye yüksekliğini kendimiz çıkarırız.
+    if (Platform.OS === "ios") {
+      const kbShow = Keyboard.addListener("keyboardWillShow", (e: { endCoordinates: { height: number } }) => {
+        try {
+          const full = Dimensions.get("screen").height || 720;
+          setVisibleHeight(Math.max(200, full - Number(e.endCoordinates.height)));
+        } catch { /* yoksay */ }
+      });
+      const kbHide = Keyboard.addListener("keyboardWillHide", update);
+      listeners.push(kbShow, kbHide);
+    } else {
+      // Android yedeği: bazı cihazlarda Dimensions "change" ateşlenmez
+      // (translucent Modal + adjustResize karışımı). keyboardDidShow/Hide
+      // her zaman gelir; klavye açıkken pencere yüksekliğini klavye
+      // dışı alana eşitler, kapalıyken tam pencereye döner.
+      const kbShow = Keyboard.addListener("keyboardDidShow", (e: { endCoordinates: { height: number } }) => {
+        try {
+          const full = Dimensions.get("screen").height || 720;
+          setVisibleHeight(Math.max(200, full - Number(e.endCoordinates.height)));
+        } catch { /* yoksay */ }
+      });
+      const kbHide = Keyboard.addListener("keyboardDidHide", update);
+      listeners.push(kbShow, kbHide);
+    }
+    return () => listeners.forEach((l) => l.remove());
+  }, []);
+  const sheetHeight = Math.round(visibleHeight * 0.72);
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.ttSheetDim}>
@@ -913,12 +958,10 @@ function Sheet({
               <Text style={s.ttSheetCloseIcon}>✕</Text>
             </Pressable>
           </View>
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
-            {children}
-          </KeyboardAvoidingView>
+          {/* V78: eski kaçınma katmanı kaldırıldı — panel yüksekliği zaten
+              klavye dışı alanı temel aldığı için ekstra katman çifte kaymaya
+              yol açıyordu. İçerik artık doğrudan yerleşir. */}
+          {children}
         </View>
       </View>
     </Modal>
@@ -933,6 +976,7 @@ function CommentThread({
   commentsClosed,
   autoOpenId,
   isReply,
+  replyTargetName,
   onChange,
   onReply,
   onProfile,
@@ -945,8 +989,9 @@ function CommentThread({
   commentsClosed: boolean;
   autoOpenId?: number | null;
   isReply?: boolean;
+  replyTargetName?: string;
   onChange: (c: api.SocialComment | null, id: number) => void;
-  onReply: (id: number) => void;
+  onReply: (id: number, name: string) => void;
   onProfile: (id: number, name: string) => void;
   onCountChange: (count: number) => void;
 }) {
@@ -1124,6 +1169,14 @@ function CommentThread({
               {item.author_verified ? " ✓" : ""}
             </Text>
           </Pressable>
+          {/* V78: yanıt satırında TikTok "Yanıt → hedef" göstergesi — bir
+              yanıtın kime verildiği metnin başında isimle belirir; kullanıcı
+              "ben bunu kime yazdım?" sorusunu tek bakışta çözer. */}
+          {isReply && (
+            <Text style={s.ttReplyTo} numberOfLines={1}>
+              Yanıt → {replyTargetName}
+            </Text>
+          )}
           <Text selectable style={s.ttText}>
             {item.text}
           </Text>
@@ -1133,7 +1186,7 @@ function CommentThread({
           <View style={[s.row, { marginTop: 6, alignItems: "center" }]}>
             <Text style={s.ttMeta}>{tiktokAgeLabel(item.created_at)}</Text>
             {item.status === "PUBLISHED" && !commentsClosed && (
-              <Pressable onPress={() => onReply(item.parent_id || item.id)}>
+              <Pressable onPress={() => onReply(item.parent_id || item.id, item.author_name)}>
                 <Text style={s.ttReply}>Yanıtla</Text>
               </Pressable>
             )}
@@ -1177,6 +1230,7 @@ function CommentThread({
               canDeleteOthers={canDeleteOthers}
               commentsClosed={commentsClosed}
               isReply
+              replyTargetName={item.author_name}
               onProfile={onProfile}
               onReply={onReply}
               onChange={(v, id) =>
@@ -1272,6 +1326,11 @@ function Comments({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [parent, setParent] = useState<number | undefined>(),
+    // V78: yanıt hedefi İSİMLE gösterilir ("Yanıt: {ad} · İptal") —
+    // "Yanıt #3" gibi isimsiz indeks yerine TikTok'taki gibi kime yanıt
+    // verildiği görülür. Yanıtla'ya basınca input otomatik odaklanır.
+    [replyTo, setReplyTo] = useState<{ id: number; name: string } | null>(null),
+    composerInput = useRef<TextInput>(null),
     lock = useRef(false),
     commentLoadGeneration = useRef(0),
     // Keep the exact pagination request that owns the lease. A first-page
@@ -1362,6 +1421,7 @@ function Comments({
             : null;
       autoOpenRef.current = rootId;
       setParent(undefined);
+      setReplyTo(null);
       await load();
     } catch (e) {
       setError(message(e));
@@ -1369,6 +1429,16 @@ function Comments({
       lock.current = false;
       setBusy(false);
     }
+  }
+  // V78: Yanıtla'ya basınca hedefi isimle hatırla ve input'u otomatik
+  // odakla — klavye açılır, kullanıcı doğrudan yazmaya başlar (TikTok
+  // davranışı; V77'de odak açılmıyordu, V76'da "mesaj kutusu açılıyordu").
+  function beginReply(id: number, name: string) {
+    if (d.draft.attempted) return;
+    setParent(id);
+    setReplyTo({ id, name });
+    d.update({ link: String(id) });
+    composerInput.current?.focus();
   }
   return (
     <Sheet
@@ -1383,6 +1453,9 @@ function Comments({
         contentContainerStyle={s.pad}
         refreshing={busy}
         onRefresh={() => void load()}
+        // V78: klavye açıkken liste öğesindeki Yanıtla tek dokunuşla çalışır
+        // (klavye ilk dokunuşu "kapat" olarak yutuyordu).
+        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <CommentThread
             token={token}
@@ -1393,12 +1466,7 @@ function Comments({
             autoOpenId={autoOpenRef.current}
             onProfile={onProfile}
             onCountChange={(count) => onCountChange(post.id, count)}
-            onReply={(id) => {
-              if (!d.draft.attempted) {
-                setParent(id);
-                d.update({ link: String(id) });
-              }
-            }}
+            onReply={(id, name) => beginReply(id, name)}
             onChange={(value, id) =>
               setItems((v) =>
                 value
@@ -1424,19 +1492,23 @@ function Comments({
         }
       />
       {/* V76: TikTok birebir alt yazma alanı — tek gri pill ("Yorum ekleyin..."
-          placeholder), sağında gönderme aksiyonu; hızlı emoji satırı pill'in
-          ÜSTÜNDE ayrı ince satırda durur (TikTok'taki aksesuar şeridi gibi). */}
+          placeholder), sağında gönderme aksiyonu; V77'de hızlı emoji satırı
+          kullanıcı isteğiyle kaldırıldı. */}
       <View style={s.composer}>
+        {/* V78: yanıt hedefi İSİMLE — "Yanıt: {ad} · İptal". "Yanıt #3"
+            gibi isimsiz indeks yerine TikTok'taki gibi kime yanıt verildiği
+            doğrudan okunur; İptal yanıt modundan çıkıp odaklamayı bırakır. */}
         {(parent || d.draft.link) && (
           <Pressable
             disabled={d.draft.attempted}
             onPress={() => {
               setParent(undefined);
+              setReplyTo(null);
               d.update({ link: "" });
             }}
           >
             <Text style={s.ttSeeReplies}>
-              Yanıt #{parent || d.draft.link} · İptal
+              Yanıt: {replyTo?.name || `#${parent || d.draft.link}`} · İptal
             </Text>
           </Pressable>
         )}
@@ -1457,6 +1529,7 @@ function Comments({
                 d.ready && !busy && !d.draft.attempted && !post.comments_closed
               }
               onChangeText={(text) => d.update({ text })}
+              ref={composerInput}
             />
             <Pressable
               accessibilityLabel="Gönder"
@@ -2600,6 +2673,9 @@ const s = StyleSheet.create({
   borderLeftColor: "#E0E0E0",
 },
   ttAvatarReply: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#E7EAEF" },
+  // V78: yanıt satırındaki "Yanıt → hedef" göstergesi — TikTok'taki gibi
+  // gri küçük puntodur, isim tek satırda kırpılır.
+  ttReplyTo: { color: "#8A8A8A", fontSize: 12, marginTop: 1 },
   // V76: TikTok birebir yorum satırı düzeni — beyaz zemin, yuvarlak avatar,
   // kalın gri küçük kullanıcı adı, siyah 16px metin, gri meta, sağ dikey
   // beğeni rayı (outline kalp + sayı), "— N yanıtı görüntüle ⌄" satırı.

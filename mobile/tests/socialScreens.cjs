@@ -16,7 +16,7 @@ function harness(){
  const react={useState:initial=>{const id=cursor++;if(!(id in state))state[id]=typeof initial==='function'?initial():initial;return [state[id],v=>state[id]=typeof v==='function'?v(state[id]):v]},useRef:v=>{const i=ri++;return refs[i]||(refs[i]={current:v})},useEffect:(f,deps)=>{const i=ei++;if(!previous[i]||deps.some((v,j)=>!Object.is(v,previous[i].deps[j])))effects.push(()=>{previous[i]?.cleanup?.();previous[i]={deps,cleanup:f()}})},useCallback:(fn,deps)=>{const i=ci++;if(!callbacks[i]||deps.some((v,j)=>!Object.is(v,callbacks[i].deps[j])))callbacks[i]={deps,fn};return callbacks[i].fn},createElement:(type,props,...children)=>({type,props:{...props,children}})};react.default=react;
  const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8')+'\nexport const __test={PostCard,CommentThread,Comments,Composer};';
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText,exports={};
- const native={Alert:{alert:(...args)=>alerts.push(args)},Share:{share:async options=>{shared.push(options);return {action:'sharedAction'}}},Linking:{openURL:async url=>opened.push(url)},Platform:{OS:'ios'},StyleSheet:{create:s=>s},Pressable:'Pressable',Text:'Text',View:'View',Image:'Image',ScrollView:'ScrollView',KeyboardAvoidingView:'KeyboardAvoidingView',Modal:'Modal',SafeAreaView:'SafeAreaView',ActivityIndicator:'ActivityIndicator',FlatList:'FlatList'};
+ const native={Alert:{alert:(...args)=>alerts.push(args)},Share:{share:async options=>{shared.push(options);return {action:'sharedAction'}}},Linking:{openURL:async url=>opened.push(url)},Platform:{OS:'ios'},StyleSheet:{create:s=>s},Pressable:'Pressable',Text:'Text',View:'View',Image:'Image',ScrollView:'ScrollView',KeyboardAvoidingView:'KeyboardAvoidingView',Modal:'Modal',SafeAreaView:'SafeAreaView',ActivityIndicator:'ActivityIndicator',FlatList:'FlatList',Dimensions:{get:()=>({height:720,width:360}),addEventListener:()=>({remove(){}})},Keyboard:{addListener:()=>({remove(){}})}};
  const api={getPost:async(_t,id)=>{getPostCalls.push([_t,id]);return getPostResponse||{id,author_id:1,author_name:'Expert',text:'Refreshed',status:'PUBLISHED',version:2,owned:true,pinned:false,comments_closed:false,liked:false,like_count:0,comment_count:0,media:[],created_at:'2026-11-17T13:20:00Z'}},getPostModerationStatus:async(_t,id)=>{getModerationCalls.push([_t,id]);return moderationResponse||{target_type:'POST',target_id:id,status:'PUBLISHED',version:2,moderation:{registered:true,content_version:2,revision:2,state:'HUMAN_DONE',wait_type:'NONE',reasons:[],reason:'Otomatik kontrol tamamlandı.',retryable:false}}},getComments:async(...args)=>{requests.push(args);return getCommentsHandler(...args)},setFollow:async(_t,_id,followed)=>({following_by_viewer:followed}),socialPostUrl:(authorId,postId)=>'https://dentalai.tr/expert-support/expert/'+authorId+'?post='+postId,socialImageSource:(url,token)=>({uri:url,headers:{Authorization:'Bearer '+token}}),uploadSocialImage:async(_token,file)=>{uploads.push(file);return {id:uploads.length,url:'/api/expert-social/media/'+uploads.length}},getLinkPreview:async(_token,url)=>{previews.push(url);return {available:true,id:77,url,domain:'example.org',site_name:'Example',title:'Example title',description:'Safe preview',cover:{id:81,url:'/api/expert-social/media/81'}}},createPost:async(_token,payload)=>{posts.push(payload);return {id:90,author_id:1,author_name:'Expert',text:payload.text,status:'PUBLISHED',version:1,owned:true,pinned:false,comments_closed:false,liked:false,like_count:0,comment_count:0,media:[],created_at:'2026-11-17'}}};
  const draftModule={chunkedDraftStore:()=>store,draftKey:(userId,scope)=>userId+':'+scope,readDraft:async(s,key)=>{const value=await s.getItemAsync(key);return value?JSON.parse(value):null},submitDraft:async(s,key,draft,send)=>{const intent={...draft,attempted:true};await s.setItemAsync(key,JSON.stringify(intent));const result=await send(intent);await s.deleteItemAsync(key);return result}};
  loadModuleRealm(code,exports,n=>n==='react'?react:n==='react-native'?native:n==='react-native-safe-area-context'?{SafeAreaView:'SafeAreaView'}:n==='./socialApi'?api:n==='./socialDraft'?draftModule:n==='expo-secure-store'?store:n==='expo-image-picker'?picker:n==='expo-crypto'?{randomUUID:()=> 'synthetic-id'}:n==='./socialSessionScope'?sessionScopeExports:{}); return {alerts,refs,requests,shared,opened,uploads,previews,posts,picker,storeValues,getPostCalls,getModerationCalls,sessionScope:sessionScopeExports,api,setGetPostResponse:value=>getPostResponse=value,setModerationResponse:value=>moderationResponse=value,setGetCommentsHandler:fn=>{getCommentsHandler=fn},render:(name,props)=>{cursor=ri=ei=ci=0;const tree=exports.__test[name](props);while(effects.length)effects.shift()();return tree}};
@@ -550,7 +550,13 @@ test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok pa
  const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
  const sheet=source.slice(source.indexOf('function Sheet('),source.indexOf('function CommentThread('));
  // Sheet ~%72 yükseklik + karanlık overlay + yuvarlak üst köşeler + tutamaç.
- assert.match(sheet,/Math\.round\(winHeight \* 0\.72\)/,'sheet ekranın ~%72si');
+ // V78: yükseklik klavye-dışı ölçülen alana bağlıdır (Dimensions + iOS klavye
+ // eventleri) — panel daima görünür alanın ~%72'sidir, yazma alanı klavyenin
+ // üstünde kalır (V77'de Android transparent Modal klavye altında bırakıyordu).
+ assert.match(sheet,/Math\.round\(visibleHeight \* 0\.72\)/,'sheet klavye-dışı alanın ~%72si');
+ assert.match(sheet,/Dimensions\.addEventListener\("change"/,'klavye/pencere değişimi dinlenir');
+ assert.match(sheet,/keyboardWillShow/,'iOS klavye açılışı dinlenir');
+ assert.doesNotMatch(sheet,/KeyboardAvoidingView/,'çifte kaçınma katmanı kaldırıldı');
  assert.match(sheet,/ttSheetDim/,'üstte karanlık overlay, tıklayınca kapanır');
  // Köşe yuvarlaklıkları StyleSheet bloğundadır (ttSheetPanel stili).
  assert.match(source,/borderTopLeftRadius: 16/,'yuvarlak üst köşeler');
@@ -570,6 +576,28 @@ test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok pa
  assert.match(thread,/if \(item\.author_verified\)/,'doğrulanmış kullanıcı profili açılır');
  assert.match(thread,/Uzman profili yok/,'doğrulanmamışta unvan yok mesajı');
  assert.match(thread,/uzman unvanlarından birine sahip değil/,'mesaj metni tam');
+});
+
+// V78: yorum paneli klavye + yanıt hedefi sözleşmesi — SS'lerdeki iki hasar:
+// (1) klavye açılınca yazma kutusu klavyenin ALTINDA kalıyordu (yazamıyorum),
+// (2) yanıtın kime verildiği belli değildi ("Yanıt #3" isimsiz).
+test('V78 keyboard-aware sheet, named reply target and auto-focus follow the TikTok contract',()=>{
+ const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
+ const comments=source.slice(source.indexOf('function Comments('),source.indexOf('function PostCard('));
+ // Yanıt hedefi İSİMLE gösterilir; İptal yanıt modundan çıkış yapar.
+ assert.match(comments,/Yanıt: \{replyTo\?\.name/,'yanıt hedefi isimle gösterilir');
+ assert.doesNotMatch(comments,/Yanıt #\$\{parent/,'isimsiz "Yanıt #N" kalktı');
+ // Yanıtla'ya basınca input otomatik odaklanır (V76'da kutu açılıyordu).
+ assert.match(comments,/composerInput\.current\?\.focus\(\)/,'yanıtla basınca input odaklanır');
+ assert.match(comments,/function beginReply\(/,'beginReply akışı tanımlı');
+ assert.match(comments,/setReplyTo\(\{ id, name \}\)/,'hedef isimle hatırlanır');
+ // Klavye açıkken liste öğesindeki Yanıtla tek dokunuşta çalışır.
+ assert.match(comments,/keyboardShouldPersistTaps="handled"/,'klavye açıkken dokunuşlar yutulmaz');
+ // Yanıt satırında kime yanıt verildiği görünür (TikTok "Yanıt → hedef").
+ const thread=source.slice(source.indexOf('function CommentThread('),source.indexOf('function Comments('));
+ assert.match(thread,/Yanıt → \{replyTargetName\}/,'yanıt satırı hedefi isimle gösterir');
+ assert.match(thread,/onReply\(item\.parent_id \|\| item\.id, item\.author_name\)/,'Yanıtla hedef adını taşır');
+ assert.match(thread,/onReply: \(id: number, name: string\) => void/,'onReply imzası isim taşır');
 });
 
 test('native comment sheet displays and publishes the server comment count',async()=>{
