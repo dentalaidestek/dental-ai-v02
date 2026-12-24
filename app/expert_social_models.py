@@ -78,8 +78,17 @@ class SocialComment(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     post_id: int = Field(foreign_key="socialpost.id", ondelete="CASCADE")
     author_id: int = Field(foreign_key="user.id", ondelete="CASCADE")
+    # parent_id = yanıtın GÖNDERİLDİĞİ kök yorum (tek seviye thread sözleşmesi);
+    # reply_to_user_id = DOĞRUDAN yanıtlanAN kişinin kimliği. İkisi çoğu zaman
+    # aynıdır (yanıt köke verildiyse) ama bir KÖKÜN YANITINA yanıt verildiğinde
+    # ayrışır: parent_id yine kökü işaret ederken reply_to_user_id yanıtlanan
+    # yanıtı yazan kişiyi işaret eder. "Yanıt → {isim}" göstergesi TikTok'taki
+    # gibi DOĞRUDAN yanıtlanan kişiyi gösterir; ağaç yapısı bozulmaz.
     parent_id: Optional[int] = Field(
         default=None, foreign_key="socialcomment.id", ondelete="CASCADE"
+    )
+    reply_to_user_id: Optional[int] = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
     )
     text: str
     status: str = "PENDING"

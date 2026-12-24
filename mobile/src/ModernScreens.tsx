@@ -537,9 +537,9 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
   }
   await send();
  }
- // App.tsx tüm uygulamayı zaten bir 'height' KeyboardAvoidingView ile sarıyor;
- // Android'de iç içe iki KAV klavyeyi iki kez kırpıp composer'ı klavyenin altında
- // bırakabiliyordu. İç KAV yalnız iOS'ta padding uygular, Android'de devre dışı.
+ // App.tsx tüm uygulamayı bir KeyboardAvoidingView ile sarıyor (iOS padding;
+ // Android'de V80 ile undefined + app.json 'resize'). İç KAV yalnızca iOS'ta
+ // padding uygular, Android'de devre dışı — çift kırpma olmaz.
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":undefined}>
  <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={s.title}>{visibleData?.case?.other_display_name||"Güvenli görüşme"} · Vaka #{id}</Text><ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/><Text style={s.muted}>{visibleData?.case?.specialty||"Uzman desteği"} · {consultationStatusLabel(visibleData?.case?.status)}</Text></View>
  {!!visibleData?.case?.chat_reported&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.soft,padding:12}}><Text style={{color:C.red,fontSize:12,fontWeight:"700"}}>Bu görüşmeyle ilgili bir sorun bildirildi; süreç yönetimde.</Text></View>}

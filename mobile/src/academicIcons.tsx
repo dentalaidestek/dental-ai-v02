@@ -26,10 +26,12 @@ export function CopyIcon({size=20,color='#8A94A6'}:IconProps){
 }
 
 export function ShareIcon({size=20,color='#8A94A6'}:IconProps){
+ // V80: TikTok tarzı yatay EĞRİ paylaş oku — sağa kıvrılan gövde,
+ // uçta ok başı (kullanıcı SS referansındaki biçim; dikey 'yükle'
+ // oku değil).
  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
-  <Path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
-  <Polyline points="16 6 12 2 8 6"/>
-  <Line x1="12" y1="2" x2="12" y2="15"/>
+  <Path d="M14 4l6 5.3c.9.8.9 2.2 0 3L14 18"/>
+  <Path d="M19.5 10.8h-8.7a7 7 0 0 0-7 7v1"/>
  </Svg>
 }
 

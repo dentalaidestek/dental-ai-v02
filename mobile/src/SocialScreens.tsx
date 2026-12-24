@@ -32,6 +32,7 @@ import {
   submitDraft,
   chunkedDraftStore,
 } from "./socialDraft";
+import { ShareIcon } from "./academicIcons";
 import { usePagedRecords } from "./usePagedRecords";
 import {
   createModerationResumeGate,
@@ -1024,7 +1025,15 @@ function CommentThread({
     [error, setError] = useState("");
   const replyGeneration = useRef(0), replyLock = useRef(false), commentEditLock = useRef(false), commentDeleteLock = useRef(false);
   const autoOpened = useRef(false);
+  // V80: sıfırlama yalnızca YENİ bir yorum satırına geçişte yapılır. Yanıt
+  // gönderilip listede reply_count artınca (Instagram davranışı) AÇIK thread
+  // KAPANMAZ — açık kalır, yeni yanıt kökün altında görünür. useLayout/
+  // sayı değişimini tetikten çıkarmak için bağımlılık item.id'dedir.
+  const resetKey = `${token}|${postId}|${item.id}`;
+  const lastResetKey = useRef(resetKey);
   useEffect(() => {
+    if (lastResetKey.current === resetKey) return;
+    lastResetKey.current = resetKey;
     replyGeneration.current++;
     replyLock.current = false;
     setBusy(false);
@@ -1035,9 +1044,11 @@ function CommentThread({
       replyGeneration.current++;
       replyLock.current = false;
     };
-  }, [token, postId, item.id, item.reply_count]);
+  }, [resetKey]);
   // V77: yanıt gönderildikten sonra bu kök yorumun thread'i otomatik açılır —
   // yanıt "rastgele ayrı yorum" gibi değil, ana yorumun altında görünür.
+  // V80: reply_count arttığında da açık kalır (yeni yanıt eklenince liste
+  // yenilenir ama açık thread sıfırlanmaz — "yanıtları tekrar aç" yok).
   useEffect(() => {
     if (autoOpenId === item.id && !autoOpened.current && item.reply_count > 0) {
       autoOpened.current = true;
@@ -1189,12 +1200,16 @@ function CommentThread({
               {item.author_verified ? " ✓" : ""}
             </Text>
           </Pressable>
-          {/* V78: yanıt satırında TikTok "Yanıt → hedef" göstergesi — bir
-              yanıtın kime verildiği metnin başında isimle belirir; kullanıcı
-              "ben bunu kime yazdım?" sorusunu tek bakışta çözer. */}
+          {/* V78/V80: yanıt satırında TikTok "Yanıt → hedef" göstergesi —
+              DOĞRUDAN yanıtlanan kişinin adı. Sunucu reply_to_user_id
+              üzerinden reply_target_name üretir; yanıtların yanıtına yanıt
+              verilirken hedef artık kök sahibi değil yanıtlanan yanıtı
+              yazan kişidir (V79 öncesi kök sahibi görünüyordu — yanlış
+              kişi seçimi şikâyetinin kökü). Eski satırlarda alan yoktur:
+              gösterim geriye dönük olarak yorumun görünen hedefi olur. */}
           {isReply && (
             <Text style={s.ttReplyTo} numberOfLines={1}>
-              Yanıt → {replyTargetName}
+              Yanıt → {item.reply_target_name || replyTargetName}
             </Text>
           )}
           <Text selectable style={s.ttText}>
@@ -1664,7 +1679,14 @@ function PostCard({
     if (post.status !== "PUBLISHED") return;
     try {
       const url = api.socialPostUrl(post.author_id, post.id);
-      await Share.share({ message: url, url });
+      // V80: paylaşılan içerik gönderi metni + bağlantı (kullanıcı SS
+      // talebi). Oturum/uzman verisi, görsel blobu veya başka alan
+      // PAYLAŞIMA GİRMEZ — yalnızca genel görünür metin ve genel URL.
+      const excerpt = (post.text || "").trim().slice(0, 300);
+      const message = excerpt
+        ? `${excerpt}${excerpt.length < (post.text || "").trim().length ? "…" : ""}\n${url}`
+        : url;
+      await Share.share({ message, url, title: "Dental AI gönderisi" });
     } catch (e) {
       setError(message(e));
     }
@@ -1920,11 +1942,14 @@ function PostCard({
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Gönderi bağlantısını paylaş"
+          accessibilityLabel="Gönderiyi paylaş"
           disabled={busy || post.status !== "PUBLISHED"}
           onPress={() => void sharePost()}
+          hitSlop={8}
         >
-          <Text style={s.action}>Bağlantı</Text>
+          {/* V80: TikTok tarzı yatay EĞRİ paylaş oku (SS referans) —
+              emoji yerine çizgi ikon; akademik yanıt satırıyla aynı. */}
+          <ShareIcon size={20} color="#6B7A8F" />
         </Pressable>
       </View>
       {showExpertActions && post.status === "PUBLISHED" && (

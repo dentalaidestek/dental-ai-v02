@@ -583,7 +583,15 @@ function AppContent(){
  return session?<Main key={session.user.id} token={session.token} user={session.user} signOut={signOut} onUserChanged={user=>setSession(current=>current?.token===session.token?{...current,user}:current)}/>:<Login done={(token,user)=>setSession({token,user})}/>;
 }
 
-export default function App(){return <SafeAreaProvider><StatusBar style="dark" backgroundColor="#F5F7FA"/><SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:C.bg}}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":"height"}><AppContent/></KeyboardAvoidingView></SafeAreaView></SafeAreaProvider>}
+// V80: KLAVYE KÖK DÜZELTMESİ (kullanıcı SS bulgusu — 'mesaj yazma butonu
+// klavyenin altına düşüyor, sadece yorumda değil: AI sohbet, blog yazma,
+// sesli muayene metni, her yazı alanında'). Android'de app.json
+// softwareKeyboardLayoutMode artık 'resize' (pencere klavye dışı alana
+// küçülür) VE buradaki davranış 'height' DEĞİL undefined'tır: 'height'
+// klavye açılınca içeriği aşağı kaydırıp yazma alanını görünmez eder,
+// 'resize' + undefined birlikte tüm ekranda içerik klavyenin ÜSTÜNDE
+// kalır. iOS 'padding' aynı kalır (resize mekanizması yok).
+export default function App(){return <SafeAreaProvider><StatusBar style="dark" backgroundColor="#F5F7FA"/><SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:C.bg}}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}><AppContent/></KeyboardAvoidingView></SafeAreaView></SafeAreaProvider>}
 
 const s=StyleSheet.create({
  splash:{flex:1,backgroundColor:C.navy,alignItems:"center",justifyContent:"center"},brand:{color:C.white,fontSize:25,fontWeight:"900",marginTop:14,letterSpacing:1},splashSub:{color:"#B9C7D8",marginTop:7},

@@ -39,8 +39,13 @@ test('published Dental Flow cards follow the author and share a canonical post U
  await follow.props.onPress();await tick();assert.deepEqual(followed,[[7,true]]);
  tree=h.render('PostCard',{...props,post:{...post,author_followed:true}});
  const support=nodes(tree).find(n=>n.props?.accessibilityLabel==='Uzmandan Destek Al');assert.ok(support);support.props.onPress();assert.deepEqual(supported,[true]);
- const share=nodes(tree).find(n=>n.props?.accessibilityLabel==='Gönderi bağlantısını paylaş');assert.ok(share);
- await share.props.onPress();assert.deepEqual(h.shared[0],{message:'https://dentalai.tr/expert-support/expert/7?post=42',url:'https://dentalai.tr/expert-support/expert/7?post=42'});
+ // V80: paylaş butonu eğri ok SVG ikonuna geçti; label güncellendi,
+ // paylaşılan içerik gönderi metni + URL (yalnız URL değil).
+ const share=nodes(tree).find(n=>n.props?.accessibilityLabel==='Gönderiyi paylaş');assert.ok(share);
+ await share.props.onPress();
+ assert.equal(h.shared[0].url,'https://dentalai.tr/expert-support/expert/7?post=42');
+ assert.ok(h.shared[0].message.includes('Synthetic post'),'paylaşılan metin gönderi metnidir');
+ assert.ok(h.shared[0].message.includes('https://dentalai.tr/expert-support/expert/7?post=42'),'URL metne eşlik eder');
 });
 
 test('owner pending Dental Flow post refreshes only the minimal moderation receipt',async()=>{
@@ -78,7 +83,8 @@ test('pending posts disable like/share and closed comments are not opened',()=>{
  const h=harness(),post={id:3,author_id:7,author_name:'Expert',text:'Pending',media:[],status:'PENDING',owned:true,comments_closed:true,liked:false,like_count:0,comment_count:0,created_at:'2026-11-17'};
  const tree=h.render('PostCard',{token:'synthetic',userId:2,post,showExpertActions:true,onUpdate(){},onComments(){},onProfile(){},onImage(){},onEdit(){},onFollow(){},onSupport(){}});
  const like=nodes(tree).find(n=>n.props?.accessibilityLabel==='Beğen');
- const share=nodes(tree).find(n=>n.props?.accessibilityLabel==='Gönderi bağlantısını paylaş');
+ // V80: paylaş butonunun erişilebilirlik etiketi 'Gönderiyi paylaş'.
+ const share=nodes(tree).find(n=>n.props?.accessibilityLabel==='Gönderiyi paylaş');
  assert.equal(like.props.disabled,true);assert.equal(share.props.disabled,true);
  assert.ok(text(tree).includes('Yorumlar kapalı'));
  assert.equal(nodes(tree).some(n=>n.props?.accessibilityLabel?.startsWith('Yorumlar ')),false);
@@ -117,8 +123,20 @@ test('reply threads start collapsed and refresh their exhausted cache when reply
  let tree=h.render('CommentThread',props);assert.equal(h.requests.length,0);
  // V76: TikTok birebir metin — "— N yanıtı görüntüle ⌄" (açıkken ⌃).
  let toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='— 1 yanıtı görüntüle ⌄');await toggle.props.onPress();await tick();tree=h.render('CommentThread',props);assert.equal(h.requests.length,1);assert.ok(text(tree).includes('görüntüle'));
+ // V80: Instagram davranışı — yanıt gönderilip reply_count artınca AÇIK
+ // thread kapanmaz; state sıfırlaması yalnızca yeni yorum satırına geçişte
+ // olur (resetKey = token|postId|item.id; reply_count bağımlılıktan çıktı).
  h.render('CommentThread',{...props,item:{...props.item,reply_count:2}});tree=h.render('CommentThread',{...props,item:{...props.item,reply_count:2}});
- toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='— 2 yanıtı görüntüle ⌄');assert.ok(toggle);await toggle.props.onPress();await tick();assert.equal(h.requests.length,2);assert.equal(h.requests[1][2],0);
+ const seeReply=nodes(tree).find(n=>n.type==='Pressable'&&text(n).includes('2 yanıtı görüntüle'));
+ assert.ok(seeReply,'yanıt sayısı güncellenir');
+ // Thread açık kaldığı için ⌃ (açık ok) görünür — kapandığında ⌄ olurdu.
+ assert.ok(text(tree).includes('⌃'),'açık thread kapanmaz (Instagram paritesi)');
+ // Kapalı bir thread ilk açılışta yine 0 imleçli sayfa ister.
+ const h2=harness();
+ const fresh=h2.render('CommentThread',{...props,item:{...props.item,reply_count:2}});
+ const t2=nodes(fresh).find(n=>n.type==='Pressable'&&text(n).includes('2 yanıtı görüntüle ⌄'));
+ assert.ok(t2,'kapalı thread ⌄ gösterir');await t2.props.onPress();await tick();
+ assert.equal(h2.requests.length,1);assert.equal(h2.requests[0][2],0);
 });
 
 test('clinical media gallery prevents stale account mutations and pagination overlap',()=>{
@@ -598,10 +616,39 @@ test('V78 keyboard-aware sheet, named reply target and auto-focus follow the Tik
  // Klavye açıkken liste öğesindeki Yanıtla tek dokunuşta çalışır.
  assert.match(comments,/keyboardShouldPersistTaps="handled"/,'klavye açıkken dokunuşlar yutulmaz');
  // Yanıt satırında kime yanıt verildiği görünür (TikTok "Yanıt → hedef").
+ // V80: hedef adı SUNUCUDAN gelen reply_target_name'dir — yanıtların
+ // yanıtına verilen yanıtta kök sahibi değil DOĞRUDAN yanıtlanan kişi
+ // görünür (yanlış kişi şikâyetinin kökü); replyTargetName yalnız yedek.
  const thread=source.slice(source.indexOf('function CommentThread('),source.indexOf('function Comments('));
- assert.match(thread,/Yanıt → \{replyTargetName\}/,'yanıt satırı hedefi isimle gösterir');
+ assert.match(thread,/Yanıt → \{item\.reply_target_name \|\| replyTargetName\}/,'yanıt satırı hedefi sunucu ismiyle gösterir');
  assert.match(thread,/onReply\(item\.parent_id \|\| item\.id, item\.author_name\)/,'Yanıtla hedef adını taşır');
  assert.match(thread,/onReply: \(id: number, name: string\) => void/,'onReply imzası isim taşır');
+ // V80: reply_count değişince thread RESETLENMEZ (Instagram: açık kalır).
+ // Reset effect'inin bağımlılığı yalnızca resetKey (token|postId|item.id)
+ // olmalı; autoOpen effect'inin reply_count bağımlılığı normaldir.
+ assert.match(thread,/lastResetKey/,'reset yalnız yorum satırı değişince');
+ const resetEffect=thread.slice(thread.indexOf('useEffect(() => {'),thread.indexOf('}, [resetKey]);'));
+ assert.ok(resetEffect.includes('setOpen(false)'),'reset effect kapalı başlangıç uygular');
+ assert.ok(resetEffect.length<thread.indexOf('autoOpenId === item.id')-thread.indexOf('useEffect(() => {'),'reset effect autoOpen effectinden önce');
+});
+
+// V80: TikTok yatay EĞRİ paylaş oku + paylaşılan içerik sözleşmesi.
+test('V80 share uses the TikTok curved-arrow icon and shares only post text and URL',()=>{
+ const social=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
+ // Eğri ok SVG'si PostCard satırında 'Bağlantı' metni yerine durur.
+ assert.match(social,/ShareIcon size=\{20\}/,'paylaş ikonu eğri ok SVG (emoji değil)');
+ assert.doesNotMatch(social,/<Text style=\{s\.action\}>Bağlantı<\/Text>/,'düz "Bağlantı" metni kalktı');
+ // Paylaşılan içerik: gönderi metni (max 300) + genel URL — token,
+ // oturum, uzman verisi, görsel blobu paylaşima GIRMEZ.
+ const share=social.slice(social.indexOf('async function sharePost()'),social.indexOf('async function toggleFollow()'));
+ assert.match(share,/slice\(0, 300\)/,'gönderi metni 300 karaktere kırpılır');
+ assert.match(share,/socialPostUrl\(post\.author_id, post\.id\)/,'yalnız genel gönderi URL');
+ assert.doesNotMatch(share,/token/,'paylaşım içeriğinde token yok');
+ const icons=fs.readFileSync(require.resolve('../src/academicIcons.tsx'),'utf8');
+ const shareIcon=icons.slice(icons.indexOf('export function ShareIcon'),icons.indexOf('export function RefreshIcon'));
+ assert.match(shareIcon,/d="M14 4l6 5\.3/,'eğri ok gövdesi');
+ assert.match(shareIcon,/d="M19\.5 10\.8h-8\.7/,'ok gövdesine bağlanan eğri');
+ assert.doesNotMatch(shareIcon,/y1="12" y2="15"/,'dikey yükle oku kalktı');
 });
 
 // V79: Composer sheet sözleşmesi — SS 22:18'de "Gönderi paylaş" panelinde

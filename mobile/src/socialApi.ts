@@ -99,6 +99,10 @@ export type SocialComment = {
   author_name: string;
   author_photo?: string;
   author_verified?: boolean;
+  // V80: yanıtın DOĞRUDAN verildiği kişinin görünen adı — sunucu
+  // reply_to_user_id'den üretir. "Yanıt → {isim}" göstergesi bunu
+  // kullanır; yoksa (eski satırlar) kök sahibi görünür (geriye uyum).
+  reply_target_name?: string;
   text: string;
   status: string;
   version: number;

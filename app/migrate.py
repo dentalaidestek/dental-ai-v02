@@ -1133,6 +1133,13 @@ def _apply_baseline():
                 connection.execute(text("ALTER TABLE studyindexchunk ADD COLUMN IF NOT EXISTS retrieval_terms TEXT"))
                 connection.execute(text("ALTER TABLE studyindexchunk ADD COLUMN IF NOT EXISTS semantic_json TEXT"))
                 connection.execute(text("ALTER TABLE studyindexpage ADD COLUMN IF NOT EXISTS visual_pdf_bytes BYTEA"))
+                # V80: socialcomment.reply_to_user_id — yanıtın DOĞRUDAN
+                # yanıtlandığı kişinin kimliği (parent_id kök yorumu tutar).
+                # Render'da mevcut tabloya additive kolon olarak eklenir;
+                # init_db() yeni kurulumlarda zaten üretir.
+                connection.execute(text(
+                    "ALTER TABLE socialcomment ADD COLUMN IF NOT EXISTS reply_to_user_id INTEGER"
+                ))
                 connection.execute(text(
                     "CREATE INDEX IF NOT EXISTS ix_studyindexchunk_dental_fts "
                     "ON studyindexchunk USING GIN "

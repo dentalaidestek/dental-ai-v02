@@ -125,6 +125,11 @@ class PostPatch(Body):
 class CommentBody(Body):
     text: str = Input(min_length=1, max_length=1500)
     parent_id: Optional[int] = None
+    # V80: DOĞRUDAN yanıtlanan yorumun kimliği — istemci bunu yanıtlanan
+    # yorumun kendi kimliği olarak gönderir; sunucu kök (parent_id) ile
+    # yanıtlanan (reply_to_user_id) ayrımını kendisi çözer. Eski istemciler
+    # bu alanı göndermez; davranış öncekiyle aynı kalır.
+    reply_to_comment_id: Optional[int] = None
     idempotency_key: uuid.UUID
 
 
@@ -840,14 +845,30 @@ def register(app, main):
         users = {
             u.id: u
             for u in s.exec(
-                select(main.User).where(main.User.id.in_({c.author_id for c in rows}))
+                select(main.User).where(main.User.id.in_(
+                    {c.author_id for c in rows}
+                    | {c.reply_to_user_id for c in rows if c.reply_to_user_id}
+                ))
             ).all()
         }
         profiles = {p.user_id: p for p in s.exec(select(main.ExpertProfile).where(
-            main.ExpertProfile.user_id.in_({c.author_id for c in rows})
+            main.ExpertProfile.user_id.in_(set(users))
         )).all()}
         verified = {ident: consultation_expert_is_verified(member, profiles.get(ident))
                     for ident, member in users.items()}
+        # V80: yanıtın DOĞRUDAN verildiği kişinin GÖRÜNEN adı — TikTok
+        # paritesindeki "Yanıt → {isim}" göstergesi bunu kullanır. Eski
+        # satırlarda reply_to_user_id yoktur: hedef görünüşte kök sahibinin
+        # kendisidir (geriye dönük uyum).
+        reply_target_names = {
+            c.id: (
+                expert_display_name(profiles[c.reply_to_user_id], users[c.reply_to_user_id].display_name)
+                if c.reply_to_user_id in verified and verified[c.reply_to_user_id]
+                else users[c.reply_to_user_id].display_name
+            )
+            for c in rows
+            if c.reply_to_user_id and c.reply_to_user_id in users
+        }
         lifecycle = moderation.metadata(s, "COMMENT", [
             c for c in rows if c.author_id == user.id or admin_view
         ])
@@ -865,6 +886,7 @@ def register(app, main):
                         "author_id",
                     )
                 },
+                "reply_target_name": reply_target_names.get(c.id),
                 "author_name": expert_display_name(profiles[c.author_id], users[c.author_id].display_name)
                     if verified[c.author_id] else users[c.author_id].display_name,
                 "author_photo": main._profile_photo_url(users[c.author_id]),
@@ -1357,10 +1379,29 @@ def register(app, main):
                 s.add(SocialLike(post_id=ident, user_id=u.id))
             if not body.liked and old:
                 s.delete(old)
+            # V80: gönderi beğeni bildirimi — beğeniyi KAZANAN gönderinin
+            # sahibine gider; beğeniden dönmek sessizdir. dedup_key aynı
+            # kişi tekrar beğenince bildirimi yeniden doğurmaz.
+            notice_event = None
+            if body.liked and not old:
+                _, notice_event, _ = main._notify_user(
+                    s, user_id=p.author_id, actor_user_id=u.id,
+                    notice_type="SOCIAL_POST_LIKE",
+                    title="Gönderiniz beğenildi",
+                    message="Gönderinizden bir beğeni geldi.",
+                    related_type="social_post", related_id=p.id,
+                    dedup_key=f"social-post-like:{ident}:{u.id}",
+                    target_url=f"/expert-support/expert/{p.author_id}?post={p.id}",
+                )
             try:
                 s.commit()
             except IntegrityError:
                 s.rollback()
+            if notice_event is not None:
+                try:
+                    main.on_loop(main._publish_realtime_event, notice_event)
+                except Exception:
+                    main.logger.warning("social.post_like notice_publish_deferred")
             return {
                 "liked": body.liked,
                 "like_count": s.exec(
@@ -1471,14 +1512,22 @@ def register(app, main):
                     not parent
                     or parent.post_id != ident
                     or parent.status != "PUBLISHED"
-                    or parent.parent_id
                 ):
                     raise HTTPException(
-                        400, "Yanıt için yayınlanmış bir ana yorum seçin."
+                        400, "Yanıt için yayınlanmış bir yorum seçin."
                     )
                 if (not request.state.social_admin
                         and main._users_blocked(s, u.id, parent.author_id)):
-                    raise HTTPException(404, "Ana yorum bulunamadı.")
+                    raise HTTPException(404, "Yorum bulunamadı.")
+                # Yanıtlanan yorumun kendisi bir YANITSA (kök değil), yanıtın
+                # kökü onun parent_id'sidir; DOĞRUDAN yanıtlanan kişi bu yanıtı
+                # yazandır (TikTok ağacı: ekranda her yanıt kime gittiğini
+                # ayrıca gösterir, tek seviye kısıtı yalnızca depolamadır).
+                root_id = parent.parent_id if parent.parent_id else parent.id
+                reply_to_user_id = parent.author_id
+            else:
+                root_id = None
+                reply_to_user_id = None
             if s.exec(
                 select(SocialComment.id).where(
                     SocialComment.author_id == u.id,
@@ -1491,7 +1540,8 @@ def register(app, main):
             c = SocialComment(
                 post_id=ident,
                 author_id=u.id,
-                parent_id=body.parent_id,
+                parent_id=root_id,
+                reply_to_user_id=reply_to_user_id,
                 text=value,
                 status=status,
                 reasons_json=json.dumps(reasons),
@@ -1505,6 +1555,47 @@ def register(app, main):
             except IntegrityError as exc:
                 s.rollback()
                 raise HTTPException(409, "Bu yorum isteği zaten kullanıldı.") from exc
+            # V80: sosyal etkileşim bildirimleri — gönderiye yorum gelince
+            # GÖNDERİ SAHİBİNE, bir yoruma yanıt gelince YANITLANAN YORUMUN
+            # SAHİBİNE bildirim gider (kendine değil; _notify_user bastırır).
+            # Yalnızca yayınlanmış yorum bildirim üretir; beğeni bildirimi
+            # like_comment ucunda verilir. Bildirim kalıcı satırdır, realtime
+            # event'le birlikte düşük maliyetle iletilir.
+            notice_event = None
+            if c.status == "PUBLISHED":
+                recipient = None
+                if body.parent_id is None:
+                    recipient, title, message_text = (
+                        p.author_id,
+                        "Gönderinize yeni bir yorum geldi",
+                        "Gönderinize yeni bir yorum geldi.",
+                    )
+                    notice_type = "SOCIAL_COMMENT"
+                else:
+                    parent_row = s.get(SocialComment, body.parent_id)
+                    if parent_row is not None:
+                        recipient, title, message_text = (
+                            parent_row.author_id,
+                            "Yorumunuza yeni bir yanıt geldi",
+                            "Yorumunuza yeni bir yanıt geldi.",
+                        )
+                        notice_type = "SOCIAL_COMMENT_REPLY"
+                if recipient is not None:
+                    _, notice_event, _ = main._notify_user(
+                        s, user_id=recipient, actor_user_id=u.id,
+                        notice_type=notice_type, title=title, message=message_text,
+                        related_type="social_comment", related_id=c.id,
+                        dedup_key=f"social-comment:{c.id}:{recipient}",
+                        target_url=f"/expert-support/expert/{p.author_id}?post={p.id}",
+                    )
+                    if notice_event is not None:
+                        s.commit()
+                        try:
+                            main.on_loop(main._publish_realtime_event, notice_event)
+                        except Exception:
+                            # Kalıcı bildirim satırı zaten yazıldı; realtime
+                            # sadece anlık teslim — hata dağıtımı bloklamaz.
+                            main.logger.warning("social.comment notice_publish_deferred")
             return comment_write_response(s, c, u, admin_view=bool(request.state.social_admin))
 
     @r.put("/comments/{ident}/like")
@@ -1553,7 +1644,32 @@ def register(app, main):
             count = s.exec(select(func.count()).select_from(SocialCommentLike).where(
                 SocialCommentLike.comment_id == ident,
             )).one()
+            # V80: yorum beğeni bildirimi — yalnızca beğeniyi KAZANAN yanıt
+            # bildirim üretir (beğeniden dönmek spam yaratacağından sessizdir).
+            # dedup_key yorum+kullanıcı başına tekildir: aynı kişi beğeniyi
+            # kaldırıp geri verirse aynı bildirim yeniden doğmaz.
+            notice_event = None
+            if body.liked and liked and not s.exec(
+                select(main.AdminNotice.id).where(
+                    main.AdminNotice.user_id == comment.author_id,
+                    main.AdminNotice.dedup_key == f"u{comment.author_id}:social-comment-like:{ident}:{u.id}",
+                )
+            ).first():
+                _, notice_event, _ = main._notify_user(
+                    s, user_id=comment.author_id, actor_user_id=u.id,
+                    notice_type="SOCIAL_COMMENT_LIKE",
+                    title="Yorumunuz beğenildi",
+                    message="Yorumunuzdan bir beğeni geldi.",
+                    related_type="social_comment", related_id=comment.id,
+                    dedup_key=f"social-comment-like:{ident}:{u.id}",
+                    target_url=f"/expert-support/expert/{p.author_id}?post={p.id}",
+                )
             s.commit()
+            if notice_event is not None:
+                try:
+                    main.on_loop(main._publish_realtime_event, notice_event)
+                except Exception:
+                    main.logger.warning("social.comment_like notice_publish_deferred")
             return {"liked": liked, "like_count": count}
 
     @r.patch("/comments/{ident}")
