@@ -446,6 +446,7 @@ function Composer({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.pad}
+        style={{ flex: 1 }}
       >
         <Text style={s.meta}>
           Paylaşım doğrulanmış uzman hesapları içindir. Hasta kimliği ve izinsiz
@@ -742,6 +743,7 @@ function Composer({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.pad}
+          style={{ flex: 1 }}
         >
           <Text style={s.meta}>
             Gönderi akışta meslektaşlarına böyle görünecek. Paylaşmadan önce
@@ -882,59 +884,69 @@ function Sheet({
   // üst köşeleri yuvarlak (16) beyaz panel; üstte kalan ~%28'lik alan
   // karanlık overlay'dir, tıklayınca panel kapanır. (V76'daki tam ekran
   // pageSheet yerine gerçek alttan-çıkma görünümü.)
-  // V78: ANDROID KLAVYE DÜZELTMESİ — transparent Modal'da Android Dialog
-  // 'resize' uygulamadığı için V77'de klavye yazma alanını ÖRTÜYORDU.
-  // Artık pencere yüksekliği klavye event'leriyle izlenir: Android'de
-  // klavye açılınca Dimensions.get('window').height zaten klavye dışı
-  // alanı döner; iOS'ta keyboardWillShow ile klavye yüksekliği hesaplanır.
-  // Panel yüksekliği her zaman (klavye içermeyen) görünür alanın %72'si
-  // olduğundan yazma alanı KAÇINILMAZ olarak klavyenin üstünde durur.
-  const [visibleHeight, setVisibleHeight] = useState(() => {
+  // V79: GERÇEK KÖK DÜZELTME (V78'in yetmediği yer). V78 yüksekliği
+  // klavye dışı alana bağlamıştı ama panelin ALT KENARI ekranın dibine
+  // sabitti — panel kısılıyor, YUKARI KALKMIYORDU; yazma kutusu yine
+  // klavyenin altında kalıyordu (SS 22:26: kutu ekranda hiç yoktu).
+  // Şimdi: (1) klavye yüksekliği ayrıca ölçülür ve panel MARJİN BOTTON
+  // ile klavye kadar YUKARI İTİLİR (alt kenar klavyenin üstüne oturur);
+  // (2) klavye kapalıyken alt safe-area (nav bar) marjı eklenir ki
+  // yazma kutusu sistem gezinme çubuğuyla ÇAKIŞMASIN (SS 22:26:07'de
+  // kutu nav bar ile üst üste binmişti); (3) panel yüksekliği daima
+  // görünür alanın ~%72'si — klavye açıkken de kapalıyken de tutarlı.
+  const [kbHeight, setKbHeight] = useState(0);
+  const [winHeight, setWinHeight] = useState(() => {
     try {
       return Dimensions.get("window").height || 720;
     } catch {
       return 720;
     }
   });
+  // Cihazda nav bar'a binme (SS 22:26:07): klavye kapalıyken alt boşluk.
+  // Expo Go dışında react-native-safe-area-context'ten insets alınırsa
+  // kullanılır; alınamazsa (test harness) 0 kabul edilir.
+  let bottomInset = 0;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const insets =
+      require("react-native-safe-area-context").useSafeAreaInsets?.() ?? null;
+    bottomInset = Number(insets?.bottom) || 0;
+  } catch {
+    bottomInset = 0;
+  }
+  const visibleHeight = Math.max(240, winHeight - kbHeight);
+  const sheetHeight = Math.round(visibleHeight * 0.72);
   useEffect(() => {
-    const update = () => {
+    const updateWindow = () => {
       try {
-        setVisibleHeight(Dimensions.get("window").height || 720);
+        setWinHeight(Dimensions.get("window").height || 720);
       } catch {
         /* ölçüm başarısızsa son değer kalır */
       }
     };
-    // Android: klavye aç/kapa pencere (resize) event'ini ateşler.
+    const applyKb = (height: number) => {
+      setKbHeight(height > 0 ? height : 0);
+      updateWindow();
+    };
     const listeners = [
-      Dimensions.addEventListener("change", update),
+      Dimensions.addEventListener("change", updateWindow),
     ];
-    // iOS: resize yok — klavye yüksekliğini kendimiz çıkarırız.
-    if (Platform.OS === "ios") {
-      const kbShow = Keyboard.addListener("keyboardWillShow", (e: { endCoordinates: { height: number } }) => {
-        try {
-          const full = Dimensions.get("screen").height || 720;
-          setVisibleHeight(Math.max(200, full - Number(e.endCoordinates.height)));
-        } catch { /* yoksay */ }
-      });
-      const kbHide = Keyboard.addListener("keyboardWillHide", update);
-      listeners.push(kbShow, kbHide);
-    } else {
-      // Android yedeği: bazı cihazlarda Dimensions "change" ateşlenmez
-      // (translucent Modal + adjustResize karışımı). keyboardDidShow/Hide
-      // her zaman gelir; klavye açıkken pencere yüksekliğini klavye
-      // dışı alana eşitler, kapalıyken tam pencereye döner.
-      const kbShow = Keyboard.addListener("keyboardDidShow", (e: { endCoordinates: { height: number } }) => {
-        try {
-          const full = Dimensions.get("screen").height || 720;
-          setVisibleHeight(Math.max(200, full - Number(e.endCoordinates.height)));
-        } catch { /* yoksay */ }
-      });
-      const kbHide = Keyboard.addListener("keyboardDidHide", update);
-      listeners.push(kbShow, kbHide);
-    }
+    // Android: keyboardDidShow/Hide her zaman gelir (Dimensions "change"
+    // bazı cihazlarda ateşlenmez — translucent Modal + adjustResize).
+    // iOS: keyboardWillShow/Hide (resize yok, kendimiz hesaplarız).
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    listeners.push(
+      Keyboard.addListener(
+        showEvent,
+        (e: { endCoordinates: { height: number } }) =>
+          applyKb(Number(e.endCoordinates?.height) || 0),
+      ),
+      Keyboard.addListener(hideEvent, () => applyKb(0)),
+    );
     return () => listeners.forEach((l) => l.remove());
   }, []);
-  const sheetHeight = Math.round(visibleHeight * 0.72);
+  const sheetBottom = kbHeight > 0 ? kbHeight : bottomInset;
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.ttSheetDim}>
@@ -943,7 +955,15 @@ function Sheet({
           style={{ flex: 1 }}
           onPress={onClose}
         />
-        <View style={[s.ttSheetPanel, { height: sheetHeight }]}>
+        {/* V79: marginBottom ile panel klavye kadar YUKARI İTİLİR —
+            yükseklik kısmak yetmez, alt kenarın klavyenin üstüne
+            OTURMASI gerekir. Klavye kapalıyken alt safe-area payı. */}
+        <View
+          style={[
+            s.ttSheetPanel,
+            { height: sheetHeight, marginBottom: sheetBottom },
+          ]}
+        >
           <View style={s.ttSheetGrabber} />
           <View style={s.ttSheetHeader}>
             <View style={{ width: 40 }} />
@@ -2536,7 +2556,7 @@ export function DentalFlow({
 }
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg },
-  pad: { padding: 16, paddingBottom: 28 },
+  pad: { padding: 16, paddingBottom: 40 },
   header: {
     flexDirection: "row",
     alignItems: "center",

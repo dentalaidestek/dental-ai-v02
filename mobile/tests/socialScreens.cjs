@@ -550,13 +550,17 @@ test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok pa
  const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
  const sheet=source.slice(source.indexOf('function Sheet('),source.indexOf('function CommentThread('));
  // Sheet ~%72 yükseklik + karanlık overlay + yuvarlak üst köşeler + tutamaç.
- // V78: yükseklik klavye-dışı ölçülen alana bağlıdır (Dimensions + iOS klavye
- // eventleri) — panel daima görünür alanın ~%72'sidir, yazma alanı klavyenin
- // üstünde kalır (V77'de Android transparent Modal klavye altında bırakıyordu).
- assert.match(sheet,/Math\.round\(visibleHeight \* 0\.72\)/,'sheet klavye-dışı alanın ~%72si');
+ // V79: yükseklik kısmak yetmedi — SS 22:26'da panel kısılıyor ama alt kenarı
+ // ekran dibinde kalıyordu, yazma kutusu klavyenin altında gizliydi. Artık
+ // panel marginBottom ile klavye kadar YUKARI İTİLİR; klavye kapalıyken alt
+ // safe-area payı nav bar çakışmasını önler (SS 22:26:07'de üst üste binme).
+ assert.match(sheet,/marginBottom: sheetBottom/,'panel klavye kadar yukarı itilir');
+ assert.match(sheet,/const sheetBottom = kbHeight > 0 \? kbHeight : bottomInset/,'klavye açıkken klavye, kapalıyken safe-area payı');
+ assert.match(sheet,/Math\.round\(visibleHeight \* 0\.72\)/,'sheet görünür alanın ~%72si');
  assert.match(sheet,/Dimensions\.addEventListener\("change"/,'klavye/pencere değişimi dinlenir');
  assert.match(sheet,/keyboardWillShow/,'iOS klavye açılışı dinlenir');
  assert.doesNotMatch(sheet,/KeyboardAvoidingView/,'çifte kaçınma katmanı kaldırıldı');
+ assert.match(sheet,/useSafeAreaInsets/,'alt safe-area (nav bar) okunur');
  assert.match(sheet,/ttSheetDim/,'üstte karanlık overlay, tıklayınca kapanır');
  // Köşe yuvarlaklıkları StyleSheet bloğundadır (ttSheetPanel stili).
  assert.match(source,/borderTopLeftRadius: 16/,'yuvarlak üst köşeler');
@@ -598,6 +602,18 @@ test('V78 keyboard-aware sheet, named reply target and auto-focus follow the Tik
  assert.match(thread,/Yanıt → \{replyTargetName\}/,'yanıt satırı hedefi isimle gösterir');
  assert.match(thread,/onReply\(item\.parent_id \|\| item\.id, item\.author_name\)/,'Yanıtla hedef adını taşır');
  assert.match(thread,/onReply: \(id: number, name: string\) => void/,'onReply imzası isim taşır');
+});
+
+// V79: Composer sheet sözleşmesi — SS 22:18'de "Gönderi paylaş" panelinde
+// "Taslağı sil" butonu ekranın altından kesiliyor, hata mesajı yetim kalıyordu.
+test('V79 share composer sheet scrolls its content so the last button never clips',()=>{
+ const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
+ const composer=source.slice(source.indexOf('function Composer({'),source.indexOf('function PostCard('));
+ // İçerik ScrollView'da flex:1 ile Sheet içinde akar; padding alt boşluğu
+ // (40) kesilmeyi telafi eder. "Taslağı sil" panelin içinde kalır.
+ assert.match(composer,/function Composer\(\{/,'composer tespit edildi');
+ assert.match(composer,/style=\{\{ flex: 1 \}\}/,'içerik flex:1 ile kaydırılabilir');
+ assert.match(source,/pad: \{ padding: 16, paddingBottom: 40 \}/,'alt padding 40 — son buton kesilmez');
 });
 
 test('native comment sheet displays and publishes the server comment count',async()=>{
