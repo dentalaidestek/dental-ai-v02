@@ -258,7 +258,9 @@ function Home({token,user}:{token:string;user:User}){
    <Text style={s.section}>{programTitle}</Text>
    <Pressable accessibilityRole="button" onPress={()=>nav.navigate("Program")}><Text style={{color:"#0878F9",fontWeight:"800"}}>Tümünü Gör ›</Text></Pressable>
   </View>
-  {programEvent?<Pressable accessibilityRole="button" accessibilityLabel={programEvent.title+" program kaydını aç"} onPress={()=>nav.navigate("Program",hasProgramSnapshot?{eventId:programEvent.id,openRequestId:Date.now()}:{})} style={s.event} key={programEvent.id}>
+  {/* V76: kart artık eventId taşımaz — basınca Program EKLE editörü değil,
+      doğrudan PROGRAMLAR listesi açılır (kullanıcı isteği); kayıt listeden seçilir. */}
+  {programEvent?<Pressable accessibilityRole="button" accessibilityLabel={programEvent.title+" program kaydını listede gör"} onPress={()=>nav.navigate("Program",{openRequestId:Date.now()})} style={s.event} key={programEvent.id}>
    <View style={s.eventIcon}><Icon n="clock"/></View>
    <View style={{flex:1}}>
     <Text style={s.cardTitle}>{programEvent.title}</Text>

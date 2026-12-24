@@ -115,9 +115,10 @@ test('composer cannot unmount a pending upload or submission and overwrite a new
 test('reply threads start collapsed and refresh their exhausted cache when reply count changes',async()=>{
  const h=harness(),props={token:'synthetic',item:{id:10,author_name:'A',text:'root',parent_id:null,reply_count:1},postId:1,onChange(){},onReply(){},onProfile(){}};
  let tree=h.render('CommentThread',props);assert.equal(h.requests.length,0);
- let toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='1 yanıtı aç');await toggle.props.onPress();await tick();tree=h.render('CommentThread',props);assert.equal(h.requests.length,1);assert.ok(text(tree).includes('Yanıtları kapat'));
+ // V76: TikTok birebir metin — "— N yanıtı görüntüle ⌄" (açıkken ⌃).
+ let toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='— 1 yanıtı görüntüle ⌄');await toggle.props.onPress();await tick();tree=h.render('CommentThread',props);assert.equal(h.requests.length,1);assert.ok(text(tree).includes('görüntüle'));
  h.render('CommentThread',{...props,item:{...props.item,reply_count:2}});tree=h.render('CommentThread',{...props,item:{...props.item,reply_count:2}});
- toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='2 yanıtı aç');assert.ok(toggle);await toggle.props.onPress();await tick();assert.equal(h.requests.length,2);assert.equal(h.requests[1][2],0);
+ toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='— 2 yanıtı görüntüle ⌄');assert.ok(toggle);await toggle.props.onPress();await tick();assert.equal(h.requests.length,2);assert.equal(h.requests[1][2],0);
 });
 
 test('clinical media gallery prevents stale account mutations and pagination overlap',()=>{
@@ -508,11 +509,38 @@ test('native comments hide replies on closed or unpublished threads and use ten-
  assert.equal(nodes(tree).some(n=>text(n)==='Yanıtla'),false);
 
  tree=h.render('CommentThread',{token:'synthetic',item:{...base,status:'PUBLISHED'},postId:5,canDeleteOthers:false,commentsClosed:false,onChange(){},onReply(){},onProfile(){},onCountChange(){}});
- const toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='1 yanıtı aç');
+ const toggle=nodes(tree).find(n=>n.type==='Pressable'&&text(n)==='— 1 yanıtı görüntüle ⌄');
  assert.ok(toggle);
  await toggle.props.onPress();
  await tick();
  assert.equal(h.requests[0][4],10,'native reply paging must match the web limit');
+});
+
+// V76: TikTok birebir yorumlar paneli sözleşmesi — kullanıcı SS'indeki düzen:
+// yuvarlak avatar + baş harf yedeği, kalın gri küçük ad üstte, siyah metin,
+// gri kısa zaman etiketi + Yanıtla meta satırı, sağ dikey outline kalp +
+// sayı rayı, "— N yanıtı görüntüle ⌄" satırı, gri pill "Yorum ekleyin..."
+// yazma alanı ve ortada "N yorum" başlığı.
+test('comment rows follow the TikTok layout contract exactly',async()=>{
+ const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
+ const thread=source.slice(source.indexOf('function CommentThread('),source.indexOf('function Comments('));
+ assert.match(thread,/ttCommentRow/,'satır: avatar solda, içerik ortada, beğeni rayı sağda');
+ assert.match(thread,/item\.author_photo \?/,'fotoğraflı avatar');
+ assert.match(thread,/source=\{api\.socialImageSource\(item\.author_photo, token\)\}/,'avatar canlı profil fotoğrafı kaynağı');
+ assert.match(thread,/ttAvatarPlaceholder/,'avatarsız kullanıcıda gri siluet/baş harf yedeği');
+ assert.match(thread,/ttAuthor/,'üstte kalın gri küçük kullanıcı adı');
+ assert.match(thread,/ttText/,'altında siyah yorum metni');
+ assert.match(thread,/tiktokAgeLabel\(item\.created_at\)/,'meta satırında kısa zaman etiketi');
+ assert.match(thread,/<Text style=\{s\.ttReply\}>Yanıtla<\/Text>/,'meta satırında Yanıtla');
+ assert.match(thread,/ttLikeRail/,'sağda dikey beğeni rayı');
+ assert.match(thread,/item\.liked\s*\?\s*s\.ttHeartActive\s*:\s*s\.ttHeart/,'outline kalp / dolu kırmızı kalp');
+ assert.match(thread,/ttLikeCount/,'sayı kalbin altında');
+ assert.match(thread,/\{`— \$\{item\.reply_count\} yanıtı görüntüle/,'TikTok tarzı yanıtları görüntüle satırı');
+ const composer=source.slice(source.indexOf('function Comments('),source.indexOf('function PostCard('));
+ assert.match(composer,/Yorum ekleyin\.\.\./,'TikTok placeholder yazısı');
+ assert.match(composer,/ttComposerPill/,'gri pill yazma alanı');
+ assert.match(composer,/ttComposerSend/,'Gönder pill içinde');
+ assert.match(composer,/\$\{commentCount\} yorum`/,'panel başlığı ortada "N yorum"');
 });
 
 test('native comment sheet displays and publishes the server comment count',async()=>{
@@ -523,9 +551,10 @@ test('native comment sheet displays and publishes the server comment count',asyn
  let tree=h.render('Comments',props);
  await tick();
  tree=h.render('Comments',props);
- const sheet=nodes(tree).find(n=>typeof n.props?.title==='string'&&n.props.title.startsWith('Yorumlar'));
+ const sheet=nodes(tree).find(n=>typeof n.props?.title==='string'&&n.props.title.endsWith('yorum'));
  assert.ok(sheet);
- assert.equal(sheet.props.title,'Yorumlar · 12');
+ // V76: TikTok birebir panel başlığı — "12 yorum" (orta), "Yorumlar · 12" değil.
+ assert.equal(sheet.props.title,'12 yorum');
  assert.deepEqual(counts,[[6,12]]);
 });
 

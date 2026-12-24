@@ -49,6 +49,23 @@ const C = {
 };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "İşlem tamamlanamadı.";
+// V76: TikTok tarzı kısa zaman etiketi ("3gn", "5sa", "2h") — yorum satırının
+// meta dizisinin parçası; "1gn önce" değil aynen "1gn" görünür.
+function tiktokAgeLabel(value?: string): string {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  const minutes = Math.max(1, Math.round((Date.now() - date.getTime()) / 60000));
+  if (minutes < 60) return `${minutes}dk`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}sa`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}gn`;
+  const weeks = Math.round(days / 7);
+  if (weeks < 5) return `${weeks}h`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `${months}ay`;
+  return `${Math.round(days / 365)}y`;
+}
 // V72-D: görsel X düğmesiyle kaldırıldığında kısa bir cihaz bildirimi gösterilir;
 // diğer platformlarda işlem sessizce yok sayılır.
 const notifyImageRemoved = () => {
@@ -860,18 +877,22 @@ function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  // V76: TikTok birebir yorum paneli kasası — üst köşeleri yuvarlak beyaz
+  // bottom sheet; ortada "N yorum" başlığı, sağda yuvarlak gri X düğmesi.
   return (
-    <Modal animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent={false}>
-      <SafeAreaView style={[s.page, {flex:1}]}>
-        <View style={s.header}>
-          <Text style={s.title}>{title}</Text>
+    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} statusBarTranslucent={false}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+        <View style={s.ttSheetHeader}>
+          <View style={{ width: 40 }} />
+          <Text style={s.ttSheetTitle}>{title}</Text>
           <Pressable
             accessibilityLabel="Pencereyi kapat"
             accessibilityRole="button"
             hitSlop={12}
             onPress={onClose}
+            style={s.ttSheetClose}
           >
-            <Text style={s.action}>Kapat</Text>
+            <Text style={s.ttSheetCloseIcon}>✕</Text>
           </Pressable>
         </View>
         <KeyboardAvoidingView
@@ -1028,54 +1049,81 @@ function CommentThread({
   }
   return (
     <View style={s.comment}>
-      <View style={s.row}>
+      {/* V76: TikTok birebir yorum satırı — solda yuvarlak avatar; sağında
+          üstte kalın gri küçük kullanıcı adı, altında siyah yorum metni,
+          meta satırı (zaman · Yanıtla); EN SAĞDA dikey outline kalp + sayı,
+          altında dislike. Kullanıcı profili avatara ve ada dokununca açılır. */}
+      <View style={s.ttCommentRow}>
         <Pressable
+          accessibilityLabel={`${item.author_name} profili`}
           onPress={() =>
             item.author_verified && onProfile(item.author_id, item.author_name)
           }
-          style={{ flex: 1 }}
         >
-          <Text style={s.author}>{item.author_name}</Text>
+          {item.author_photo ? (
+            <Image
+              source={api.socialImageSource(item.author_photo, token)}
+              style={s.ttAvatar}
+            />
+          ) : (
+            <View style={[s.ttAvatar, s.ttAvatarPlaceholder]}>
+              <Text style={s.ttAvatarLetter}>{item.author_name[0] || "?"}</Text>
+            </View>
+          )}
         </Pressable>
-        <Pressable accessibilityLabel="Yorum işlemleri" onPress={menu}>
-          <Text style={s.action}>•••</Text>
-        </Pressable>
-      </View>
-      <Text selectable style={s.body}>
-        {item.text}
-      </Text>
-      {item.status !== "PUBLISHED" && (
-        <Text style={s.meta}>İnceleme durumu: {(() => { const m: any = (item as any).moderation; return m?.wait_type === "OWNER_CHANGES" ? "Düzenleme gerekli" : item.status === "PENDING" ? (m?.state === "FAILED" ? (m?.retryable ? "Otomatik kontrol yeniden denenecek" : "Yönetici müdahalesi gerekiyor") : "İnceleme bekliyor") : "Yayınlanmadı"; })()}</Text>
-      )}
-      <View style={s.row}>
-        <Pressable disabled={busy || item.status !== "PUBLISHED"} onPress={() => void like()}>
-          <Text style={s.action}>
-            {item.liked ? "♥" : "♡"} {item.like_count}
-          </Text>
-        </Pressable>
-        {item.status === "PUBLISHED" && !commentsClosed && (
-          <Pressable onPress={() => onReply(item.parent_id || item.id)}>
-            <Text style={s.action}>Yanıtla</Text>
-          </Pressable>
-        )}
-        {!item.parent_id && item.reply_count > 0 && (
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Pressable
-            disabled={busy}
             onPress={() =>
-              open
-                ? setOpen(false)
-                : replies.length
-                  ? setOpen(true)
-                  : void more()
+              item.author_verified && onProfile(item.author_id, item.author_name)
             }
           >
-            <Text style={s.action}>
-              {open ? "Yanıtları kapat" : `${item.reply_count} yanıtı aç`}
+            <Text style={s.ttAuthor} numberOfLines={1}>
+              {item.author_name}
+              {item.author_verified ? " ✓" : ""}
             </Text>
           </Pressable>
-        )}
+          <Text selectable style={s.ttText}>
+            {item.text}
+          </Text>
+          {item.status !== "PUBLISHED" && (
+            <Text style={s.meta}>İnceleme durumu: {(() => { const m: any = (item as any).moderation; return m?.wait_type === "OWNER_CHANGES" ? "Düzenleme gerekli" : item.status === "PENDING" ? (m?.state === "FAILED" ? (m?.retryable ? "Otomatik kontrol yeniden denenecek" : "Yönetici müdahalesi gerekiyor") : "İnceleme bekliyor") : "Yayınlanmadı"; })()}</Text>
+          )}
+          <View style={[s.row, { marginTop: 6, alignItems: "center" }]}>
+            <Text style={s.ttMeta}>{tiktokAgeLabel(item.created_at)}</Text>
+            {item.status === "PUBLISHED" && !commentsClosed && (
+              <Pressable onPress={() => onReply(item.parent_id || item.id)}>
+                <Text style={s.ttReply}>Yanıtla</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityLabel="Yorum işlemleri" onPress={menu} hitSlop={8}>
+              <Text style={s.ttMeta}>···</Text>
+            </Pressable>
+          </View>
+          <Text style={s.error}>{error}</Text>
+          {!item.parent_id && item.reply_count > 0 && (
+            <Pressable
+              disabled={busy}
+              onPress={() =>
+                open
+                  ? setOpen(false)
+                  : replies.length
+                    ? setOpen(true)
+                    : void more()
+              }
+            >
+              <Text style={s.ttSeeReplies}>
+                {`— ${item.reply_count} yanıtı görüntüle ${open ? "⌃" : "⌄"}`}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+        <View style={s.ttLikeRail}>
+          <Pressable disabled={busy || item.status !== "PUBLISHED"} onPress={() => void like()} hitSlop={10}>
+            <Text style={item.liked ? s.ttHeartActive : s.ttHeart}>{item.liked ? "♥" : "♡"}</Text>
+          </Pressable>
+          <Text style={s.ttLikeCount}>{item.like_count}</Text>
+        </View>
       </View>
-      <Text style={s.error}>{error}</Text>
       {open && (
         <View style={s.replies}>
           {replies.map((c) => (
@@ -1266,7 +1314,7 @@ function Comments({
   }
   return (
     <Sheet
-      title={`Yorumlar · ${commentCount}`}
+      title={`${commentCount} yorum`}
       onClose={() => {
         if (!lock.current) onClose();
       }}
@@ -1316,6 +1364,9 @@ function Comments({
           ) : null
         }
       />
+      {/* V76: TikTok birebir alt yazma alanı — tek gri pill ("Yorum ekleyin..."
+          placeholder), sağında gönderme aksiyonu; hızlı emoji satırı pill'in
+          ÜSTÜNDE ayrı ince satırda durur (TikTok'taki aksesuar şeridi gibi). */}
       <View style={s.composer}>
         {(parent || d.draft.link) && (
           <Pressable
@@ -1325,25 +1376,52 @@ function Comments({
               d.update({ link: "" });
             }}
           >
-            <Text style={s.action}>
+            <Text style={s.ttSeeReplies}>
               Yanıt #{parent || d.draft.link} · İptal
             </Text>
           </Pressable>
         )}
         <Text style={s.error}>{error || d.error}</Text>
-        <TextInput
-          accessibilityLabel="Yorum yaz"
-          multiline
-          maxLength={1500}
-          placeholder={post.comments_closed ? "Yorumlar kapalı" : "Yorum yaz…"}
-          style={[s.input, { maxHeight: 100 }]}
-          value={d.draft.text}
-          editable={
-            d.ready && !busy && !d.draft.attempted && !post.comments_closed
-          }
-          onChangeText={(text) => d.update({ text })}
-        />
-        <View style={s.row}>
+        <View style={s.ttComposerRow}>
+          <View style={s.ttComposerPill}>
+            <TextInput
+              accessibilityLabel="Yorum yaz"
+              multiline
+              maxLength={1500}
+              placeholder={
+                post.comments_closed ? "Yorumlar kapalı" : "Yorum ekleyin..."
+              }
+              placeholderTextColor="#8A8A8A"
+              style={s.ttComposerInput}
+              value={d.draft.text}
+              editable={
+                d.ready && !busy && !d.draft.attempted && !post.comments_closed
+              }
+              onChangeText={(text) => d.update({ text })}
+            />
+            <Pressable
+              accessibilityLabel="Gönder"
+              disabled={
+                !d.ready ||
+                busy ||
+                !d.draft.text.trim() ||
+                post.comments_closed
+              }
+              onPress={() => void send()}
+            >
+              <Text
+                style={[
+                  s.ttComposerSend,
+                  (!d.ready || busy || !d.draft.text.trim() || post.comments_closed) &&
+                    { opacity: 0.35 },
+                ]}
+              >
+                Gönder
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={[s.row, { marginTop: 6 }]}>
           {["👍", "👏", "🦷", "😊"].map((emoji) => (
             <Pressable
               key={emoji}
@@ -1356,19 +1434,6 @@ function Comments({
             </Pressable>
           ))}
         </View>
-        <Button
-          title={
-            busy
-              ? "Gönderiliyor…"
-              : d.draft.attempted
-                ? "Tekrar dene"
-                : "Gönder"
-          }
-          disabled={
-            !d.ready || busy || !d.draft.text.trim() || post.comments_closed
-          }
-          onPress={() => void send()}
-        />
         {d.draft.attempted && (
           <Button
             title="Taslağı sil"
@@ -2477,5 +2542,70 @@ const s = StyleSheet.create({
   },
   comment: { borderBottomWidth: 1, borderColor: C.line, paddingVertical: 12 },
   replies: { paddingLeft: 16, borderLeftWidth: 2, borderColor: C.line },
+  // V76: TikTok birebir yorum satırı düzeni — beyaz zemin, yuvarlak avatar,
+  // kalın gri küçük kullanıcı adı, siyah 16px metin, gri meta, sağ dikey
+  // beğeni rayı (outline kalp + sayı), "— N yanıtı görüntüle ⌄" satırı.
+  ttCommentRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  ttAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#E7EAEF" },
+  ttAvatarPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#E0E0E0" },
+  ttAvatarLetter: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+  ttAuthor: { fontSize: 13, fontWeight: "700", color: "#616161", lineHeight: 17 },
+  ttText: { fontSize: 15, color: "#161823", lineHeight: 21, marginTop: 2 },
+  ttMeta: { fontSize: 12.5, color: "#8A8A8A", marginRight: 12, lineHeight: 17 },
+  ttReply: { fontSize: 12.5, fontWeight: "600", color: "#161823", marginRight: 12, lineHeight: 17 },
+  ttSeeReplies: { fontSize: 12.5, fontWeight: "600", color: "#161823", marginTop: 9, lineHeight: 17 },
+  ttLikeRail: { alignItems: "center", justifyContent: "flex-start", paddingTop: 2, minWidth: 34 },
+  ttHeart: { fontSize: 22, color: "#161823", lineHeight: 26 },
+  ttHeartActive: { fontSize: 22, color: "#FE2C55", lineHeight: 26 },
+  ttLikeCount: { fontSize: 12, color: "#8A8A8A", marginTop: 2 },
+  // V76: TikTok birebir yazma alanı — tek satır gri pill, solda placeholder
+  // "Yorum ekleyin...", sağda vurgulu Gönder yazısı.
+  ttComposerRow: { marginTop: 8 },
+  ttComposerPill: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    backgroundColor: "#F0F0F0",
+    borderRadius: 21,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  ttComposerInput: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 100,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    fontSize: 14.5,
+    color: "#161823",
+    backgroundColor: "transparent",
+    textAlignVertical: "center",
+  },
+  ttComposerSend: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#161823",
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  // V76: TikTok birebir panel başlığı — ortada "N yorum", sağda yuvarlak X.
+  ttSheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  ttSheetTitle: { fontSize: 15.5, fontWeight: "600", color: "#161823", textAlign: "center" },
+  ttSheetClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F0F0F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ttSheetCloseIcon: { fontSize: 15, color: "#161823", fontWeight: "700" },
 });
 

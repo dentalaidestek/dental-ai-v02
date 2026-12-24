@@ -64,7 +64,10 @@ test('native home renders real recent analyses and patches valid program events 
  assert.match(source,/dashboard_event!==undefined/);
 
  const program=fs.readFileSync(path.join(__dirname,'../src/NativeProgram.tsx'),'utf8');
- assert.match(source,/nav\.navigate\("Program",hasProgramSnapshot\?\{eventId:programEvent\.id,openRequestId:Date\.now\(\)\}:\{\}\)/);
+ // V76: ana sayfa program kartı artık eventId TAŞIMAZ — basınca Program EKLE
+ // editörü değil, doğrudan PROGRAMLAR listesi açılır (kullanıcı isteği).
+ assert.doesNotMatch(source,/nav\.navigate\("Program",hasProgramSnapshot\?\{eventId:programEvent\.id/,'kart eventId taşımamalı');
+ assert.match(source,/nav\.navigate\("Program",\{openRequestId:Date\.now\(\)\}\)/,'kart programlar listesini açar');
  assert.match(program,/visible\.items\.find\(item=>item\.event_id===targetEventId\)/);
  assert.match(program,/setEditor\(\{id:target\.event_id\}\)/);
  assert.match(program,/!actionIntentReady\|\|uncertain/);

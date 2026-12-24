@@ -520,10 +520,27 @@ def blocks_to_body_text(blocks) -> str:
     return "\n".join(lines)[:20000]
 
 
+_ASSET_KEY_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}\.[A-Za-z0-9]{2,5}$")
+
+
 def asset_key_from_url(url) -> str:
-    """/s/{slug}/g/{anahtar} adresinden görsel anahtarını çıkarır; değilse boş."""
-    match = _ASSET_URL_RE.match(str(url or "").strip())
-    return match.group(2) if match else ""
+    """/s/{slug}/g/{anahtar} adresinden görsel anahtarını çıkarır; değilse boş.
+
+    V76: bare anahtar da kabul edilir — ANCAK yükleme ucunun ürettiği biçimde
+    (token + nokta + uzantı, örn '3f2b1c9d7e.jpg'). Uzantısız serbest kelimeler
+    ('gecersiz' gibi) elenmeye devam eder. content'te gallery ANAHTAR listesi
+    olarak durur; mobil editör bunu aynen geri gönderdiğinde eski kod
+    '/s/.../g/...' biçimini beklediği için anahtarı çözemedi ve HERHANGİ
+    bir içerik kaydı galeriyi sessizce boşaltıyordu ("kaldır/geri ekle"
+    bağımsız kayıp).
+    """
+    text = str(url or "").strip()
+    match = _ASSET_URL_RE.match(text)
+    if match:
+        return match.group(2)
+    if _ASSET_KEY_RE.match(text):
+        return text
+    return ""
 
 
 def gallery_keys_from_urls(values) -> list[str]:

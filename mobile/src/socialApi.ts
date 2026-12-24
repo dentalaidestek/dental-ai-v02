@@ -97,6 +97,7 @@ export type SocialComment = {
   id: number;
   author_id: number;
   author_name: string;
+  author_photo?: string;
   author_verified?: boolean;
   text: string;
   status: string;

@@ -1431,3 +1431,18 @@ def test_galeri_siteden_kaldir_ve_geri_ekle_fotograflar_korunur(site_env):
     assert back.status_code == 200
     html = client.get(f"/s/{slug}").text
     assert html.count('class="clinic-shot"') == 2, "geri eklemede fotoğraflar yerinde"
+    # V76: kök neden — content'te gallery ANAHTAR olarak durur; mobil editör
+    # aynen geri gönderir. Eski asset_key_from_url yalnız '/s/.../g/...' çözer,
+    # bare anahtarı atardı → HERHANGİ bir içerik kaydı galeriyi boşaltıyordu.
+    content_now = other.get("/api/mobile/v1/site/content").json()["content"]
+    bare_keys = content_now["gallery"]  # anahtar listesi (ör 'abc.png')
+    assert bare_keys and all(not k.startswith("/s/") for k in bare_keys), "content'te gallery anahtar olarak durur"
+    saved_again = other.post("/api/mobile/v1/site/content", json={
+        "gallery": bare_keys,  # mobilin yaptığı gibi aynen geri
+        "about_text": "Kontrol kaydı — galeri korunmalı.",
+    })
+    assert saved_again.status_code == 200
+    after_keys = saved_again.json()["content"]["gallery"]
+    assert after_keys == bare_keys, "V76: bare anahtarlar artık kabul edilir; galeri kaydınız yok olmaz"
+    html = client.get(f"/s/{slug}").text
+    assert html.count('class="clinic-shot"') == 2, "içerik kaydından sonra görseller yerinde"

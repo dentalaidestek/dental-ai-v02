@@ -88,20 +88,13 @@ section{padding:2.6rem 0}
 @media(max-width:860px){.about-wrap{grid-template-columns:1fr}}
 .about-wrap h2{color:var(--deep);font-size:1.8rem;margin-bottom:1rem}
 .about-wrap p{color:var(--muted);margin-bottom:.8rem}
-.cred-list{list-style:none;margin-top:1.2rem}
-.cred-list li{display:flex;gap:.6rem;align-items:flex-start;color:var(--ink);font-size:.95rem;margin-bottom:.55rem}
-.cred-list svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2.2;margin-top:3px;flex:0 0 auto}
 .hours{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .hours th,.hours td{padding:.85rem 1.2rem;text-align:left;font-size:.95rem}
-/* V75: Çalışma Saatleri artık Randevu bölümünün üstünde bağımsız durur;
-   Hakkımızda'nın sağ sütunu ise kısa bir iletişim notuna dönüşür. */
+/* V75: Çalışma Saatleri artık Randevu bölümünün üstünde bağımsız durur.
+   V76: Hakkımızda'daki yan kart kaldırıldı — sadece metin bölümü kaldı. */
 .hours-block{margin-bottom:1.6rem}
 .hours-block .section-head{margin-bottom:1.1rem}
 .hours-standalone{max-width:520px;margin:0 auto}
-.about-side-note{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.4rem 1.6rem}
-.about-side-note h3{color:var(--deep);font-size:1.15rem;margin-bottom:.5rem}
-.about-side-note p{color:var(--muted);font-size:.95rem;margin-bottom:.5rem}
-.about-side-note p:last-child{margin-bottom:0}
 .hours th{background:var(--mint);color:var(--deep);font-weight:600}
 .hours tr+tr{border-top:1px solid var(--line)}
 .hours td:last-child{color:var(--accent);font-weight:600}
@@ -407,23 +400,10 @@ section{padding:2.6rem 0}
 <section id="hakkimizda" style="background:var(--alt)">
   <div class="container about-wrap">
     <div>
+      {# V76: "Akademik çalışmalar..." maddesi ve "Bizimle İletişime Geçin" kartı
+         kullanıcı isteğiyle kaldırıldı (blog SS'inde işaretlenen bölümler). #}
       <h2>{{ content.about_title }}</h2>
       <p>{{ content.about_text }}</p>
-      {% if content.credentials.publications_text %}
-      <ul class="cred-list">
-        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Akademik çalışmalar ve yayınlar mevcuttur; görüşmede paylaşabiliriz.</span></li>
-      </ul>
-      {% endif %}
-    </div>
-    <div>
-      {# V75: Çalışma Saatleri tablosu buradan alındı — kullanıcı isteğiyle
-         Randevu Al bölümünün ÜSTÜNE taşındı (randevu formu + saatler yan yana
-         olunca ziyaretçi saatleri görüp hemen formu dolduruyor). #}
-      <div class="about-side-note">
-        <h3>Bizimle İletişime Geçin</h3>
-        <p>Sorularınız için {{ content.contact.phone or 'telefonumuzdan' }} bize ulaşabilir, randevu bölümünden size uygun saati seçebilirsiniz.</p>
-        {% if whatsapp_href %}<p>WhatsApp üzerinden de yazabilirsiniz.</p>{% endif %}
-      </div>
     </div>
   </div>
 </section>
