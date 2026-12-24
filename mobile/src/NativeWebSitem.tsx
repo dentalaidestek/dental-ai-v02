@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Alert,BackHandler,Linking,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import {useIsFocused} from '@react-navigation/native';
+import {useIsFocused,useNavigation} from '@react-navigation/native';
 import {ApiError} from './api';
 import {activeBaseRoot} from './apiBase';
 import {
@@ -74,6 +74,9 @@ function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:stri
 
 export default function NativeWebSitem({token}:{token:string}){
  const focused=useIsFocused();
+ // V72: ekranın kendi stack navigation'ı — başlık geri düğmesi ve pop
+ // (beforeRemove) buradan yakalanır; donanım tuşu BackHandler'dan gelir.
+ const navigation:any=useNavigation();
  const[overview,setOverview]=useState<SiteOverview|null>(null);
  const[appointments,setAppointments]=useState<SiteAppointment[]>([]);
  const[unavailable,setUnavailable]=useState(false),[error,setError]=useState(''),[refreshing,setRefreshing]=useState(false),[busyId,setBusyId]=useState<number|null>(null);
@@ -103,7 +106,15 @@ export default function NativeWebSitem({token}:{token:string}){
  const mounted=useRef(true),generation=useRef(0);
  // V69: yazı alanındaki son imleç/selection konumu — görsel ekleme buraya yazar.
  const imageCursorRef=useRef<{start:number;end:number}>({start:0,end:0});
+ // V72: yazı editörünün AÇILIŞTAKİ kayıtlı içeriği — kaydedilmemiş değişiklik
+ // (kirli taslak) uyarısı güncel değerlerle bunun karşılaştırılmasıdır.
+ const postBaselineRef=useRef<{title:string;body:string;cover:string}|null>(null);
+ const backRef=useRef<{view:'dashboard'|'editor'|'blog'|'post';postDirty:boolean;savingPost:boolean;focused:boolean}>({view:'dashboard',postDirty:false,savingPost:false,focused:true});
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
+ // V72: geri tuşu dinleyicileri TEK kurulumda kalır; güncel görünüm/kirlik/
+ // kaydetme/odak değerleri her render sonrası bu ref'e yazılır.
+ const postDirty=view==='post'&&postDraft!==null&&(postDraft.title!==postBaselineRef.current?.title||postText!==postBaselineRef.current?.body||(postDraft.cover_url||'')!==(postBaselineRef.current?.cover||''));
+ useEffect(()=>{backRef.current={view,postDirty,savingPost,focused}});
 
  const loadPosts=useCallback(async()=>{
   try{
@@ -220,16 +231,55 @@ export default function NativeWebSitem({token}:{token:string}){
 
  function openPostEditor(id?:number){
   setPostError('');
-  if(id===undefined){setPostDraft({title:'',ai_generated:false,cover_url:''});setPostText('')}
+  if(id===undefined){setPostDraft({title:'',ai_generated:false,cover_url:''});setPostText('');postBaselineRef.current={title:'',body:'',cover:''}}
   else{
    const row=posts.find(p=>p.id===id);
    if(!row)return;
+   const body=blocksToWritableText(row.blocks);
    setPostDraft({id:row.id,title:row.title,ai_generated:row.ai_generated,cover_url:row.cover_url||''});
-   setPostText(blocksToWritableText(row.blocks));
+   setPostText(body);
+   postBaselineRef.current={title:row.title,body,cover:row.cover_url||''};
   }
   setPostStep(1);setAiTopic('');
   setView('post');
  }
+
+ // V72: yazma/düzenleme ekranından geri dönüş — kirli (kaydedilmemiş)
+ // taslakta Kal/Çık onayı; onay yazıyı bırakıp Blog Yazıları listesine döner.
+ function confirmLeavePostEditor(){
+  const state=backRef.current;
+  if(!state.postDirty){setView('blog');return}
+  Alert.alert('Değişiklikler kaydedilmedi','Kaydedilmemiş değişikler var. Çıkmak istediğinize emin misiniz?',[
+   {text:'Kal',style:'cancel'},
+   {text:'Çık',style:'destructive',onPress:()=>setView('blog')},
+  ]);
+ }
+ // V72: modül içi geri sözleşmesi — başlık geri düğmesi ve Android donanım
+ // geri tuşu modülü terk etmek yerine BİR ÜST görünüme döner: yazı
+ // yazma/düzenleme → (kirliyse uyarı) Blog Yazıları; Blog Yazıları → site
+ // panosu (Sayfanız). Panodayken false döner, modülden normal çıkılır.
+ function handleModuleBack():boolean{
+  const state=backRef.current;
+  if(!state.focused)return false;
+  if(state.view==='post'){if(!state.savingPost)confirmLeavePostEditor();return true}
+  if(state.view==='blog'){setView('dashboard');return true}
+  if(state.view==='editor'){setView('dashboard');return true}
+  return false;
+ }
+ // Başlık geri düğmesi (ve react-navigation'ın donanım tuşu idaresi) bu ekranı
+ // pop etmeden önce beforeRemove tetikler — iç görünümdeysek pop engellenir.
+ useEffect(()=>{
+  const unsubscribe=typeof navigation?.addListener==='function'
+   ?navigation.addListener('beforeRemove',(e:any)=>{if(handleModuleBack())e.preventDefault()})
+   :undefined;
+  return()=>{if(unsubscribe)unsubscribe()};
+ },[navigation]);
+ // Donanım geri tuşu: ekran odaktaysa ve iç görünümdeysek tükettik (true);
+ // odak bizde değilse veya panodaysek varsayılana bıraktık (false).
+ useEffect(()=>{
+  const subscription=BackHandler.addEventListener('hardwareBackPress',()=>handleModuleBack());
+  return()=>subscription.remove();
+ },[]);
 
  async function savePost(publishAfter?:boolean){
   const draft=postDraft;
@@ -489,7 +539,7 @@ export default function NativeWebSitem({token}:{token:string}){
 
   {view==='post'&&postDraft&&<>
    <View style={s.backRow}>
-    <Pressable accessibilityRole="button" accessibilityLabel="bloga-dön" onPress={()=>setView('blog')}><Text style={s.backText}>← Yazılara Dön</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="bloga-dön" onPress={()=>confirmLeavePostEditor()}><Text style={s.backText}>← Yazılara Dön</Text></Pressable>
    </View>
    <WriteEditor
     step={postStep}
