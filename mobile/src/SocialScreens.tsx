@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  Dimensions,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -877,31 +878,49 @@ function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  // V76: TikTok birebir yorum paneli kasası — üst köşeleri yuvarlak beyaz
-  // bottom sheet; ortada "N yorum" başlığı, sağda yuvarlak gri X düğmesi.
+  // V77: TikTok birebir yorum sheet'i — ekranın ~%72'si yüksekliğinde,
+  // üst köşeleri yuvarlak (16) beyaz panel; üstte kalan ~%28'lik alan
+  // karanlık overlay'dir, tıklayınca panel kapanır. (V76'daki tam ekran
+  // pageSheet yerine gerçek alttan-çıkma görünümü.)
+  const winHeight = (() => {
+    try {
+      return Dimensions.get("window").height || 720;
+    } catch {
+      return 720;
+    }
+  })();
+  const sheetHeight = Math.round(winHeight * 0.72);
   return (
-    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} statusBarTranslucent={false}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-        <View style={s.ttSheetHeader}>
-          <View style={{ width: 40 }} />
-          <Text style={s.ttSheetTitle}>{title}</Text>
-          <Pressable
-            accessibilityLabel="Pencereyi kapat"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={onClose}
-            style={s.ttSheetClose}
-          >
-            <Text style={s.ttSheetCloseIcon}>✕</Text>
-          </Pressable>
-        </View>
-        <KeyboardAvoidingView
+    <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={s.ttSheetDim}>
+        <Pressable
+          accessibilityLabel="Pencereyi kapat (arka alan)"
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-        >
-          {children}
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+          onPress={onClose}
+        />
+        <View style={[s.ttSheetPanel, { height: sheetHeight }]}>
+          <View style={s.ttSheetGrabber} />
+          <View style={s.ttSheetHeader}>
+            <View style={{ width: 40 }} />
+            <Text style={s.ttSheetTitle}>{title}</Text>
+            <Pressable
+              accessibilityLabel="Pencereyi kapat"
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={onClose}
+              style={s.ttSheetClose}
+            >
+              <Text style={s.ttSheetCloseIcon}>✕</Text>
+            </Pressable>
+          </View>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            {children}
+          </KeyboardAvoidingView>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -912,6 +931,8 @@ function CommentThread({
   postId,
   canDeleteOthers,
   commentsClosed,
+  autoOpenId,
+  isReply,
   onChange,
   onReply,
   onProfile,
@@ -922,6 +943,8 @@ function CommentThread({
   postId: number;
   canDeleteOthers: boolean;
   commentsClosed: boolean;
+  autoOpenId?: number | null;
+  isReply?: boolean;
   onChange: (c: api.SocialComment | null, id: number) => void;
   onReply: (id: number) => void;
   onProfile: (id: number, name: string) => void;
@@ -935,6 +958,7 @@ function CommentThread({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const replyGeneration = useRef(0), replyLock = useRef(false), commentEditLock = useRef(false), commentDeleteLock = useRef(false);
+  const autoOpened = useRef(false);
   useEffect(() => {
     replyGeneration.current++;
     replyLock.current = false;
@@ -947,6 +971,28 @@ function CommentThread({
       replyLock.current = false;
     };
   }, [token, postId, item.id, item.reply_count]);
+  // V77: yanıt gönderildikten sonra bu kök yorumun thread'i otomatik açılır —
+  // yanıt "rastgele ayrı yorum" gibi değil, ana yorumun altında görünür.
+  useEffect(() => {
+    if (autoOpenId === item.id && !autoOpened.current && item.reply_count > 0) {
+      autoOpened.current = true;
+      setOpen(true);
+      void more();
+    }
+  }, [autoOpenId, item.id, item.reply_count]);
+  // V77: profil tıklama sözleşmesi — doğrulanmış uzmanSA uzman profili açılır;
+  // doğrulanmamış kullanıcıDA "uzman unvanlarına sahip değil" bilgilendirme
+  // mesajı çıkar, yorum satırı tıklanabilir ama sessiz kalmaz.
+  function openProfile() {
+    if (item.author_verified) {
+      onProfile(item.author_id, item.author_name);
+    } else {
+      Alert.alert(
+        "Uzman profili yok",
+        `${item.author_name} adlı kullanıcı Dental AI uzman unvanlarından birine sahip değil; yalnızca üye profil bilgisi mevcut.`,
+      );
+    }
+  }
   async function more() {
     if (replyLock.current) return;
     replyLock.current = true;
@@ -1051,32 +1097,28 @@ function CommentThread({
     <View style={s.comment}>
       {/* V76: TikTok birebir yorum satırı — solda yuvarlak avatar; sağında
           üstte kalın gri küçük kullanıcı adı, altında siyah yorum metni,
-          meta satırı (zaman · Yanıtla); EN SAĞDA dikey outline kalp + sayı,
-          altında dislike. Kullanıcı profili avatara ve ada dokununca açılır. */}
+          meta satırı (zaman · Yanıtla); EN SAĞDA dikey outline kalp + sayı.
+          V77: profile tıklama — doğrulanmış UZMANSA uzman profili açılır;
+          değilse bu kullanıcı uzman unvanlarına sahip DEĞİLDİR bilgilendirme
+          mesajı çıkar (kullanıcı isteği; tıkla-yanıt ver davranışı). */}
       <View style={s.ttCommentRow}>
         <Pressable
           accessibilityLabel={`${item.author_name} profili`}
-          onPress={() =>
-            item.author_verified && onProfile(item.author_id, item.author_name)
-          }
+          onPress={() => openProfile()}
         >
           {item.author_photo ? (
             <Image
               source={api.socialImageSource(item.author_photo, token)}
-              style={s.ttAvatar}
+              style={isReply ? s.ttAvatarReply : s.ttAvatar}
             />
           ) : (
-            <View style={[s.ttAvatar, s.ttAvatarPlaceholder]}>
+            <View style={[isReply ? s.ttAvatarReply : s.ttAvatar, s.ttAvatarPlaceholder]}>
               <Text style={s.ttAvatarLetter}>{item.author_name[0] || "?"}</Text>
             </View>
           )}
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Pressable
-            onPress={() =>
-              item.author_verified && onProfile(item.author_id, item.author_name)
-            }
-          >
+          <Pressable onPress={() => openProfile()}>
             <Text style={s.ttAuthor} numberOfLines={1}>
               {item.author_name}
               {item.author_verified ? " ✓" : ""}
@@ -1125,7 +1167,7 @@ function CommentThread({
         </View>
       </View>
       {open && (
-        <View style={s.replies}>
+        <View style={s.ttReplies}>
           {replies.map((c) => (
             <CommentThread
               key={c.id}
@@ -1134,6 +1176,7 @@ function CommentThread({
               postId={postId}
               canDeleteOthers={canDeleteOthers}
               commentsClosed={commentsClosed}
+              isReply
               onProfile={onProfile}
               onReply={onReply}
               onChange={(v, id) =>
@@ -1284,12 +1327,17 @@ function Comments({
       commentPageRequest.current = null;
     };
   }, [load]);
+  // V77: yanıt gönderildikten sonra ilgili ana yorumun thread'i OTOMATİK
+  // açılır — yeni yanıt "rastgele ayrı yorum" gibi değil, ana yorumun
+  // altında dikey çizgiyle iç içe görünür (TikTok'taki gibi).
+  const autoOpenRef = useRef<number | null>(null);
   async function send() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
+      const replyParent = d.draft.link ? Number(d.draft.link) : undefined;
       const created = await d.send((v) =>
         api.createComment(
           token,
@@ -1303,6 +1351,16 @@ function Comments({
         setCommentCount(created.comment_count);
         onCountChange(post.id, created.comment_count);
       }
+      // Yanıtsa: gönderilen yanıtın ana yorumu (kök) listede otomatik açılır.
+      // created.parent_id varsa yanıt bir YANITIN yanıtına verildi → kökünü
+      // bulmak için listeyi taramak yerine sunucunun kök kimliğini kullanırız.
+      const rootId =
+        replyParent !== undefined && Number.isSafeInteger(replyParent) && replyParent > 0
+          ? replyParent
+          : created.parent_id !== null && created.parent_id !== undefined
+            ? created.parent_id
+            : null;
+      autoOpenRef.current = rootId;
       setParent(undefined);
       await load();
     } catch (e) {
@@ -1332,6 +1390,7 @@ function Comments({
             postId={post.id}
             canDeleteOthers={post.owned}
             commentsClosed={post.comments_closed}
+            autoOpenId={autoOpenRef.current}
             onProfile={onProfile}
             onCountChange={(count) => onCountChange(post.id, count)}
             onReply={(id) => {
@@ -1421,19 +1480,8 @@ function Comments({
             </Pressable>
           </View>
         </View>
-        <View style={[s.row, { marginTop: 6 }]}>
-          {["👍", "👏", "🦷", "😊"].map((emoji) => (
-            <Pressable
-              key={emoji}
-              disabled={busy || d.draft.attempted}
-              onPress={() =>
-                d.update({ text: (d.draft.text + emoji).slice(0, 1500) })
-              }
-            >
-              <Text style={{ fontSize: 24, padding: 5 }}>{emoji}</Text>
-            </Pressable>
-          ))}
-        </View>
+        {/* V77: hazır emoji şeridi kullanıcı isteğiyle kaldırıldı —
+            TikTok'taki gibi yazma alanı yalnız gri pill + Gönder'den oluşur. */}
         {d.draft.attempted && (
           <Button
             title="Taslağı sil"
@@ -2542,6 +2590,16 @@ const s = StyleSheet.create({
   },
   comment: { borderBottomWidth: 1, borderColor: C.line, paddingVertical: 12 },
   replies: { paddingLeft: 16, borderLeftWidth: 2, borderColor: C.line },
+  // V77: TikTok birebir yanıt düzeni — yanıt bloğu ana yorumun metnine
+  // hizalı girintidedir, solda dikey bağlantı çizgisi; yanıt avatarı ~32'dir
+  // (ana yorumdaki 40'ın altında, TikTok'taki gibi).
+  ttReplies: {
+  marginLeft: 50,
+  paddingLeft: 10,
+  borderLeftWidth: 2,
+  borderLeftColor: "#E0E0E0",
+},
+  ttAvatarReply: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#E7EAEF" },
   // V76: TikTok birebir yorum satırı düzeni — beyaz zemin, yuvarlak avatar,
   // kalın gri küçük kullanıcı adı, siyah 16px metin, gri meta, sağ dikey
   // beğeni rayı (outline kalp + sayı), "— N yanıtı görüntüle ⌄" satırı.
@@ -2588,6 +2646,24 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   // V76: TikTok birebir panel başlığı — ortada "N yorum", sağda yuvarlak X.
+  // V77: panel artık ekranın ~%72'si — üst alan karanlık overlay, üst köşeler
+  // yuvarlak, üstte ince tutamaç çubuğu.
+  ttSheetDim: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
+  ttSheetPanel: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    overflow: "hidden",
+  },
+  ttSheetGrabber: {
+    alignSelf: "center",
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#E0E0E0",
+    marginTop: 8,
+  },
   ttSheetHeader: {
     flexDirection: "row",
     alignItems: "center",

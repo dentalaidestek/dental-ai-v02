@@ -543,6 +543,35 @@ test('comment rows follow the TikTok layout contract exactly',async()=>{
  assert.match(composer,/\$\{commentCount\} yorum`/,'panel başlığı ortada "N yorum"');
 });
 
+// V77: TikTok yorum paneli ikinci tur sözleşmesi — alt sheet kasası, yanıt
+// girintisi, emoji şeridinin yokluğu, profil bilgilendirmesi ve otomatik açılan
+// yanıt thread'i (kullanıcının SS'leriyle birebir).
+test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok parity',()=>{
+ const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
+ const sheet=source.slice(source.indexOf('function Sheet('),source.indexOf('function CommentThread('));
+ // Sheet ~%72 yükseklik + karanlık overlay + yuvarlak üst köşeler + tutamaç.
+ assert.match(sheet,/Math\.round\(winHeight \* 0\.72\)/,'sheet ekranın ~%72si');
+ assert.match(sheet,/ttSheetDim/,'üstte karanlık overlay, tıklayınca kapanır');
+ // Köşe yuvarlaklıkları StyleSheet bloğundadır (ttSheetPanel stili).
+ assert.match(source,/borderTopLeftRadius: 16/,'yuvarlak üst köşeler');
+ assert.match(sheet,/ttSheetGrabber/,'üstte ince tutamaç çubuğu');
+ assert.doesNotMatch(sheet,/presentationStyle="pageSheet"/,'tam ekran pageSheet kullanılmaz');
+ // Yorumlar listesi artık sheet içinde (Comments) — emoji şeridi kaldırıldı.
+ const comments=source.slice(source.indexOf('function Comments('),source.indexOf('function PostCard('));
+ assert.doesNotMatch(comments,/👏/,'hazır emoji şeridi kaldırıldı');
+ assert.doesNotMatch(comments,/🦷/,'diş emoji düğmesi de yok');
+ assert.match(comments,/autoOpenRef/,'yanıt gönderince kök thread otomatik açılır');
+ const thread=source.slice(source.indexOf('function CommentThread('),source.indexOf('function Comments('));
+ assert.match(thread,/isReply \? s\.ttAvatarReply : s\.ttAvatar/,'yanıt avatarı küçüktür (32px)');
+ assert.match(thread,/ttReplies/,'yanıtlar girintili + sol dikey bağlantı çizgisi');
+ assert.match(thread,/autoOpenId === item\.id/,'autoOpenId kökünü açar');
+ // Profil tıklama: doğrulanmış → profil; değilse unvan yok bilgilendirmesi.
+ assert.match(thread,/function openProfile\(\)/,'profil tıklama sözleşmesi');
+ assert.match(thread,/if \(item\.author_verified\)/,'doğrulanmış kullanıcı profili açılır');
+ assert.match(thread,/Uzman profili yok/,'doğrulanmamışta unvan yok mesajı');
+ assert.match(thread,/uzman unvanlarından birine sahip değil/,'mesaj metni tam');
+});
+
 test('native comment sheet displays and publishes the server comment count',async()=>{
  const h=harness(),counts=[];
  h.setGetCommentsHandler(async()=>({items:[],next_cursor:null,comment_count:12}));
