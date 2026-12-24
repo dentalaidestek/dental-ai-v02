@@ -51,9 +51,12 @@ def _seed_site(engine, user_id: int, slug: str, status: str, posts: list[SitePos
         bundle = site_builder.render_bundle(site, content, posts)
         site.content_json = json_dump(content)
         # Bayat paket simülasyonu: yeni şablonun imzası ilk pakette YOK.
-        # (--blog-card-h imzası V68 öncesi paketlerde hiç bulunmaz.)
+        # V70 sonrası imza HTML yorumudur (dentalai-site-v70); V68/V69
+        # paketlerindeki --blog-card-h CSS değişkenleriyle birlikte tüm imza
+        # biçimleri çıkarılır — simülasyon gerçek bayat paketi taklit eder.
         if slug == "bayat":
             index = bundle["index.html"]
+            index = index.replace("<!-- dentalai-site-v70 -->", "")
             index = index.replace("--blog-cover-h:120px;--blog-card-h:314px;", "")
             index = index.replace("max-height:calc(var(--blog-card-h)*4 + 64px);", "")
             index = index.replace("{--blog-card-h:120px}", "{}")

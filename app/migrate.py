@@ -1137,7 +1137,7 @@ def _apply_baseline():
                     "CREATE INDEX IF NOT EXISTS ix_studyindexchunk_dental_fts "
                     "ON studyindexchunk USING GIN "
                     "(to_tsvector('simple', coalesce(section_title,'') || ' ' || "
-                    "coalesce(text_content,'') || ' ' || coalesce(retrieval_terms,''))"
+                    "coalesce(text_content,'') || ' ' || coalesce(retrieval_terms,'')))"
                 ))
             for ddl in (
                 "CREATE INDEX IF NOT EXISTS ix_realtimeevent_user_cursor ON realtimeevent(user_id, id)",
