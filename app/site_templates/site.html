@@ -47,7 +47,7 @@ a{color:var(--accent);text-decoration:none}
 .nav-cta{background:var(--accent);color:#fff;border-radius:999px;padding:.55rem 1.15rem;font-size:.92rem;font-weight:600;white-space:nowrap}
 .nav-cta:hover{background:var(--accent-hover)}
 @media(max-width:860px){.nav-links{display:none}}
-.hero{background:linear-gradient(180deg,var(--mint) 0%,var(--bg) 100%);padding:4.2rem 0 4.6rem}
+.hero{background:linear-gradient(180deg,var(--mint) 0%,var(--bg) 100%);padding:3.2rem 0 3.4rem}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:3rem;align-items:center}
 @media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:1.6rem}}
 .hero-kicker{display:inline-flex;align-items:center;gap:.45rem;background:#fff;border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:.35rem .9rem;font-size:.82rem;font-weight:600;margin-bottom:1.1rem}
@@ -73,8 +73,8 @@ a{color:var(--accent);text-decoration:none}
 .chip-hours{top:-14px;left:-10px}
 .chip-city{bottom:-12px;right:-8px}
 @media(max-width:860px){.chip-hours,.chip-city{display:none}}
-section{padding:4rem 0}
-.section-head{text-align:center;max-width:640px;margin:0 auto 2.6rem}
+section{padding:2.6rem 0}
+.section-head{text-align:center;max-width:640px;margin:0 auto 1.6rem}
 .section-head h2{font-size:clamp(1.5rem,3vw,2.1rem);color:var(--deep);margin-bottom:.6rem;letter-spacing:-.3px}
 .section-head p{color:var(--muted)}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
@@ -93,6 +93,15 @@ section{padding:4rem 0}
 .cred-list svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2.2;margin-top:3px;flex:0 0 auto}
 .hours{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .hours th,.hours td{padding:.85rem 1.2rem;text-align:left;font-size:.95rem}
+/* V75: Çalışma Saatleri artık Randevu bölümünün üstünde bağımsız durur;
+   Hakkımızda'nın sağ sütunu ise kısa bir iletişim notuna dönüşür. */
+.hours-block{margin-bottom:1.6rem}
+.hours-block .section-head{margin-bottom:1.1rem}
+.hours-standalone{max-width:520px;margin:0 auto}
+.about-side-note{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.4rem 1.6rem}
+.about-side-note h3{color:var(--deep);font-size:1.15rem;margin-bottom:.5rem}
+.about-side-note p{color:var(--muted);font-size:.95rem;margin-bottom:.5rem}
+.about-side-note p:last-child{margin-bottom:0}
 .hours th{background:var(--mint);color:var(--deep);font-weight:600}
 .hours tr+tr{border-top:1px solid var(--line)}
 .hours td:last-child{color:var(--accent);font-weight:600}
@@ -162,7 +171,7 @@ section{padding:4rem 0}
 .personal-cred{color:var(--muted);margin-bottom:1.5rem;font-style:italic}
 .hero-grid-boutique{grid-template-columns:.9fr 1.1fr}
 /* Modern: koyu bantlı ortalanmış hero, keskin köşeler, büyük harf bölüm başlıkları */
-.tpl-modern .hero{background:linear-gradient(160deg,var(--deep) 0%,var(--accent) 135%);padding:4.8rem 0 5.2rem}
+.tpl-modern .hero{background:linear-gradient(160deg,var(--deep) 0%,var(--accent) 135%);padding:3.6rem 0 3.8rem}
 .tpl-modern .hero-kicker{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.32);color:#fff}
 .tpl-modern .hero h1{color:#fff}
 .tpl-modern .hero .lead{color:rgba(255,255,255,.82);margin-inline:auto}
@@ -177,7 +186,6 @@ section{padding:4rem 0}
 .tpl-modern .card .num{border-radius:6px;background:var(--deep);color:#fff}
 .tpl-modern .section-head h2{letter-spacing:1.6px;text-transform:uppercase;font-size:1.3rem}
 .tpl-modern .about-wrap{grid-template-columns:1fr;justify-items:center;text-align:center;max-width:780px;margin:0 auto}
-.tpl-modern .about-wrap .hours{width:100%}
 /* Kişisel: serif tipografi, ortalanmış kimlik, liste biçimli hizmetler */
 .tpl-kisisel{font-family:Georgia,'Times New Roman',serif}
 .tpl-kisisel .hero{padding:5rem 0}
@@ -258,7 +266,7 @@ section{padding:4rem 0}
     <ul class="nav-links" id="menu">
       <li><a href="#hizmetler">Hizmetler</a></li>
       <li><a href="#hakkimizda">Hakkında</a></li>
-      {% if gallery %}<li><a href="#galeri">Galeri</a></li>{% endif %}
+      {% if gallery %}<li><a href="#galeri">Kesitler</a></li>{% endif %}
       {% if content.reviews %}<li><a href="#yorumlar">Hasta Yorumları</a></li>{% endif %}
       {% if show_blog != false %}<li><a href="#blog">Blog</a></li>{% endif %}
       <li><a href="#iletisim">İletişim</a></li>
@@ -386,7 +394,7 @@ section{padding:4rem 0}
    parmak/fare tekerleğiyle kayar, kartlar kenara yapışır (scroll-snap). #}
 <section id="galeri" style="background:var(--alt)">
   <div class="container">
-    <div class="section-head"><h2>Klinik Görselleri</h2><p>Kliniğimizden bir kesit.</p></div>
+    <div class="section-head"><h2>Kliniğimizden Kesitler</h2><p>Kliniğimizden bir kesit.</p></div>
     <div class="clinic-gallery" tabindex="0" role="region" aria-label="Klinik görselleri">
       {% for url in gallery %}
       <img class="clinic-shot" src="{{ url }}" alt="Klinik görseli {{ loop.index }}" loading="lazy">
@@ -408,15 +416,14 @@ section{padding:4rem 0}
       {% endif %}
     </div>
     <div>
-      <table class="hours">
-        <thead><tr><th>Gün</th><th>Saat</th></tr></thead>
-        <tbody>
-          {% for row in content.hours %}
-          <tr><td>{{ row.days }}</td><td>{{ row.time }}</td></tr>
-          {% endfor %}
-          {% if not content.hours %}<tr><td>Çalışma saatleri</td><td>Bizimle iletişime geçin</td></tr>{% endif %}
-        </tbody>
-      </table>
+      {# V75: Çalışma Saatleri tablosu buradan alındı — kullanıcı isteğiyle
+         Randevu Al bölümünün ÜSTÜNE taşındı (randevu formu + saatler yan yana
+         olunca ziyaretçi saatleri görüp hemen formu dolduruyor). #}
+      <div class="about-side-note">
+        <h3>Bizimle İletişime Geçin</h3>
+        <p>Sorularınız için {{ content.contact.phone or 'telefonumuzdan' }} bize ulaşabilir, randevu bölümünden size uygun saati seçebilirsiniz.</p>
+        {% if whatsapp_href %}<p>WhatsApp üzerinden de yazabilirsiniz.</p>{% endif %}
+      </div>
     </div>
   </div>
 </section>
@@ -484,6 +491,20 @@ section{padding:4rem 0}
 
 <section id="randevu" style="padding-top:0">
   <div class="container">
+    {# V75: Çalışma Saatleri tablosu randevu formunun ÜSTÜNDE — ziyaretçi önce
+       hangi gün/saatlerde açık olduğunu görür, sonra formu doldurur. #}
+    <div class="hours-block">
+      <div class="section-head"><h2>Çalışma Saatleri</h2><p>Hangi gün, hangi saatlerde buradayız.</p></div>
+      <table class="hours hours-standalone">
+        <thead><tr><th>Gün</th><th>Saat</th></tr></thead>
+        <tbody>
+          {% for row in content.hours %}
+          <tr><td>{{ row.days }}</td><td>{{ row.time }}</td></tr>
+          {% endfor %}
+          {% if not content.hours %}<tr><td>Çalışma saatleri</td><td>Bizimle iletişime geçin</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
     <div class="cta-band">
       <h2>{{ content.hero.cta_label or 'Randevu Al' }} — sizi bekliyoruz</h2>
       <p>Telefonla arayın veya formu doldurun; size uygun saatte yer ayıralım.</p>

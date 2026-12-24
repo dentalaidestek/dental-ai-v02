@@ -274,12 +274,26 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  }
  const button=(label:string,action:()=>void,primary=false,disabled=false)=><Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={action} style={[styles.button,primary&&styles.primary,(disabled||busy)&&{opacity:.5}]}><Text style={[styles.buttonText,primary&&{color:'white'}]}>{label}</Text></Pressable>;
  function scrollToTreatment(){
-  // V70: Tedavi formu sayfanın altında açılır — dokununca sayfa otomatik oraya kayar.
-  setTimeout(()=>{
+  // V70+V75: Tedavi formu sayfanın altında açılır — dokununca sayfa otomatik oraya kayar.
+  // V75: sabit 120ms bekleme gerçek cihazda form henüz layout'a girmemişken ölçümü
+  // sessizce boşa düşürüyordu (kullanıcı: 'hâlâ kaymıyor'). Artık ölçüm başarısızsa
+  // kısa aralıklarla YENİDEN denenir; form ölçülebilir olduğu an kaydırma yapılır.
+  let attempts=0;
+  const attempt=()=>{
+   attempts++;
    const scrollHandle=findNodeHandle(scrollRef.current);
-   if(!scrollHandle||!treatmentFormRef.current)return;
-   try{treatmentFormRef.current.measureLayout(scrollHandle,(_x:number,y:number)=>{scrollRef.current?.scrollTo({y:Math.max(0,y-20),animated:true})},()=>{})}catch{}
-  },120);
+   if(!scrollHandle||!treatmentFormRef.current){
+    if(attempts<12)setTimeout(attempt,80);
+    return;
+   }
+   try{treatmentFormRef.current.measureLayout(scrollHandle,(_x:number,y:number)=>{
+    if(y<=0&&attempts<12){setTimeout(attempt,80);return}
+    scrollRef.current?.scrollTo({y:Math.max(0,y-20),animated:true})
+   },()=>{
+    if(attempts<12)setTimeout(attempt,80);
+   })}catch{if(attempts<12)setTimeout(attempt,80)}
+  };
+  setTimeout(attempt,120);
  }
  function newTreatment(){if(patientMutationBlocked){setMutationError('Önce bekleyen hasta silme işlemini aynı anahtarla doğrulayın.');return}if(profileUncertain||treatmentUncertain){setMutationError('Önce bekleyen profil veya tedavi işlemini sunucuyla doğrulayın.');return}if(!treatmentIntentReady||treatmentIntentBlocked){setMutationError('Önce bekleyen tedavi taslağının kontrolü tamamlanmalı.');return}if(pendingTreatment){setMutationError('Önce bekleyen tedavi işlemini aynı anahtarla doğrulayın.');return}setMutationError('');setEditingTreatment(null);setEditingTreatmentRevision(null);setTreatment(blankTreatment);setTreatmentOpen(true);scrollToTreatment()}
  async function clearBlockedTreatmentDraft(){

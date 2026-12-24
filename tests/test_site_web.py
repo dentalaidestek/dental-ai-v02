@@ -1301,7 +1301,7 @@ def test_klinik_gorselleri_kurulum_ve_kayit_akisi(site_env):
     assert body["content"]["has_clinic"] is True
     assert cover_url.endswith(gallery[0])
 
-    # Yayınla → sitede "Klinik Görselleri" şeridi render edilir.
+    # Yayınla → sitede "Kliniğimizden Kesitler" (V75 yeni başlık) şeridi render edilir.
     publish = other.post("/api/mobile/v1/site/publish")
     assert publish.json()["ok"] is True
     other_slug = body["slug"]
@@ -1309,8 +1309,14 @@ def test_klinik_gorselleri_kurulum_ve_kayit_akisi(site_env):
     assert 'class="clinic-gallery"' in html
     assert 'class="clinic-shot"' in html
     assert html.count('class="clinic-shot"') == 1
-    assert 'href="#galeri"' in html, "menüde Galeri bağlantısı görünür"
-    assert "Klinik Görselleri" in html
+    assert 'href="#galeri"' in html, "menüde Kesitler bağlantısı görünür"
+    assert "Kliniğimizden Kesitler" in html, "V75: bölüm başlığı yeniden adlandı"
+    # V75: saat tablosu Randevu bölümünde, formun ÜSTÜNDE; Hakkımızda'da yok.
+    assert html.find('id="randevu"') < html.find('class="hours hours-standalone"') < html.find('id="apptForm"')
+    assert 'class="hours hours-standalone"' in html
+    assert "Çalışma Saatleri" in html
+    # V75: bölüm boşlukları daraltıldı — section padding 4rem yerine 2.6rem.
+    assert "padding:2.6rem 0" in html
 
     # Düzenlemede sırayı değiştir + on farklı görselle maks 10 sınırı.
     urls = [cover_url]
