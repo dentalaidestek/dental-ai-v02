@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine, select
 
+from app.clinic_network_models import ClinicProfile  # isort:skip
 from app import main  # isort:skip  (main önce: site_web_api main'e register olur)
 from app import mobile_api, site_builder, site_host, site_web_api
 from app.site_web_models import DomainOrder, SiteAppointment, SiteEvent, SitePost, SiteProject
@@ -1346,3 +1347,81 @@ def test_klinigi_olmayan_site_gorsel_alani_yok(site_env):
     denied = mobile.post("/api/mobile/v1/site/create",
                          json={"template_id": "klinik", "clinic_images": ["x.png"]})
     assert denied.status_code == 409
+
+
+# ---------------------------------------------------------------------------
+# V74: has_clinic canlı hesap + show_gallery (blog tarzı kaldır/geri ekle).
+# ---------------------------------------------------------------------------
+
+def test_eski_siteye_sonradan_klinik_acilirsa_gorsellerim_gorunur(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)  # V73-öncesi gibi: content'te clinic alanı yok
+    mobile = _bearer(client, 1)
+    with Session(site_env) as s:
+        # Site kurulduktan SONRA klinik kaydı açılır (gerçek dünyadaki akış).
+        s.add(ClinicProfile(owner_user_id=1, name="Yeni Klinik", city="Ankara",
+                            district="Çankaya", address="Y cad. 3"))
+        s.commit()
+        # İçerikte bayrak hâlâ eski/eksik olsun — okuma canlı hesapla düzeltir.
+        site = s.exec(select(SiteProject).where(SiteProject.user_id == 1)).first()
+        content = json.loads(site.content_json or "{}")
+        content.pop("has_clinic", None)
+        site.content_json = json.dumps(content, ensure_ascii=False)
+        s.add(site)
+        s.commit()
+    # Mobil içerik okuma: bayrak canlı hesapla TRUE döner.
+    got = mobile.get("/api/mobile/v1/site/content").json()
+    assert got["content"]["has_clinic"] is True, "sonradan açılan klinik görünür"
+    # Overview de aynı sözleşme.
+    overview = mobile.get("/api/mobile/v1/site/overview").json()
+    assert overview["has_clinic"] is True
+
+
+def test_kliniksiz_sitede_gorsellerim_gizli_kalir(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    mobile = _bearer(client, 1)
+    got = mobile.get("/api/mobile/v1/site/content").json()
+    assert got["content"]["has_clinic"] is False
+
+
+def test_galeri_siteden_kaldir_ve_geri_ekle_fotograflar_korunur(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    other = _bearer(client, 2)
+    from app.clinic_network_models import ClinicProfile
+    with Session(site_env) as s:
+        s.add(ClinicProfile(owner_user_id=2, name="Galeri Kliniği", city="İzmir",
+                            district="Bornova", address="X cad. 5"))
+        s.commit()
+    # Site kurulur (clinic_images'suz — yükleme ucu site ister), sonra
+    # fotoğraflar yüklenir ve galeri content kaydıyla eklenir.
+    created = other.post("/api/mobile/v1/site/create",
+                         json={"template_id": "klinik", "service_keys": ["implant"]})
+    assert created.status_code == 200
+    slug = created.json()["slug"]
+    urls = []
+    for n in (1, 2):
+        up = other.post("/api/mobile/v1/site/upload-image",
+                        files={"file": (f"g{n}.png", _TINY_PNG, "image/png")})
+        assert up.status_code == 200
+        urls.append(up.json()["url"])
+    added = other.post("/api/mobile/v1/site/content", json={"gallery": urls})
+    assert added.status_code == 200 and len(added.json()["content"]["gallery"]) == 2
+    other.post("/api/mobile/v1/site/publish")
+    html = client.get(f"/s/{slug}").text
+    assert html.count('class="clinic-shot"') == 2, "iki görsel şeritte görünür"
+    # Siteden Kaldır: show_gallery=false — görseller content'te KORUNUR.
+    hidden = other.post("/api/mobile/v1/site/content", json={"show_gallery": False})
+    assert hidden.status_code == 200
+    content = hidden.json()["content"]
+    assert content["show_gallery"] is False
+    assert len(content["gallery"]) == 2, "fotoğraflar silinmez, yalnızca bölüm gizlenir"
+    html = client.get(f"/s/{slug}").text
+    assert 'class="clinic-gallery"' not in html
+    assert 'href="#galeri"' not in html, "menüdeki Galeri bağlantısı da kalkar"
+    # Geri Ekle: bölüm yine aynı iki görselle döner.
+    back = other.post("/api/mobile/v1/site/content", json={"show_gallery": True})
+    assert back.status_code == 200
+    html = client.get(f"/s/{slug}").text
+    assert html.count('class="clinic-shot"') == 2, "geri eklemede fotoğraflar yerinde"

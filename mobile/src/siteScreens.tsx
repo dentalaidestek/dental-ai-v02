@@ -26,6 +26,9 @@ export type SiteContentData={
  // "Görsellerim" bölümü ve ekleme düğmesi tamamen gizlenir.
  gallery?:string[];
  has_clinic?:boolean;
+ // V74: klinik görselleri sitede görünsün mü? Fotoğraflar korunur; yalnızca
+ // sitedeki "Klinik Görselleri" bölümü gizlenir/geri gelir (show_blog tarzı).
+ show_gallery?:boolean;
 }
 
 export type PreviewPost={title:string;excerpt:string;published_at:string|null}
@@ -612,10 +615,20 @@ export function ContentEditor({draft,onChange,onSave,saving,saveError,aiAvailabl
    <Field label="Site Adı" value={draft.site_name} onChangeText={v=>onChange({site_name:v})}/>
   </View>
   {/* V73: yalnız klinik sahibi sitelerde görünür — bayrak yoksa bölüm ve
-      ekleme düğmesi hiç render edilmez (kullanıcı isteği: tam gizleme). */}
+      ekleme düğmesi hiç render edilmez (kullanıcı isteği: tam gizleme).
+      V74: bayrak artık sunucuda ClinicProfile'dan canlı hesaplanır — eski
+      siteler ve sonradan açılan kliniklerde de doğru görünür. */}
   {draft.has_clinic&&<View style={s.card}>
    <Text style={s.title}>Görsellerim</Text>
    <Text style={s.meta}>Klinik görselleri sitede "Klinik Görselleri" şeridinde, Instagram tarzı yan yana kayarak görünür. En fazla 10 fotoğraf ekleyebilirsiniz.</Text>
+   {/* V74: blog bölümündeki show_blog tarzı anahtarın aynısı — "Siteden
+       Kaldır" fotoğrafları SİLMEZ, yalnızca sitedeki bölümü gizler. */}
+   <View style={s.rowBtns}>
+    {draft.show_gallery!==false
+     ?<Btn label="Siteden Kaldır" onPress={()=>onChange({show_gallery:false})} variant="danger" accessibilityLabel="galeri-bölümü-kaldır"/>
+     :<Btn label="Geri Ekle" onPress={()=>onChange({show_gallery:true})} variant="primary" accessibilityLabel="galeri-bölümü-geri-ekle"/>}
+   </View>
+   <Text style={s.meta}>{draft.show_gallery!==false?'Galeri bölümü sitenizde görünür; fotoğraflar aşağıdaki şeritten yönetilir.':'Galeri bölümü sitede gösterilmiyor; fotoğraflarınız korunur ve buradan geri ekleyebilirsiniz.'}</Text>
    <GalleryStrip
     items={draft.gallery||[]}
     busy={galleryBusy}

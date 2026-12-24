@@ -59,6 +59,9 @@ function contentToDraft(content:SiteContent):SiteContentData{
   // V73: klinik görselleri + görünürlük bayrağı (klinik yoksa boş).
   gallery:Array.isArray(content?.gallery)?content.gallery.map(g=>String(g)):[],
   has_clinic:content?.has_clinic===true,
+  // V74: blog'daki show_blog tarzı — 'Siteden Kaldır' fotoğrafları korur,
+  // yalnızca sitedeki bölümü gizler; geri eklenir. Eski sunucuda → görünür.
+  show_gallery:content?.show_gallery!==false,
  };
 }
 function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:string):Record<string,unknown>{
@@ -73,6 +76,7 @@ function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:stri
   hours:draft.hours,services:draft.services,reviews,analytics_id:analyticsId,
   show_blog:draft.show_blog!==false,
   gallery:draft.gallery||[],
+  show_gallery:draft.show_gallery!==false,
  };
 }
 

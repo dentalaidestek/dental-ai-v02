@@ -786,3 +786,44 @@ test('İçerik Düzenle kirli çıkış: geri düğmesi Kal/Çık uyarısı çı
 
 function json2flat(json){return texts(json).join(' ')}
 function json2input(json){return all(json).filter(n=>n.type==='TextInput')}
+
+// ---- 15) V74: Görsellerim her durumda görünür (canlı klinik) + Siteden
+// Kaldır/Geri Ekle anahtarı fotoğrafları KORUR (blog tarzı) ----------------
+test('Görsellerim: Siteden Kaldır gizler, Geri Ekle döner — fotoğraflar korunur',async()=>{
+ // Not: ContentEditor prop'u değişmez — görselleşme her render'da props'tan
+ // okunur; kaldırma sonrası Geri Ekle'yi görmek için yeni props'la yeniden
+ // render edilir (NativeWebSitem'deki setDraft akışının aynısı).
+ let draft={...CONTENT,gallery:['/s/c/1.png','/s/c/2.png'],has_clinic:true,show_gallery:true};
+ const render=()=>{
+  const props={draft,onChange:patch=>{draft={...draft,...patch}},onSave:()=>{},saving:false,saveError:'',aiAvailable:false,onAiRefresh:()=>{},aiBusy:false,
+   onAddGalleryImage:()=>{},galleryBusy:false};
+  return renderer.create(React.createElement(screens.ContentEditor,props));
+ };
+ let tree;
+ await renderer.act(async()=>{tree=render()});
+ let json=tree.toJSON();
+ assert.ok(findByLabel(json,'galeri-bölümü-kaldır'),'kaldırma anahtarı görünür');
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'galeri-bölümü-kaldır').props.onPress()});
+ assert.equal(draft.show_gallery,false,'Siteden Kaldır show_gallery=false yapar');
+ assert.equal(draft.gallery.length,2,'fotoğraflar silinmez');
+ await renderer.act(async()=>{tree.unmount()});
+ await renderer.act(async()=>{tree=render()});
+ json=tree.toJSON();
+ assert.ok(findByLabel(json,'galeri-bölümü-geri-ekle'),'gizliyken Geri Ekle görünür');
+ assert.equal(json2flat(json).includes('Görsellerim'),true,'bölün başlığı görünür kalır');
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'galeri-bölümü-geri-ekle').props.onPress()});
+ assert.equal(draft.show_gallery,true,'Geri Ekle show_gallery=true yapar');
+ assert.equal(draft.gallery.length,2,'geri eklemede fotoğraflar yerinde');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('Görsellerim: has_clinic sunucudan geliyorsa (eski site canlı hesap) bölüm görünür',async()=>{
+ // Canlı hesap senaryosu: içerikte has_clinic=true dönmüşse bölüm açılır.
+ const draft={...CONTENT,gallery:[],has_clinic:true};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.ContentEditor,{
+  draft,onChange:()=>{},onSave:()=>{},saving:false,saveError:'',aiAvailable:false,onAiRefresh:()=>{},aiBusy:false,
+  onAddGalleryImage:()=>{},galleryBusy:false}))});
+ assert.ok(findByLabel(tree.toJSON(),'görsel-ekle'),'klinikli içerikte şerit görünür');
+ await renderer.act(async()=>{tree.unmount()});
+});

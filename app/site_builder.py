@@ -261,7 +261,22 @@ def prefill_content(
         "gallery": (gallery or [])[:10],
         # has_clinic: düzenleme ekranında "Görsellerim" alanının görünürlüğü.
         "has_clinic": bool(clinic_profile),
+        # V74: blog'daki show_blog tarzı anahtar — "Siteden Kaldır" görselleri
+        # silmez, yalnızca sitedeki bölümü gizler; geri ekleme korunur.
+        "show_gallery": True,
     }
+    return content
+
+
+def refresh_has_clinic(content: dict, has_clinic: bool) -> dict:
+    """V74: has_clinic'i ClinicProfile'dan güncel tutar.
+
+    V73 bayrağı yalnız site kurulurken yazıyordu; daha önce kurulmuş bir
+    siteye sonradan klinik kaydı eklenince (veya V73 öncesi içeriklerde
+    alan hiç yokken) editör "Görsellerim"i yanlışlıkla gizliyordu. Okuma
+    ve kayıt uçları bu fonksiyonla bayrağı her seferinde tazeler.
+    """
+    content["has_clinic"] = bool(has_clinic)
     return content
 
 
@@ -707,10 +722,13 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
         "whatsapp_href": whatsapp_href((content.get("social") or {}).get("whatsapp")),
         "posts": published_posts,
         "show_blog": show_blog,
-        # V73: klinik görselleri — /s/{slug}/g/{anahtar} görünüm adresleriyle;
-        # has_clinic False ise şablonda bölüm hiç render edilmez.
-        "gallery": [f"/s/{site.slug}/g/{key}" for key in (content.get("gallery") or [])[:10]],
-        "has_gallery": bool(content.get("gallery")),
+        # V73+V74: klinik görselleri — /s/{slug}/g/{anahtar} görünüm adresleriyle.
+        # show_gallery False ise site sahibi bölümü KALDIRMIŞTIR (blog'daki
+        # show_blog tarzı): fotoğraflar content'te korunur, bölüm render
+        # edilmez; geri eklenebilir. Eski içeriklerde alan yoktur → görünür.
+        "gallery": [f"/s/{site.slug}/g/{key}" for key in (content.get("gallery") or [])[:10]]
+        if content.get("show_gallery", True) else [],
+        "has_gallery": bool(content.get("gallery")) and content.get("show_gallery", True),
         "year": _utcnow_naive().year,
     }
 

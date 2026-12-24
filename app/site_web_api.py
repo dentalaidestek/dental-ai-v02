@@ -83,6 +83,30 @@ def _owned_site(session: Session, user) -> Optional[SiteProject]:
     return session.exec(select(SiteProject).where(SiteProject.user_id == user.id)).first()
 
 
+def _has_active_clinic(session: Session, user) -> bool:
+    """V74: kullanıcının AKTİF ClinicProfile kaydı var mı?"""
+    if user is None:
+        return False
+    row = session.exec(
+        select(ClinicProfile).where(
+            ClinicProfile.owner_user_id == user.id,
+            ClinicProfile.is_active == True,  # noqa: E712
+        )
+    ).first()
+    return row is not None
+
+
+def _content_with_live_clinic(session: Session, site: SiteProject, user) -> dict:
+    """V74: içeriği okurken has_clinic'i ClinicProfile'dan tazele.
+
+    V73 bayrağı yalnız kurulumda yazılıyordu; eski sitelerde alan yoktu ve
+    kullanıcı klinik kaydı açsa bile editör 'Görsellerim'i gizliyordu.
+    Contentteki değer asla kalıcı yazılmaz (okuma anında tazelenir).
+    """
+    content = json.loads(site.content_json or "{}")
+    return site_builder.refresh_has_clinic(content, _has_active_clinic(session, user))
+
+
 def _clip(value, max_len: int) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip())[:max_len]
 
@@ -491,6 +515,10 @@ def _apply_content_update(site: SiteProject, payload: dict) -> dict:
             if key and key not in keys:
                 keys.append(key)
         content["gallery"] = keys
+    # V74: blog'daki show_blog tarzı anahtar — eksik alan = dokunma (geriye
+    # uyumluluk), true/false dışı yok sayılır. Fotoğraflar silinmez.
+    if "show_gallery" in payload:
+        content["show_gallery"] = bool(payload.get("show_gallery"))
     return content
 
 
@@ -1046,8 +1074,10 @@ def register(app, main_mod):
         ]
         return JSONResponse({"templates": templates, "services": site_builder.SERVICE_CATALOG})
 
-    def _content_payload_response(session: Session, site: SiteProject) -> dict:
-        content = json.loads(site.content_json or "{}")
+    def _content_payload_response(session: Session, site: SiteProject, user=None) -> dict:
+        # V74: has_clinic okuma anında ClinicProfile'dan tazelenir — eski
+        # sitelerde ve sonradan açılan kliniklerde editör doğru görünür.
+        content = _content_with_live_clinic(session, site, user)
         return {
             "content": content,
             "template": site_builder.TEMPLATES.get(site.template_id, site_builder.TEMPLATES["klinik"]),
@@ -1109,7 +1139,7 @@ def register(app, main_mod):
             s.refresh(site)
             _audit(s, site, user, "SITE_CREATED", {"template": template_id, "ai_texts": ai_ok, "via": "mobile"})
             s.commit()
-            result = _content_payload_response(s, site)
+            result = _content_payload_response(s, site, user)
         result["ok"] = True
         result["slug"] = slug
         return JSONResponse(result)
@@ -1120,7 +1150,7 @@ def register(app, main_mod):
             site = _owned_site(s, user)
             if site is None:
                 return JSONResponse({"ok": False, "error": "site yok"}, status_code=404)
-            return JSONResponse(_content_payload_response(s, site))
+            return JSONResponse(_content_payload_response(s, site, user))
 
     @app.post("/api/mobile/v1/site/content")
     async def mobile_site_content_save(request: Request, user=Depends(_mobile_user)):
@@ -1150,6 +1180,8 @@ def register(app, main_mod):
                 select(SitePost).where(SitePost.site_project_id == site.id, SitePost.status == "PUBLISHED")
             ).all())
             score, grade = _seo_score(content, site, posts_published)
+            # V74: kayıt yanıtındaki content de canlı klinik bayrağı taşır.
+            content = site_builder.refresh_has_clinic(content, _has_active_clinic(s, user))
             return JSONResponse({"ok": True, "seo_score": score, "seo_grade": grade,
                                  "content": content, "template": site_builder.TEMPLATES.get(site.template_id)})
 
@@ -1355,7 +1387,7 @@ def register(app, main_mod):
             _audit(s, site, user, "AI_TEXTS_REGENERATED", {"ai_texts": ai_ok, "via": "mobile"})
             s.commit()
             s.refresh(site)
-            return JSONResponse({"ok": True, "ai_texts": ai_ok, **_content_payload_response(s, site)})
+            return JSONResponse({"ok": True, "ai_texts": ai_ok, **_content_payload_response(s, site, user)})
 
     @app.post("/api/mobile/v1/site/ai-post-draft")
     async def mobile_site_ai_post_draft(request: Request, user=Depends(_mobile_user)):

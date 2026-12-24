@@ -34,6 +34,8 @@ export type SiteContent={
  // yoksa boş kalır ve düzenlemedeki "Görsellerim" alanı gizlenir.
  gallery?:string[];
  has_clinic?:boolean;
+ // V74: klinik görselleri bölümü sitede görünsün mü? Eski sunucuda → görünür.
+ show_gallery?:boolean;
 }
 
 export type SitePostRow={
