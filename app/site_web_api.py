@@ -477,6 +477,20 @@ def _apply_content_update(site: SiteProject, payload: dict) -> dict:
     # true/false dışındaki değerler yok sayılır. Paket bu anahtara göre render edilir.
     if "show_blog" in payload:
         content["show_blog"] = bool(payload.get("show_blog"))
+    # V73: klinik görselleri — en fazla 10 adet; her biri /s/{slug}/g/{anahtar}
+    # biçiminde gelmelidir (mobil yükleyici aynen bu adresi döndürür). Klinik
+    # işareti olmayan sitelerde alan yok sayılır; sıra korunur.
+    if "gallery" in payload:
+        raw_gallery = payload.get("gallery")
+        if not isinstance(raw_gallery, list):
+            raw_gallery = []
+        slug = site.slug
+        keys: list[str] = []
+        for row in raw_gallery[:10]:
+            key = site_builder.asset_key_from_url(str(row or ""))
+            if key and key not in keys:
+                keys.append(key)
+        content["gallery"] = keys
     return content
 
 
@@ -914,8 +928,16 @@ def register(app, main_mod):
 
     def _mobile_overview_payload(session: Session, user):
         site = _owned_site(session, user)
+        # V73: kurulum galerisi "kliniği var mı?" sorusunu bu bayrakla sorar;
+        # ClinicProfile kaydı aktif olan kullanıcıda görülür.
+        has_clinic = session.exec(
+            select(ClinicProfile).where(
+                ClinicProfile.owner_user_id == user.id,
+                ClinicProfile.is_active == True,  # noqa: E712
+            )
+        ).first() is not None
         if site is None:
-            return {"has_site": False}
+            return {"has_site": False, "has_clinic": has_clinic}
         content = json.loads(site.content_json or "{}")
         posts_published = session.exec(
             select(SitePost).where(
@@ -935,6 +957,7 @@ def register(app, main_mod):
         views_7d, views_total = site_host.site_view_totals(engine, site.id)
         return {
             "has_site": True,
+            "has_clinic": has_clinic or bool(content.get("has_clinic")),
             "site": {
                 "slug": site.slug,
                 "template_id": site.template_id,
@@ -1065,6 +1088,10 @@ def register(app, main_mod):
                 professional_title=(meta.professional_title if meta else None),
                 template_id=template_id,
                 service_keys=chosen_keys or None,
+                # V73: kurulum sırasında seçilen klinik görselleri (en fazla 10).
+                # Görsellerın görüntüleme adresi gelmez; asset anahtarlarıdır ve
+                # slug bilinmediği için /s/... öneki paketlenirken eklenir.
+                gallery=site_builder.gallery_keys_from_urls(payload.get("clinic_images")) if clinic else [],
             )
             # AI anlatı metinleri; erişilemezse güvenli varsayılanlarla kurulur.
             content, ai_ok = site_builder.ai_enhance_content(_ask, content)
@@ -1387,6 +1414,9 @@ def register(app, main_mod):
                 photo_key = site_builder.asset_key_from_url(str(content.get("photo_url") or ""))
                 if photo_key:
                     asset_keys.add(photo_key)
+            # V73: klinik görselleri de siteyle birlikte silinir.
+            for key in site_builder.gallery_keys_from_urls(content.get("gallery")):
+                asset_keys.add(key)
             for key in sorted(asset_keys):
                 try:
                     object_storage.delete(f"site-assets/{site.slug}/{key}")

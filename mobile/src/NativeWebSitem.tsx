@@ -56,6 +56,9 @@ function contentToDraft(content:SiteContent):SiteContentData{
   seo:{title:seo.title||'',description:seo.description||''},
   // V69: alan eski içeriklerde yoktur; varsayılan görünür (geriye uyumluluk).
   show_blog:content?.show_blog!==false,
+  // V73: klinik görselleri + görünürlük bayrağı (klinik yoksa boş).
+  gallery:Array.isArray(content?.gallery)?content.gallery.map(g=>String(g)):[],
+  has_clinic:content?.has_clinic===true,
  };
 }
 function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:string):Record<string,unknown>{
@@ -69,6 +72,7 @@ function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:stri
   seo_title:draft.seo.title,seo_description:draft.seo.description,
   hours:draft.hours,services:draft.services,reviews,analytics_id:analyticsId,
   show_blog:draft.show_blog!==false,
+  gallery:draft.gallery||[],
  };
 }
 
@@ -102,19 +106,27 @@ export default function NativeWebSitem({token}:{token:string}){
  const[aiTopic,setAiTopic]=useState(''),[aiDraftBusy,setAiDraftBusy]=useState(false);
  const[imageBusy,setImageBusy]=useState(false);
  const[coverBusy,setCoverBusy]=useState(false),[deletingSite,setDeletingSite]=useState(false);
+ const[galleryBusy,setGalleryBusy]=useState(false);
  const[previewVisible,setPreviewVisible]=useState(false);
+ // V73: kurulum sırasında seçilen klinik görselleri (site oluşturma aşaması).
+ const[clinicImages,setClinicImages]=useState<string[]>([]);
  const mounted=useRef(true),generation=useRef(0);
  // V69: yazı alanındaki son imleç/selection konumu — görsel ekleme buraya yazar.
  const imageCursorRef=useRef<{start:number;end:number}>({start:0,end:0});
  // V72: yazı editörünün AÇILIŞTAKİ kayıtlı içeriği — kaydedilmemiş değişiklik
  // (kirli taslak) uyarısı güncel değerlerle bunun karşılaştırılmasıdır.
  const postBaselineRef=useRef<{title:string;body:string;cover:string}|null>(null);
- const backRef=useRef<{view:'dashboard'|'editor'|'blog'|'post';postDirty:boolean;savingPost:boolean;focused:boolean}>({view:'dashboard',postDirty:false,savingPost:false,focused:true});
+ // V73: İçerik Düzenle açılışındaki kayıtlı taslak — kirli çıkış uyarısı bununla
+ // karşılaştırılır (görseller dahil; JSON karşılaştırması sıra değişimini yakalar).
+ const contentBaselineRef=useRef<SiteContentData|null>(null);
+ const backRef=useRef<{view:'dashboard'|'editor'|'blog'|'post';postDirty:boolean;savingPost:boolean;focused:boolean;contentDirty:boolean;savingContent:boolean}>({view:'dashboard',postDirty:false,savingPost:false,focused:true,contentDirty:false,savingContent:false});
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
  // V72: geri tuşu dinleyicileri TEK kurulumda kalır; güncel görünüm/kirlik/
  // kaydetme/odak değerleri her render sonrası bu ref'e yazılır.
  const postDirty=view==='post'&&postDraft!==null&&(postDraft.title!==postBaselineRef.current?.title||postText!==postBaselineRef.current?.body||(postDraft.cover_url||'')!==(postBaselineRef.current?.cover||''));
- useEffect(()=>{backRef.current={view,postDirty,savingPost,focused}});
+ // V73: İçerik Düzenle kirliği — açılış taslağıyla güncel karşılaştırma.
+ const contentDirty=view==='editor'&&draft!==null&&contentBaselineRef.current!==null&&JSON.stringify(draft)!==JSON.stringify(contentBaselineRef.current);
+ useEffect(()=>{backRef.current={view,postDirty,savingPost,focused,contentDirty,savingContent}});
 
  const loadPosts=useCallback(async()=>{
   try{
@@ -140,7 +152,9 @@ export default function NativeWebSitem({token}:{token:string}){
      setContent(nextContent.content);
      setTemplate(nextContent.template);
      setAiAvailable(nextContent.ai_available);
-     setDraft(contentToDraft(nextContent.content));
+     const loaded=contentToDraft(nextContent.content);
+     setDraft(loaded);
+     contentBaselineRef.current=loaded;
      setRawReviews(Array.isArray((nextContent.content as Record<string,unknown>).reviews)?(nextContent.content as Record<string,unknown>).reviews as unknown[]:[]);
      setRawAnalytics(typeof (nextContent.content as Record<string,unknown>).analytics_id==='string'?(nextContent.content as Record<string,unknown>).analytics_id as string:'');
     }
@@ -177,13 +191,23 @@ export default function NativeWebSitem({token}:{token:string}){
   if(!chosen||creating)return;
   setCreating(true);setError('');
   try{
-   await createSite(token,chosen.id,Object.keys(chosenServices).filter(k=>chosenServices[k]));
+   await createSite(token,chosen.id,Object.keys(chosenServices).filter(k=>chosenServices[k]),clinicImages);
    if(!mounted.current)return;
-   setSelectedTemplate(null);setChosenServices({});
+   setSelectedTemplate(null);setChosenServices({});setClinicImages([]);
    await load();
    if(mounted.current)setView('dashboard');
   }catch(e){if(mounted.current)setError(friendlyError(e,'Site oluşturulamadı. Tekrar deneyin.'))}
   finally{if(mounted.current)setCreating(false)}
+ }
+ // V73: kurulum aşamasında klinik fotoğrafı seçme — yüklenince kurulum
+ // galerisinde şerit olarak listelenir ve "Sitemi Oluştur" ile siteye girer.
+ async function addClinicImage(){
+  if(clinicImages.length>=10){setError('En fazla 10 klinik görseli ekleyebilirsiniz.');return}
+  setError('');
+  try{
+   const url=await pickAndUploadImage();
+   if(url)setClinicImages(prev=>[...prev,url]);
+  }catch(e){if(mounted.current)setError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
  }
 
  async function saveContent(){
@@ -192,7 +216,9 @@ export default function NativeWebSitem({token}:{token:string}){
   try{
    const result=await saveSiteContent(token,draftToPayload(draft,rawReviews,rawAnalytics));
    if(!mounted.current)return;
-   setContent(result.content);setDraft(contentToDraft(result.content));
+   const saved=contentToDraft(result.content);
+   setContent(result.content);setDraft(saved);
+   contentBaselineRef.current=saved;
    setTemplate(result.template);
    Alert.alert('Kaydedildi',result.seo_grade?`İçerik kaydedildi. SEO uyumu: ${result.seo_score}/100 (${result.seo_grade}).`:'İçerik kaydedildi.');
    await load();
@@ -254,6 +280,28 @@ export default function NativeWebSitem({token}:{token:string}){
    {text:'Çık',style:'destructive',onPress:()=>setView('blog')},
   ]);
  }
+ // V73: İçerik Düzenle'den çıkış — kirli taslakta (görseller dahil) Kal/Çık onayı.
+ function confirmLeaveContentEditor(){
+  const state=backRef.current;
+  if(!state.contentDirty||state.savingContent){setView('dashboard');return}
+  Alert.alert('Değişiklikler kaydedilmedi','Kaydedilmemiş içerik değişiklikleri var (görseller dahil). Çıkmak istediğinize emin misiniz?',[
+   {text:'Kal',style:'cancel'},
+   {text:'Çık',style:'destructive',onPress:()=>setView('dashboard')},
+  ]);
+ }
+ // V73: "Görsellerim" şeridine fotoğraf ekleme — yükleme, adres taslağa eklenir.
+ async function addGalleryImage(){
+  if(galleryBusy||!draft)return;
+  if((draft.gallery||[]).length>=10){setContentError('En fazla 10 klinik görseli ekleyebilirsiniz.');return}
+  setContentError('');
+  try{
+   setGalleryBusy(true);
+   const url=await pickAndUploadImage();
+   if(!url)return;
+   setDraft(prev=>prev?{...prev,gallery:[...(prev.gallery||[]),url]}:prev);
+  }catch(e){if(mounted.current)setContentError(friendlyError(e,'Görsel yüklenemedi. Tekrar deneyin.'))}
+  finally{if(mounted.current)setGalleryBusy(false)}
+ }
  // V72: modül içi geri sözleşmesi — başlık geri düğmesi ve Android donanım
  // geri tuşu modülü terk etmek yerine BİR ÜST görünüme döner: yazı
  // yazma/düzenleme → (kirliyse uyarı) Blog Yazıları; Blog Yazıları → site
@@ -263,7 +311,7 @@ export default function NativeWebSitem({token}:{token:string}){
   if(!state.focused)return false;
   if(state.view==='post'){if(!state.savingPost)confirmLeavePostEditor();return true}
   if(state.view==='blog'){setView('dashboard');return true}
-  if(state.view==='editor'){setView('dashboard');return true}
+  if(state.view==='editor'){if(!state.savingContent)confirmLeaveContentEditor();return true}
   return false;
  }
  // Başlık geri düğmesi (ve react-navigation'ın donanım tuşu idaresi) bu ekranı
@@ -506,20 +554,25 @@ export default function NativeWebSitem({token}:{token:string}){
     onSelectTemplate={selectTemplate}
     onToggleService={key=>setChosenServices(prev=>({...prev,[key]:!prev[key]}))}
     onCreate={()=>void createFromGallery()}
-    onBack={()=>setSelectedTemplate(null)}
-    creating={creating}error={error}/>
+    onBack={()=>{setSelectedTemplate(null);setClinicImages([])}}
+    creating={creating}error={error}
+    clinicImages={clinicImages}
+    showClinicImages={overview?.has_clinic===true}
+    onAddClinicImage={()=>void addClinicImage()}
+    onRemoveClinicImage={url=>setClinicImages(prev=>prev.filter(u=>u!==url))}/>
   </>}
 
   {view==='editor'&&draft&&<>
    <View style={s.backRow}>
-    <Pressable accessibilityRole="button" accessibilityLabel="panoya-dön-editör" onPress={()=>setView('dashboard')}><Text style={s.backText}>← Panele Dön</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="panoya-dön-editör" onPress={()=>confirmLeaveContentEditor()}><Text style={s.backText}>← Panele Dön</Text></Pressable>
    </View>
    <ContentEditor
     draft={draft}
     onChange={patch=>setDraft(prev=>prev?{...prev,...patch}:prev)}
     onSave={()=>void saveContent()}
     saving={savingContent}saveError={contentError}
-    aiAvailable={aiAvailable}onAiRefresh={()=>void refreshAiText()}aiBusy={aiTextBusy}/>
+    aiAvailable={aiAvailable}onAiRefresh={()=>void refreshAiText()}aiBusy={aiTextBusy}
+    onAddGalleryImage={()=>void addGalleryImage()}galleryBusy={galleryBusy}/>
   </>}
 
   {view==='blog'&&<>

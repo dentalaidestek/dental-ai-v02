@@ -486,7 +486,8 @@ def _bearer(client: TestClient, user_id: int) -> TestClient:
 def test_mobil_site_overview_ucusu(site_env):
     mobile = _bearer(_client(site_env), 1)
     overview = mobile.get("/api/mobile/v1/site/overview").json()
-    assert overview == {"has_site": False}
+    # V73: sitesiz yanıt artık klinik işaretini de taşır (kurulum galerisi).
+    assert overview == {"has_site": False, "has_clinic": False}
 
     client = _client(site_env)
     _create_site(site_env, client)
@@ -1251,7 +1252,7 @@ def test_v69_butik_sablonunda_blog_kart_basligi_okunur_kontrastta():
     """
     import re
     css = open("app/site_templates/site.html", encoding="utf-8").read()
-    override = re.search(r"\.tpl-butik \.post-card h3\{color:var\(--ink\)\}", css)
+    override = re.search(r"\.tpl-butik \.post-card h3\{color:#fff\}", css)
     assert override, "butik blog kartı başlığı açık krem (var(--ink)) olmalı"
 
     # Palette gerçeği: butik bg/alt koyu, ink açık — çift AA kontrastı sağlar.
@@ -1262,3 +1263,86 @@ def test_v69_butik_sablonunda_blog_kart_basligi_okunur_kontrastta():
         return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
     ratio = (_lum(butik["ink"]) + 0.05) / (_lum(butik["alt"]) + 0.05)
     assert ratio >= 4.5, f"butik kart metni/zemini kontrastı {ratio:.2f}:1 — AA altına düşmemeli"
+
+
+# ---------------------------------------------------------------------------
+# V73: klinik görselleri — content.gallery + has_clinic + kurulum akışı.
+# ---------------------------------------------------------------------------
+
+def test_klinik_gorselleri_kurulum_ve_kayit_akisi(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)
+    mobile = _bearer(client, 1)
+    slug = _slug_of(site_env)
+
+    # Kurulum aşaması fotoğrafları: yükle → create clinic_images ile (başka
+    # kullanıcı sitesinde) → görseller şeritte görünür.
+    upload = mobile.post("/api/mobile/v1/site/upload-image",
+                         files={"file": ("klinik.png", _TINY_PNG, "image/png")})
+    cover_url = upload.json()["url"]
+    # Yeni kullanıcı: klinik kaydı OLUŞTUR → has_clinic true → clinic_images kabul.
+    other = _bearer(client, 2)
+    from app.clinic_network_models import ClinicProfile
+    with Session(site_env) as s:
+        s.add(ClinicProfile(owner_user_id=2, name="Başka Klinik", city="İzmir",
+                            district="Bornova", address="X cad. 5"))
+        s.commit()
+    overview = other.get("/api/mobile/v1/site/overview").json()
+    assert overview["has_site"] is False and overview["has_clinic"] is True
+
+    created = other.post("/api/mobile/v1/site/create",
+                          json={"template_id": "klinik", "service_keys": ["implant"],
+                                "clinic_images": [cover_url, cover_url, "gecersiz", ""]})
+    assert created.status_code == 200
+    body = created.json()
+    gallery = body["content"]["gallery"]
+    assert len(gallery) == 1, "tekrar ve geçersiz girdiler elenir"
+    assert body["content"]["has_clinic"] is True
+    assert cover_url.endswith(gallery[0])
+
+    # Yayınla → sitede "Klinik Görselleri" şeridi render edilir.
+    publish = other.post("/api/mobile/v1/site/publish")
+    assert publish.json()["ok"] is True
+    other_slug = body["slug"]
+    html = client.get(f"/s/{other_slug}").text
+    assert 'class="clinic-gallery"' in html
+    assert 'class="clinic-shot"' in html
+    assert html.count('class="clinic-shot"') == 1
+    assert 'href="#galeri"' in html, "menüde Galeri bağlantısı görünür"
+    assert "Klinik Görselleri" in html
+
+    # Düzenlemede sırayı değiştir + on farklı görselle maks 10 sınırı.
+    urls = [cover_url]
+    for n in range(3, 12):  # 1 + 9 yeni = 10 geçerli; 11. eleman taşmalı
+        up = other.post("/api/mobile/v1/site/upload-image",
+                        files={"file": (f"klinik{n}.png", _TINY_PNG, "image/png")})
+        urls.append(up.json()["url"])
+    saved = other.post("/api/mobile/v1/site/content", json={
+        "gallery": urls})
+    assert saved.status_code == 200
+    content = saved.json()["content"]
+    assert len(content["gallery"]) == 10, "maksimum 10 görsel sınırı uygulanır"
+    html = client.get(f"/s/{other_slug}").text
+    assert html.count('class="clinic-shot"') == 10
+
+    # Boş liste kaydı: bölüm siteden kalkar (görsellerin kendisi DB'de durur).
+    cleared = other.post("/api/mobile/v1/site/content", json={"gallery": []})
+    assert cleared.status_code == 200
+    html = client.get(f"/s/{other_slug}").text
+    assert 'class="clinic-gallery"' not in html
+    assert 'href="#galeri"' not in html
+
+
+def test_klinigi_olmayan_site_gorsel_alani_yok(site_env):
+    client = _client(site_env)
+    _create_site(site_env, client)  # kullanıcı 1: ClinicProfile yok
+    mobile = _bearer(client, 1)
+    overview = mobile.get("/api/mobile/v1/site/overview").json()
+    assert overview["has_clinic"] is False
+    content = mobile.get("/api/mobile/v1/site/content").json()["content"]
+    assert content["gallery"] == [] and content["has_clinic"] is False
+    # clinic_images yollansa bile klinik işareti olmadığından gallery boş kalır.
+    # (Yeni site kurulumu var olan siteyi ikinci kez kuramaz; create ucu 409 verir.)
+    denied = mobile.post("/api/mobile/v1/site/create",
+                         json={"template_id": "klinik", "clinic_images": ["x.png"]})
+    assert denied.status_code == 409

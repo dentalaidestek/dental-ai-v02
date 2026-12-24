@@ -10,7 +10,7 @@ require.cache[require.resolve('react')].exports.default=React;
 
 // react-native saf: sunumsal testlerde host bileşen saplaması (tek paylaşımlı nesne).
 const native={
- StyleSheet:{create:styles=>styles,flatten:style=>style},
+ StyleSheet:{create:styles=>styles,flatten:style=>style},BackHandler:{addEventListener:()=>({remove(){}})},
  Alert:{alert:(...a)=>{native.alerts.push(a)}},Linking:{openURL:async()=>{}},RefreshControl:()=>null,
  alerts:[],
  ...Object.fromEntries(['ActivityIndicator','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,p=>React.createElement(x,p)])),
@@ -274,7 +274,7 @@ function ui(api){
  vm.runInNewContext(code,{exports,setTimeout,clearTimeout,console,require:n=>
   n==='react'?{...React,default:React}
   :n==='react-native'?native
-  :n==='@react-navigation/native'?{useIsFocused:()=>true}
+  :n==='@react-navigation/native'?{useIsFocused:()=>true,useNavigation:()=>({addListener:()=>()=>{}})}
   :n==='expo-image-picker'?{requestMediaLibraryPermissionsAsync:async()=>({granted:true}),launchImageLibraryAsync:async()=>({canceled:true})}
   :n==='./api'?{ApiError:require('../src/api.ts').ApiError}
   :n==='./apiBase'?require('../src/apiBase.ts')
@@ -510,26 +510,27 @@ test('WriteEditor adım 1: başlık kutusu, geniş alan, işaret düğmeleri ve 
  const json=tree.toJSON();
  const titleInput=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-başlığı');
  assert.ok(titleInput,'başlık kutusu ayrı');
- // V69 sözleşme: gövde SATIR SATIR render edilir. Tek satırlık düz metinde
- // yine tek geniş 'yazı-metni' alanı kullanılır; çok satırlı gövdede her
- // satır kendi 'yazı-satır-N' alanıdır (görsel satırları hariç).
- const lineInputs=all(json).filter(n=>n.type==='TextInput'&&typeof n.props.accessibilityLabel==='string'&&n.props.accessibilityLabel.startsWith('yazı-satır-'));
- assert.ok(lineInputs.length>=2,`çok satırlı gövde satır satır render edilir (${lineInputs.length} satır)`);
- assert.ok(bodyInputsHaveWideArea(lineInputs),'satır alanları geniş yazım stilini taşır');
+ // V70 sözleşmesi: gövde TEK geniş 'yazı-metni' alanıdır (satır bazlı alan
+ // yok); imleç konumu onSelectionChange ile taşınır.
+ const bodyArea=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
+ assert.ok(bodyArea,'tek geniş yazım alanı render edilir');
+ assert.ok(bodyArea.props.multiline===true,'yazım alanı çok satırlıdır');
  assert.ok(findByLabel(json,'yazı-metin-isareti')&&findByLabel(json,'yazı-alt-baslik-isareti')&&findByLabel(json,'yazı-madde-isareti'),'işaret düğmeleri');
  assert.ok(findByLabel(json,'ai-taslak-üret'),'AI taslak düğmesi');
  const devam=findByLabel(json,'yazı-devam');
  assert.equal(devam.props.disabled,false,'başlık + uzun metinle Devam açık');
  await renderer.act(async()=>{devam.props.onPress()});
  assert.equal(next,true,'Devam: SEO ve Yayınla düğmesi çalışır');
- // İşaret düğmesi imlecin satırına ## koyar (odaklı satır 2: 'İkinci satır').
- const second=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-satır-2');
- await renderer.act(async()=>{second.props.onFocus&&second.props.onFocus()});
+ // İşaret düğmesi imleç satırına ## koyar (tek alan: ikinci satırın imleci).
+ const area=all(tree.toJSON()).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-metni');
+ await renderer.act(async()=>{area.props.onFocus()});
+ await renderer.act(async()=>{area.props.onSelectionChange({nativeEvent:{selection:{start:11,end:11}}})});
  await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onPress()});
  assert.ok(body&&body.includes('## İkinci satır'),'## işareti imlecin satırına eklenir');
- // V69 longPress: basılı tutunca odaklı satırın ALTINA yeni işaretli satır eklenir.
- await renderer.act(async()=>{findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onLongPress&&findByLabel(tree.toJSON(),'yazı-başlık-isareti').props.onLongPress()});
- assert.ok(body&&body.includes('\n## \n')||body&&body.includes('\n## '),'longPress yeni işaretli satır açar');
+ // longPress: imleç satırının ALTINA yeni işaretli satır eklenir.
+ const btn=findByLabel(tree.toJSON(),'yazı-başlık-isareti');
+ await renderer.act(async()=>{btn.props.onLongPress&&btn.props.onLongPress()});
+ assert.ok(body&&body.includes('\n## '),'longPress yeni işaretli satır açar');
  await renderer.act(async()=>{tree.unmount()});
 });
 
@@ -549,12 +550,11 @@ test('V69 WriteEditor: görsel satırı gerçek görsel olarak render edilir ve 
  const img=all(json).find(n=>n.type==='Image'&&n.props.accessibilityLabel==='blog-görseli');
  assert.ok(img,'görsel satırı gerçek görsel olarak render edilir');
  assert.ok(img.props.source.uri.includes('/s/klinik-site/g/test-asset-1'),'görsel adresi site slug ve asset anahtarıyla kurulur');
- const line60=all(json).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='yazı-satır-1');
- assert.ok(line60,'görsel ÖNCESİ satır normal metin alanıdır');
- // Genişlik düğmesi @w100'e çeker.
- const w100=findByLabel(json,'görsel-genişlik-100');
- await renderer.act(async()=>{w100.props.onPress()});
- assert.ok(changed&&changed.includes('asset:test-asset-1@w100'),'genişlik seçimi satırdaki @w işaretine yazar');
+ const bodyAreas=all(json).filter(n=>n.type==='TextInput'&&typeof n.props.accessibilityLabel==='string'&&n.props.accessibilityLabel.startsWith('yazı-metni'));
+ assert.ok(bodyAreas.length===2,'görsel öncesi ve sonrası metinler birer tek alandır');
+ assert.ok(bodyAreas.every(n=>n.props.multiline===true),'parça alanları çok satırlıdır');
+ // V70: genişlik parmakla çekilerek değişir (düğme yok); görsel satırı
+ // gerçek Image olarak render edilir ve kaldırılabilir.
  // Kaldırma satırı gövdeden çıkarır.
  const remove=findByLabel(json,'görsel-kaldır');
  await renderer.act(async()=>{remove.props.onPress()});
@@ -693,3 +693,96 @@ test('sitesiz pano: köşede Yeni Site Oluştur düğmesi tek dokunuşla site ku
  assert.ok(created.length>=1,'tek dokunuşla site kurulumu tetiklenir');
  await renderer.act(async()=>{tree.unmount()});
 });
+
+// ---- 14) V73: klinik görselleri — kurulum akışı, Görsellerim, kirli çıkış ---
+test('Görsellerim bölümü yalnız klinikli sitelerde görünür, sıra ve silme çalışır',async()=>{
+ // Klinikli taslak: gallery + has_clinic.
+ const withClinic={...CONTENT,gallery:['/s/cihan-akak/g/a.png','/s/cihan-akak/g/b.png'],has_clinic:true};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.ContentEditor,{
+  draft:withClinic,onChange:patch=>{
+   if('gallery' in patch)withClinic.gallery=patch.gallery;
+  },onSave:()=>{},saving:false,saveError:'',aiAvailable:false,onAiRefresh:()=>{},aiBusy:false,
+  onAddGalleryImage:()=>{},galleryBusy:false}))});
+ let json=tree.toJSON();
+ assert.ok(findByLabel(json,'görsel-ekle'),'görsel ekleme kutusu görünür');
+ assert.ok(json2flat(json).includes('2/10 fotoğraf'),'sayaç görünür');
+ // Sıra değişimi: b'yi öne taşı.
+ await renderer.act(async()=>{findByLabel(json,'görseli-önce taşı 2').props.onPress()});
+ assert.deepEqual(withClinic.gallery,['/s/cihan-akak/g/b.png','/s/cihan-akak/g/a.png']);
+ let removed=null;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.ContentEditor,{
+  draft:withClinic,onChange:patch=>{if('gallery' in patch)removed=patch.gallery},onSave:()=>{},saving:false,saveError:'',aiAvailable:false,onAiRefresh:()=>{},aiBusy:false,
+  onAddGalleryImage:()=>{},galleryBusy:false}))});
+ json=tree.toJSON();
+ // Silme: ilk görseli kaldır.
+ await renderer.act(async()=>{findByLabel(json,'görseliyi-kaldır 1').props.onPress()});
+ assert.equal(removed.length,1,'kaldırma yalnız seçilen görseli düşürür');
+ assert.equal(removed[0],'/s/cihan-akak/g/a.png','kalan görsel doğru olanıdır');
+ await renderer.act(async()=>{tree.unmount()});
+ // Kliniksiz taslak: bölüm ve ekleme kutusu HİÇ render edilmez.
+ const noClinic={...CONTENT,gallery:[],has_clinic:false};
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.ContentEditor,{
+  draft:noClinic,onChange:()=>{},onSave:()=>{},saving:false,saveError:'',aiAvailable:false,onAiRefresh:()=>{},aiBusy:false,
+  onAddGalleryImage:()=>{},galleryBusy:false}))});
+ json=tree.toJSON();
+ assert.equal(findByLabel(json,'görsel-ekle'),undefined,'kliniksiz sitede görsel alanı gizli');
+ assert.equal(json2flat(json).includes('Görsellerim'),false);
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('kurulum galerisi: kliniği olana fotoğraf düğmesi görünür, olmayana gizli',async()=>{
+ const shot={template:TEMPLATE_FALLBACKS[0],services:SERVICE_FALLBACKS,selected:TEMPLATE_FALLBACKS[0],chosen:{},creating:false,error:'',
+  clinicImages:[],showClinicImages:true,onAddClinicImage:()=>{},onRemoveClinicImage:()=>{},onCreate:()=>{},onBack:()=>{},onToggleService:()=>{},onSelectTemplate:()=>{}};
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.TemplateGallery,shot))});
+ let json=tree.toJSON();
+ assert.ok(findByLabel(json,'klinik-foto-ekle'),'klinikli kurulumda fotoğraf düğmesi var');
+ await renderer.act(async()=>{tree.unmount()});
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.TemplateGallery,{...shot,showClinicImages:false}))});
+ json=tree.toJSON();
+ assert.equal(findByLabel(json,'klinik-foto-ekle'),undefined,'kliniksiz kurulumda düğme tamamen gizli');
+ await renderer.act(async()=>{tree.unmount()});
+ // Seçilen fotoğraflar şeritte listelenir ve kaldırılabilir.
+ const withShots={...shot,clinicImages:['/s/x/g/1.png','/s/x/g/2.png']};
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(screens.TemplateGallery,withShots))});
+ json=tree.toJSON();
+ assert.ok(findByLabel(json,'kurulum-görseliyi-kaldır 2'),'kurulum şeridinde kaldırma düğmesi');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+test('İçerik Düzenle kirli çıkış: geri düğmesi Kal/Çık uyarısı çıkarır, temiz çıkış sessiz',async()=>{
+ const calls=[];
+ const WebSitem=ui(apiWith({}));
+ let tree;
+ await renderer.act(async()=>{tree=renderer.create(React.createElement(WebSitem,{token:'t'}))});
+ let json=tree.toJSON();
+ // Panodan editöre gir.
+ await renderer.act(async()=>{findByLabel(json,'içerik-düzenle').props.onPress()});
+ json=tree.toJSON();
+ // Temiz çıkış: uyarı yok, panele döner.
+ native.alerts.length=0;
+ await renderer.act(async()=>{findByLabel(json,'panoya-dön-editör').props.onPress()});
+ assert.equal(native.alerts.length,0,'temiz taslakta uyarı çıkmaz');
+ json=tree.toJSON();
+ assert.ok(findByLabel(json,'içerik-düzenle'),'panele dönüldü');
+ // Tekrar editöre gir ve değiştir → kirli.
+ await renderer.act(async()=>{findByLabel(json,'içerik-düzenle').props.onPress()});
+ json=tree.toJSON();
+ const input=json2input(json)[0]; // ilk TextInput: ana başlık
+ await renderer.act(async()=>{input.props.onChangeText('Değişen Başlık')});
+ native.alerts.length=0;
+ await renderer.act(async()=>{findByLabel(tree.toJSON(),'panoya-dön-editör').props.onPress()});
+ const dialog=native.alerts.find(a=>String(a[0]).includes('kaydedilmedi'));
+ assert.ok(dialog,'kirli taslakta Kal/Çık uyarısı çıkar');
+ const buttons=dialog[2].map(b=>b.text);
+ assert.ok(buttons.includes('Kal')&&buttons.includes('Çık'));
+ // 'Kal' dersek editörde kalırız.
+ const stay=dialog[2].find(b=>b.text==='Kal');
+ await renderer.act(async()=>{stay.onPress&&stay.onPress()});
+ assert.ok(findByLabel(tree.toJSON(),'panoya-dön-editör'),'Kal ile editörde kaldık');
+ await renderer.act(async()=>{tree.unmount()});
+});
+
+function json2flat(json){return texts(json).join(' ')}
+function json2input(json){return all(json).filter(n=>n.type==='TextInput')}

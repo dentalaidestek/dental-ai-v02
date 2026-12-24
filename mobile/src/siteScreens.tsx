@@ -22,6 +22,10 @@ export type SiteContentData={
  // V69: blog bölümü sitede görünsün mü? Yazılar korunur; yalnızca sitedeki
  // bölüm gizlenir/geri gelir. Eski içeriklerde alan yoktur → true kabul edilir.
  show_blog?:boolean;
+ // V73: klinik görselleri (maks 10) ve görünürlüğü. Klinik işareti yoksa
+ // "Görsellerim" bölümü ve ekleme düğmesi tamamen gizlenir.
+ gallery?:string[];
+ has_clinic?:boolean;
 }
 
 export type PreviewPost={title:string;excerpt:string;published_at:string|null}
@@ -85,7 +89,7 @@ function TemplateMini({template}:{template:SiteTemplate}){
  </View>;
 }
 
-export function TemplateGallery({templates,services,selected,chosen,onSelectTemplate,onToggleService,onCreate,onBack,creating,error}:{templates:SiteTemplate[];services:ServiceCatalogItem[];selected:SiteTemplate|null;chosen:{[key:string]:boolean};onSelectTemplate:(id:string)=>void;onToggleService:(key:string)=>void;onCreate:()=>void;onBack:()=>void;creating:boolean;error:string}){
+export function TemplateGallery({templates,services,selected,chosen,onSelectTemplate,onToggleService,onCreate,onBack,creating,error,clinicImages,showClinicImages,onAddClinicImage,onRemoveClinicImage}:{templates:SiteTemplate[];services:ServiceCatalogItem[];selected:SiteTemplate|null;chosen:{[key:string]:boolean};onSelectTemplate:(id:string)=>void;onToggleService:(key:string)=>void;onCreate:()=>void;onBack:()=>void;creating:boolean;error:string;clinicImages:string[];showClinicImages:boolean;onAddClinicImage:()=>void;onRemoveClinicImage:(url:string)=>void}){
  if(selected){
   return <View style={s.card}>
    <Text style={s.title}>{selected.name}</Text>
@@ -93,11 +97,30 @@ export function TemplateGallery({templates,services,selected,chosen,onSelectTemp
    <View style={s.serviceGrid}>
     {services.map(svc=><Chip key={svc.key} label={svc.title} active={!!chosen[svc.key]} onPress={()=>onToggleService(svc.key)}/>)}
    </View>
+   {/* V73: kliniği olan kullanıcı için kurulum aşamasında fotoğraf seçimi —
+       "Görsellerim" şeridinin ilk tohumu; sonra İçerik Düzenle'den yönetilir.
+       Klinik işareti yoksa buton ve alan tamamen gizlidir. */}
+   {showClinicImages&&clinicImages.length>0&&<View style={s.clinicShotRow}>
+    <Text style={s.fieldLabel}>Klinik Görselleriniz</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.galleryStrip}>
+     {clinicImages.map((url,i)=><View key={url+i} style={s.galleryTile}>
+      <Image source={{uri:url}} style={s.galleryPhoto} resizeMode="cover"/>
+      <View style={s.galleryTileBar}>
+       <Text style={s.galleryCount}>{i+1}/{clinicImages.length}</Text>
+       <Pressable accessibilityRole="button" accessibilityLabel={`kurulum-görseliyi-kaldır ${i+1}`} onPress={()=>onRemoveClinicImage(url)} style={[s.galleryTileBtn,s.galleryTileBtnDanger]}>
+        <Text style={s.galleryTileBtnDangerText}>✕</Text>
+       </Pressable>
+      </View>
+     </View>)}
+    </ScrollView>
+    <Text style={s.meta}>{clinicImages.length}/10 fotoğraf site kurulunca "Klinik Görselleri" bölümünde görünür; sonra da değiştirebilirsiniz.</Text>
+   </View>}
    {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
    {creating
     ?<View style={s.creating}><ActivityIndicator/><Text style={s.meta}>Siteniz hazırlanıyor; profilinizden içerik dolduruluyor…</Text></View>
     :<View style={s.rowBtns}>
       <Btn label="Geri" onPress={onBack} variant="outline"/>
+      {showClinicImages&&clinicImages.length<10&&<Btn label="＋ Klinik Fotoğrafı" onPress={onAddClinicImage} variant="outline" accessibilityLabel="klinik-foto-ekle"/>}
       <Btn label="Sitemi Oluştur" onPress={onCreate} variant="primary"/>
      </View>}
   </View>;
@@ -549,7 +572,37 @@ function Field({label,value,onChangeText,multiline,placeholder}:{label:string;va
  </View>;
 }
 
-export function ContentEditor({draft,onChange,onSave,saving,saveError,aiAvailable,onAiRefresh,aiBusy}:{draft:SiteContentData;onChange:(patch:Partial<SiteContentData>)=>void;onSave:()=>void;saving:boolean;saveError:string;aiAvailable:boolean;onAiRefresh:()=>void;aiBusy:boolean}){
+// V73: "Görsellerim" düzenleme şeridi — sitedeki "Klinik Görselleri" bölümünün
+// aynadaki hâli: fotoğraflar yatay kayar; her karonun altında sırala/sil.
+// Butonlu kaydırma YOK (kullanıcının açık isteği); parmakla kayar.
+export function GalleryStrip({items,busy,onAdd,onRemove,onMove}:{items:string[];busy:boolean;onAdd:()=>void;onRemove:(url:string)=>void;onMove:(url:string,dir:-1|1)=>void}){
+ const max=10;
+ return <View>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.galleryStrip}>
+   {items.map((url,i)=><View key={url+i} style={s.galleryTile}>
+    <Image source={{uri:url}} style={s.galleryPhoto} resizeMode="cover"/>
+    <View style={s.galleryTileBar}>
+     <Pressable accessibilityRole="button" accessibilityLabel={`görseli-önce taşı ${i+1}`} disabled={busy||i===0} onPress={()=>onMove(url,-1)} style={s.galleryTileBtn}>
+      <Text style={s.galleryTileBtnText}>‹</Text>
+     </Pressable>
+     <Text style={s.galleryCount}>{i+1}/{items.length}</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel={`görseliyi-kaldır ${i+1}`} disabled={busy} onPress={()=>onRemove(url)} style={[s.galleryTileBtn,s.galleryTileBtnDanger]}>
+      <Text style={s.galleryTileBtnDangerText}>✕</Text>
+     </Pressable>
+    </View>
+   </View>)}
+   {items.length<max&&<Pressable accessibilityRole="button" accessibilityLabel="görsel-ekle" disabled={busy} onPress={onAdd} style={s.galleryAdd}>
+    {busy?<ActivityIndicator color={C.accent}/>:<View style={{alignItems:'center'}}>
+     <Text style={s.galleryAddIcon}>＋</Text>
+     <Text style={s.galleryAddText}>Fotoğraf{'\n'}Ekle</Text>
+    </View>}
+   </Pressable>}
+  </ScrollView>
+  <Text style={s.meta}>{items.length}/{max} fotoğraf — sırası site şeridindekiyle aynıdır.</Text>
+ </View>;
+}
+
+export function ContentEditor({draft,onChange,onSave,saving,saveError,aiAvailable,onAiRefresh,aiBusy,onAddGalleryImage,galleryBusy}:{draft:SiteContentData;onChange:(patch:Partial<SiteContentData>)=>void;onSave:()=>void;saving:boolean;saveError:string;aiAvailable:boolean;onAiRefresh:()=>void;aiBusy:boolean;onAddGalleryImage:()=>void;galleryBusy:boolean}){
  return <View>
   <View style={s.card}>
    <Text style={s.title}>Ana Sayfa</Text>
@@ -558,6 +611,25 @@ export function ContentEditor({draft,onChange,onSave,saving,saveError,aiAvailabl
    <Field label="Buton Yazısı" value={draft.hero.cta_label} onChangeText={v=>onChange({hero:{...draft.hero,cta_label:v}})} placeholder="Randevu Al"/>
    <Field label="Site Adı" value={draft.site_name} onChangeText={v=>onChange({site_name:v})}/>
   </View>
+  {/* V73: yalnız klinik sahibi sitelerde görünür — bayrak yoksa bölüm ve
+      ekleme düğmesi hiç render edilmez (kullanıcı isteği: tam gizleme). */}
+  {draft.has_clinic&&<View style={s.card}>
+   <Text style={s.title}>Görsellerim</Text>
+   <Text style={s.meta}>Klinik görselleri sitede "Klinik Görselleri" şeridinde, Instagram tarzı yan yana kayarak görünür. En fazla 10 fotoğraf ekleyebilirsiniz.</Text>
+   <GalleryStrip
+    items={draft.gallery||[]}
+    busy={galleryBusy}
+    onAdd={onAddGalleryImage}
+    onRemove={(url)=>onChange({gallery:(draft.gallery||[]).filter(g=>g!==url)})}
+    onMove={(url,dir)=>{
+     const list=[...(draft.gallery||[])];
+     const i=list.indexOf(url);const j=i+dir;
+     if(i<0||j<0||j>=list.length)return;
+     [list[i],list[j]]=[list[j],list[i]];
+     onChange({gallery:list});
+    }}
+   />
+  </View>}
   <View style={s.card}>
    <Text style={s.title}>Hakkımızda</Text>
    <Field label="Bölüm Başlığı" value={draft.about_title} onChangeText={v=>onChange({about_title:v})} placeholder="Hakkımızda"/>
@@ -707,8 +779,22 @@ const s=StyleSheet.create({
  markerHint:{color:C.muted,fontSize:11.5,marginTop:8,lineHeight:16},
  aiRow:{flexDirection:'row',gap:10,marginTop:10,alignItems:'center'},
  coverPreview:{width:'100%',height:170,borderRadius:12,borderWidth:1,borderColor:C.line,marginTop:10},
+ // V73: "Görsellerim" şeridi — sitedeki Instagram havası karoya ayna.
+ galleryStrip:{flexDirection:'row',gap:10,paddingVertical:4},
+ galleryTile:{width:150,borderRadius:12,overflow:'hidden',backgroundColor:C.page,borderWidth:1,borderColor:C.line},
+ galleryPhoto:{width:'100%',height:130},
+ galleryTileBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:4,backgroundColor:C.page},
+ galleryTileBtn:{minWidth:34,minHeight:30,alignItems:'center',justifyContent:'center',borderRadius:8,backgroundColor:'#fff'},
+ galleryTileBtnText:{color:C.primary,fontSize:18,fontWeight:'900'},
+ galleryTileBtnDanger:{backgroundColor:'#FDECEC'},
+ galleryTileBtnDangerText:{color:'#B42318',fontSize:14,fontWeight:'900'},
+ galleryCount:{color:C.muted,fontSize:10.5,fontWeight:'700'},
+ galleryAdd:{width:110,minHeight:150,marginVertical:4,borderRadius:12,borderWidth:1.5,borderColor:C.accent,borderStyle:'dashed',alignItems:'center',justifyContent:'center',backgroundColor:C.page},
+ galleryAddIcon:{color:C.accent,fontSize:26,fontWeight:'900'},
+ galleryAddText:{color:C.accent,fontSize:11,fontWeight:'700',textAlign:'center',marginTop:4},
  field:{marginTop:10},
  fieldLabel:{color:C.muted,fontWeight:'700',fontSize:12,marginBottom:4},
+ clinicShotRow:{marginTop:12},
  fieldLabelSmall:{color:C.muted,fontWeight:'800',fontSize:11},
  titleInput:{backgroundColor:C.page,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10,color:C.ink,fontSize:15,minHeight:46,marginTop:8},
  fieldMultiline:{minHeight:90},

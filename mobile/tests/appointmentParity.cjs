@@ -4,7 +4,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
 test('patient profile appointment action carries selected patient identity',()=>{
- assert.match(source,/appointment:\(\)=>root\(\)\?\.navigate\("Program",\{patientId:id\}\)/);
+ // V72-B: eylemler App.tsx hasta stack'i içinde doğrudan navigation ile
+ // kurulur (root() sözdizimi kalktı); hasta kimliği rotada korunur.
+ assert.match(source,/appointment:\(\)=>navigation\.navigate\("Program",\{patientId:id\}\)/);
  // The quick-action palette was retired from the profile screen; appointment
  // creation keeps the selected patient identity on its route and is reached
  // from the home screen (Program) rather than the profile tiles.

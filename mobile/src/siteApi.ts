@@ -9,8 +9,8 @@ export const WEB_BASE=API_BASE.replace(/\/api\/mobile\/v1\/?$/,'');
 export function webBase():string{return activeBaseRoot();}
 
 export type SiteOverview=
- |{has_site:false}
- |{has_site:true;site:{
+ |{has_site:false;has_clinic?:boolean}
+ |{has_site:true;has_clinic?:boolean;site:{
    slug:string;template_id:string;template_name:string;status:string;domain_status:string;
    custom_domain:string|null;published_at:string|null;updated_at:string|null;
    site_path:string;editor_path:string;
@@ -30,6 +30,10 @@ export type SiteContent={
  seo:{title:string;description:string};
  // V69: sitede blog bölümü görünsün mü? Eski sunucularda yoktur → görünür.
  show_blog?:boolean;
+ // V73: klinik görselleri — /s/{slug}/g/{anahtar} adresleri; klinik işareti
+ // yoksa boş kalır ve düzenlemedeki "Görsellerim" alanı gizlenir.
+ gallery?:string[];
+ has_clinic?:boolean;
 }
 
 export type SitePostRow={
@@ -86,8 +90,8 @@ export async function getSiteTemplates(token:string):Promise<{templates:SiteTemp
  return value;
 }
 
-export async function createSite(token:string,templateId:string,serviceKeys:string[]):Promise<SiteContentResponse&{slug:string}>{
- const value=await request<SiteContentResponse&{ok:boolean;slug:string}>('/site/create',token,{method:'POST',body:JSON.stringify({template_id:templateId,service_keys:serviceKeys})});
+export async function createSite(token:string,templateId:string,serviceKeys:string[],clinicImages?:string[]):Promise<SiteContentResponse&{slug:string}>{
+ const value=await request<SiteContentResponse&{ok:boolean;slug:string}>('/site/create',token,{method:'POST',body:JSON.stringify({template_id:templateId,service_keys:serviceKeys,...(clinicImages&&clinicImages.length?{clinic_images:clinicImages}:{})})});
  assert(value?.ok===true&&typeof value.slug==='string'&&value.content&&value.template,'Site kurulum yanıtı doğrulanamadı.');
  return value;
 }

@@ -173,6 +173,7 @@ def prefill_content(
     professional_title: Optional[str] = None,
     template_id: str = "klinik",
     service_keys: Optional[list[str]] = None,
+    gallery: Optional[list[str]] = None,
 ) -> dict:
     """ExpertProfile/ClinicProfile'dan olgusal prefill; anlatı alanları şablon varsayılanı."""
 
@@ -255,6 +256,11 @@ def prefill_content(
             "specialty": (getattr(expert_profile, "specialty", "") or "").strip() if expert_profile else "",
             "publications_text": (getattr(expert_profile, "publications_text", "") or "").strip() if expert_profile else "",
         },
+        # V73: klinik görselleri — yalnız klinik sahibi sitelerde dolu kalır;
+        # şablonda "Klinik Görselleri" Instagram havasında yatay kayar şerit.
+        "gallery": (gallery or [])[:10],
+        # has_clinic: düzenleme ekranında "Görsellerim" alanının görünürlüğü.
+        "has_clinic": bool(clinic_profile),
     }
     return content
 
@@ -505,6 +511,24 @@ def asset_key_from_url(url) -> str:
     return match.group(2) if match else ""
 
 
+def gallery_keys_from_urls(values) -> list[str]:
+    """Görsel URL listesini benzersiz asset anahtarlarına çevirir (maks 10).
+
+    Hem tam görüntüleme adresini (/s/slug/g/x.jpg) hem bare asset:anahtar
+    biçimini kabul eder; sıra korunur, geçersiz ve tekrar girdiler atılır.
+    """
+    keys: list[str] = []
+    for row in (values or [])[:10] if isinstance(values, list) else []:
+        text = str(row or "").strip()
+        if text.startswith("asset:"):
+            key = text[6:]
+        else:
+            key = asset_key_from_url(text)
+        if key and key not in keys:
+            keys.append(key)
+    return keys[:10]
+
+
 def parse_body_blocks(body_text: str, site_slug: str = "") -> list[dict]:
     """body_text'i mobil editör bloklarına çözümler.
 
@@ -683,6 +707,10 @@ def render_bundle(site: SiteProject, content: dict, posts: list[SitePost]) -> di
         "whatsapp_href": whatsapp_href((content.get("social") or {}).get("whatsapp")),
         "posts": published_posts,
         "show_blog": show_blog,
+        # V73: klinik görselleri — /s/{slug}/g/{anahtar} görünüm adresleriyle;
+        # has_clinic False ise şablonda bölüm hiç render edilmez.
+        "gallery": [f"/s/{site.slug}/g/{key}" for key in (content.get("gallery") or [])[:10]],
+        "has_gallery": bool(content.get("gallery")),
         "year": _utcnow_naive().year,
     }
 

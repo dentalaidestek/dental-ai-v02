@@ -114,6 +114,11 @@ section{padding:4rem 0}
 /* Blog alanı: tek başlık (üst bölüm başlığı), koyu çerçevede parmakla DİKEY
    kayan kart listesi. En yeni yazı en üstte; pencere son 4 yazıyı içine alır,
    fazlası çerçeve içinde kaydırılır. */
+/* V73: Klinik Görselleri — Instagram havasında yatay kayar şerit (butonsuz). */
+.clinic-gallery{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:0.4rem 0 1.2rem;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.clinic-gallery::-webkit-scrollbar{height:8px}
+.clinic-gallery::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.clinic-shot{flex:0 0 auto;width:min(78vw,340px);height:min(88vw,380px);object-fit:cover;border-radius:16px;scroll-snap-align:start;border:1px solid var(--line);background:var(--mint);box-shadow:0 10px 24px rgba(0,0,0,.08)}
 .blog-frame{border:2px solid var(--deep);border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 12px 30px rgba(0,0,0,.07)}
 .blog-strip{display:flex;flex-direction:column;gap:12px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;padding:14px;max-height:calc(var(--blog-card-h)*4 + 64px);-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .blog-strip::-webkit-scrollbar{width:8px}
@@ -253,6 +258,7 @@ section{padding:4rem 0}
     <ul class="nav-links" id="menu">
       <li><a href="#hizmetler">Hizmetler</a></li>
       <li><a href="#hakkimizda">Hakkında</a></li>
+      {% if gallery %}<li><a href="#galeri">Galeri</a></li>{% endif %}
       {% if content.reviews %}<li><a href="#yorumlar">Hasta Yorumları</a></li>{% endif %}
       {% if show_blog != false %}<li><a href="#blog">Blog</a></li>{% endif %}
       <li><a href="#iletisim">İletişim</a></li>
@@ -374,6 +380,21 @@ section{padding:4rem 0}
     </div>
   </div>
 </section>
+
+{% if gallery %}
+{# V73: Klinik Görselleri — Instagram havasında yatay kayar şerit; buton yok,
+   parmak/fare tekerleğiyle kayar, kartlar kenara yapışır (scroll-snap). #}
+<section id="galeri" style="background:var(--alt)">
+  <div class="container">
+    <div class="section-head"><h2>Klinik Görselleri</h2><p>Kliniğimizden bir kesit.</p></div>
+    <div class="clinic-gallery" tabindex="0" role="region" aria-label="Klinik görselleri">
+      {% for url in gallery %}
+      <img class="clinic-shot" src="{{ url }}" alt="Klinik görseli {{ loop.index }}" loading="lazy">
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 
 <section id="hakkimizda" style="background:var(--alt)">
   <div class="container about-wrap">

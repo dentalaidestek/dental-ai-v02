@@ -32,7 +32,8 @@ test('patient profile hosts the quick actions grid; destek entry lives only in D
  // donduruldu; destek girişi yalnızca Destek Taleplerim ekranında (V14 testi
  // bu geri almadan sonra güncellenmemişti ve fix dalında da kırmızıydı).
  assert.ok(!profile.includes('Destek Talebi Oluştur'),'patient profile must not host the destek entry (V15, d040129)');
- assert.match(app,/support:\(\)=>root\(\)\?\.navigate\("SupportRequests"\)/);
+ // V72-B: eylemler doğrudan navigation ile kurulur (root() kalktı).
+ assert.match(app,/support:\(\)=>navigation\.navigate\("SupportRequests"\)/);
  assert.match(app,/\["Destek Taleplerim",\(\)=>nav\.navigate\("SupportRequests"\)\]/);
  assert.match(app,/title="Destek Talepleri" sub="Yardım ve destek" onPress=\{\(\)=>nav\.navigate\("SupportRequests"\)\}/);
 });
