@@ -410,9 +410,16 @@ function Patients({token,route,chartMode=false}:{token:string;route?:any;chartMo
  </View>;
 }
 function PatientDetailScreen({token,userId,route,navigation}:{token:string;userId:number;route:any;navigation:any}){
- const id=route.params.id,root=()=>navigation.getParent()?.getParent()?.getParent();
+ const id=route.params.id;
  const profileRenderKey=useSessionRenderKey(`${token}:${userId}:${id}`);
- return <NativePatientProfile key={profileRenderKey} token={token} userId={userId} patientId={id} actions={{chart:()=>navigation.navigate("ToothChart",{id}),analysis:()=>root()?.navigate("AppTabs",{screen:"AI",params:{patientId:id}}),appointment:()=>root()?.navigate("Program",{patientId:id}),expert:()=>root()?.navigate("ExpertDirectory",{patientId:id}),support:()=>root()?.navigate("SupportRequests"),analysisResult:analysisId=>root()?.navigate("AnalysisResult",{id:analysisId}),deleted:()=>navigation.goBack()}}/>;
+ // V72-B: Hızlı işlemler doğrudan navigation.navigate ile açılır. NAVIGATE eylemi hedefi
+ // kendi yığınında bulamayınca üst navigatörlere köpürür (useOnAction) — Home'daki
+ // nav.navigate("Program") ve NativeProgram'daki navigate("AppTabs",{screen:...}) ile
+ // aynı çalışan yol. V70-6'nın 3 getParent zinciri ise root Stack'in üstünde konteyner
+ // seviyesine ulaşır; NavigationContainer orada parent sağlamadığı için getParent()
+ // undefined döner ve root()?.navigate sessizce hiçbir şey yapmaz — Randevu / AI Analizi
+ // (ve Uzmana Danış / analiz sonuç bağlantıları) bu yüzden ölüydü.
+ return <NativePatientProfile key={profileRenderKey} token={token} userId={userId} patientId={id} actions={{chart:()=>navigation.navigate("ToothChart",{id}),analysis:()=>navigation.navigate("DentalAIEntry",{patientId:id}),appointment:()=>navigation.navigate("Program",{patientId:id}),expert:()=>navigation.navigate("ExpertDirectory",{patientId:id}),support:()=>navigation.navigate("SupportRequests"),analysisResult:analysisId=>navigation.navigate("AnalysisResult",{id:analysisId}),deleted:()=>navigation.goBack()}}/>;
 }
 
 function AI({token,userId,patientId}:{token:string;userId:number;patientId?:number}){return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Dental AI" sub="Görüntü analizi"/><NativeDentalAI key={patientId||"new-analysis"} token={token} userId={userId} initialPatientId={patientId}/></ScrollView>}
@@ -451,7 +458,7 @@ function TabShell({token,user,signOut,onUserChanged}:{token:string;user:User;sig
   if(type==="CLINIC_MESSAGE_CREATED"&&!lastEvent.replay&&!messagesFocused.current)setMsgUnread(value=>Math.min(99,value+1));
  },[lastEvent]);
  useEffect(()=>{
-  if(!lastEvent||String(lastEvent.event_type||lastEvent.type||"")!=="CASE_READ")return;
+  if(!lastEvent||String(lastEvent.event_type||lastEvent.type)!=="CASE_READ")return;
   // CASE_READ: re-seed from the authoritative unread-count endpoints. The
   // consultation seed replaces the badge, the professional seed is added on
   // top, so the combined total always equals authoritative counts.
@@ -504,7 +511,7 @@ function Main({token,user,signOut,onUserChanged}:{token:string;user:User;signOut
 function NotificationPermissionIntro({token,userId}:{token:string;userId:number}){
  const [visible,setVisible]=useState(false),[working,setWorking]=useState(false);
  useEffect(()=>{let mounted=true;void(async()=>{try{const flag=await SecureStore.getItemAsync("dai.notification.intro."+userId);if(mounted&&!flag)setVisible(true)}catch{}})();return()=>{mounted=false}},[userId]);
- // Kullanıcı isteği: uygulama açılır açılmaz işletim sistemi bildirim izni bir kez istenir.
+ // Kullanıcı isteği: uygulama açılır açılır açılmaz işletim sistemi bildirim izni bir kez istenir.
  // requestNativePushPermissionOnEntry kendi kalıcı bayrağını tutar; modal bilgilendirmeye devam eder.
  useEffect(()=>{const timer=setTimeout(()=>{void requestNativePushPermissionOnEntry(token,userId)},800);return()=>clearTimeout(timer)},[token,userId]);
  async function finish(){
