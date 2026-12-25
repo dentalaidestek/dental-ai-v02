@@ -446,8 +446,10 @@ def test_followed_feed_reuses_post_metadata_and_batched_queries(env):
             row = add_post(session, user_id)
         post_id = row.id
         row.preview_json = json.dumps({"title": "Kaynak", "site_name": "Dergi"})
-        row.pinned = True
-        session.add(row)
+        # V87 sözleşmesi: pinned gönderi ana akışta (following) ARTIK görünmez
+        # — yalnızca uzman profilinde ilk sırada durur. Bu testin amacı
+        # meta veri toplama + toplu sorgu sayısı olduğundan satır pinned
+        # YAPILMAZ; /posts/{id} karşılaştırması profil görünümüyle yapılır.
         session.add(SocialLike(post_id=post_id, user_id=1))
         session.add(
             SocialMedia(owner_id=24, post_id=post_id, reference="private/image.jpg")
