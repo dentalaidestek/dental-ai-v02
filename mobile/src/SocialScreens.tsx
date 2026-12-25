@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+// V85: PostCard'taki yorum göstergesi Instagram outline balon ikonuna
+// dönüşür — react-native-svg zaten bağımlılıktadır (ClinicScreens'te de
+// aynı yolla kullanılır).
+import Svg, { Path } from "react-native-svg";
 import {
   ActivityIndicator,
   Alert,
@@ -1287,7 +1291,15 @@ function CommentThread({
           <View style={[s.row, { marginTop: 6, alignItems: "center" }]}>
             <Text style={s.ttMeta}>{tiktokAgeLabel(item.created_at)}</Text>
             {item.status === "PUBLISHED" && !commentsClosed && (
-              <Pressable onPress={() => onReply(item.parent_id || item.id, item.author_name)}>
+              // V85: Yanıtla yanıtlanan yorumun KENDİSİNİ taşır (item.id) —
+              // kök değil. Sunucu (V80 port backend'i) parent_id'yi yanıta
+              // verilen yorum olarak alır, kökü kendisi çözümler ve
+              // reply_to_user_id'yi DOĞRUDAN yanıtlanan kişiden üretir.
+              // Eski istemcilerde parent_id||id gönderilirdi → bir yanıtın
+              // yanıtına yanıt verildiğinde hedef KÖK sahibi görünürdü
+              // (Mehmet→Ceylan→Faruk zincirinde Faruk'un satırı
+              // "Yanıt → Mehmet" derdi — Ceylan diyeceği yerde).
+              <Pressable onPress={() => onReply(item.id, item.author_name)}>
                 <Text style={s.ttReply}>Yanıtla</Text>
               </Pressable>
             )}
@@ -2067,7 +2079,23 @@ function PostCard({
             disabled={busy || post.status !== "PUBLISHED"}
             onPress={onComments}
           >
-            <Text style={s.action}>Yorumlar · {post.comment_count}</Text>
+            {/* V85: gönderi altındaki yorum göstergesi "Yorumlar · N" metni
+                yerine Instagram'daki outline konuşma balonuna dönüşür —
+                kalp ikonuyla aynı dil: ikon + sayı. Instagram'ın balonu
+                yuvarlak köşeli kutu + köke dönen kuyruktur; rengi kalp
+                ikonunun çizgi rengiyle aynı kalır. */}
+            <View style={s.row}>
+              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M21 11.5c0 4.14-3.58 7.5-8 7.5-1.06 0-2.07-.2-3-.56-1.66.3-3.4.86-3.4.86s.86-1.74 1.1-3.23C6.64 14.52 5 13.18 5 11.5 5 7.36 8.58 4 13 4s8 3.86 8 7.5z"
+                  stroke="#071B35"
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </Svg>
+              <Text style={s.action}>{post.comment_count}</Text>
+            </View>
           </Pressable>
         ) : (
           <Text style={s.meta}>Yorumlar kapalı</Text>

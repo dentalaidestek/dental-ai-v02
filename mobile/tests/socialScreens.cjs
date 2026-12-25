@@ -628,7 +628,13 @@ test('V78 keyboard-aware sheet, named reply target and auto-focus follow the Tik
  // görünür (yanlış kişi şikâyetinin kökü); replyTargetName yalnız yedek.
  const thread=source.slice(source.indexOf('function CommentThread('),source.indexOf('function Comments('));
  assert.match(thread,/Yanıt → \{item\.reply_target_name \|\| replyTargetName\}/,'yanıt satırı hedefi sunucu ismiyle gösterir');
- assert.match(thread,/onReply\(item\.parent_id \|\| item\.id, item\.author_name\)/,'Yanıtla hedef adını taşır');
+ // V85: Yanıtla yanıtlanan yorumun KENDİSİNİ taşır (item.id) — kök değil.
+ // Sunucu parent_id'yi yanıtlanan yorum olarak alır ve kökü kendisi çözer;
+ // V78'in parent_id||id deseni derin yanıtta KÖK sahibini gönderiyordu
+ // (Mehmet→Ceylan→Faruk zincirinde Faruk'un yanıtının hedefi Ceylan
+ // yerine Mehmet görünüyordu — yanlış kişi şikâyetinin kökü).
+ assert.match(thread,/onReply\(item\.id, item\.author_name\)/,'Yanıtla satırın kendisini taşır (V85 derin yanıt düzeltmesi)');
+ assert.doesNotMatch(thread,/onReply\(item\.parent_id \|\| item\.id/,'kök yollayan desen kalktı (V85)');
  assert.match(thread,/onReply: \(id: number, name: string\) => void/,'onReply imzası isim taşır');
  // V80: reply_count değişince thread RESETLENMEZ (Instagram: açık kalır).
  // Reset effect'inin bağımlılığı yalnızca resetKey (token|postId|item.id)
