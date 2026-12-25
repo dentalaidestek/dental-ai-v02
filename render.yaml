@@ -63,14 +63,12 @@ services:
     plan: starter
     autoDeployTrigger: "off"
     buildCommand: pip install -r requirements-web.lock
-    # V81 GECICI KOPRU (gecici tasima araci): yorum listesi 500 duzeltmesi
-    # (comment_rows KeyError sertlendirmesi) dpaste'teki sha256-dogrulanmis
-    # idempotent script'ten uygulanir. Script: 5/5 hunk, temiz V80 uzerinde
-    # dogrulandi, ikinci kosisu atlar (idempotent), ankor uyusmazsa HARD FAIL
-    # ile deploy durur (eski surum ayakta kalir). V81 kaynak dosyalari repoya
-    # tasindiginda bu satir eski haline doner:
-    #   python -m app.migrate && python -m app.site_bundle_refresh_v68
-    preDeployCommand: curl -fsSL https://dpaste.org/2611Q/raw -o /tmp/apply_v81_backend.py && echo 'c7702170a6a0dd04f8ba749339a097465596948d8731afcef125844cbee66328  /tmp/apply_v81_backend.py' | sha256sum -c - && python3 /tmp/apply_v81_backend.py && python -m app.migrate && python -m app.site_bundle_refresh_v68
+    # V82: V81'in dpaste köprüsü KALDIRILDI — KeyError sertleştirmesi artık
+    # repoda (expert_social_api/_member_display + .get() yumuşak okuma) ve
+    # 500'ün GERÇEK kökü (socialcomment.reply_to_user_id kolonunun canlıda
+    # hiç eklenmemesi) app/migrate.py apply() sonunda her durumda çalışan
+    # idempotent ALTER ile çözüldü. preDeploy migrate'i normal haline döndü.
+    preDeployCommand: python -m app.migrate && python -m app.site_bundle_refresh_v68
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /readyz
     envVars:

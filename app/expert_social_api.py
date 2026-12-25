@@ -856,18 +856,30 @@ def register(app, main):
         )).all()}
         verified = {ident: consultation_expert_is_verified(member, profiles.get(ident))
                     for ident, member in users.items()}
+
+        def _member_display(uid):
+            # V82: satır-araları KeyError sertliği — eksik üye (silinmiş
+            # hesap), boş display_name veya NULL zaman damgası YORUM LİSTESNİ
+            # 500'letmemeli. Bu tür veri kusurları gösterimde "Silinmiş
+            # Kullanıcı" olarak sakin yansır, liste akmaya devam eder.
+            member = users.get(uid)
+            if member is None:
+                return "Silinmiş Kullanıcı"
+            name = (member.display_name or "").strip()
+            profile = profiles.get(uid)
+            if verified.get(uid) and profile is not None:
+                return expert_display_name(profile, name)
+            return name or "Silinmiş Kullanıcı"
+
         # V80: yanıtın DOĞRUDAN verildiği kişinin GÖRÜNEN adı — TikTok
         # paritesindeki "Yanıt → {isim}" göstergesi bunu kullanır. Eski
         # satırlarda reply_to_user_id yoktur: hedef görünüşte kök sahibinin
-        # kendisidir (geriye dönük uyum).
+        # kendisidir (geriye dönük uyum). V82: eksik üye satırı yine
+        # göstergi üretir (500 değil), timestamps None-safe'tir.
         reply_target_names = {
-            c.id: (
-                expert_display_name(profiles[c.reply_to_user_id], users[c.reply_to_user_id].display_name)
-                if c.reply_to_user_id in verified and verified[c.reply_to_user_id]
-                else users[c.reply_to_user_id].display_name
-            )
+            c.id: _member_display(c.reply_to_user_id)
             for c in rows
-            if c.reply_to_user_id and c.reply_to_user_id in users
+            if c.reply_to_user_id
         }
         lifecycle = moderation.metadata(s, "COMMENT", [
             c for c in rows if c.author_id == user.id or admin_view
@@ -887,16 +899,15 @@ def register(app, main):
                     )
                 },
                 "reply_target_name": reply_target_names.get(c.id),
-                "author_name": expert_display_name(profiles[c.author_id], users[c.author_id].display_name)
-                    if verified[c.author_id] else users[c.author_id].display_name,
-                "author_photo": main._profile_photo_url(users[c.author_id]),
-                "author_profile_url": f"/expert-support/expert/{c.author_id}" if verified[c.author_id] else None,
-                "author_verified": verified[c.author_id],
+                "author_name": _member_display(c.author_id),
+                "author_photo": main._profile_photo_url(users[c.author_id]) if c.author_id in users else None,
+                "author_profile_url": f"/expert-support/expert/{c.author_id}" if verified.get(c.author_id) else None,
+                "author_verified": verified.get(c.author_id, False),
                 "owned": c.author_id == user.id,
                 "like_count": likes.get(c.id, 0),
                 "liked": c.id in liked,
                 "reply_count": reply_counts.get(c.id, 0),
-                "created_at": c.created_at.isoformat() + "Z",
+                "created_at": c.created_at.isoformat() + "Z" if c.created_at else None,
                 **({"moderation": lifecycle[c.id]} if c.id in lifecycle else {}),
             }
             for c in rows

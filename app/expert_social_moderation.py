@@ -158,7 +158,29 @@ def record(session, kind, row, actor_id=None, reason=None, *, human=False,
 
 
 def _iso(value):
+    # V82 (V81 taşıyıcıdan repoya): NULL/eksik zaman damgaları 500'letmez.
     return value.isoformat() + "Z" if value else None
+
+
+def _age_seconds(start, fallback=None):
+    """V82 (V81 taşıyıcıdan repoya): bozuk/eksik zaman damgası yorum
+    listesi 500'ü DOĞURMAZ. Eksik değer 0 yaşla yansır."""
+    value = start or fallback or None
+    if value is None:
+        return 0
+    try:
+        return max(0, int((now() - value).total_seconds()))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _task_reasons(task):
+    """V82 (V81 taşıyıcıdan repoya): bozuk reasons_json 500 DOĞURMAZ."""
+    try:
+        value = json.loads(task.reasons_json)
+        return value if isinstance(value, list) else []
+    except (ValueError, TypeError):
+        return []
 
 
 def describe(task, row):
@@ -176,7 +198,7 @@ def describe(task, row):
             "reasons": codes,
             "reason": " ".join(REASON_TEXT.get(code, "Yönetici incelemesi gerekiyor.") for code in codes)
                       or ("İçerik yönetici incelemesi bekliyor." if row.status == "PENDING" else "Otomatik kontrol tamamlandı."),
-            "age_seconds": max(0, int((now() - row.created_at).total_seconds())),
+            "age_seconds": _age_seconds(row.created_at),
             "waiting_since": _iso(row.created_at) if row.status == "PENDING" else None,
             "last_decision": {"status": row.status, "source": "LEGACY",
                               "reason": "", "at": _iso(row.updated_at)},
@@ -186,10 +208,10 @@ def describe(task, row):
         "job_id": task.job_id, "registered": True,
         "content_version": task.content_version, "revision": task.revision,
         "state": task.state, "wait_type": task.wait_type,
-        "reasons": json.loads(task.reasons_json), "reason": task.last_decision_reason,
+        "reasons": _task_reasons(task), "reason": task.last_decision_reason,
         "created_at": _iso(task.created_at), "updated_at": _iso(task.updated_at),
         "waiting_since": _iso(task.waiting_since),
-        "age_seconds": max(0, int((now() - (task.waiting_since or task.created_at)).total_seconds())),
+        "age_seconds": _age_seconds(task.waiting_since, task.created_at),
         "last_decision": {"status": task.last_decision_status,
                           "source": task.last_decision_source,
                           "reason": task.last_decision_reason, "at": _iso(task.last_decision_at)},

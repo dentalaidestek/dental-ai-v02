@@ -1133,13 +1133,6 @@ def _apply_baseline():
                 connection.execute(text("ALTER TABLE studyindexchunk ADD COLUMN IF NOT EXISTS retrieval_terms TEXT"))
                 connection.execute(text("ALTER TABLE studyindexchunk ADD COLUMN IF NOT EXISTS semantic_json TEXT"))
                 connection.execute(text("ALTER TABLE studyindexpage ADD COLUMN IF NOT EXISTS visual_pdf_bytes BYTEA"))
-                # V80: socialcomment.reply_to_user_id — yanıtın DOĞRUDAN
-                # yanıtlandığı kişinin kimliği (parent_id kök yorumu tutar).
-                # Render'da mevcut tabloya additive kolon olarak eklenir;
-                # init_db() yeni kurulumlarda zaten üretir.
-                connection.execute(text(
-                    "ALTER TABLE socialcomment ADD COLUMN IF NOT EXISTS reply_to_user_id INTEGER"
-                ))
                 connection.execute(text(
                     "CREATE INDEX IF NOT EXISTS ix_studyindexchunk_dental_fts "
                     "ON studyindexchunk USING GIN "
@@ -1183,6 +1176,18 @@ def apply():
     _ensure_material_upload_receipt_table(main.engine)
     _ensure_academic_pdf_revision_table(main.engine)
     _ensure_site_web_tables(main.engine)
+    # V82: sosyal yorum yanıt hedefi kolonu — HER DURUMDA garanti edilir.
+    # V80'te bu ALTER _apply_baseline'in erken return'lu dalına gömülmüştü;
+    # canlı (revision 20+) o dala hiç girmedığı için kolon HİÇ eklenmedi ve
+    # comment_rows 'no such column reply_to_user_id' 500'ü üretti (canlıda
+    # yorumlar yüklenemedi). apply() sonunda, sosyal semadan sonra,
+    # dialect'e bakmaksızın idempotent çalışır: sqlite create_all zaten
+    # üretir; Postgres mevcut tabloya additive kolon ekler.
+    with main.engine.begin() as connection:
+        if main.engine.dialect.name == "postgresql":
+            connection.execute(text(
+                "ALTER TABLE socialcomment ADD COLUMN IF NOT EXISTS reply_to_user_id INTEGER"
+            ))
 
 
 if __name__ == '__main__':
