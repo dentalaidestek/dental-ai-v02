@@ -3,7 +3,7 @@
 // boş/hata durumları, dokunma alanları ve geri tuşu desteği.
 import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform,
+  ActivityIndicator, Alert, FlatList, Dimensions, Keyboard, KeyboardAvoidingView, Modal, Platform,
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -1872,6 +1872,29 @@ export function ClinicChat({ token, user, route, navigation }: {
     finally { setMenuBusy(false); }
   };
   const REPORT_REASONS = [["HARASSMENT", "Taciz"], ["PROFANITY", "Küfür"], ["SPAM", "Spam"], ["INAPPROPRIATE", "Uygunsuz içerik"], ["OTHER", "Diğer"]] as const;
+  // V87: KlinikArkadaşım sohbetinde klavye yazma alanını kapatıyordu
+  // (kullanıcı SS'leri). V79 yorum panelinde kanıtlanmış mekanizma:
+  // Android'de klavye yüksekliği klavye eventlerinden ölçülür, composer'a
+  // marginBottom uygulanır; resize zaten çalışıyorsa (pencere küçükse)
+  // çift itmeyi önlemek için itme sıfırlanır. iOS KAV 'padding'i kalır.
+  const [kbPad, setKbPad] = useState(0);
+  const kbPadRef = useRef(0);
+  const maxWinRef = useRef<number>((() => { try { return Dimensions.get("window").height || 720; } catch { return 720; } })());
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const readWin = () => { try { return Dimensions.get("window").height || 720; } catch { return maxWinRef.current; } };
+    const syncFromWindow = () => { const h = readWin(); if (kbPadRef.current <= 0) maxWinRef.current = Math.max(maxWinRef.current, h); if (h >= maxWinRef.current - 80) setKbPad(0); };
+    const onShow = (e: any) => {
+      const kh = Number(e?.endCoordinates?.height) || 0;
+      kbPadRef.current = kh;
+      const win = readWin();
+      if (win >= maxWinRef.current - 80) { setKbPad(kh); } else { setKbPad(0); }
+      setTimeout(() => { const h2 = readWin(); if (h2 >= maxWinRef.current - 80 && kbPadRef.current > 0) { setKbPad(kbPadRef.current); } }, 150);
+    };
+    const onHide = () => { kbPadRef.current = 0; setKbPad(0); maxWinRef.current = Math.max(maxWinRef.current, readWin()); };
+    const listeners = [Dimensions.addEventListener("change", syncFromWindow), Keyboard.addListener("keyboardDidShow", onShow), Keyboard.addListener("keyboardDidHide", onHide)];
+    return () => { listeners.forEach((l) => l.remove()); };
+  }, []);
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
@@ -1929,11 +1952,13 @@ export function ClinicChat({ token, user, route, navigation }: {
         ListEmptyComponent={busy ? null : <Text style={[s.cardSub, { textAlign: "center", margin: 20 }]}>Henüz mesaj yok.</Text>}
       />
       {!!error && <Text style={[s.errorText, { paddingHorizontal: 14 }]}>{error}</Text>}
+      <View style={{ marginBottom: kbPad }}>
       <View style={s.composer}>
         <TextInput style={s.composerInput} value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Mesaj yazın..." placeholderTextColor={C.muted} />
         <Pressable accessibilityRole="button" accessibilityLabel="Gönder" onPress={() => void send()} disabled={sending || !content.trim()} style={[s.sendButton, (!content.trim() || sending) && { opacity: 0.4 }]}>
           <Text style={{ color: "#FFF", fontWeight: "800" }}>↑</Text>
         </Pressable>
+      </View>
       </View>
       <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => { if (!menuBusy) setMenuOpen(false); }}>
         <View style={{ flex: 1, backgroundColor: "rgba(7,27,53,.6)", justifyContent: "flex-end" }}>

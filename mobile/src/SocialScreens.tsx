@@ -1563,7 +1563,24 @@ function Comments({
       autoOpenRef.current = rootId;
       setParent(undefined);
       setReplyTo(null);
-      await load();
+      // V87 (kullanıcı: 'yorum atınca sayfanın yenilenmesi anında
+      // yansımıyor'): gönderim başarıyla dönen yorum nesnesi doğrudan
+      // listeye eklenir — tüm listeyi yeniden çekmek (gidiş-dönüş +
+      // tekrar çizim) yerine anında görünür. Sunucu zaten kesin yorumu
+      // (kimlik, zaman, yazar) döndürür; ek yük yok. Liste arka planda
+      // tazelenmez; sayfalama imleçleri korunur.
+      setItems((v) => (v.some((x) => x.id === created.id) ? v : [...v, created]));
+      // Kök yorumun yanıt sayacı hemen artar (TikTok paritesi: "N yanıtı"
+      // satırı yeniden yükleme beklemez).
+      if (rootId !== null) {
+        setItems((v) =>
+          v.map((x) =>
+            x.id === rootId
+              ? { ...x, reply_count: Math.max(0, Number(x.reply_count || 0) + 1) }
+              : x,
+          ),
+        );
+      }
     } catch (e) {
       setError(message(e));
     } finally {
@@ -1784,6 +1801,12 @@ function PostCard({
     lock = useRef(false),
     followLock = useRef(false),
     moderationLock = useRef(false);
+  // V87 (kullanıcı: 'beğenme kaydetme bile çok yavaş, sitede hareket etmek
+  // saatler sürüyor'): beğeni/kaydetme artık İYİMSER (optimistic) — tuşa
+  // basıldığı AN sonuç ekrana yansır, sunucu isteği arka planda gider.
+  // Sunucu onaylarsa kesin değerle düzeltilir; hata dönerse eski haline
+  // GERİ ALINIR ve hata gösterilir. Bu, algılanan gecikmeyi sunucu
+  // gidiş-dönüşünden UI anına indirir.
   const mutate = async (fn: () => Promise<api.SocialPost | null>) => {
     if (lock.current) return;
     lock.current = true;
@@ -1797,6 +1820,29 @@ function PostCard({
       lock.current = false;
       setBusy(false);
     }
+  };
+  // İyimser yerel geçiş: anında UI günceller; sunucu sonucu ile kesinleşir.
+  const optimisticToggle = (
+    optimistic: () => api.SocialPost,
+    request: () => Promise<api.SocialPost | null>,
+  ) => {
+    if (lock.current || busy) return;
+    const previous = post;
+    onUpdate(optimistic()); // anında yansır — gidiş-dönüş beklenmez
+    lock.current = true;
+    setBusy(true);
+    (async () => {
+      try {
+        onUpdate(await request());
+        setError("");
+      } catch (e) {
+        onUpdate(previous); // hata: eski haline dön
+        setError(message(e));
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+    })();
   };
   async function refreshModeration() {
     if (!post.owned || moderationLock.current || busy || followBusy) return;
@@ -2062,10 +2108,19 @@ function PostCard({
           accessibilityLabel={post.liked ? "Beğenmekten vazgeç" : "Beğen"}
           disabled={busy || post.status !== "PUBLISHED"}
           onPress={() =>
-            void mutate(async () => ({
-              ...post,
-              ...(await api.setPostLike(token, post.id, !post.liked)),
-            }))
+            // V87 iyimser beğeni: kalp ANINDA dolar/boşalır; sunucu
+            // arka planda onaylar, hata olursa geri alınır.
+            optimisticToggle(
+              () => ({
+                ...post,
+                liked: !post.liked,
+                like_count: Math.max(0, post.like_count + (post.liked ? -1 : 1)),
+              }),
+              async () => ({
+                ...post,
+                ...(await api.setPostLike(token, post.id, !post.liked)),
+              }),
+            )
           }
         >
           <Text style={s.action}>
@@ -2121,12 +2176,14 @@ function PostCard({
           accessibilityLabel={post.bookmarked ? "Kaydedilenlerden çıkar" : "Gönderiyi kaydet"}
           disabled={busy}
           onPress={() =>
-            void mutate(async () => {
-              const r = await api.setPostSaved(token, post.id, !post.bookmarked);
-              // mutate PostCard'ın onUpdate'ine tam gönderi taşır; burada
-              // yalnızca bookmarked bayrağı döner, kalan alanlar korunur.
-              return { ...post, bookmarked: r.saved };
-            })
+            // V87 iyimser kaydetme: bookmark ikonu ANINDA dolar/boşalır.
+            optimisticToggle(
+              () => ({ ...post, bookmarked: !post.bookmarked }),
+              async () => {
+                const r = await api.setPostSaved(token, post.id, !post.bookmarked);
+                return { ...post, bookmarked: r.saved };
+              },
+            )
           }
           hitSlop={8}
         >

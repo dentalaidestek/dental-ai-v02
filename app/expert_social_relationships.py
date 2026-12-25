@@ -240,6 +240,12 @@ def register_relationships(
                 .join(profile_model, profile_model.user_id == SocialPost.author_id)
                 .where(
                     SocialPost.status == "PUBLISHED",
+                    # V87: sabit gönderi akışta TEKRAR çıkmaz — yalnızca
+                    # uzman PROFİLİNDE, her zaman ilk sırada görünür
+                    # (kullanıcı SS: akışta 1. sırada duruyor + kaydedilenlerde
+                    # de çıkıyor). Profil feed'i (/experts/{id}/posts) pinned
+                    # satırı kendisi en üste eklediği için burada filtrelenir.
+                    SocialPost.pinned == False,
                     *_verified_expert_conditions(main),
                     unblocked_relationship_condition(
                         main, viewer.id, SocialPost.author_id

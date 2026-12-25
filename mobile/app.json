@@ -2,13 +2,13 @@
   "expo": {
     "name": "DENTAL AI",
     "slug": "dental-ai",
-    "version": "0.2.11",
+    "version": "0.2.12",
     "orientation": "portrait",
     "scheme": "dentalai",
     "userInterfaceStyle": "light",
     "android": {
       "package": "tr.dentalai.app",
-      "versionCode": 86,
+      "versionCode": 87,
       "allowBackup": false,
       "usesCleartextTraffic": false,
       "blockedPermissions": [

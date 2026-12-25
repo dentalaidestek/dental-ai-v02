@@ -30,7 +30,7 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  const focused=useIsFocused(),{lastEvent}=useRealtime(),[detail,setDetail]=useState<PatientDetail|null>(null),[loadedScope,setLoadedScope]=useState(''),[error,setError]=useState(''),[refreshing,setRefreshing]=useState(false),[infoOpen,setInfoOpen]=useState(false),[treatmentOpen,setTreatmentOpen]=useState(false),[allTreatments,setAllTreatments]=useState(false),[treatmentCursor,setTreatmentCursor]=useState<string|null>(null),[treatmentPageLoading,setTreatmentPageLoading]=useState(false),[treatmentPageError,setTreatmentPageError]=useState(''),[patientForm,setPatientForm]=useState(blankPatient),[patientFormBase,setPatientFormBase]=useState(blankPatient),[profileConflicts,setProfileConflicts]=useState<readonly PatientProfileEditConflict[]>([]),[treatment,setTreatment]=useState(blankTreatment),[editingTreatment,setEditingTreatment]=useState<number|null>(null),[editingTreatmentRevision,setEditingTreatmentRevision]=useState<string|null>(null),[pendingTreatment,setPendingTreatment]=useState<TreatmentMutationIntent|null>(null),[treatmentIntentReady,setTreatmentIntentReady]=useState(false),[treatmentIntentBlocked,setTreatmentIntentBlocked]=useState(false),[busy,setBusy]=useState(false),[mutationError,setMutationError]=useState(''),[profileUncertain,setProfileUncertain]=useState(false),[treatmentUncertain,setTreatmentUncertain]=useState(false),[deleteIntentReady,setDeleteIntentReady]=useState(false),[deleteIntentBlocked,setDeleteIntentBlocked]=useState(false),[pendingDelete,setPendingDelete]=useState<PatientDeleteIntent|null>(null),[revisionConflict,setRevisionConflict]=useState(false);
  const scope=useSessionRenderKey(`${userId}:${token}:${patientId}`);
  const profileRenderKey=scope;
- const mounted=useRef(true),request=useRef(0),treatmentHistoryScope=useRef(scope),treatmentPageRequest=useRef(0),treatmentPageLock=useRef(false),treatmentPageIds=useRef(new Set<number>()),treatmentPageCursors=useRef(new Set<string>()),lock=useRef(false),owner=useRef(scope),scrollRef=useRef<ScrollView>(null),treatmentFormRef=useRef<View>(null);const scopeChanged=owner.current!==scope;if(owner.current!==scope){owner.current=scope;request.current++;}if(scopeChanged){treatmentPageRequest.current++;treatmentPageLock.current=false;}
+ const mounted=useRef(true),request=useRef(0),treatmentHistoryScope=useRef(scope),treatmentPageRequest=useRef(0),treatmentPageLock=useRef(false),treatmentPageIds=useRef(new Set<number>()),treatmentPageCursors=useRef(new Set<string>()),lock=useRef(false),owner=useRef(scope),scrollRef=useRef<ScrollView>(null),treatmentFormRef=useRef<View>(null),scrollOffsetRef=useRef(0);const scopeChanged=owner.current!==scope;if(owner.current!==scope){owner.current=scope;request.current++;}if(scopeChanged){treatmentPageRequest.current++;treatmentPageLock.current=false;}
  const editDraftDirty=!patientProfileEditMatches(patientForm,patientFormBase);const profileRevisionError=patientProfileEditRevisionError(detail?.edit_revision);const editSnapshot=useRef<{scope:string;active:boolean;revision?:string;patient:PatientDetail['patient']|null}>({scope,active:false,revision:undefined,patient:null});editSnapshot.current=editSnapshot.current.scope===scope?{scope,active:infoOpen||editDraftDirty||profileConflicts.length>0||revisionConflict,revision:detail?.edit_revision,patient:detail?.patient??null}:{scope,active:false,revision:undefined,patient:null};
  const current=()=>mounted.current&&owner.current===scope;
  const mutationUncertain=profileUncertain||treatmentUncertain;
@@ -274,27 +274,61 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  }
  const button=(label:string,action:()=>void,primary=false,disabled=false)=><Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={action} style={[styles.button,primary&&styles.primary,(disabled||busy)&&{opacity:.5}]}><Text style={[styles.buttonText,primary&&{color:'white'}]}>{label}</Text></Pressable>;
  function scrollToTreatment(){
-  // V70+V75: Tedavi formu sayfanın altında açılır — dokununca sayfa otomatik oraya kayar.
-  // V75: sabit 120ms bekleme gerçek cihazda form henüz layout'a girmemişken ölçümü
-  // sessizce boşa düşürüyordu (kullanıcı: 'hâlâ kaymıyor'). Artık ölçüm başarısızsa
-  // kısa aralıklarla YENİDEN denenir; form ölçülebilir olduğu an kaydırma yapılır.
+  // V70+V75+V87: Tedavi formu sayfanın altında açılır — dokununca sayfa
+  // otomatik oraya kayar. V75'in measureLayout yeniden deneme zinciri bazı
+  // cihazlarda hâlâ sessizce başarısız oluyordu (form alt ağaçta ölçülemiyor
+  // → y hep 0 geliyor → kaydırma hiç yapılmıyor; kullanıcı: 'yaklaşık bin
+  // keredir söylüyorum'). V87 çifte güvence: (1) form mount olduğunda
+  // onLayout ile kendi y'sini ölçer ve kaydırma komutunu tetikler —
+  // measureLayout'a hiç gerek kalmaz; (2) V75 zinciri yedek olarak kalır.
   let attempts=0;
   const attempt=()=>{
    attempts++;
    const scrollHandle=findNodeHandle(scrollRef.current);
+   // V87 fallback: onLayout ölçümü zaten geldiyse measureLayout'a hiç
+   // girilmeden kaydırma yapılır (bazı cihazlarda measureLayout zinciri
+   // sessizce başarısız oluyordu; kullanıcı: 'yaklaşık bin keredir
+   // söylüyorum'). onLayout gerçek cihazda RN tarafından çağrılır.
    if(!scrollHandle||!treatmentFormRef.current){
+    const cached=treatmentLayoutYRef.current;
+    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
     if(attempts<12)setTimeout(attempt,80);
     return;
    }
    try{treatmentFormRef.current.measureLayout(scrollHandle,(_x:number,y:number)=>{
     if(y<=0&&attempts<12){setTimeout(attempt,80);return}
+    lastTreatmentScrollRef.current=Date.now();
     scrollRef.current?.scrollTo({y:Math.max(0,y-20),animated:true})
    },()=>{
+    const cached=treatmentLayoutYRef.current;
+    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
     if(attempts<12)setTimeout(attempt,80);
-   })}catch{if(attempts<12)setTimeout(attempt,80)}
+   })}catch{
+    const cached=treatmentLayoutYRef.current;
+    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
+    if(attempts<12)setTimeout(attempt,80)}
   };
   setTimeout(attempt,120);
  }
+ // V87: form kendi yerleşiminden ölçüm bildirir — measureLayout zinciri
+ // başarısız olsa bile bu tetik kaydırmayı garantiler. ScrollView içindeki
+ // 'onLayout' y'si İÇERİK koordinatıdır; contentOffset düşülerek sayfa
+ // konumuna çevrilir. Aynı etkiyi birden fazla tetiklememesi için son
+ // kaydırma zamanı damgalanır.
+ const treatmentLayoutYRef=useRef<number|null>(null),lastTreatmentScrollRef=useRef(0);
+ const scrollTreatmentIntoView=(y:number)=>{
+  const now=Date.now();
+  if(now-lastTreatmentScrollRef.current<400)return;
+  lastTreatmentScrollRef.current=now;
+  const offset=scrollOffsetRef.current+y-20;
+  scrollRef.current?.scrollTo({y:Math.max(0,offset),animated:true});
+ };
+ const onTreatmentFormLayout=(e:{nativeEvent:{layout:{y:number;height:number}}})=>{
+  const y=Number(e?.nativeEvent?.layout?.y)||0;
+  treatmentLayoutYRef.current=y;
+  if(!treatmentOpen||y<=0)return;
+  scrollTreatmentIntoView(y);
+ };
  function newTreatment(){if(patientMutationBlocked){setMutationError('Önce bekleyen hasta silme işlemini aynı anahtarla doğrulayın.');return}if(profileUncertain||treatmentUncertain){setMutationError('Önce bekleyen profil veya tedavi işlemini sunucuyla doğrulayın.');return}if(!treatmentIntentReady||treatmentIntentBlocked){setMutationError('Önce bekleyen tedavi taslağının kontrolü tamamlanmalı.');return}if(pendingTreatment){setMutationError('Önce bekleyen tedavi işlemini aynı anahtarla doğrulayın.');return}setMutationError('');setEditingTreatment(null);setEditingTreatmentRevision(null);setTreatment(blankTreatment);setTreatmentOpen(true);scrollToTreatment()}
  async function clearBlockedTreatmentDraft(){
   try{await treatmentStore.deleteItemAsync(treatmentKey)}catch{}
@@ -307,7 +341,7 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  // Web-aligned identity summary (bc6ac019 render referenced these without
  // committing their definitions; presentation helpers are the single source).
  const displayName=patientProfileName(p.first_name,p.last_name),initials=patientProfileInitials(p.first_name,p.last_name),ageLabel=patientProfileAgeLabel(p.age);
- return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView ref={scrollRef} style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void load()}/>}><View style={[styles.card,styles.heroCard]}><View style={styles.consultRow}><Pressable accessibilityRole="button" accessibilityLabel="Uzmana Danış" accessibilityHint="Bu hastayla ilgili uzman desteği ekranını açar." disabled={busy||patientMutationBlocked} onPress={actions.expert} style={[styles.consultButton,busy&&{opacity:.5}]}><Text style={styles.consultText}>Uzmana Danış</Text></Pressable></View><View style={styles.hero}>
+ return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView ref={scrollRef} style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={16} onScroll={e=>{scrollOffsetRef.current=Number(e?.nativeEvent?.contentOffset?.y)||0}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void load()}/>}><View style={[styles.card,styles.heroCard]}><View style={styles.consultRow}><Pressable accessibilityRole="button" accessibilityLabel="Uzmana Danış" accessibilityHint="Bu hastayla ilgili uzman desteği ekranını açar." disabled={busy||patientMutationBlocked} onPress={actions.expert} style={[styles.consultButton,busy&&{opacity:.5}]}><Text style={styles.consultText}>Uzmana Danış</Text></Pressable></View><View style={styles.hero}>
  <View style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
  <View style={{flex:1,minWidth:0}}>
   <Text style={styles.kicker}>HASTA PROFİLİ</Text>
@@ -325,7 +359,7 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  <View style={[styles.card,styles.sectionCard]}><NativePatientMedia key={profileRenderKey} token={token} userId={userId} patientId={patientId} patient={p} onAnalysis={actions.analysisResult} readOnly={patientMutationBlocked}/></View>
  <View style={[styles.card,styles.sectionCard]}><Text style={styles.kicker}>DENTAL AI</Text><NativePatientHistory key={profileRenderKey} token={token} patientId={patientId} onOpenAnalysis={actions.analysisResult} onNew={patientMutationBlocked?undefined:actions.analysis}/></View>
  <NativePatientVoiceHistory key={profileRenderKey} token={token} patientId={patientId}/>
- <View style={[styles.card,styles.sectionCard]}><Text style={styles.kicker}>KLİNİK GEÇMİŞ</Text><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={styles.section}>Tedavi Geçmişi</Text>{button('Yeni Tedavi',newTreatment,false,profileUncertain||treatmentUncertain||!treatmentIntentReady||treatmentIntentBlocked||!!pendingTreatment||patientMutationBlocked)}</View>{treatmentOpen&&<View style={{paddingVertical:12}} ref={treatmentFormRef}><Text style={styles.section}>{editingTreatment===null?'Yeni tedavi kaydı':'Tedaviyi düzenle'}</Text>{([['treatment_name','Tedavi adı *'],['tooth_number','FDI diş numarası'],['treatment_date','Tedavi Tarihi'],['material','Kullanılan Materyal'],['result','Sonuç'],['doctor_note','Doktor Notu']] as const).map(([key,label])=><View key={key} style={{marginTop:12}}><Text style={styles.label}>{label}</Text>{key==='treatment_date'?<NativeDateField label={label} value={treatment[key]} disabled={busy||profileUncertain||treatmentUncertain||!!pendingTreatment||patientMutationBlocked} onChange={value=>setTreatment(previous=>({...previous,[key]:value}))}/>:<TextInput accessibilityLabel={label} value={treatment[key]} editable={!busy&&!profileUncertain&&!treatmentUncertain&&!pendingTreatment&&!patientMutationBlocked} onChangeText={value=>setTreatment(previous=>({...previous,[key]:value}))} multiline={key==='doctor_note'||key==='result'} style={styles.input}/>}</View>)}{pendingTreatment&&<Text style={styles.meta}>Bu taslak değiştirilemez. Aynı anahtarla sunucu kaydını doğrulayın.</Text>}{button(pendingTreatment?'Bekleyen Tedaviyi Doğrula':editingTreatment===null?'Tedaviyi Kaydet':'Değişiklikleri Kaydet',()=>void saveTreatment(),true,profileUncertain||(treatmentUncertain&&!pendingTreatment))}{button('Vazgeç',()=>{setTreatmentOpen(false);setMutationError('')},false,!!pendingTreatment)}</View>}{(allTreatments?detail.treatments:detail.treatments.slice(0,3)).map(item=><View key={item.id} style={styles.treatmentCard}>
+ <View style={[styles.card,styles.sectionCard]}><Text style={styles.kicker}>KLİNİK GEÇMİŞ</Text><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={styles.section}>Tedavi Geçmişi</Text>{button('Yeni Tedavi',newTreatment,false,profileUncertain||treatmentUncertain||!treatmentIntentReady||treatmentIntentBlocked||!!pendingTreatment||patientMutationBlocked)}</View>{treatmentOpen&&<View style={{paddingVertical:12}} ref={treatmentFormRef} onLayout={onTreatmentFormLayout}><Text style={styles.section}>{editingTreatment===null?'Yeni tedavi kaydı':'Tedaviyi düzenle'}</Text>{([['treatment_name','Tedavi adı *'],['tooth_number','FDI diş numarası'],['treatment_date','Tedavi Tarihi'],['material','Kullanılan Materyal'],['result','Sonuç'],['doctor_note','Doktor Notu']] as const).map(([key,label])=><View key={key} style={{marginTop:12}}><Text style={styles.label}>{label}</Text>{key==='treatment_date'?<NativeDateField label={label} value={treatment[key]} disabled={busy||profileUncertain||treatmentUncertain||!!pendingTreatment||patientMutationBlocked} onChange={value=>setTreatment(previous=>({...previous,[key]:value}))}/>:<TextInput accessibilityLabel={label} value={treatment[key]} editable={!busy&&!profileUncertain&&!treatmentUncertain&&!pendingTreatment&&!patientMutationBlocked} onChangeText={value=>setTreatment(previous=>({...previous,[key]:value}))} multiline={key==='doctor_note'||key==='result'} style={styles.input}/>}</View>)}{pendingTreatment&&<Text style={styles.meta}>Bu taslak değiştirilemez. Aynı anahtarla sunucu kaydını doğrulayın.</Text>}{button(pendingTreatment?'Bekleyen Tedaviyi Doğrula':editingTreatment===null?'Tedaviyi Kaydet':'Değişiklikleri Kaydet',()=>void saveTreatment(),true,profileUncertain||(treatmentUncertain&&!pendingTreatment))}{button('Vazgeç',()=>{setTreatmentOpen(false);setMutationError('')},false,!!pendingTreatment)}</View>}{(allTreatments?detail.treatments:detail.treatments.slice(0,3)).map(item=><View key={item.id} style={styles.treatmentCard}>
  <View style={styles.treatmentCardHeader}>
   <Text style={styles.treatmentTitle}>{item.treatment_name}</Text>
   <Pressable accessibilityRole="button" accessibilityLabel={item.treatment_name+" tedavisini düzenle"} accessibilityHint="Tedavi bilgilerini düzenleme formunda açar." accessibilityState={{disabled:!canEditTreatment||!(item.edit_revision&&/^[a-f0-9]{64}$/.test(item.edit_revision))}} disabled={!canEditTreatment||!(item.edit_revision&&/^[a-f0-9]{64}$/.test(item.edit_revision))} onPress={()=>{setEditingTreatment(item.id);setEditingTreatmentRevision(item.edit_revision||null);setTreatment({treatment_name:item.treatment_name,tooth_number:item.tooth_number||'',treatment_date:item.treatment_date||'',material:item.material||'',doctor_note:item.doctor_note||'',result:item.result||''});setTreatmentOpen(true);scrollToTreatment()}} style={[styles.treatmentEditButton,(!canEditTreatment||!(item.edit_revision&&/^[a-f0-9]{64}$/.test(item.edit_revision)))&&{opacity:.45}]}>
