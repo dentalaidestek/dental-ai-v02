@@ -1,7 +1,9 @@
 """Specialist knowledge pack loader and bounded retrieval.
 
 Üç bilgi katmanı (kaynak önceliği sırasıyla):
-1. PRIMARY  — specialists_knowledge/specialties/<key>/units.jsonl (ders notu bilgi birimleri)
+1. PRIMARY  — specialists_knowledge/specialties/<key>/units*.jsonl (ders notu bilgi birimleri;
+              units.jsonl = LLM tohumlu özet birimler, units_full.jsonl = tam kapsam
+              deterministik note_section birimleri — tümü yüklenir)
 2. SHARED   — dental_rag/knowledge_base/<folder>/*.txt|md (ADA kaynaklı paylaşılan kanıt)
 3. RUNTIME  — SpecialistKnowledgeUnit tablosu (canlı öğrenme ile eklenen/güncellenen bilgi)
 
@@ -10,6 +12,7 @@ getirmez ve her bağlam için karakter bütçesiyle sınırlıdır.
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import threading
@@ -108,34 +111,40 @@ def _load_notes_units() -> None:
     if not os.path.isdir(specialties_dir):
         return
     for key in os.listdir(specialties_dir):
-        units_path = os.path.join(specialties_dir, key, "units.jsonl")
-        if not os.path.isfile(units_path):
+        units_paths = sorted(glob.glob(os.path.join(specialties_dir, key, "units*.jsonl")))
+        if not units_paths:
             continue
         items: list[KnowledgeItem] = []
-        try:
-            with open(units_path, encoding="utf-8") as handle:
-                for line in handle:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        row = json.loads(line)
-                    except ValueError:
-                        continue
-                    items.append(KnowledgeItem(
-                        specialty=row.get("specialty") or key,
-                        topic=row.get("topic") or "",
-                        subtopic=row.get("subtopic") or "",
-                        unit_kind=row.get("unit_kind") or "definition",
-                        statement=row.get("statement") or "",
-                        details=row.get("details") or "",
-                        source_file=row.get("source_file") or "",
-                        source_section=row.get("source_section") or "",
-                        source_page=row.get("source_page"),
-                        origin="notes"))
-        except OSError:
-            continue
-        _CACHE.notes[key] = items
+        found = False
+        for units_path in units_paths:
+            if not os.path.isfile(units_path):
+                continue
+            found = True
+            try:
+                with open(units_path, encoding="utf-8") as handle:
+                    for line in handle:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                        except ValueError:
+                            continue
+                        items.append(KnowledgeItem(
+                            specialty=row.get("specialty") or key,
+                            topic=row.get("topic") or "",
+                            subtopic=row.get("subtopic") or "",
+                            unit_kind=row.get("unit_kind") or "definition",
+                            statement=row.get("statement") or "",
+                            details=row.get("details") or "",
+                            source_file=row.get("source_file") or "",
+                            source_section=row.get("source_section") or "",
+                            source_page=row.get("source_page"),
+                            origin="notes"))
+            except OSError:
+                continue
+        if found:
+            _CACHE.notes[key] = items
 
 
 def _load_shared_folder(folder: str) -> list[tuple[str, str]]:

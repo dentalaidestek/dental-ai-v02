@@ -175,3 +175,24 @@ def test_knowledge_pack_context_line_citation(test_pack):
 
 def test_pack_stats_counts_units(test_pack):
     assert knowledge_pack.pack_stats().get("endodontics") == 1
+
+
+def test_knowledge_pack_loads_units_full_files(test_pack):
+    """units_full.jsonl (tam kapsam deterministik birimler) units.jsonl ile birlikte yüklenir."""
+    pack_root = Path(os.environ["SPECIALIST_PACK_ROOT"])
+    specialty_dir = pack_root / "specialties" / "endodontics"
+    full_unit = {"specialty": "endodontics", "topic": "Pulpitis", "subtopic": "Apikal periodontitis",
+                 "unit_kind": "note_section",
+                 "statement": "Apikal periodontitis kök ucundaki periodontal dokunun iltihabıdır.",
+                 "details": "Kaynak metnin ilgili bölümünün tamamı burada yer alır.",
+                 "source_file": "Endodonti/lect2.pdf", "source_section": "Apikal periodontitis",
+                 "source_page": 12}
+    (specialty_dir / "units_full.jsonl").write_text(
+        json.dumps(full_unit, ensure_ascii=False) + "\n", encoding="utf-8")
+    knowledge_pack._CACHE.reset()
+    assert knowledge_pack.pack_stats().get("endodontics") == 2
+    items = knowledge_pack.notes_units("endodontics")
+    assert any(item.unit_kind == "note_section" for item in items)
+    retrieved = knowledge_pack.retrieve("endodontics", "apikal periodontitis nedir?",
+                                        top_k=3, include_shared=False)
+    assert retrieved and any("Apikal" in item.statement for item in retrieved)
