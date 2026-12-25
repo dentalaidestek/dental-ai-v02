@@ -1,16 +1,17 @@
 {
  "generated": "2026-12-25",
+ "note": "units_full.jsonl: her alt başlığın kaynak metniyle deterministik birimi (unit_kind=note_section). LLM tohumlu özet birimler units.jsonl içinde ayrıca korunur.",
  "cells": [
   {
    "specialty": "dental_anesthesiology",
    "topic": "2024-03-20",
-   "subject": "Anestezi",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 48,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 47,
+   "structured": 48,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -18,11 +19,11 @@
    "topic": "1-genel-ilk-yardim-bilgileripptx",
    "subject": "İlk yardım ",
    "subtopic_count": 12,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 9,
+   "structured": 12,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -30,11 +31,11 @@
    "topic": "2-vucut-sistemleripptx",
    "subject": "İlk yardım ",
    "subtopic_count": 11,
-   "inventoried": 11,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 11,
    "verified": 0,
-   "missing": 11,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -42,11 +43,11 @@
    "topic": "3-acil-tasima-teknikleripptx",
    "subject": "İlk yardım ",
    "subtopic_count": 32,
-   "inventoried": 32,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 32,
    "verified": 0,
-   "missing": 32,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -54,11 +55,11 @@
    "topic": "4-tyd-oedpptx",
    "subject": "İlk yardım ",
    "subtopic_count": 66,
-   "inventoried": 49,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 17,
+   "structured": 66,
    "verified": 0,
-   "missing": 49,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -66,11 +67,11 @@
    "topic": "5-hava-yolu-tikanikliklarinda-ilkyardimpptx",
    "subject": "İlk yardım ",
    "subtopic_count": 6,
-   "inventoried": 6,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 6,
    "verified": 0,
-   "missing": 6,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -78,11 +79,11 @@
    "topic": "6-bilinc-bozukluklarinda-ve-ciddi-hastaliklarda-ilk-yardimpptx",
    "subject": "İlk yardım ",
    "subtopic_count": 45,
-   "inventoried": 24,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 21,
+   "structured": 45,
    "verified": 0,
-   "missing": 24,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -90,11 +91,11 @@
    "topic": "İlk Yardım 1.Vize 01",
    "subject": "İlk yardım ",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -102,11 +103,11 @@
    "topic": "İlk Yardım 1.Vize 02",
    "subject": "İlk yardım ",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -114,11 +115,11 @@
    "topic": "İlk Yardım 2.Vize 01",
    "subject": "İlk yardım ",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -126,11 +127,11 @@
    "topic": "İlk Yardım 2.Vize 02",
    "subject": "İlk yardım ",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -138,23 +139,23 @@
    "topic": "İlk Yardım 2.Vize 03",
    "subject": "İlk yardım ",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "endodontics",
    "topic": "2 vize endo 2023",
-   "subject": "Endo",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -162,11 +163,11 @@
    "topic": "Apikal periodontitis İMMÜNOLOJİsi-1",
    "subject": "Endodonti",
    "subtopic_count": 63,
-   "inventoried": 63,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 63,
    "verified": 0,
-   "missing": 63,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -174,11 +175,23 @@
    "topic": "DOC-20251210-WA0001",
    "subject": "Endodonti",
    "subtopic_count": 85,
-   "inventoried": 55,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 30,
+   "structured": 85,
    "verified": 0,
-   "missing": 55,
+   "missing": 0,
+   "failed": 0
+  },
+  {
+   "specialty": "endodontics",
+   "topic": "KÖK REZORPSİYONLARI",
+   "subject": "Endodonti",
+   "subtopic_count": 24,
+   "inventoried": 0,
+   "extracted": 0,
+   "structured": 24,
+   "verified": 0,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -186,11 +199,11 @@
    "topic": "endodontik tedavi sonrası restorasyonlar",
    "subject": "Endodonti",
    "subtopic_count": 115,
-   "inventoried": 105,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 10,
+   "structured": 115,
    "verified": 0,
-   "missing": 105,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -198,11 +211,11 @@
    "topic": "1",
    "subject": "Adli tıp",
    "subtopic_count": 9,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 5,
+   "structured": 9,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -210,11 +223,11 @@
    "topic": "2",
    "subject": "Adli tıp",
    "subtopic_count": 13,
-   "inventoried": 5,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 8,
+   "structured": 13,
    "verified": 0,
-   "missing": 5,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -234,11 +247,11 @@
    "topic": "Adli Tıp Çıkmışlar",
    "subject": "Adli tıp",
    "subtopic_count": 13,
-   "inventoried": 13,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 13,
    "verified": 0,
-   "missing": 13,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -246,11 +259,11 @@
    "topic": "IMG-20251117-WA0004",
    "subject": "Adli tıp",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -258,11 +271,11 @@
    "topic": "IMG-20251117-WA0005",
    "subject": "Adli tıp",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -270,11 +283,11 @@
    "topic": "IMG-20251117-WA0008",
    "subject": "Adli tıp",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -282,11 +295,11 @@
    "topic": "IMG-20251117-WA0009",
    "subject": "Adli tıp",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -294,11 +307,11 @@
    "topic": "IMG-20251117-WA0013",
    "subject": "Adli tıp",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -306,11 +319,11 @@
    "topic": "Elektro Krio laser cerrahi1",
    "subject": "Lazer",
    "subtopic_count": 7,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 6,
+   "structured": 7,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -318,11 +331,11 @@
    "topic": "diş hekimliğinde elektro cerrahinin kullanımı2",
    "subject": "Lazer",
    "subtopic_count": 25,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 24,
+   "structured": 25,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -330,11 +343,11 @@
    "topic": "1. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 35,
-   "inventoried": 35,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 35,
    "verified": 0,
-   "missing": 35,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -342,11 +355,11 @@
    "topic": "10. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 44,
-   "inventoried": 14,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 30,
+   "structured": 44,
    "verified": 0,
-   "missing": 14,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -354,11 +367,11 @@
    "topic": "11. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 45,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 14,
+   "structured": 45,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -366,11 +379,11 @@
    "topic": "2. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 31,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 31,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -378,11 +391,11 @@
    "topic": "3. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 17,
-   "inventoried": 17,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 17,
    "verified": 0,
-   "missing": 17,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -390,11 +403,11 @@
    "topic": "4. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 44,
-   "inventoried": 18,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 26,
+   "structured": 44,
    "verified": 0,
-   "missing": 18,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -402,11 +415,11 @@
    "topic": "5. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 34,
-   "inventoried": 34,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 34,
    "verified": 0,
-   "missing": 34,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -414,11 +427,11 @@
    "topic": "6. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 26,
-   "inventoried": 26,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 26,
    "verified": 0,
-   "missing": 26,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -426,11 +439,11 @@
    "topic": "7. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -438,11 +451,11 @@
    "topic": "8. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 24,
-   "inventoried": 24,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 24,
    "verified": 0,
-   "missing": 24,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -450,11 +463,11 @@
    "topic": "9. ders- Çene Hareketleri ve Oklüzyon",
    "subject": "Çene Hareketleri ve Oklüzyon",
    "subtopic_count": 35,
-   "inventoried": 35,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 35,
    "verified": 0,
-   "missing": 35,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -462,11 +475,11 @@
    "topic": "1-RADYOGRAFİK ANATOMİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 86,
-   "inventoried": 86,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 86,
    "verified": 0,
-   "missing": 86,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -474,23 +487,23 @@
    "topic": "2-RADYOGRAMLARIN Yorumu",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 83,
-   "inventoried": 83,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 83,
    "verified": 0,
-   "missing": 83,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "oral_diagnosis_radiology",
    "topic": "2. Vize",
-   "subject": "Oral",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 22,
-   "inventoried": 22,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 22,
    "verified": 0,
-   "missing": 22,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -498,11 +511,11 @@
    "topic": "3-SİNÜS RADYOLOJİSİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 28,
-   "inventoried": 28,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 28,
    "verified": 0,
-   "missing": 28,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -510,11 +523,11 @@
    "topic": "4-TME RADYOLOJİSİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 76,
-   "inventoried": 76,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 76,
    "verified": 0,
-   "missing": 76,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -522,11 +535,11 @@
    "topic": "5-TÜKRÜK BEZİ RADYOLOJİSİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 71,
-   "inventoried": 71,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 71,
    "verified": 0,
-   "missing": 71,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -534,11 +547,11 @@
    "topic": "6-İMPLANT RADYOLOJİSİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 70,
-   "inventoried": 70,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 70,
    "verified": 0,
-   "missing": 70,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -546,11 +559,11 @@
    "topic": "BÖLÜM 15 Alerji",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -558,11 +571,11 @@
    "topic": "BÖLÜM 16 Başağrıları Nöro-Müsküler Hastalıklar",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 22,
-   "inventoried": 22,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 22,
    "verified": 0,
-   "missing": 22,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -570,11 +583,11 @@
    "topic": "BÖLÜM 17 Bağdokusu Hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 6,
-   "inventoried": 6,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 6,
    "verified": 0,
-   "missing": 6,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -582,11 +595,11 @@
    "topic": "BÖLÜM 18 Yaşlılık ve Demans",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -594,11 +607,11 @@
    "topic": "BÖLÜM 19 Kemoterapi",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -606,11 +619,23 @@
    "topic": "BÖLÜM 20 Radyoterapi",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
+   "failed": 0
+  },
+  {
+   "specialty": "oral_diagnosis_radiology",
+   "topic": "BÖLÜM 21 Klinik Muayene Yöntemleri",
+   "subject": "Oral Diagnoz ve Radyoloji",
+   "subtopic_count": 9,
+   "inventoried": 0,
+   "extracted": 0,
+   "structured": 9,
+   "verified": 0,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -618,11 +643,11 @@
    "topic": "BİFOSFANAD",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -630,11 +655,11 @@
    "topic": "Doğan 3 Sınıf Radyoloji Ders Notları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 412,
-   "inventoried": 389,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 23,
+   "structured": 412,
    "verified": 0,
-   "missing": 389,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -642,11 +667,11 @@
    "topic": "FLAKSİ",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -654,11 +679,11 @@
    "topic": "ORAL DİAGNOZ-2",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 29,
-   "inventoried": 29,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 29,
    "verified": 0,
-   "missing": 29,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -666,11 +691,11 @@
    "topic": "Oral diagnoz ve muayene 3.snf",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 117,
-   "inventoried": 109,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 8,
+   "structured": 117,
    "verified": 0,
-   "missing": 109,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -678,11 +703,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 153,
-   "inventoried": 120,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 33,
+   "structured": 153,
    "verified": 0,
-   "missing": 120,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -690,11 +715,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 10. bölüm-gebelik ve laktasyon",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 31,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 31,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -702,11 +727,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 11. bölüm-cinsel temasla geçen hastalıklar ve aids",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 60,
-   "inventoried": 60,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 60,
    "verified": 0,
-   "missing": 60,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -714,11 +739,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 2. bölüm-kan ve lenfatik doku hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 165,
-   "inventoried": 165,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 165,
    "verified": 0,
-   "missing": 165,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -726,11 +751,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 3. bölüm-bağırsak hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 36,
-   "inventoried": 36,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 36,
    "verified": 0,
-   "missing": 36,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -738,11 +763,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 4. bölüm-kc hastalıkları ve hepatitler",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 47,
-   "inventoried": 47,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 47,
    "verified": 0,
-   "missing": 47,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -750,11 +775,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 5. bölüm- Endokrin I-diabet",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 31,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 31,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -762,11 +787,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 6. bölüm- Endokrin II-surrenal bez hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 45,
-   "inventoried": 45,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 45,
    "verified": 0,
-   "missing": 45,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -774,11 +799,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 7. bölüm- Endokrin III-hipofiz bezi hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 19,
-   "inventoried": 19,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 19,
    "verified": 0,
-   "missing": 19,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -786,11 +811,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 8. bölüm-Endokrin IV-tiroid bezi hastalıkları",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 52,
-   "inventoried": 52,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 52,
    "verified": 0,
-   "missing": 52,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -798,11 +823,11 @@
    "topic": "kübra ağırman 3. sınıf radyoloji 9. bölüm-böbrek hast",
    "subject": "Oral Diagnoz ve Radyoloji",
    "subtopic_count": 17,
-   "inventoried": 17,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 17,
    "verified": 0,
-   "missing": 17,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -810,23 +835,23 @@
    "topic": "1-HÜCRE ZEDELENMESİ 2026",
    "subject": "Patoloji",
    "subtopic_count": 104,
-   "inventoried": 80,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 24,
+   "structured": 104,
    "verified": 0,
-   "missing": 80,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "oral_pathology",
    "topic": "1.Vize 2023",
-   "subject": "Pato",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 20,
-   "inventoried": 20,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 20,
    "verified": 0,
-   "missing": 20,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -834,11 +859,11 @@
    "topic": "2-ZEDELENME MEKANİZMA 2026 2",
    "subject": "Patoloji",
    "subtopic_count": 95,
-   "inventoried": 71,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 24,
+   "structured": 95,
    "verified": 0,
-   "missing": 71,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -846,11 +871,11 @@
    "topic": "PATOLOJİYE GİRİŞ diş 2026",
    "subject": "Patoloji",
    "subtopic_count": 96,
-   "inventoried": 96,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 96,
    "verified": 0,
-   "missing": 96,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -858,11 +883,11 @@
    "topic": "inflmasyon 2026 2",
    "subject": "Patoloji",
    "subtopic_count": 169,
-   "inventoried": 146,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 23,
+   "structured": 169,
    "verified": 0,
-   "missing": 146,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -870,11 +895,11 @@
    "topic": "01-travma-taoms",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 36,
-   "inventoried": 10,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 26,
+   "structured": 36,
    "verified": 0,
-   "missing": 10,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -882,11 +907,11 @@
    "topic": "02-ortognatik-cerrahi",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 52,
-   "inventoried": 43,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 9,
+   "structured": 52,
    "verified": 0,
-   "missing": 43,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -894,11 +919,11 @@
    "topic": "03-DUDAK DAMAK YARIKLARI",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 38,
-   "inventoried": 38,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 38,
    "verified": 0,
-   "missing": 38,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -906,11 +931,11 @@
    "topic": "04-ORTOGNATİK-CERRAHİ-komplikasyonları",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 25,
-   "inventoried": 5,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 20,
+   "structured": 25,
    "verified": 0,
-   "missing": 5,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -918,11 +943,11 @@
    "topic": "05-orta-yüz-deformiteleri",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 38,
-   "inventoried": 38,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 38,
    "verified": 0,
-   "missing": 38,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -930,11 +955,11 @@
    "topic": "06-Tarihçe",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 57,
-   "inventoried": 57,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 57,
    "verified": 0,
-   "missing": 57,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -942,11 +967,11 @@
    "topic": "2017-18 cerrahi final",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -954,11 +979,11 @@
    "topic": "2024 ÇENE YÜZ CERRAHİSİ 1.VİZE SORULARI",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -966,11 +991,11 @@
    "topic": "Cero 2. Vize için çözümlü",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 15,
-   "inventoried": 15,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 15,
    "verified": 0,
-   "missing": 15,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -978,11 +1003,11 @@
    "topic": "Cero cikmis hepsi cozulu",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 20,
-   "inventoried": 20,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 20,
    "verified": 0,
-   "missing": 20,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -990,23 +1015,23 @@
    "topic": "Cerrahi Ortognatik 1",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 25,
-   "inventoried": 25,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 25,
    "verified": 0,
-   "missing": 25,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "oral_surgery",
    "topic": "Cerrahi final 2023 online",
-   "subject": "Cerrahi",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 20,
-   "inventoried": 20,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 20,
    "verified": 0,
-   "missing": 20,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1014,11 +1039,11 @@
    "topic": "ÇENE YÜZ CERRAHİSİ 2023 1.VİZEE",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1026,11 +1051,11 @@
    "topic": "cerrahi 2.vize",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 4,
-   "inventoried": 4,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 4,
    "verified": 0,
-   "missing": 4,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1038,11 +1063,11 @@
    "topic": "cerrahi 2.vize 2023",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1050,11 +1075,11 @@
    "topic": "cerrahi online vize",
    "subject": "Çene yüz cerrahisi",
    "subtopic_count": 11,
-   "inventoried": 11,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 11,
    "verified": 0,
-   "missing": 11,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1062,11 +1087,11 @@
    "topic": "01-Ali Kiki toplu 2023",
    "subject": "Ortodonti",
    "subtopic_count": 452,
-   "inventoried": 452,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 452,
    "verified": 0,
-   "missing": 452,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1074,11 +1099,11 @@
    "topic": "04-Nihat hoca toplu düzenlenmiş 2023",
    "subject": "Ortodonti",
    "subtopic_count": 544,
-   "inventoried": 544,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 544,
    "verified": 0,
-   "missing": 544,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1086,11 +1111,11 @@
    "topic": "08-Sefalometrik noktalar 2024 15 nisan",
    "subject": "Ortodonti",
    "subtopic_count": 67,
-   "inventoried": 67,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 67,
    "verified": 0,
-   "missing": 67,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1098,11 +1123,11 @@
    "topic": "11-Maturasyonal Değerlendirmeler",
    "subject": "Ortodonti",
    "subtopic_count": 121,
-   "inventoried": 106,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 15,
+   "structured": 121,
    "verified": 0,
-   "missing": 106,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1110,11 +1135,11 @@
    "topic": "3. SINIF ANALİZ",
    "subject": "Ortodonti",
    "subtopic_count": 183,
-   "inventoried": 168,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 15,
+   "structured": 183,
    "verified": 0,
-   "missing": 168,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1122,11 +1147,11 @@
    "topic": "Model Analizleri Dersi 1-2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 78,
-   "inventoried": 78,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 78,
    "verified": 0,
-   "missing": 78,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1134,11 +1159,11 @@
    "topic": "Model Analizleri Dersi 2. 2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 84,
-   "inventoried": 84,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 84,
    "verified": 0,
-   "missing": 84,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1146,11 +1171,11 @@
    "topic": "Model Analizleri Dersi 4- 2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 120,
-   "inventoried": 120,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 120,
    "verified": 0,
-   "missing": 120,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1158,23 +1183,23 @@
    "topic": "Model analizleri Dersi 3. 2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 93,
-   "inventoried": 93,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 93,
    "verified": 0,
-   "missing": 93,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "orthodontics",
    "topic": "Orto 2. Vize 2023 tekrarlı",
-   "subject": "Orto",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 24,
-   "inventoried": 24,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 24,
    "verified": 0,
-   "missing": 24,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1182,11 +1207,11 @@
    "topic": "Ortodontide röntgen2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 61,
-   "inventoried": 61,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 61,
    "verified": 0,
-   "missing": 61,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1194,11 +1219,11 @@
    "topic": "röntgenografik sefalometri2025-26",
    "subject": "Ortodonti",
    "subtopic_count": 26,
-   "inventoried": 26,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 26,
    "verified": 0,
-   "missing": 26,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1206,11 +1231,11 @@
    "topic": "son güncel orto",
    "subject": "Ortodonti",
    "subtopic_count": 186,
-   "inventoried": 186,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 186,
    "verified": 0,
-   "missing": 186,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1218,11 +1243,11 @@
    "topic": "tme n kılıç Mart 2026 2",
    "subject": "Ortodonti",
    "subtopic_count": 102,
-   "inventoried": 102,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 102,
    "verified": 0,
-   "missing": 102,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1230,11 +1255,11 @@
    "topic": "Çiğneme Sistemi SONN",
    "subject": "Ortodonti",
    "subtopic_count": 60,
-   "inventoried": 60,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 60,
    "verified": 0,
-   "missing": 60,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1242,11 +1267,11 @@
    "topic": "'01-Süt dişlerinde pulpanın durumu' dosyasını si",
    "subject": "Pedodonti",
    "subtopic_count": 19,
-   "inventoried": 19,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 19,
    "verified": 0,
-   "missing": 19,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1254,11 +1279,11 @@
    "topic": "02-Süt dişlerinde endodontik tedaviler",
    "subject": "Pedodonti",
    "subtopic_count": 47,
-   "inventoried": 47,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 47,
    "verified": 0,
-   "missing": 47,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1266,11 +1291,11 @@
    "topic": "02-Süt dişi restorasyonları ve materyalleri final",
    "subject": "Pedodonti",
    "subtopic_count": 60,
-   "inventoried": 60,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 60,
    "verified": 0,
-   "missing": 60,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1278,11 +1303,11 @@
    "topic": "06-fizyolojik kök rezorbsiyonu 8 kasım",
    "subject": "Pedodonti",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1290,11 +1315,11 @@
    "topic": "07-anomaliler 8 kasım",
    "subject": "Pedodonti",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1302,23 +1327,23 @@
    "topic": "2 ders konu-5 diş sürmesi",
    "subject": "Pedodonti",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "pedodontics",
    "topic": "2. Vize 2023",
-   "subject": "Pedo",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 16,
-   "inventoried": 16,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 16,
    "verified": 0,
-   "missing": 16,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1326,11 +1351,11 @@
    "topic": "DOC-20251001-WA0072",
    "subject": "Pedodonti",
    "subtopic_count": 115,
-   "inventoried": 108,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 7,
+   "structured": 115,
    "verified": 0,
-   "missing": 108,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1338,11 +1363,11 @@
    "topic": "FS pedo 2",
    "subject": "Pedodonti",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1350,11 +1375,11 @@
    "topic": "FS pedo 3",
    "subject": "Pedodonti",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1362,11 +1387,11 @@
    "topic": "LOKAL ANESTEZIÌ kopyası",
    "subject": "Pedodonti",
    "subtopic_count": 69,
-   "inventoried": 54,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 15,
+   "structured": 69,
    "verified": 0,
-   "missing": 54,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1374,11 +1399,11 @@
    "topic": "ders 6",
    "subject": "Pedodonti",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1386,11 +1411,11 @@
    "topic": "occlusion ders notu 2023",
    "subject": "Pedodonti",
    "subtopic_count": 75,
-   "inventoried": 75,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 75,
    "verified": 0,
-   "missing": 75,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1398,11 +1423,11 @@
    "topic": "ÇOCUKLARDA ANAMNEZ, MUAYENE VE TEDAVİ PLANLAMASI SON 2026",
    "subject": "Pedodonti",
    "subtopic_count": 214,
-   "inventoried": 214,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 214,
    "verified": 0,
-   "missing": 214,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1410,23 +1435,23 @@
    "topic": "1999 periodontal siniflama",
    "subject": "Periodontoloji",
    "subtopic_count": 20,
-   "inventoried": 20,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 20,
    "verified": 0,
-   "missing": 20,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "periodontology",
    "topic": "2. Vize 2023",
-   "subject": "Perio",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1434,11 +1459,11 @@
    "topic": "2017 sınıflaması",
    "subject": "Periodontoloji",
    "subtopic_count": 101,
-   "inventoried": 81,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 20,
+   "structured": 101,
    "verified": 0,
-   "missing": 81,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1446,11 +1471,11 @@
    "topic": "3. sınıf Dr Alev ders notu",
    "subject": "Periodontoloji",
    "subtopic_count": 8,
-   "inventoried": 8,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 8,
    "verified": 0,
-   "missing": 8,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1458,11 +1483,11 @@
    "topic": "3ler 2. ders Dr Alev",
    "subject": "Periodontoloji",
    "subtopic_count": 10,
-   "inventoried": 10,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 10,
    "verified": 0,
-   "missing": 10,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1470,11 +1495,11 @@
    "topic": "Dişeti büyümeleri ve tedavileri",
    "subject": "Periodontoloji",
    "subtopic_count": 11,
-   "inventoried": 11,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 11,
    "verified": 0,
-   "missing": 11,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1482,11 +1507,11 @@
    "topic": "P muayene, Prognoz, Tedavi",
    "subject": "Periodontoloji",
    "subtopic_count": 18,
-   "inventoried": 11,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 7,
+   "structured": 18,
    "verified": 0,
-   "missing": 11,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1494,11 +1519,11 @@
    "topic": "Periodonsiyum",
    "subject": "Periodontoloji",
    "subtopic_count": 130,
-   "inventoried": 113,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 17,
+   "structured": 130,
    "verified": 0,
-   "missing": 113,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1506,11 +1531,11 @@
    "topic": "Periodontal Hastalıkların Epidemiyolojisi 2025 1",
    "subject": "Periodontoloji",
    "subtopic_count": 27,
-   "inventoried": 27,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 27,
    "verified": 0,
-   "missing": 27,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1518,11 +1543,11 @@
    "topic": "Periodontal Hastalıkların Epidemiyolojisi 2025 2",
    "subject": "Periodontoloji",
    "subtopic_count": 37,
-   "inventoried": 37,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 37,
    "verified": 0,
-   "missing": 37,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1530,11 +1555,23 @@
    "topic": "Periodontal Hastalıkların epidemiyoloji 2025 3 sınıf 1⁬ders",
    "subject": "Periodontoloji",
    "subtopic_count": 9,
-   "inventoried": 9,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 9,
    "verified": 0,
-   "missing": 9,
+   "missing": 0,
+   "failed": 0
+  },
+  {
+   "specialty": "periodontology",
+   "topic": "Periodontal Plak Kontrolü",
+   "subject": "Periodontoloji",
+   "subtopic_count": 18,
+   "inventoried": 0,
+   "extracted": 0,
+   "structured": 18,
+   "verified": 0,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1542,11 +1579,11 @@
    "topic": "Periodontal epidmiyoloji 2025 3 sınıf 2 ders",
    "subject": "Periodontoloji",
    "subtopic_count": 13,
-   "inventoried": 13,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 13,
    "verified": 0,
-   "missing": 13,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1554,11 +1591,11 @@
    "topic": "Periodontal-Hastaligin-Etiyolojisi",
    "subject": "Periodontoloji",
    "subtopic_count": 60,
-   "inventoried": 60,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 60,
    "verified": 0,
-   "missing": 60,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1566,11 +1603,11 @@
    "topic": "Periodontal-Hastaliklarda-Tedavi-Planlamasi",
    "subject": "Periodontoloji",
    "subtopic_count": 22,
-   "inventoried": 22,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 22,
    "verified": 0,
-   "missing": 22,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1578,11 +1615,11 @@
    "topic": "Periodontoloji-Dis-Eti-Sagliginin-Bilimi",
    "subject": "Periodontoloji",
    "subtopic_count": 10,
-   "inventoried": 10,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 10,
    "verified": 0,
-   "missing": 10,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1590,11 +1627,11 @@
    "topic": "akut gingival infeksiyonlar",
    "subject": "Periodontoloji",
    "subtopic_count": 15,
-   "inventoried": 15,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 15,
    "verified": 0,
-   "missing": 15,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1602,11 +1639,11 @@
    "topic": "gingival enf ve ging klinik özellikleri",
    "subject": "Periodontoloji",
    "subtopic_count": 6,
-   "inventoried": 6,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 6,
    "verified": 0,
-   "missing": 6,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1614,11 +1651,11 @@
    "topic": "periodontal plak kontrolu",
    "subject": "Periodontoloji",
    "subtopic_count": 46,
-   "inventoried": 46,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 46,
    "verified": 0,
-   "missing": 46,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1626,11 +1663,11 @@
    "topic": "tarihçe yerda Özkan",
    "subject": "Periodontoloji",
    "subtopic_count": 8,
-   "inventoried": 8,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 8,
    "verified": 0,
-   "missing": 8,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1638,11 +1675,11 @@
    "topic": "çocuklarda gingival hastalıklar",
    "subject": "Periodontoloji",
    "subtopic_count": 5,
-   "inventoried": 5,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 5,
    "verified": 0,
-   "missing": 5,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1650,11 +1687,11 @@
    "topic": "Dolaşım Sistemi İlaçları -1",
    "subject": "Farmakoloji",
    "subtopic_count": 80,
-   "inventoried": 58,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 22,
+   "structured": 80,
    "verified": 0,
-   "missing": 58,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1662,23 +1699,23 @@
    "topic": "Endokrin Sistem Farmakolojisi",
    "subject": "Farmakoloji",
    "subtopic_count": 55,
-   "inventoried": 55,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 55,
    "verified": 0,
-   "missing": 55,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "pharmacology",
    "topic": "Farma Final gruba son dk atılan",
-   "subject": "Farma",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 5,
-   "inventoried": 5,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 5,
    "verified": 0,
-   "missing": 5,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1686,11 +1723,11 @@
    "topic": "GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ",
    "subject": "Farmakoloji",
    "subtopic_count": 84,
-   "inventoried": 65,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 19,
+   "structured": 84,
    "verified": 0,
-   "missing": 65,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1698,11 +1735,11 @@
    "topic": "Genel farmakoloji",
    "subject": "Farmakoloji",
    "subtopic_count": 61,
-   "inventoried": 61,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 61,
    "verified": 0,
-   "missing": 61,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1710,11 +1747,11 @@
    "topic": "GİS",
    "subject": "Farmakoloji",
    "subtopic_count": 45,
-   "inventoried": 45,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 45,
    "verified": 0,
-   "missing": 45,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1722,11 +1759,11 @@
    "topic": "KAN VE KAN YAPICI ORGANLARI ETKİLEYEN İLAÇLAR",
    "subject": "Farmakoloji",
    "subtopic_count": 35,
-   "inventoried": 35,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 35,
    "verified": 0,
-   "missing": 35,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1734,11 +1771,11 @@
    "topic": "OTONOM SİNİR SİSTEMİ FARMAKOLOJİSİ- DİŞ HEKİMLİĞİ 3",
    "subject": "Farmakoloji",
    "subtopic_count": 48,
-   "inventoried": 48,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 48,
    "verified": 0,
-   "missing": 48,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1746,11 +1783,11 @@
    "topic": "SOLUNUM SİSTEMİ FARMAKOLOJİSİ",
    "subject": "Farmakoloji",
    "subtopic_count": 46,
-   "inventoried": 46,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 46,
    "verified": 0,
-   "missing": 46,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1758,11 +1795,11 @@
    "topic": "SSS-1 Diş Hekimliği 3",
    "subject": "Farmakoloji",
    "subtopic_count": 54,
-   "inventoried": 54,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 54,
    "verified": 0,
-   "missing": 54,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1770,11 +1807,11 @@
    "topic": "Santral Sinir Sistemi Farmakolojisi",
    "subject": "Farmakoloji",
    "subtopic_count": 85,
-   "inventoried": 68,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 17,
+   "structured": 85,
    "verified": 0,
-   "missing": 68,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1782,23 +1819,23 @@
    "topic": "Santral Sinir Sistemi Farmakolojisi-2 DHF",
    "subject": "Farmakoloji",
    "subtopic_count": 40,
-   "inventoried": 40,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 40,
    "verified": 0,
-   "missing": 40,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "pharmacology",
    "topic": "farmakoloji online çıkmışlar",
-   "subject": "Farma",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1806,11 +1843,11 @@
    "topic": "05-ders-PARALELOMETRE",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 37,
-   "inventoried": 37,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 37,
    "verified": 0,
-   "missing": 37,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1818,11 +1855,11 @@
    "topic": "1. ders tam protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 36,
-   "inventoried": 36,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 36,
    "verified": 0,
-   "missing": 36,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1830,11 +1867,11 @@
    "topic": "14-Geçici Kron",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1842,23 +1879,23 @@
    "topic": "15-Restoratif rezin-seromer-peek-8",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 81,
-   "inventoried": 64,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 17,
+   "structured": 81,
    "verified": 0,
-   "missing": 64,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "prosthodontics",
    "topic": "2. Vize 2023",
-   "subject": "Protez",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1866,11 +1903,11 @@
    "topic": "2. ders tam protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 32,
-   "inventoried": 32,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 32,
    "verified": 0,
-   "missing": 32,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1878,11 +1915,11 @@
    "topic": "3. ders Tam Protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1890,11 +1927,11 @@
    "topic": "3. sınıf -Ağız içi hazırlık-1",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 30,
-   "inventoried": 30,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 30,
    "verified": 0,
-   "missing": 30,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1902,11 +1939,11 @@
    "topic": "3. sınıf -KÖPRÜ-end -2",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 32,
-   "inventoried": 32,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 32,
    "verified": 0,
-   "missing": 32,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1914,11 +1951,11 @@
    "topic": "3. sınıf -porselen -8",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 36,
-   "inventoried": 36,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 36,
    "verified": 0,
-   "missing": 36,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1926,11 +1963,11 @@
    "topic": "3. sınıf-Basamak-retraksiyon-3",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1950,11 +1987,11 @@
    "topic": "3. sınıf-diş kesimi-preparasyon prensipleri-2-A",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1962,11 +1999,11 @@
    "topic": "3. sınıf-ÖLÇÜ-4",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 3,
-   "inventoried": 3,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 3,
    "verified": 0,
-   "missing": 3,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1974,11 +2011,11 @@
    "topic": "3.sınıf-KÖPRÜ-Estetik kaideler-6",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1986,11 +2023,11 @@
    "topic": "3.sınıf-KÖPRÜ-gövde hazırlık-5",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 31,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 31,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -1998,11 +2035,11 @@
    "topic": "3.sınıf-KÖPRÜ-sınıflandırma- 3",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 50,
-   "inventoried": 50,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 50,
    "verified": 0,
-   "missing": 50,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2010,11 +2047,11 @@
    "topic": "3.sınıf-KÖPRÜ-tipleri-4",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 66,
-   "inventoried": 66,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 66,
    "verified": 0,
-   "missing": 66,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2022,11 +2059,11 @@
    "topic": "3.sınıf-Post-core-7",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 39,
-   "inventoried": 39,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 39,
    "verified": 0,
-   "missing": 39,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2034,11 +2071,11 @@
    "topic": "3.sınıf-muayene- kuron çeşitleri-1",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2046,11 +2083,11 @@
    "topic": "4. ders. Tam Protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 43,
-   "inventoried": 43,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 43,
    "verified": 0,
-   "missing": 43,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2058,11 +2095,11 @@
    "topic": "5. ders tam protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 12,
-   "inventoried": 12,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 12,
    "verified": 0,
-   "missing": 12,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2070,11 +2107,11 @@
    "topic": "6. ders tam protezler",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 51,
-   "inventoried": 51,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 51,
    "verified": 0,
-   "missing": 51,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2082,11 +2119,11 @@
    "topic": "HAREKETLİ BÖLÜMLÜ PROTEZLERDE FONKSİYONEL ÖLÇÜ",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 45,
-   "inventoried": 45,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 45,
    "verified": 0,
-   "missing": 45,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2094,11 +2131,11 @@
    "topic": "HAREKETLİ BÖLÜMLÜ PROTEZLERE GİRİŞ",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 24,
-   "inventoried": 24,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 24,
    "verified": 0,
-   "missing": 24,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2106,11 +2143,11 @@
    "topic": "Parsiyel Protezler Giriş",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 24,
-   "inventoried": 24,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 24,
    "verified": 0,
-   "missing": 24,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2118,11 +2155,11 @@
    "topic": "ekstrakoronal direkt tutucular(kroşeler)",
    "subject": "Protetik Diş Tedavisi",
    "subtopic_count": 46,
-   "inventoried": 25,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 21,
+   "structured": 46,
    "verified": 0,
-   "missing": 25,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2130,11 +2167,11 @@
    "topic": "Toplum ağız ve diş sağlığı 4. ders",
    "subject": "Toplum ağız ve diş sağlığı",
    "subtopic_count": 79,
-   "inventoried": 53,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 26,
+   "structured": 79,
    "verified": 0,
-   "missing": 53,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2142,11 +2179,11 @@
    "topic": "07-Anomaliler 6 aralık",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 47,
-   "inventoried": 31,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 16,
+   "structured": 47,
    "verified": 0,
-   "missing": 31,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2154,11 +2191,11 @@
    "topic": "1. Aletler1 (2025-2026)",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 36,
-   "inventoried": 36,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 36,
    "verified": 0,
-   "missing": 36,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2166,11 +2203,11 @@
    "topic": "1. Hasta hekim pozisyonu",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 45,
-   "inventoried": 45,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 45,
    "verified": 0,
-   "missing": 45,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2178,11 +2215,11 @@
    "topic": "10. adezyon ve klinik faktörler",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 43,
-   "inventoried": 43,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 43,
    "verified": 0,
-   "missing": 43,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2190,11 +2227,11 @@
    "topic": "2. Aletler 2 (2025-2026)",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 61,
-   "inventoried": 61,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 61,
    "verified": 0,
-   "missing": 61,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2202,11 +2239,11 @@
    "topic": "2. Hasta değerlendirmesi",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 42,
-   "inventoried": 42,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 42,
    "verified": 0,
-   "missing": 42,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2214,11 +2251,11 @@
    "topic": "21-BİYOUYUMLULUK 14 mayıs",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 75,
-   "inventoried": 75,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 75,
    "verified": 0,
-   "missing": 75,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2226,11 +2263,11 @@
    "topic": "4 Biyomateryaller giriş",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 27,
-   "inventoried": 27,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 27,
    "verified": 0,
-   "missing": 27,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2238,11 +2275,11 @@
    "topic": "4sterilizasyon ve dezenfeksiyon",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 38,
-   "inventoried": 38,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 38,
    "verified": 0,
-   "missing": 38,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2250,11 +2287,11 @@
    "topic": "5. Biyomateryaller II",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 63,
-   "inventoried": 63,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 63,
    "verified": 0,
-   "missing": 63,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2262,11 +2299,11 @@
    "topic": "5Dental simanlar",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 27,
-   "inventoried": 27,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 27,
    "verified": 0,
-   "missing": 27,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2274,11 +2311,11 @@
    "topic": "6. Amalgam",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 58,
-   "inventoried": 58,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 58,
    "verified": 0,
-   "missing": 58,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2286,11 +2323,11 @@
    "topic": "6cam iyonomer simanlar",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 35,
-   "inventoried": 35,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 35,
    "verified": 0,
-   "missing": 35,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2298,11 +2335,11 @@
    "topic": "7 Vital pulpa tedavileri",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 38,
-   "inventoried": 38,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 38,
    "verified": 0,
-   "missing": 38,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2310,11 +2347,11 @@
    "topic": "7.Kompozit 1 (2024-2025)",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 79,
-   "inventoried": 56,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 23,
+   "structured": 79,
    "verified": 0,
-   "missing": 56,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2322,11 +2359,11 @@
    "topic": "8. Kompozit 2",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 109,
-   "inventoried": 99,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 10,
+   "structured": 109,
    "verified": 0,
-   "missing": 99,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2334,11 +2371,11 @@
    "topic": "8. adezyon",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 59,
-   "inventoried": 59,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 59,
    "verified": 0,
-   "missing": 59,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2346,23 +2383,23 @@
    "topic": "9. Bonding sistemleri-1",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 76,
-   "inventoried": 76,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 76,
    "verified": 0,
-   "missing": 76,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "restorative",
    "topic": "Final2023",
-   "subject": "Resto",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 21,
-   "inventoried": 21,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 21,
    "verified": 0,
-   "missing": 21,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2370,23 +2407,23 @@
    "topic": "Kompozit 3",
    "subject": "Restoratif Diş Tedavisi",
    "subtopic_count": 21,
-   "inventoried": 21,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 21,
    "verified": 0,
-   "missing": 21,
+   "missing": 0,
    "failed": 0
   },
   {
    "specialty": "restorative",
    "topic": "Resto 2. Vize 2023",
-   "subject": "Resto",
+   "subject": "ezgininolusturduguonlinekaosları",
    "subtopic_count": 19,
-   "inventoried": 19,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 19,
    "verified": 0,
-   "missing": 19,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2394,11 +2431,11 @@
    "topic": "01-medikal riskli",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 80,
-   "inventoried": 64,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 16,
+   "structured": 80,
    "verified": 0,
-   "missing": 64,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2406,11 +2443,11 @@
    "topic": "02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 73,
-   "inventoried": 73,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 73,
    "verified": 0,
-   "missing": 73,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2418,11 +2455,11 @@
    "topic": "Cerrahi Hastalık 2024 final",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2430,11 +2467,11 @@
    "topic": "Cerrahi Hastalık 2024 vize",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2442,11 +2479,11 @@
    "topic": "Cerrahi Hastalık 2025 vize",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 1,
-   "inventoried": 1,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 1,
    "verified": 0,
-   "missing": 1,
+   "missing": 0,
    "failed": 0
   },
   {
@@ -2454,11 +2491,11 @@
    "topic": "Çene yüz hastalık ve cerrahi çıkmış",
    "subject": "Cerrahi Hastalık",
    "subtopic_count": 10,
-   "inventoried": 10,
+   "inventoried": 0,
    "extracted": 0,
-   "structured": 0,
+   "structured": 10,
    "verified": 0,
-   "missing": 10,
+   "missing": 0,
    "failed": 0
   }
  ],
@@ -2472,9 +2509,10 @@
    "topics": 1,
    "subtopics": 48,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 48,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 48,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "emergency_first_aid",
@@ -2485,9 +2523,10 @@
    "topics": 14,
    "subtopics": 177,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 177,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 177,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "endodontics",
@@ -2496,11 +2535,12 @@
    "files_extracted": 5,
    "files_failed": 0,
    "topics": 5,
-   "subtopics": 267,
+   "subtopics": 291,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 291,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 291,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "forensic_dentistry",
@@ -2511,9 +2551,10 @@
    "topics": 14,
    "subtopics": 45,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 45,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 45,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "laser_dentistry",
@@ -2524,9 +2565,10 @@
    "topics": 2,
    "subtopics": 32,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 32,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 32,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "occlusion",
@@ -2537,9 +2579,10 @@
    "topics": 11,
    "subtopics": 365,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 365,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 365,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "oral_diagnosis_radiology",
@@ -2548,11 +2591,12 @@
    "files_extracted": 30,
    "files_failed": 0,
    "topics": 30,
-   "subtopics": 1697,
+   "subtopics": 1706,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 1706,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 1706,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "oral_pathology",
@@ -2563,9 +2607,10 @@
    "topics": 5,
    "subtopics": 484,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 484,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 484,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "oral_surgery",
@@ -2576,9 +2621,10 @@
    "topics": 16,
    "subtopics": 352,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 352,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 352,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "orthodontics",
@@ -2589,9 +2635,10 @@
    "topics": 15,
    "subtopics": 2201,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 2201,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 2201,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "pedodontics",
@@ -2602,9 +2649,10 @@
    "topics": 15,
    "subtopics": 623,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 623,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 623,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "periodontology",
@@ -2613,11 +2661,12 @@
    "files_extracted": 21,
    "files_failed": 0,
    "topics": 21,
-   "subtopics": 586,
+   "subtopics": 604,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 604,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 604,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "pharmacology",
@@ -2628,9 +2677,10 @@
    "topics": 13,
    "subtopics": 668,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 668,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 668,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "prosthodontics",
@@ -2641,9 +2691,10 @@
    "topics": 27,
    "subtopics": 786,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 786,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 786,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "public_health",
@@ -2654,9 +2705,10 @@
    "topics": 1,
    "subtopics": 79,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 79,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 79,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "restorative",
@@ -2667,9 +2719,10 @@
    "topics": 21,
    "subtopics": 1019,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 1019,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 1019,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   },
   {
    "specialty": "surgical_disease",
@@ -2680,9 +2733,10 @@
    "topics": 6,
    "subtopics": 166,
    "inventoried": 0,
-   "structured": 0,
+   "structured": 166,
    "verified": 0,
-   "coverage_note": "envanter tamam; yapılandırılmış birim üretimi sürüyor"
+   "units_full": 166,
+   "coverage_note": "tüm alt başlıklar note_section birimine dönüştürüldü; verified yalnızca sınav döngüsüyle artar"
   }
  ]
 }

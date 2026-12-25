@@ -10,8 +10,8 @@ dolaşır; klasör öğeleri `type: "dir"` döndürür).
    PPTX/PPT (python-pptx; .ppt için izole profilli LibreOffice dönüşümü),
    DOCX/DOC, JPG OCR, SDOCX denemesi. Çıktı: `extracted/*.json` (sayfa metinleri +
    slayt başlıkları). `.part` (devam eden indirme) dosyaları atlanır.
-2. `build_units_full.py` — **TAM KAPSAM birim üretimi**: her alt başlık (slayt başlığı /
-   sayfa başlık satırı / DOCX başlığı; yapı yoksa başlık-bilinçli metin parçası) için
+2. `build_units_full.py` — **TAM KAPSAM birim üretimi**: her alt başlık (slayt başlığı
+   / sayfa başlık satırı / DOCX başlığı; yapı yoksa başlık-bilinçli metin parçası) için
    `note_section` bilgi birimi üretir (statement=başlık, details=kaynak metni).
    Aynı geçiş `topic_inventory.json` (durum: structured), `manifest.json` ve
    Bilgi Kapsam Matrisi'ni (`coverage_matrix.json|md`) gerçek sayılarla üretir.
