@@ -172,7 +172,7 @@ def extract_ppt(path: str) -> dict:
     text = _with_soffice(path, "txt:Text", _load_txt) or ""
     return {"kind": "ppt", "pages": 0, "chars": len(text), "text": text, "page_texts": [],
             "slide_titles": [], "headings": [], "method": "ppt->txt",
-            "notes": "" if text.strip() else "soffice dönüştürmesi metin vermedi"}
+            "notes": "" if text.strip() else "soffice dönüşmesi metin vermedi"}
 
 
 def extract_docx(path: str) -> dict:
@@ -242,7 +242,7 @@ def extract_doc(path: str) -> dict:
     text = _with_soffice(path, "txt:Text", _load_txt) or ""
     return {"kind": "doc", "pages": 0, "chars": len(text), "text": text, "page_texts": [],
             "slide_titles": [], "headings": [], "method": "doc->txt",
-            "notes": "" if text.strip() else "soffice dönüştürmesi metin vermedi"}
+            "notes": "" if text.strip() else "soffice dönüşmesi metin vermedi"}
 
 
 def extract_one(path: str) -> dict:
@@ -279,6 +279,8 @@ def main() -> None:
     files = []
     for root, _dirs, names in os.walk(RAW):
         for name in names:
+            if name.endswith(".part"):
+                continue
             files.append(os.path.join(root, name))
     files.sort()
     print(f"{len(files)} dosya", flush=True)
