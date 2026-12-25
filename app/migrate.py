@@ -275,6 +275,18 @@ def require_schema(engine,*,require_study=False):
     _ensure_academic_pdf_revision_table(engine)
     _ensure_site_web_tables(engine)
     _ensure_expert_device_challenge_columns(engine)
+    # V84 (CANLI KÖK v2 — SS 12:38/12:39): Render servisi DASHBOARD'dan
+    # elle kurulduğu için render.yaml HİÇ OKUNMUYOR — preDeployCommand'daki
+    # 'python -m app.migrate' HİÇ ÇALIŞMADI (build logu 'requirements.txt'
+    # kullanması da bunu doğruladı: yaml'da requirements-web.lock yazar).
+    # Startup'ta da apply() yalnız DENTAL_MIGRATE_ON_STARTUP=1 +
+    # RuntimeError ile koşar; require_schema kolonu KONTROL ETMEDİĞİ için
+    # geçti → socialcomment.reply_to_user_id canlıda HİÇ EKLENMEDİ →
+    # comment_rows 'no such column' → yorumlar 500. Bu yüzden kolonun
+    # kendisi artık require_schema'ya da EKLENDİ: her startup'ta
+    # idempotent ensure — preDeploy'a hiç bağlı olmayan, gerçek kökten
+    # çözüm.
+    _ensure_socialcomment_reply_columns(engine)
     if require_study:
         inspector=inspect(engine)
         if any(not inspector.has_table(table) for table in ('studylearningstate','studyreview','studyattempt','studyrun','studycoursecreatereceipt','studymaterialuploadreceipt')):
@@ -1188,6 +1200,30 @@ def apply():
             connection.execute(text(
                 "ALTER TABLE socialcomment ADD COLUMN IF NOT EXISTS reply_to_user_id INTEGER"
             ))
+
+
+def _ensure_socialcomment_reply_columns(engine):
+    """V84: socialcomment.reply_to_user_id'i her Render startup'ında garanti et.
+
+    Servis Render dashboard'dan elle kurulmuştur (build logu bunu kanıtlar);
+    render.yaml'ın preDeployCommand'i hiçbir zaman çalışmaz. Bu kolon V82'de
+    yalnız apply() sonunda ekleniyordu — apply() da hiç koşmadı. require_schema
+    yolu (her boot'ta çalışan tek yol) artık kolonu bizzat ekler.
+    """
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(text('SELECT pg_advisory_xact_lock(71048244)'))
+        try:
+            columns = {column["name"] for column in inspect(connection).get_columns("socialcomment")}
+        except Exception:  # noqa: BLE001 - tablo yok: social schema kurar
+            return
+        if not columns:
+            return
+        if "reply_to_user_id" not in columns:
+            connection.execute(
+                text('ALTER TABLE "socialcomment" ADD COLUMN reply_to_user_id INTEGER')
+            )
 
 
 if __name__ == '__main__':

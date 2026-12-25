@@ -1724,15 +1724,13 @@ function Comments({
         </View>
         {/* V77: hazır emoji şeridi kullanıcı isteğiyle kaldırıldı —
             TikTok'taki gibi yazma alanı yalnız gri pill + Gönder'den oluşur. */}
-        {d.draft.attempted && (
-          <Button
-            title="Taslağı sil"
-            disabled={busy}
-            onPress={() => {
-              void d.clear().catch((e) => setError(message(e)));
-            }}
-          />
-        )}
+        {/* V84 (kullanıcı isteği, SS 12:39): "Taslağı sil" butonu yorum
+            panelinin dibinde tam genişlikte gri blok olarak görünüyordu ve
+            taslak yokken de yer kaplıyordu — KALDIRILDI. Başarısız gönderim
+            taslağı kalmaya devam eder; kullanıcı metni gireç içinde elle
+            temizler (girme alanı her zaman düzenlenebilir). Gönderi
+            paylaş penceresindeki "Taslağı sil" (onay diyaloglu) yerinde
+            kalır — yalnız buradan istendi. */}
       </View>
     </Sheet>
   );
