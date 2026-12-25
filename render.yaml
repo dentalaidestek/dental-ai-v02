@@ -61,7 +61,11 @@ services:
     runtime: python
     region: oregon
     plan: starter
-    autoDeployTrigger: "off"
+    # V83: 3 Aralık'tan beri 'off' kalmış — V68→V82 arası TÜM push'lar
+    # canlıya HİÇ gitmedi (CI yeşildi, APK derlendi, sunucu eski kodda
+    # koştu; 'hiçbir şeyi düzeltilmedi' bunun köküy). Artık her main
+    # push'u otomatik deploy olur; migrate preDeploy'da çalışır.
+    autoDeployTrigger: "commit"
     buildCommand: pip install -r requirements-web.lock
     # V82: V81'in dpaste köprüsü KALDIRILDI — KeyError sertleştirmesi artık
     # repoda (expert_social_api/_member_display + .get() yumuşak okuma) ve

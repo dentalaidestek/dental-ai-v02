@@ -933,10 +933,10 @@ function Sheet({
   } catch {
     bottomInset = 0;
   }
-  // V81 (repoya alındı): resize algısı — klavye açıkken pencere referanstan
-  // belirgin biçimde küçükse işi native resize yapmıştır; manuel marj
-  // SIFIR. Küçülmediyse V79'daki gibi klavye kadar manuel itilir. İki
-  // durumda da alt kenar klavyenin ÜSTÜNDE kalır.
+  // V83: resizeApplied artık yalnız panel YÜKSEKLİĞİNİ doğru tutar (pencere
+  // küçükse yükseklik zaten küçük ölçülür); İTME gücü her durumda tam
+  // klavye + nav bar (aşağıda sheetBottom). Bu, resize algısının gecikme
+  // yanlış-pozitiflerinde kutunun klavye altında kalmasını KÖKTEN keser.
   const resizeApplied = kbHeight > 0 && maxWinRef.current - winHeight > 80;
   const visibleHeight = Math.max(
     240,
@@ -1002,8 +1002,18 @@ function Sheet({
     return () => listeners.forEach((l) => l.remove());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // V83 (kullanıcı SS 12:04: kutu klavye ALTINDA kalıyor): itme
+  // matematiği GÜÇLENDİRİLDİ — (1) resizeApplied yanlış pozitifse bile
+  // (pencere ölçümü gecikirse) klavye yüksekliği EKLENİR: pencere küçük
+  // görünse bile panel alt kenarı klavyenin ÜSTÜNDE kalacak kadar itilir;
+  // (2) klavye açıkken bottomInset de eklenir — klavye bazı cihazlarda
+  // nav bar üstünde değil ÜSTÜNE biner, kutu klavyenin alt kenarına
+  // takılırdı (SS'de kutunun sadece üst şeridi görünüyordu). ESKİ:
+  // resizeApplied ? 0 : kbHeight — çift itme korkusuyla çok az itiyordu.
+  // YENİ: kbHeight + bottomInset HER ZAMAN tam itme; panel yüksekliği
+  // zaten klavye dışı alana göre hesaplanıyor, taşma yok.
   const sheetBottom =
-    kbHeight > 0 ? (resizeApplied ? 0 : kbHeight) : bottomInset;
+    kbHeight > 0 ? kbHeight + bottomInset : bottomInset;
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.ttSheetDim}>
@@ -1578,10 +1588,11 @@ function Comments({
         if (!lock.current) onClose();
       }}
     >
-      {/* V81 (repoya alındı): liste yükleme hatası LİSTENİN ÜSTÜNDE —
-          yazma alanının üstünde duran hata bantı SS'lerde kutuyu eziyordu;
-          ayrı durum ayrı yerde. "Tekrar dene" kalıcı hatayı tek dokunuşla
-          yeniden dener. */}
+      {/* V83 (kullanıcı SS 12:04): çİFT hata bloğu — üst bant +
+          ListEmptyComponent'teki blok AYNI mesajı iki kez basıyordu
+          ('Sunucu geçici...' + 'Yorumlar yüklenemedi' + 2 'Tekrar dene').
+          Tek blok yeter: hata BANTTA gösterilir; liste boş durumunda yalnız
+          kısa 'Yorumlar yüklenemedi.' metni kalır (buton bantta). */}
       {!!loadError && !busy && (
         <View style={s.ttLoadErrorBar}>
           <Text style={s.error} accessibilityRole="alert">
@@ -1624,20 +1635,13 @@ function Comments({
           />
         )}
         ListEmptyComponent={
-          // V81 (repoya alındı): hata varsa "Henüz yorum yok." gösterilmez
-          // (SS'lerde 7 yorum başlığıyla birlikte görünüyordu); yerine
-          // açıklayıcı metin + deneme.
+          // V83: hata ZATEN bantta gösteriliyor (Tekrar dene butonu orada) —
+          // burada ikinci bir buton daha basılmaz (SS 12:04'teki çift hata
+          // bloğunun ikincisi buydu). Yalnız kısa metin.
           busy ? (
             <Text style={s.meta}>Yükleniyor…</Text>
           ) : loadError ? (
-            <View>
-              <Text style={s.meta}>Yorumlar yüklenemedi.</Text>
-              <Button
-                title="Tekrar dene"
-                disabled={busy}
-                onPress={() => void load()}
-              />
-            </View>
+            <Text style={s.meta}>Yorumlar yüklenemedi.</Text>
           ) : (
             <Text style={s.meta}>Henüz yorum yok.</Text>
           )

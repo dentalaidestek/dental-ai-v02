@@ -573,10 +573,10 @@ test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok pa
  // panel marginBottom ile klavye kadar YUKARI İTİLİR; klavye kapalıyken alt
  // safe-area payı nav bar çakışmasını önler (SS 22:26:07'de üst üste binme).
  assert.match(sheet,/marginBottom: sheetBottom/,'panel klavye kadar yukarı itilir');
- // V82: sheetBottom artık resizeApplied algısıyla — resize işi yaptıysa
- // ek marj SIFIR (çifte itme yok), yapmadıysa klavye kadar manuel itilir;
- // klavye kapalıyken alt safe-area payı nav bar çakışmasını önler.
- assert.match(sheet,/kbHeight > 0 \? \(resizeApplied \? 0 : kbHeight\) : bottomInset/,'resize varsa marj sıfır, yoksa klavye; kapalıyken safe-area payı');
+ // V83: itme HER ZAMAN tam güç — klavye açıkken klavye + nav bar,
+ // kapalıyken nav bar. resizeApplied yalnız yükseklik hesabında kalır;
+ // itmede azaltma YOK (SS 12:04: az itme kutuyu klavye altında bıraktı).
+ assert.match(sheet,/kbHeight > 0 \? kbHeight \+ bottomInset : bottomInset/,'klavye açıkken klavye+nav bar iter; kapalıyken nav bar');
  assert.match(sheet,/const resizeApplied = kbHeight > 0 && maxWinRef\.current - winHeight > 80/,'resize uygulanması pencere ölçümünden algılanır');
  assert.match(sheet,/Math\.round\(visibleHeight \* 0\.72\)/,'sheet görünür alanın ~%72si');
  assert.match(sheet,/Dimensions\.addEventListener\("change"/,'klavye/pencere değişimi dinlenir');
