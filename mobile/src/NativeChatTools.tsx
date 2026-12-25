@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,Image,Modal,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import Svg,{Path} from "react-native-svg";
 import {ChatAction,ChatMessage,chatImageSource,getDeletedChats,performChatAction,sendChatImage} from "./modernApi";
 
 const navy="#071B35",muted="#63748A",line="#E1E7EF";
@@ -38,6 +39,40 @@ export function ChatActions({token,userId,conversation,onChanged,onDeleted}:{tok
  <Button title="Görüşmeyi gelen kutumdan kaldır" disabled={busy} onPress={()=>confirm("Görüşmeyi kaldır","Yalnızca kendi gelen kutunuzdan kaldırılır. Webdeki geri yükleme süresi geçerlidir.",{action:"delete"})}/>
  {busy&&<ActivityIndicator color={navy}/>} {!!error&&<Text style={{color:"#B42318",marginTop:12}}>{error}</Text>}
  </ScrollView></View></Modal></View>;
+}
+export function DeletedChatsIconButton({token,onRestored}:{token:string;onRestored:()=>Promise<void>}){
+ // V86: "Silinen görüşmeler" artık tam genişlik kutu DEĞİL — mesajlar
+ // ekranındaki arama satırının EN SAĞINDA küçük, modern çöp kutusu ikonu.
+ // Instagram tarzı: ince çizgili, nötr lacivert outline ikon (site silmedeki
+ // kırmızı dolu ikonla karıştırılmaz). Modal içeriği DeletedChatButton ile
+ // aynı kalır: liste + "Geri yükle".
+ const [open,setOpen]=useState(false),[items,setItems]=useState<Array<{id:number;status:string;specialty:string;recover_until:string}>>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const scope=useRef(token);scope.current=token;const lock=useRef(false);
+ useEffect(()=>{setOpen(false);setItems([]);setError("");setBusy(false);lock.current=false},[token]);
+ async function load(){const expected=scope.current;setOpen(true);setBusy(true);setError("");try{const result=await getDeletedChats(token);if(expected===scope.current)setItems(result.items)}catch(e){if(expected===scope.current)setError(e instanceof Error?e.message:"Görüşmeler alınamadı.")}finally{if(expected===scope.current)setBusy(false)}}
+ async function restore(id:number){if(lock.current)return;lock.current=true;const expected=scope.current;setBusy(true);try{await performChatAction(token,id,{action:"restore"});if(expected!==scope.current)return;await onRestored();await load()}catch(e){if(expected===scope.current)setError(e instanceof Error?e.message:"Geri yüklenemedi.")}finally{if(expected===scope.current){lock.current=false;setBusy(false)}}}
+ return <View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Silinen görüşmeler" hitSlop={10} disabled={busy} onPress={()=>void load()} style={{width:44,height:44,minHeight:44,borderRadius:12,borderWidth:1,borderColor:line,backgroundColor:"white",alignItems:"center",justifyContent:"center"}}>
+   <Svg width={21} height={21} viewBox="0 0 24 24" fill="none">
+    {/* Modern çöp kutusu: gövde + kapak + çizgi (Instagram'ın ince çizgi dili) */}
+    <Path d="M4 7h16" stroke={navy} strokeWidth={1.8} strokeLinecap="round"/>
+    <Path d="M9.5 7V5.2c0-.66.54-1.2 1.2-1.2h2.6c.66 0 1.2.54 1.2 1.2V7" stroke={navy} strokeWidth={1.8} strokeLinecap="round"/>
+    <Path d="M6.3 7l.8 12.06c.05.83.74 1.47 1.57 1.47h6.66c.83 0 1.52-.64 1.57-1.47L17.7 7" stroke={navy} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/>
+    <Path d="M10 11v6M14 11v6" stroke={navy} strokeWidth={1.8} strokeLinecap="round"/>
+   </Svg>
+  </Pressable>
+  <Modal visible={open} transparent animationType="slide" onRequestClose={()=>{if(!busy)setOpen(false)}}>
+   <View style={{flex:1,backgroundColor:"rgba(7,27,53,.6)",justifyContent:"flex-end"}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"85%",backgroundColor:"white",borderTopLeftRadius:20,borderTopRightRadius:20}} contentContainerStyle={{padding:20,paddingBottom:40}}>
+    <Text style={{fontSize:20,fontWeight:"800",color:navy}}>Silinen görüşmeler</Text>
+    <Text style={{color:muted,marginTop:4}}>Kaldırdığınız görüşmeler geri yükleme süresi bitmeden buradan geri gelir.</Text>
+    <Button title="Kapat" disabled={busy} onPress={()=>setOpen(false)}/>
+    {busy&&<ActivityIndicator color={navy}/>}
+    {items.map(item=><View key={item.id} style={{marginTop:16}}><Text style={{color:navy,fontWeight:"700"}}>Vaka #{item.id} · {item.specialty}</Text><Text style={{color:muted}}>Son geri yükleme: {new Date(item.recover_until+"Z").toLocaleString("tr-TR")}</Text><Button title="Geri yükle" disabled={busy} onPress={()=>void restore(item.id)}/></View>)}
+    {!busy&&!items.length&&!error&&<Text style={{marginTop:20,color:muted}}>Geri yüklenebilecek görüşme yok.</Text>}
+    {!!error&&<Text style={{color:"#B42318"}}>{error}</Text>}
+   </ScrollView></View>
+  </Modal>
+ </View>;
 }
 export function DeletedChatButton({token,onRestored}:{token:string;onRestored:()=>Promise<void>}){
  const [open,setOpen]=useState(false),[items,setItems]=useState<Array<{id:number;status:string;specialty:string;recover_until:string}>>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");

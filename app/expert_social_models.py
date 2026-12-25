@@ -106,6 +106,21 @@ class SocialLike(SQLModel, table=True):
     user_id: int = Field(primary_key=True, foreign_key="user.id", ondelete="CASCADE")
 
 
+class SocialBookmark(SQLModel, table=True):
+    """V86: Instagram tarzı gönderi kaydetme (kullanıcı isteği).
+
+    Kaydetme beğenmeden bağımsızdır: yalnızca kaydeden kullanıcının
+    "Kaydedilenler" listesinde görünür, gönderi sahibine bildirim gitmez,
+    sayısı feed'de gösterilmez. Satır silinince CASCADE ile kayıt da düşer.
+    """
+
+    post_id: int = Field(
+        primary_key=True, foreign_key="socialpost.id", ondelete="CASCADE"
+    )
+    user_id: int = Field(primary_key=True, foreign_key="user.id", ondelete="CASCADE")
+    created_at: datetime = Field(default_factory=now, index=True)
+
+
 class SocialCommentLike(SQLModel, table=True):
     comment_id: int = Field(
         primary_key=True, foreign_key="socialcomment.id", ondelete="CASCADE"
@@ -200,6 +215,7 @@ SOCIAL_MODELS = (
     SocialPreview,
     SocialComment,
     SocialLike,
+    SocialBookmark,
     SocialCommentLike,
     SocialReport,
     SocialDecision,

@@ -73,6 +73,9 @@ export type SocialPost = {
   pinned: boolean;
   comments_closed: boolean;
   liked: boolean;
+  // V86: Instagram tarzı kaydetme — beğeniden bağımsız; yalnızca kaydeden
+  // kullanıcının Kaydedilenler listesinde görünür.
+  bookmarked?: boolean;
   like_count: number;
   comment_count: number;
   link_url?: string;
@@ -318,7 +321,8 @@ export function normalizeSocialFeedPost(value: unknown): SocialPost {
     (post.author_followed !== undefined && typeof post.author_followed !== "boolean") ||
     (post.author_support_available !== undefined && typeof post.author_support_available !== "boolean") ||
     (post.link_url !== undefined && post.link_url !== null && typeof post.link_url !== "string") ||
-    (post.cover_media_id !== undefined && post.cover_media_id !== null && !validId(post.cover_media_id))
+    (post.cover_media_id !== undefined && post.cover_media_id !== null && !validId(post.cover_media_id)) ||
+    (post.bookmarked !== undefined && post.bookmarked !== null && typeof post.bookmarked !== "boolean")
   ) {
     throw new ApiError(502, "Dental Akış gönderi alanları doğrulanamadı.");
   }
@@ -880,6 +884,28 @@ export const setPostLike = (t: string, id: number, liked: boolean) =>
     `/posts/${id}/like`,
     { method: "PUT", body: JSON.stringify({ liked }) },
   );
+// V86: Instagram tarzı gönderi kaydetme — beğeniden bağımsız. Yanıt yalnızca
+// kaydetme durumunu taşır (sayaç yok, bildirim yok).
+export const setPostSaved = (t: string, id: number, saved: boolean) =>
+  socialRequest<{ saved: boolean }>(
+    t,
+    `/posts/${id}/save`,
+    { method: "PUT", body: JSON.stringify({ saved }) },
+  );
+// V86: Kaydedilenler listesi — kaydedilme zamanına göre yeniden eskiye,
+// imleç sayfalamalı (next_before ile "Daha fazla"). Yanıt SocialPage
+// biçimine çevrilir: next_cursor = kullanıcının getSavedPosts(before)
+// imleci (son gönderi id'si), böylece usePagedRecords zinciri çalışır.
+export const getSavedPosts = async (t: string, before?: number) => {
+  const page = await socialRequest<{
+    items: SocialPost[];
+    next_before: number | null;
+  }>(t, `/posts/saved${before ? `?before=${before}` : ""}`);
+  return {
+    items: page.items.map((item) => normalizeSocialFeedPost(item)),
+    next_cursor: page.next_before,
+  } as SocialPage<SocialPost>;
+};
 export const patchPost = (
   t: string,
   p: SocialPost,

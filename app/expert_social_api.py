@@ -39,6 +39,7 @@ from app.expert_social_models import (
     SocialComment,
     SocialCommentLike,
     SocialLike,
+    SocialBookmark,
     SocialReport,
     SocialDecision,
     SocialModerationTask,
@@ -148,6 +149,11 @@ class FollowBody(Body):
 
 class LikeBody(Body):
     liked: bool
+
+
+class SaveBody(Body):
+    # V86: Instagram tarzı gönderi kaydetme — "saved" istemciyle aynı sözleşme.
+    saved: bool
 
 
 class ReportBody(Body):
@@ -740,6 +746,16 @@ def register(app, main):
                 )
             ).all()
         )
+        # V86: gönderi kaydetme (bookmark) — beğeniden bağımsız, yalnızca
+        # kaydeden kullanıcının "Kaydedilenler" listesi için. Feed'de sayı
+        # GÖSTERİLMEZ; sadece "ben kaydettim mi" boolean'ı taşınır.
+        bookmarked = set(
+            s.exec(
+                select(SocialBookmark.post_id).where(
+                    SocialBookmark.post_id.in_(ids), SocialBookmark.user_id == user.id
+                )
+            ).all()
+        )
         media = s.exec(
             select(SocialMedia)
             .where(SocialMedia.post_id.in_(ids))
@@ -785,6 +801,7 @@ def register(app, main):
                 like_count=likes.get(p.id, 0),
                 comment_count=comments.get(p.id, 0),
                 liked=p.id in liked,
+                bookmarked=p.id in bookmarked,
                 owned=p.author_id == user.id,
                 preview=json.loads(p.preview_json) if p.preview_json else None,
                 media=[
@@ -1283,6 +1300,40 @@ def register(app, main):
                 {"items": post_rows(s, rows, u), "next_cursor": cursor}, headers=HEADERS
             )
 
+    @r.get("/posts/saved")
+    def saved_posts(
+        request: Request,
+        before: Optional[int] = Query(default=None, ge=1),
+        limit: int = Query(default=20, ge=1, le=50),
+    ):
+        # V86: "Kaydedilenler" listesi — kaydedilme zamanına göre yeniden
+        # eskiye; imleç sayfalama (before = son görünen gönderi id'si değil,
+        # daha eski SocialBookmark.created_at eşik id'si).
+        # DİKKAT: bu rota /posts/{ident}'den ÖNCE tanımlanır; aksi halde
+        # "saved" path-param'a düşer ve int doğrulaması 422 döndürür.
+        u = actor(request)
+        with Session(main.engine) as s:
+            conditions = [
+                SocialBookmark.user_id == u.id,
+                SocialPost.status != "DELETED",
+            ]
+            # İmleç Python tarafında çözümlenir: None SQLAlchemy'ye asla
+            # "column == None" olarak sızamaz (ArgumentError'ü önler).
+            if before is not None:
+                conditions.append(SocialBookmark.post_id < before)
+            rows = s.exec(
+                select(SocialPost)
+                .join(SocialBookmark, SocialBookmark.post_id == SocialPost.id)
+                .where(*conditions)
+                .order_by(SocialBookmark.created_at.desc(), SocialBookmark.post_id.desc())
+                .limit(limit + 1)
+            ).all()
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            items = post_rows(s, rows, u)
+            next_before = items[-1]["id"] if has_more and items else None
+            return {"items": items, "next_before": next_before}
+
     @r.get("/posts/{ident}")
     def get_post(request: Request, ident: int):
         u = actor(request)
@@ -1421,6 +1472,29 @@ def register(app, main):
                     .where(SocialLike.post_id == ident)
                 ).one(),
             }
+
+    @r.put("/posts/{ident}/save")
+    def save_post(request: Request, ident: int, body: SaveBody):
+        # V86: Instagram tarzı gönderi kaydetme. Beğeniden FARKLARI:
+        # bildirim yok, sayaç yok, listesi yalnızca kaydeden kişi görür.
+        # Kaydetme hem PUBLISHED hem kendi taslak gönderileri için de
+        # geçerlidir (kullanıcı kendi gönderisini de kaydedebilsin) — ama
+        # görünürlük kuralı: göremediği bir gönderiyi zaten yükleyemez,
+        # load_post bu erişimi sağlar.
+        u = actor(request)
+        throttle(u, "save", 60)
+        with Session(main.engine) as s:
+            load_post(s, ident, u, request, lock=True)
+            old = s.get(SocialBookmark, (ident, u.id))
+            if body.saved and not old:
+                s.add(SocialBookmark(post_id=ident, user_id=u.id))
+            if not body.saved and old:
+                s.delete(old)
+            try:
+                s.commit()
+            except IntegrityError:
+                s.rollback()
+            return {"saved": body.saved}
 
     @r.get("/posts/{ident}/comments")
     def comments(

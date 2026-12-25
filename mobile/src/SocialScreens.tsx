@@ -36,7 +36,7 @@ import {
   submitDraft,
   chunkedDraftStore,
 } from "./socialDraft";
-import { ShareIcon } from "./academicIcons";
+import { ShareIcon, BookmarkIcon } from "./academicIcons";
 import { usePagedRecords } from "./usePagedRecords";
 import {
   createModerationResumeGate,
@@ -2111,6 +2111,27 @@ function PostCard({
               emoji yerine çizgi ikon; akademik yanıt satırıyla aynı. */}
           <ShareIcon size={20} color="#6B7A8F" />
         </Pressable>
+        {/* V86: Instagram tarzı kaydet ikonu — EN SAĞDA (paylaş okundan
+            sonra). Outline = kaydedilmemiş, dolu = kaydedilmiş. Kaydetme
+            beğeniden bağımsızdır: sayaç yok, bildirim yok; gönderi
+            "Kaydedilenler" listesine düşer. Uzman olmayan kullanıcılar da
+            kaydedebilir (sunucu yalnızca oturum ister). */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={post.bookmarked ? "Kaydedilenlerden çıkar" : "Gönderiyi kaydet"}
+          disabled={busy}
+          onPress={() =>
+            void mutate(async () => {
+              const r = await api.setPostSaved(token, post.id, !post.bookmarked);
+              // mutate PostCard'ın onUpdate'ine tam gönderi taşır; burada
+              // yalnızca bookmarked bayrağı döner, kalan alanlar korunur.
+              return { ...post, bookmarked: r.saved };
+            })
+          }
+          hitSlop={8}
+        >
+          <BookmarkIcon size={20} filled={!!post.bookmarked} />
+        </Pressable>
       </View>
       {showExpertActions && post.status === "PUBLISHED" && (
         <View style={s.row}>
@@ -2735,6 +2756,122 @@ export function DentalFlow({
             />
           </View>
         </Sheet>
+      )}
+    </View>
+  );
+}
+
+// V86: Kaydedilenler ekranı — Instagram'ın "Kaydedilen" sekmesi gibi.
+// Kullanıcı gönderi altındaki bookmark ikonuyla kaydettiği gönderileri
+// burada görür (kaydedilme zamanına göre yeniden eskiye). Uzman olmayan
+// kullanıcılar da kaydedebilir; buradan profile ve yorumlara gidilir.
+// Kaydet kaldırılınca (PostCard'taki ikon) satır listeden düşer.
+export function SavedPosts({
+  token,
+  user,
+  navigation,
+}: {
+  token: string;
+  user: User;
+  navigation: any;
+}) {
+  const pages = usePagedRecords<api.SocialPost>(
+    `saved:${user.id}:${token}`,
+    async (before) => {
+      const p = await api.getSavedPosts(token, before);
+      return { items: p.items, next_before: p.next_cursor };
+    },
+    false,
+    true,
+  );
+  const [image, setImage] = useState<{ media: api.SocialPost["media"]; index: number } | null>(null);
+  const [comments, setComments] = useState<api.SocialPost | null>(null);
+  const profile = (authorId: number, authorName: string) => {
+    navigation.navigate("ExpertProfile", { id: authorId, name: authorName });
+  };
+  return (
+    <View style={s.page}>
+      <FlatList
+        data={pages.items}
+        keyExtractor={(p) => String(p.id)}
+        contentContainerStyle={s.pad}
+        initialNumToRender={5}
+        maxToRenderPerBatch={5}
+        windowSize={7}
+        refreshing={pages.busy}
+        onRefresh={pages.refresh}
+        ListHeaderComponent={
+          <View style={{ marginBottom: 10 }}>
+            <Text style={s.title}>Kaydedilenler</Text>
+            <Text style={s.meta}>
+              Bookmark ikonuyla kaydettiğiniz gönderiler burada görünür.
+            </Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <PostCard
+            token={token}
+            userId={user.id}
+            post={item}
+            onFollow={async () => false}
+            showExpertActions={false}
+            onSupport={() => {}}
+            onUpdate={(p) => {
+              // Kaydet kaldırıldıysa satırı listeden çıkar; diğer
+              // güncellemeler (beğeni vb.) yerinde günceller.
+              pages.setItems((current) =>
+                p === null || p.bookmarked === false
+                  ? current.filter((row) => row.id !== (p ? p.id : item.id))
+                  : current.map((row) => (row.id === p.id ? p : row)),
+              );
+            }}
+            onComments={() => setComments(item)}
+            onProfile={() => profile(item.author_id, item.author_name)}
+            onImage={(media, index) => setImage({ media, index })}
+            onEdit={() => {}}
+          />
+        )}
+        ListEmptyComponent={
+          <Text style={s.meta}>
+            {pages.busy ? "Yükleniyor…" : "Henüz kaydedilmiş gönderi yok."}
+          </Text>
+        }
+        ListFooterComponent={
+          pages.hasMore ? (
+            <Button
+              title="Daha fazla göster"
+              disabled={pages.busy}
+              onPress={pages.loadMore}
+            />
+          ) : null
+        }
+      />
+      {comments && (
+        <Comments
+          key={`saved-comments:${comments.id}`}
+          token={token}
+          userId={user.id}
+          post={comments}
+          onCountChange={() => {}}
+          onClose={() => setComments(null)}
+          onProfile={profile}
+        />
+      )}
+      {image && (
+        <NativeSocialMediaViewer
+          key={`saved-media:${image.media.map((item) => item.id).join(",")}`}
+          visible={!!image}
+          token={token}
+          media={image.media}
+          initialIndex={image.index}
+          onClose={() => setImage(null)}
+        />
+      )}
+      {!!pages.error && (
+        <View style={{ padding: 16 }}>
+          <Text style={s.error}>{pages.error}</Text>
+          <Button title="Tekrar dene" onPress={pages.refresh} />
+        </View>
       )}
     </View>
   );

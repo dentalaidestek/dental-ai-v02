@@ -18,7 +18,7 @@ const badgePalette:Record<'green'|'amber'|'red'|'blue'|'gray',{bg:string;fg:stri
 type BadgeTone=keyof typeof badgePalette;
 const badgeTone=(status?:string|null):BadgeTone=>badgeTones[String(status||'')]||'gray';
 const availabilityLabel=(availability:string)=>availability==='AVAILABLE'?'Müsait':availability==='BUSY'?'Meşgul':availability==='SCHEDULED'?'Randevulu':'Pasif';
-export default function NativeProfessional({token,onChanged,onPublicProfile,onBusyChanged,mode='all',hasPhoto}:{token:string;onChanged:()=>void;onPublicProfile?:()=>void;onBusyChanged?:(busy:boolean)=>void;mode?:'all'|'professional'|'expert';hasPhoto?:boolean}){
+export default function NativeProfessional({token,onChanged,onPublicProfile,onSavedPosts,onBusyChanged,mode='all',hasPhoto}:{token:string;onChanged:()=>void;onPublicProfile?:()=>void;onSavedPosts?:()=>void;onBusyChanged?:(busy:boolean)=>void;mode?:'all'|'professional'|'expert';hasPhoto?:boolean}){
  const sessionRenderKey=useSessionRenderKey(token);
  const [state,setState]=useState<{scopeKey:string;data:Professional}|null>(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[title,setTitle]=useState(''),[editor,setEditor]=useState(false),[draft,setDraft]=useState<ExpertDraft>(emptyDraft),[purpose,setPurpose]=useState<'membership'|'title'|'expert'|null>(null),[file,setFile]=useState<DocumentChoice|undefined>(),[documentType,setDocumentType]=useState(''),[consent,setConsent]=useState(false),[rules,setRules]=useState<ExpertRules|null>(null),[rulesConsent,setRulesConsent]=useState(false),[showPerformance,setShowPerformance]=useState(false);
  const mounted=useRef(true),scope=useRef(sessionRenderKey),generation=useRef(0),lock=useRef(false),changed=useRef(onChanged);scope.current=sessionRenderKey;changed.current=onChanged;
@@ -93,6 +93,9 @@ export default function NativeProfessional({token,onChanged,onPublicProfile,onBu
     {data.expert&&data.expert.application_status!=='SUBMITTED'&&<>{menuRow('📄','Uzmanlık Belgesini Güncelle',()=>openDocument('expert'))}</>}
     {!!expertData?.credential_document_name&&<>{menuRow('📄','Uzmanlık Belgesini Görüntüle',()=>void viewDocument('expert'))}</>}
     {data.expert?.verification_status==='VERIFIED'&&onPublicProfile&&menuRow('👁','Yayınlanan Profilimi Gör',onPublicProfile)}
+    {/* V86: kullanıcı isteği — uzmanlık profili ayarlarına Kaydedilen
+        Gönderiler alanı: bookmark ikonuyla kaydedilen gönderiler. */}
+    {onSavedPosts&&menuRow('🔖','Kaydedilen Gönderiler',onSavedPosts)}
    </>:<View style={s.centerRow}>{button('Uzman Olarak Başvur',()=>{setEditor(value=>!value);setPurpose(null);setFile(undefined);setError('')},false,'primary')}</View>}
   </>:<Text style={s.meta}>Uzman Diş Hekimi, Dr. Öğr. Üyesi, Doç. Dr. veya Prof. Dr. unvanı ve ayrıca uzmanlık belgesi onayı gerekir.</Text>}
  </View>

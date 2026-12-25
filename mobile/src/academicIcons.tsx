@@ -35,6 +35,15 @@ export function ShareIcon({size=20,color='#8A94A6'}:IconProps){
  </Svg>
 }
 
+export function BookmarkIcon({size=20,color='#161823',filled=false}:IconProps&{filled?:boolean}){
+ // V86: Instagram tarzı kaydet ikonu — ince çizgili kitap işareti.
+ // filled=true iken içi dolar (Instagram'ın dolu bookmark'ı gibi);
+ // aksi halde outline. Beğeni kalbiyle aynı 1.7 çizgi dili.
+ return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+  <Path fill={filled?color:'none'} d="M6 3h12a1 1 0 0 1 1 1v16.2a.8.8 0 0 1-1.24.67L12 16.4l-5.76 4.47A.8.8 0 0 1 5 20.2V4a1 1 0 0 1 1-1z"/>
+ </Svg>
+}
+
 export function RefreshIcon({size=20,color='#8A94A6'}:IconProps){
  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
   <Polyline points="23 4 23 10 17 10"/>
