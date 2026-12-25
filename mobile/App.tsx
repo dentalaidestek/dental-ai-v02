@@ -12,7 +12,7 @@ import useSessionRenderKey from "./src/useSessionRenderKey";
 import {resolvePatientMediaRouteId} from "./src/patientMediaRoute";
 import {patientAnalysisHistoryStatus} from "./src/patientHistoryPresentation";
 import React,{useCallback,useEffect,useRef,useState}from"react";
-import{ActivityIndicator,Alert,AppState,FlatList,KeyboardAvoidingView,Linking,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View,Image}from"react-native";
+import{ActivityIndicator,Alert,AppState,FlatList,Keyboard,KeyboardAvoidingView,Linking,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View,Image}from"react-native";
 import{NavigationContainer,createNavigationContainerRef,useNavigation,useIsFocused}from"@react-navigation/native";
 import{createBottomTabNavigator}from"@react-navigation/bottom-tabs";
 import{createNativeStackNavigator}from"@react-navigation/native-stack";
@@ -583,15 +583,38 @@ function AppContent(){
  return session?<Main key={session.user.id} token={session.token} user={session.user} signOut={signOut} onUserChanged={user=>setSession(current=>current?.token===session.token?{...current,user}:current)}/>:<Login done={(token,user)=>setSession({token,user})}/>;
 }
 
-// V80: KLAVYE KÖK DÜZELTMESİ (kullanıcı SS bulgusu — 'mesaj yazma butonu
-// klavyenin altına düşüyor, sadece yorumda değil: AI sohbet, blog yazma,
-// sesli muayene metni, her yazı alanında'). Android'de app.json
-// softwareKeyboardLayoutMode artık 'resize' (pencere klavye dışı alana
-// küçülür) VE buradaki davranış 'height' DEĞİL undefined'tır: 'height'
-// klavye açılınca içeriği aşağı kaydırıp yazma alanını görünmez eder,
-// 'resize' + undefined birlikte tüm ekranda içerik klavyenin ÜSTÜNDE
-// kalır. iOS 'padding' aynı kalır (resize mekanizması yok).
-export default function App(){return <SafeAreaProvider><StatusBar style="dark" backgroundColor="#F5F7FA"/><SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:C.bg}}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}><AppContent/></KeyboardAvoidingView></SafeAreaView></SafeAreaProvider>}
+// V82: GLOBAL KLAVYE KÖK DÜZELTMESİ — V80 yaklaşımı YETERSİZ kaldı.
+// 'softwareKeyboardLayoutMode: resize' app.json'da Expo prebuild'inde
+// AndroidManifest'e windowSoftInputMode=adjustResize olarak işlenir, ANCAK
+// Android 15 edge-to-edge'de VE Expo 54 / RN 0.81'in saydam status bar +
+// translucent navigation ayarında bu mod bazen pencereyi küçültMEZ;
+// KeyboardAvoidingView undefined behavior da hiçbir itme yapmaz →
+// yazma alanı klavyenin altında kalır (kullanıcı SS'leri: AI sohbet,
+// blog, sesli muayene, yorum — 'benim sistemde de olmasın').
+// GERÇEK çözüm (V79'da yorum panelinde KANITLANMIŞ mekanizmanın
+// uygulama-geneli versiyonu): Android'de klavye YÜKSEKLİĞİ klavye
+// eventlerinden ölçülür ve kök pencereye paddingBottom olarak uygulanır
+// — pencere ne olursa olsun içerik fiziksel olarak klavyenin ÜSTÜNE
+// itilir. 'height' behavior (V79'a kadar) aynı işi yapardı ama listede
+// ters kaydırma yaratıyordu; paddingBottom yaklaşımı KAV'a gerek bırakmaz,
+// kaydırmayı bozmaz, TÜM ekranlarda (AI sohbet, blog, sesli muayene
+// metni, yorum paneli, arama) çalışır. iOS 'padding' (resize yok, KAV
+// klavye dışı alana göre içerik taşır) olduğu gibi kalır.
+function RootKeyboardShim({children}:{children:React.ReactNode}){
+ const kbPad=useKeyboardBottomPadding();
+ return <View style={{flex:1,...(kbPad?{paddingBottom:kbPad}:{})}}>{children}</View>;
+}
+function useKeyboardBottomPadding(){
+ const [pad,setPad]=React.useState(0);
+ React.useEffect(()=>{
+  if(Platform.OS!=="android")return;
+  const show=Keyboard.addListener("keyboardDidShow",(e)=>{const h=Number(e?.endCoordinates?.height)||0;setPad(h>0?h:0)});
+  const hide=Keyboard.addListener("keyboardDidHide",()=>setPad(0));
+  return()=>{show.remove();hide.remove()};
+ },[]);
+ return pad;
+}
+export default function App(){return <SafeAreaProvider><StatusBar style="dark" backgroundColor="#F5F7FA"/><SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:C.bg}}><RootKeyboardShim><AppContent/></RootKeyboardShim></SafeAreaView></SafeAreaProvider>}
 
 const s=StyleSheet.create({
  splash:{flex:1,backgroundColor:C.navy,alignItems:"center",justifyContent:"center"},brand:{color:C.white,fontSize:25,fontWeight:"900",marginTop:14,letterSpacing:1},splashSub:{color:"#B9C7D8",marginTop:7},

@@ -177,11 +177,18 @@ export async function socialRequest<T>(
   const method = (init.method || "GET").toUpperCase();
   const isUpload = init.body instanceof FormData;
   const idempotentShare = method === "POST" && /\/posts\/?$/.test(path);
+  // V81 (repoya alındı): yorum oluşturma da idempotency_key taşır (sunucu
+  // aynı anahtarı 200 + mevcut satırla yanıtlar) — sunucu geçici 5xx'inde
+  // (deploy, aşırı yük) "yorum yazamıyorum" için otomatik yeniden deneme
+  // güvenlidir.
+  const idempotentComment =
+    method === "POST" && /\/posts\/\d+\/comments\/?$/.test(path);
   const retryable =
     method === "GET" ||
     method === "HEAD" ||
     isUpload ||
-    idempotentShare;
+    idempotentShare ||
+    idempotentComment;
   try {
     return await socialRequestOnce<T>(token, path, init, activeSocialBase);
   } catch (error) {

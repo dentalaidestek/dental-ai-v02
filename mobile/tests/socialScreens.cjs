@@ -573,7 +573,11 @@ test('V77 comments sheet, replies, emoji strip and profile flow follow TikTok pa
  // panel marginBottom ile klavye kadar YUKARI İTİLİR; klavye kapalıyken alt
  // safe-area payı nav bar çakışmasını önler (SS 22:26:07'de üst üste binme).
  assert.match(sheet,/marginBottom: sheetBottom/,'panel klavye kadar yukarı itilir');
- assert.match(sheet,/const sheetBottom = kbHeight > 0 \? kbHeight : bottomInset/,'klavye açıkken klavye, kapalıyken safe-area payı');
+ // V82: sheetBottom artık resizeApplied algısıyla — resize işi yaptıysa
+ // ek marj SIFIR (çifte itme yok), yapmadıysa klavye kadar manuel itilir;
+ // klavye kapalıyken alt safe-area payı nav bar çakışmasını önler.
+ assert.match(sheet,/kbHeight > 0 \? \(resizeApplied \? 0 : kbHeight\) : bottomInset/,'resize varsa marj sıfır, yoksa klavye; kapalıyken safe-area payı');
+ assert.match(sheet,/const resizeApplied = kbHeight > 0 && maxWinRef\.current - winHeight > 80/,'resize uygulanması pencere ölçümünden algılanır');
  assert.match(sheet,/Math\.round\(visibleHeight \* 0\.72\)/,'sheet görünür alanın ~%72si');
  assert.match(sheet,/Dimensions\.addEventListener\("change"/,'klavye/pencere değişimi dinlenir');
  assert.match(sheet,/keyboardWillShow/,'iOS klavye açılışı dinlenir');
@@ -607,8 +611,11 @@ test('V78 keyboard-aware sheet, named reply target and auto-focus follow the Tik
  const source=fs.readFileSync(require.resolve('../src/SocialScreens.tsx'),'utf8');
  const comments=source.slice(source.indexOf('function Comments('),source.indexOf('function PostCard('));
  // Yanıt hedefi İSİMLE gösterilir; İptal yanıt modundan çıkış yapar.
- assert.match(comments,/Yanıt: \{replyTo\?\.name/,'yanıt hedefi isimle gösterilir');
+ // V81 (repoya alındı): ham kimlik ekranda ASLA görünmez — hedef adı
+ // replyToName'den gelir; çözülemezse yalnız "Yanıt · İptal" yazar.
+ assert.match(comments,/\{replyToName \? `Yanıt: \$\{replyToName\} · İptal` : "Yanıt · İptal"\}/,'yanıt hedefi isimle gösterilir');
  assert.doesNotMatch(comments,/Yanıt #\$\{parent/,'isimsiz "Yanıt #N" kalktı');
+ assert.match(comments,/const replyToName/,'yanıt hedefi adı çözülür (V81)');
  // Yanıtla'ya basınca input otomatik odaklanır (V76'da kutu açılıyordu).
  assert.match(comments,/composerInput\.current\?\.focus\(\)/,'yanıtla basınca input odaklanır');
  assert.match(comments,/function beginReply\(/,'beginReply akışı tanımlı');

@@ -895,7 +895,25 @@ function Sheet({
   // yazma kutusu sistem gezinme çubuğuyla ÇAKIŞMASIN (SS 22:26:07'de
   // kutu nav bar ile üst üste binmişti); (3) panel yüksekliği daima
   // görünür alanın ~%72'si — klavye açıkken de kapalıyken de tutarlı.
+  // V82: RootKeyboardShim (App.tsx) kök pencereye paddingBottom uygular;
+  // klavye artık TÜM Modal-DIŞI ekranlarda içeriği iter. Sheet bir Modal
+  // İÇİNDEDİR — Modal penceresi kök padding'i taşımaz; Sheet kendi klavye
+  // ölçümünü korur. V81 taşıyıcısından repoya alınan çifte-itme koruması
+  // da burada: resize UYGULANMIŞSA (pencere referanstan belirgin küçükse)
+  // ek marj SIFIR — panel ile klavye arasında boşluk açılmaz; pencere
+  // küçülmediyse V79'daki gibi klavye kadar manuel itilir.
   const [kbHeight, setKbHeight] = useState(0);
+  // V81: klavyesiz TAM pencere yüksekliği ayrı tutulur (resize algısı için).
+  const maxWinRef = useRef<number>(
+    (() => {
+      try {
+        return Dimensions.get("window").height || 720;
+      } catch {
+        return 720;
+      }
+    })(),
+  );
+  const kbHeightRef = useRef(0);
   const [winHeight, setWinHeight] = useState(() => {
     try {
       return Dimensions.get("window").height || 720;
@@ -915,19 +933,55 @@ function Sheet({
   } catch {
     bottomInset = 0;
   }
-  const visibleHeight = Math.max(240, winHeight - kbHeight);
+  // V81 (repoya alındı): resize algısı — klavye açıkken pencere referanstan
+  // belirgin biçimde küçükse işi native resize yapmıştır; manuel marj
+  // SIFIR. Küçülmediyse V79'daki gibi klavye kadar manuel itilir. İki
+  // durumda da alt kenar klavyenin ÜSTÜNDE kalır.
+  const resizeApplied = kbHeight > 0 && maxWinRef.current - winHeight > 80;
+  const visibleHeight = Math.max(
+    240,
+    kbHeight > 0
+      ? Math.min(winHeight, Math.max(240, maxWinRef.current - kbHeight))
+      : Math.max(maxWinRef.current, winHeight),
+  );
   const sheetHeight = Math.round(visibleHeight * 0.72);
   useEffect(() => {
     const updateWindow = () => {
       try {
-        setWinHeight(Dimensions.get("window").height || 720);
+        const h = Dimensions.get("window").height || 720;
+        setWinHeight(h);
+        // Klavye kapalı ölçüm her zaman klavyesiz referansı tazeler.
+        if (kbHeightRef.current <= 0) {
+          maxWinRef.current = Math.max(maxWinRef.current, h);
+        }
       } catch {
         /* ölçüm başarısızsa son değer kalır */
       }
     };
     const applyKb = (height: number) => {
+      let current = winHeight;
+      try {
+        current = Dimensions.get("window").height || current;
+      } catch {
+        /* Modal penceresinde ölçüm bazen gecikir — son değer kalır */
+      }
+      kbHeightRef.current = height > 0 ? height : 0;
       setKbHeight(height > 0 ? height : 0);
-      updateWindow();
+      setWinHeight(current);
+      if (height <= 0) {
+        maxWinRef.current = Math.max(maxWinRef.current, current);
+      } else {
+        // resize bazı cihazlarda olaydan SONRA oturur: kısa gecikmeyle
+        // pencereyi yeniden oku; küçüldüyse marj kendiliğinden sıfırlanır.
+        setTimeout(() => {
+          try {
+            const h = Dimensions.get("window").height || current;
+            setWinHeight(h);
+          } catch {
+            /* yoksay */
+          }
+        }, 120);
+      }
     };
     const listeners = [
       Dimensions.addEventListener("change", updateWindow),
@@ -946,8 +1000,10 @@ function Sheet({
       Keyboard.addListener(hideEvent, () => applyKb(0)),
     );
     return () => listeners.forEach((l) => l.remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const sheetBottom = kbHeight > 0 ? kbHeight : bottomInset;
+  const sheetBottom =
+    kbHeight > 0 ? (resizeApplied ? 0 : kbHeight) : bottomInset;
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.ttSheetDim}>
@@ -1360,6 +1416,10 @@ function Comments({
     [commentCount, setCommentCount] = useState(post.comment_count),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    // V81 (repoya alındı): liste yükleme hatası AYRI durum — yazma kutusunun
+    // üstünde değil LİSTENİN üstünde görünür; "Henüz yorum yok." yanlış bilgi
+    // olur (SS'lerde "7 yorum" başlığıyla birlikte görünüyordu).
+    [loadError, setLoadError] = useState(""),
     [parent, setParent] = useState<number | undefined>(),
     // V78: yanıt hedefi İSİMLE gösterilir ("Yanıt: {ad} · İptal") —
     // "Yanıt #3" gibi isimsiz indeks yerine TikTok'taki gibi kime yanıt
@@ -1380,8 +1440,30 @@ function Comments({
       if (after) commentPageRequest.current = request;
       else commentPageRequest.current = null;
       setBusy(true);
+      setLoadError("");
       try {
-        const page = await api.getComments(token, post.id, after);
+        // V81 (repoya alındı): sunucu geçici 5xx'inde (Render deploy arası,
+        // aşırı yük) liste KENDİLİĞİNDEN iyileşir — 2. deneme 2.5 sn sonra
+        // gelir; kalıcı hata varsa "Yorumlar yüklenemedi." + Tekrar dene
+        // görünür. Sosyal istek katmanı zaten uç/yedek denemesi yapıyor;
+        // bu üst katmandır.
+        let page: Awaited<ReturnType<typeof api.getComments>> | null = null;
+        let lastError: unknown = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (request !== commentLoadGeneration.current) return;
+          try {
+            page = await api.getComments(token, post.id, after);
+            break;
+          } catch (e) {
+            lastError = e;
+            const status = (e as { status?: number })?.status ?? 0;
+            const transient =
+              status === 408 || status === 429 || (status >= 500 && status < 600);
+            if (!transient || attempt === 1) break;
+            await new Promise((r) => setTimeout(r, 2500));
+          }
+        }
+        if (!page) throw lastError;
         if (request !== commentLoadGeneration.current) return;
         setItems((v) =>
           after
@@ -1403,7 +1485,9 @@ function Comments({
         }
         setError("");
       } catch (e) {
-        if (request === commentLoadGeneration.current) setError(message(e));
+        // V81 (repoya alındı): yükleme hatası LİSTENİN üstünde görünür;
+        // "Henüz yorum yok." yalnız gerçekten boş liste için kalır.
+        if (request === commentLoadGeneration.current) setLoadError(message(e));
       } finally {
         if (commentPageRequest.current === request) {
           commentPageRequest.current = null;
@@ -1475,6 +1559,18 @@ function Comments({
     d.update({ link: String(id) });
     composerInput.current?.focus();
   }
+  // V81 (repoya alındı): yanıt hedefinin GÖRÜNEN adı — (a) Yanıtla basılınca
+  // seçilen ad; yoksa (b) taslaktaki hedef kimliğin listedeki satırından
+  // çözülen yazar adı; o da yoksa boş ("Yanıt · İptal" kalır).
+  const draftReplyId =
+    d.draft.link && /^\d+$/.test(d.draft.link) ? Number(d.draft.link) : null;
+  const replyToName = (
+    replyTo?.name ||
+    (draftReplyId !== null
+      ? items.find((x) => x.id === draftReplyId)?.author_name
+      : undefined) ||
+    ""
+  ).trim();
   return (
     <Sheet
       title={`${commentCount} yorum`}
@@ -1482,7 +1578,23 @@ function Comments({
         if (!lock.current) onClose();
       }}
     >
+      {/* V81 (repoya alındı): liste yükleme hatası LİSTENİN ÜSTÜNDE —
+          yazma alanının üstünde duran hata bantı SS'lerde kutuyu eziyordu;
+          ayrı durum ayrı yerde. "Tekrar dene" kalıcı hatayı tek dokunuşla
+          yeniden dener. */}
+      {!!loadError && !busy && (
+        <View style={s.ttLoadErrorBar}>
+          <Text style={s.error} accessibilityRole="alert">
+            {loadError}
+          </Text>
+          <Button title="Tekrar dene" disabled={busy} onPress={() => void load()} />
+        </View>
+      )}
+      {/* V81 (repoya alındı): liste SINAIRLIDIR — flex:1 verilmezse çok
+          yorumda liste içerik yüksekliğiyle uzayıp yazma alanını panelin
+          ALTINDAN itiyordu (composer kaybolur). */}
       <FlatList
+        style={s.ttCommentList}
         data={items}
         keyExtractor={(x) => String(x.id)}
         contentContainerStyle={s.pad}
@@ -1512,9 +1624,23 @@ function Comments({
           />
         )}
         ListEmptyComponent={
-          <Text style={s.meta}>
-            {busy ? "Yükleniyor…" : "Henüz yorum yok."}
-          </Text>
+          // V81 (repoya alındı): hata varsa "Henüz yorum yok." gösterilmez
+          // (SS'lerde 7 yorum başlığıyla birlikte görünüyordu); yerine
+          // açıklayıcı metin + deneme.
+          busy ? (
+            <Text style={s.meta}>Yükleniyor…</Text>
+          ) : loadError ? (
+            <View>
+              <Text style={s.meta}>Yorumlar yüklenemedi.</Text>
+              <Button
+                title="Tekrar dene"
+                disabled={busy}
+                onPress={() => void load()}
+              />
+            </View>
+          ) : (
+            <Text style={s.meta}>Henüz yorum yok.</Text>
+          )
         }
         ListFooterComponent={
           next ? (
@@ -1530,9 +1656,13 @@ function Comments({
           placeholder), sağında gönderme aksiyonu; V77'de hızlı emoji satırı
           kullanıcı isteğiyle kaldırıldı. */}
       <View style={s.composer}>
-        {/* V78: yanıt hedefi İSİMLE — "Yanıt: {ad} · İptal". "Yanıt #3"
-            gibi isimsiz indeks yerine TikTok'taki gibi kime yanıt verildiği
-            doğrudan okunur; İptal yanıt modundan çıkıp odaklamayı bırakır. */}
+        {/* V78: yanıt hedefi İSİMLE — "Yanıt: {ad} · İptal". V81 (repoya
+            alındı): "Yanıt #12345" gibi HAM KİMLİKLER tamamen kalktı —
+            hedef adı (a) Yanıtla basılınca seçilen ad, yoksa (b) taslakta
+            saklanan hedef kimliğin listedeki satırından çözülen yazar adı,
+            o da yoksa (c) yalnız "Yanıt" yazısıdır. Backend kimliği
+            kullanıcıya asla görünmez; İptal yanıt modundan çıkıp odaklamayı
+            bırakır. */}
         {(parent || d.draft.link) && (
           <Pressable
             disabled={d.draft.attempted}
@@ -1543,7 +1673,7 @@ function Comments({
             }}
           >
             <Text style={s.ttSeeReplies}>
-              Yanıt: {replyTo?.name || `#${parent || d.draft.link}`} · İptal
+              {replyToName ? `Yanıt: ${replyToName} · İptal` : "Yanıt · İptal"}
             </Text>
           </Pressable>
         )}
@@ -2737,6 +2867,19 @@ const s = StyleSheet.create({
   ttHeart: { fontSize: 22, color: "#161823", lineHeight: 26 },
   ttHeartActive: { fontSize: 22, color: "#FE2C55", lineHeight: 26 },
   ttLikeCount: { fontSize: 12, color: "#8A8A8A", marginTop: 2 },
+  // V81 (repoya alındı): yorum listesi sabit yükseklikli panel içinde
+  // SINAIRLIDIR — listeye flex:1 verilmezse çok yorumda liste içerik
+  // yüksekliğiyle uzayıp yazma alanını panelin ALTINDAN itiyordu.
+  ttCommentList: { flex: 1 },
+  // V81 (repoya alındı): yükleme hatası bandı listenin üstünde;
+  // kutunun üstüne binmez.
+  ttLoadErrorBar: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0D5D5",
+  },
   // V76: TikTok birebir yazma alanı — tek satır gri pill, solda placeholder
   // "Yorum ekleyin...", sağda vurgulu Gönder yazısı.
   ttComposerRow: { marginTop: 8 },
