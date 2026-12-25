@@ -74,3 +74,9 @@ Deterministik skor: içerik-F1 (stopword süzülmüş) + kaynak gösterimi
   PARTIAL/FAIL görünebilir; jüri raporu bunu ayrı sütunda (cited) raporlar.
 - Uzmanlık etiketi klasör kökenlidir; bazı sorular meşru biçimde çok-uzmanlıklıdır
   (yönlendirme metriği bu yüzden ihtiyatlı yorumlanmalı).
+
+## Canlı koşu sonuçları (2026-12-26)
+
+LLM backbone açık/kapalı karşılaştırmalı canlı koşu ve 3 sözleşme düzeltmesi:
+[`live_results/report.md`](live_results/report.md) (n=51 anlama + n=17 uçtan
+uca; sağlayıcı: GLM-4-Plus). Anahtar bu koşuda da sisteme verilmedi.

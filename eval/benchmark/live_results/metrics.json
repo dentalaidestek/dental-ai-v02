@@ -1,0 +1,237 @@
+{
+ "n": 17,
+ "answered": 17,
+ "pass": 0.0,
+ "partial": 0.35294117647058826,
+ "fail": 0.6470588235294118,
+ "no_answer": 0.0,
+ "f1_avg": 0.0698,
+ "recall_avg": 0.3806,
+ "cited": 0.7058823529411765,
+ "golden_source_in_drafts": 0.6470588235294118,
+ "golden_in_top3_routing": 0.7058823529411765,
+ "latency_s_avg": 90.43,
+ "mode_llm": 0.9411764705882353,
+ "colloquial": {
+  "n": 11,
+  "recall_avg": 0.3665,
+  "cited": 0.5454545454545454
+ },
+ "case": {
+  "n": 8,
+  "recall_avg": 0.4051,
+  "cited": 0.875
+ },
+ "by_specialty": {
+  "dental_anesthesiology": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.0588,
+   "cited": false,
+   "golden_src": true,
+   "routed": [
+    "dental_anesthesiology",
+    "pharmacology",
+    "oral_surgery"
+   ]
+  },
+  "emergency_first_aid": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 0.8077,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "emergency_first_aid",
+    "general_dentistry",
+    "oral_surgery"
+   ]
+  },
+  "endodontics": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.3333,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "endodontics",
+    "restorative",
+    "prosthodontics"
+   ]
+  },
+  "forensic_dentistry": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.0588,
+   "cited": true,
+   "golden_src": false,
+   "routed": [
+    "general_dentistry"
+   ]
+  },
+  "laser_dentistry": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 0.6415,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "laser_dentistry",
+    "oral_surgery",
+    "general_dentistry"
+   ]
+  },
+  "occlusion": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.1154,
+   "cited": false,
+   "golden_src": false,
+   "routed": [
+    "oral_surgery",
+    "general_dentistry"
+   ]
+  },
+  "oral_diagnosis_radiology": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.2895,
+   "cited": true,
+   "golden_src": false,
+   "routed": [
+    "oral_diagnosis_radiology",
+    "general_dentistry",
+    "oral_pathology"
+   ]
+  },
+  "oral_pathology": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.2353,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "oral_pathology",
+    "general_dentistry",
+    "periodontology"
+   ]
+  },
+  "oral_surgery": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.1579,
+   "cited": true,
+   "golden_src": false,
+   "routed": [
+    "pedodontics",
+    "pharmacology",
+    "general_dentistry"
+   ]
+  },
+  "orthodontics": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.1,
+   "cited": false,
+   "golden_src": true,
+   "routed": [
+    "occlusion",
+    "orthodontics",
+    "general_dentistry"
+   ]
+  },
+  "pedodontics": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.25,
+   "cited": false,
+   "golden_src": false,
+   "routed": [
+    "restorative",
+    "oral_diagnosis_radiology",
+    "general_dentistry"
+   ]
+  },
+  "periodontology": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 0.5532,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "oral_pathology",
+    "periodontology",
+    "general_dentistry"
+   ]
+  },
+  "pharmacology": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 1.0,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "pharmacology",
+    "general_dentistry",
+    "oral_pathology"
+   ]
+  },
+  "prosthodontics": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.5556,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "prosthodontics",
+    "general_dentistry",
+    "restorative"
+   ]
+  },
+  "public_health": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 0.5366,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "public_health",
+    "pedodontics",
+    "general_dentistry"
+   ]
+  },
+  "restorative": {
+   "n": 1,
+   "verdict": "PARTIAL",
+   "recall": 0.6458,
+   "cited": true,
+   "golden_src": true,
+   "routed": [
+    "restorative",
+    "dental_materials",
+    "general_dentistry"
+   ]
+  },
+  "surgical_disease": {
+   "n": 1,
+   "verdict": "FAIL",
+   "recall": 0.1304,
+   "cited": false,
+   "golden_src": false,
+   "routed": [
+    "oral_surgery",
+    "restorative",
+    "periodontology"
+   ]
+  }
+ },
+ "understand": {
+  "n": 51,
+  "ok": 47,
+  "llm_top1": 0.40425531914893614,
+  "llm_top3": 0.574468085106383,
+  "det_top1": 0.09803921568627451,
+  "e2e_hit12": 0.2765957446808511,
+  "retrieval_gold_hit12": 0.7659574468085106
+ }
+}

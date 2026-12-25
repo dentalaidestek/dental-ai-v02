@@ -92,11 +92,43 @@ Kapalıyken davranış öncekiyle birebir aynıdır (35 test: 24 mevcut + 11 yen
 `{"mode": "llm" | "deterministic" | "deterministic_fallback", "model": "...",
 "intent": "..."}` — hangi "beynin" cevapladığı her istekte görünür.
 
-## 6. Bilinmeyenler / sonraki adımlar
+## 6. Kapalı sınav ölçümü (2026-12-26) — bulgular ve sözleşme düzeltmeleri
+
+1000 soruluk held-out sınav seti (`eval/benchmark/`) üzerinde canlı koşu,
+sağlayıcı köprüsüyle (GLM-4-Plus) gerçek `answer_question` hattını çalıştırdı
+(uzmanlık başına 3 soruluk anlama örneklemi: n=51; uçtan uca yanıt örneklemi:
+uzmanlık başına 1). İki sözleşme hatası **ölçümle** bulundu ve düzeltildi:
+
+1. **Tek-yığın sorgu birleştirme erişimi bozuyor.** `enriched_query` soru +
+   arama terimlerini tek metinde birleştiriyordu; terim kapsama skoru sulanıp
+   altın birim top-12'den düşüyordu (B0002: sıra 10 → bulunamıyor).
+   **Düzeltme:** `retrieval_context_queries()` sorguları AYRI verir;
+   `knowledge_pack.retrieve_multi()` sorunun kendi top-12'sini TAM GARANTİ
+   eder, çoklu sorguda bağlam bütçesini +8 birimle (≤20) genişletip ek
+   slotları model terimlerinin en iyi sıra birleşimine bırakır. Uzman taslak
+   promptu da artık kullanıcı sorusunu tertemiz taşır (arama terimleri
+   yalnızca erişimde).
+2. **Yönlendirici ajan ölü yolu.** Model belirsiz sorularda
+   `general_dentistry`'i BİRİNCİL seçiyordu (51 soruluk örneklemde 16 kez);
+   o ajanın bilgi paketi yoktur → soru kaynaksız kalırdı.
+   **Düzeltme:** `route_from_understanding` somut uzmanlık varken
+   `general_dentistry`'i asla birincil yapmaz (yönlendirici işbirlikçi kalır);
+   understand promptu da bunu açıkça söyler. Düzeltme sonrası ölü yol: 1 soru.
+
+**Ölçüm (anlama örneklemi, n=51):** LLM top1 %40,4 / top3 %57,4 /
+uçtan-uca erişim %27,7 — deterministik yönlendirme aynı örneklemde top1 %9,8,
+1000 soruluk tam sette uçtan-uca %15. Hasta dili sorularında LLM top1 %55
+(deterministik %30). Zayıflık: OCR gürültülü sorular ve etiket-uç örnekler
+(jüri raporunda ayrıntısı).
+
+## 7. Bilinmeyenler / sonraki adımlar
 
 - `understand()` şu an tek soruyu yorumlar; çok turlu konuşma bağlamı
   (`dialogue` parametresi) hazır ama `/specialists/ask` henüz göndermiyor.
-- Sentez kalitesi gerçek sağlayıcıyla ölçülecek; stub testler yalnızca sözleşme
-  ve geri düşüş davranışını doğrular.
+- Sentez kalitesi gerçek sağlayıcıyla ölçülüyor (canlı koşu raporu:
+  `eval/benchmark/live_results/`); stub testler sözleşme + geri düşüşü doğrular.
 - Examiner döngüsünün backbone'a "zayıf konu" geri beslemesi (routing öncesi
   prompt zenginleştirme) tasarlanmalı.
+- Erişim katmanı hâlâ terim-örtüşmesi skorlu: OCR gürültülü başlık sorularında
+  (~%16) altın birim hiç bulunamıyor; sonraki adım Türkçe diş hekimliği için
+  embedding tabanlı ikincil erişim.

@@ -177,6 +177,21 @@ def test_learning_slice_budget_caps_provider_calls(engine, monkeypatch):
 
 
 def test_orchestrator_contradiction_resolution_prefers_notes(engine, monkeypatch):
+    # Yeni sözleşme (bkz. test_specialist_backbone: boş-bağlam taslağı atlama):
+    # bağlamı tamamen boş ikincil hedefin sağlayıcı çağrısı atlanır. Bu test
+    # ÇELİŞKİ ÇÖZÜMÜNÜ sınar; iki hedefin de bağlamı dolu olsun diye pakete
+    # birim eklenir.
+    pack_root = os.environ["SPECIALIST_PACK_ROOT"]
+    for spec_key in ("pedodontics", "endodontics"):
+        spec_dir = os.path.join(pack_root, "specialties", spec_key)
+        os.makedirs(spec_dir, exist_ok=True)
+        with open(os.path.join(spec_dir, "units.jsonl"), "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({
+                "specialty": spec_key, "topic": "pulpotomi", "subtopic": "endikasyon",
+                "statement": f"{spec_key} pulpotomi endikasyon değerlendirmesi birimi",
+                "source_file": f"{spec_key}.pdf", "source_section": "Pulp", "source_page": 1},
+                ensure_ascii=False) + "\n")
+    knowledge_pack._CACHE.reset()
     drafts = iter([
         json.dumps({"answer": "Bu süt dişinde amputasyon endikedir.", "key_points": [
             "bu süt dişinde amputasyon pulpotomi endikedir"], "sources": [{"file": "Pedodonti/a.pdf", "origin": "notes"}],
@@ -186,13 +201,16 @@ def test_orchestrator_contradiction_resolution_prefers_notes(engine, monkeypatch
             "confidence": 0.7, "caveats": []}, ensure_ascii=False),
     ])
     monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (next(drafts), "stub:model"))
-    with Session(engine) as session:
-        record = orchestrator.answer_question(session, 1,
-                                              "Süt dişte pulpotomi sonrası kanal tedavisi endikasyonu olur mu çocuk hastada?")
-    assert len(record["drafts"]) == 2
-    assert record["contradictions"], "zıt iddialar tespit edilmeli"
-    assert "Kaynak önceliği" in record["contradictions"][0]["resolution"]
-    assert "Kullanılan kaynaklar" in record["final_answer"]
+    try:
+        with Session(engine) as session:
+            record = orchestrator.answer_question(session, 1,
+                                                  "Süt dişte pulpotomi sonrası kanal tedavisi endikasyonu olur mu çocuk hastada?")
+        assert len(record["drafts"]) == 2
+        assert record["contradictions"], "zıt iddialar tespit edilmeli"
+        assert "Kaynak önceliği" in record["contradictions"][0]["resolution"]
+        assert "Kullanılan kaynaklar" in record["final_answer"]
+    finally:
+        knowledge_pack._CACHE.reset()
 
 
 def test_orchestrator_disabled_raises(engine, monkeypatch):

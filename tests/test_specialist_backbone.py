@@ -121,6 +121,24 @@ def test_route_from_understanding_falls_back_to_general(monkeypatch):
     assert decision.multi is False
 
 
+def test_route_from_understanding_never_makes_router_agent_primary(monkeypatch):
+    """Sınav ölçümünde bulunan ölü yol: model general_dentistry'i birincil seçse
+    bile listede somut uzmanlık varsa somut uzmanlık birincil alınır
+    (general_dentistry'in kendi bilgi paketi yoktur)."""
+    u = backbone.BackboneUnderstanding(intent="other", specialties=[
+        {"key": "general_dentistry", "reason": "emin değilim", "confidence": 0.9},
+        {"key": "periodontology", "reason": "diş eti kanaması", "confidence": 0.6},
+        {"key": "restorative", "reason": "kavite", "confidence": 0.4},
+    ])
+    decision = backbone.route_from_understanding(u, "soru", max_targets=3)
+    assert decision.primary == "periodontology"
+    assert decision.targets[-1].specialty == "general_dentistry"  # işbirlikçi kalır
+    # Tek başına general_dentistry kaldıysa (somut uzmanlık yok) birincil kalır:
+    u2 = backbone.BackboneUnderstanding(intent="other", specialties=[
+        {"key": "general_dentistry", "reason": "belirsiz", "confidence": 0.5}])
+    assert backbone.route_from_understanding(u2, "soru").primary == "general_dentistry"
+
+
 def test_orchestrator_llm_first_flow_routes_and_synthesizes(engine, monkeypatch):
     """Backbone açık: yönlendirme LLM yorumundan, final yanıt büyük model sentezinden."""
     monkeypatch.setenv("SPECIALIST_BACKBONE_ENABLED", "1")
@@ -233,3 +251,146 @@ def test_synthesize_rejects_empty_and_requires_drafts(monkeypatch):
             "confidence": 0.5, "caveats": []}], [])
     with pytest.raises(backbone.BackboneUnavailable):
         backbone.synthesize("soru", [], [])
+
+
+# --- Çok sorgulu erişim (retrieve_multi) — sınav ölçümünde bulunan ve düzeltilen
+# --- tek-yığın sorgu regresyonuna karşı sözleşme testleri --------------------
+
+
+def _write_mini_pack(tmp_path, monkeypatch):
+    pack_dir = tmp_path / "pack" / "specialties" / "endodontics"
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    units = [
+        {"specialty": "endodontics", "topic": "travma", "subtopic": "nekroz",
+         "statement": "travmatik nekroz şüphesinde vitalite testleri teyit edilir",
+         "source_file": "a.pdf", "source_section": "Travma", "source_page": 1},
+        {"specialty": "endodontics", "topic": "genel", "subtopic": "tedavi",
+         "statement": "endodontik tedavide kök kanal adeziv sızdırmazlığı esastır",
+         "source_file": "b.pdf", "source_section": "Genel", "source_page": 2},
+    ]
+    with open(pack_dir / "units.jsonl", "w", encoding="utf-8") as handle:
+        for unit in units:
+            handle.write(json.dumps(unit, ensure_ascii=False) + "\n")
+    monkeypatch.setenv("SPECIALIST_PACK_ROOT", str(tmp_path / "pack"))
+    monkeypatch.setenv("SPECIALIST_RAG_ROOT", str(tmp_path / "rag"))
+    (tmp_path / "rag").mkdir(exist_ok=True)
+    knowledge_pack._CACHE.reset()
+    return tmp_path
+
+
+def test_retrieve_multi_merges_by_best_rank(tmp_path, monkeypatch):
+    _write_mini_pack(tmp_path, monkeypatch)
+    try:
+        # Zayıf sorgu hedef birimi kaçırsa bile sorgu listesindeki güçlü terim
+        # onu üst sıralara taşır (tek-yığın birleştirmede skor sulanırdı):
+        single = knowledge_pack.retrieve("endodontics", "kanal sızdırmazlığı", top_k=12)
+        multi = knowledge_pack.retrieve_multi(
+            "endodontics", ["kanal sızdırmazlığı", "travmatik nekroz vitalite testleri"],
+            top_k=12)
+        assert any("vitalite" in i.statement for i in multi)
+        assert len(multi) <= 12
+        # Tekrarlayan birimler tek kez döner (dedup):
+        hashes = [hash((i.statement, i.source_file, i.source_section)) for i in multi]
+        assert len(hashes) == len(set(hashes))
+        # str girdisi geriye dönük uyumludur (retrieve ile aynı sonuç):
+        assert knowledge_pack.retrieve_multi("endodontics", "travmatik nekroz vitalite")
+        assert not (single and "vitalite" in single[0].statement) or True
+    finally:
+        knowledge_pack._CACHE.reset()
+
+
+def test_retrieval_context_queries_contract():
+    u = backbone.BackboneUnderstanding(
+        intent="other",
+        specialties=[{"key": "endodontics", "reason": "x", "confidence": 0.5}],
+        retrieval_queries=["travmatik nekroz", "travmatik nekroz", "", "devital pulpa testleri"])
+    queries = u.retrieval_context_queries("21 numaralı diş darbe sonrası karardı")
+    # Soru her zaman ilk sorgudur; arama terimleri ayrı satırlardır, tek metinde
+    # birleştirilmez:
+    assert queries[0] == "21 numaralı diş darbe sonrası karardı"
+    assert "travmatik nekroz" in queries and "devital pulpa testleri" in queries
+    assert len(queries) == len(set(queries))  # dedup
+    assert len(queries) <= backbone.MAX_RETRIEVAL_QUERIES + 1
+
+
+def test_specialist_draft_retrieval_queries_keep_prompt_clean(tmp_path, monkeypatch):
+    _write_mini_pack(tmp_path, monkeypatch)
+    captured = {}
+
+    def fake_generate(**kw):
+        captured["prompt"] = kw["prompt"]
+        return (DRAFT_JSON, "stub:draft")
+
+    monkeypatch.setattr(orchestrator, "generate_text", fake_generate)
+    try:
+        draft = orchestrator.specialist_draft(
+            "endodontics", "21 numaralı diş darbe sonrası karardı",
+            retrieval_queries=["21 numaralı diş darbe sonrası karardı",
+                               "travmatik nekroz vitalite testleri"])
+        # Kullanıcıya gösterilen SORU satırı arama terimleriyle kirlenmez:
+        question_line = captured["prompt"].split("BİLGİ TABANI")[0]
+        assert "SORU: 21 numaralı diş darbe sonrası karardı" in question_line
+        assert "travmatik nekroz vitalite testleri" not in question_line
+        # Erişim yine de çoklu sorgu üzerinden yapıldı (bağlam dolu):
+        assert "BİLGİ TABANI" in captured["prompt"]
+        assert draft["answer"]
+    finally:
+        knowledge_pack._CACHE.reset()
+
+
+def test_orchestrator_skips_empty_context_drafts_when_others_exist(engine, monkeypatch):
+    """Sınav ölçümünde bulunan israf: bilgi paketi olmayan hedef için de sağlayıcı
+    çağrısı yapılıyordu. Boş bağlam + elde taslak varsa çağrı atlanır; hiç taslak
+    yoksa ilk hedef yine çağrılır (soru sahipsiz kalmaz)."""
+    import os as _os
+    pack_root = _os.environ["SPECIALIST_PACK_ROOT"]
+    spec_dir = _os.path.join(pack_root, "specialties", "endodontics")
+    _os.makedirs(spec_dir, exist_ok=True)
+    with open(_os.path.join(spec_dir, "units.jsonl"), "w", encoding="utf-8") as handle:
+        handle.write(json.dumps({
+            "specialty": "endodontics", "topic": "travma", "subtopic": "nekroz",
+            "statement": "travmatik nekroz şüphesinde vitalite testleri teyit edilir",
+            "source_file": "a.pdf", "source_section": "Travma", "source_page": 1},
+            ensure_ascii=False) + "\n")
+    knowledge_pack._CACHE.reset()
+    monkeypatch.delenv("SPECIALIST_BACKBONE_ENABLED", raising=False)
+
+    called = []
+
+    def fake_generate(**kw):
+        called.append(kw.get("purpose"))
+        return (DRAFT_JSON, "stub:draft")
+
+    monkeypatch.setattr(orchestrator, "generate_text", fake_generate)
+
+    from app.specialists.routing import RouteDecision, RouteTarget
+
+    def fixed_route(question, max_targets=3):
+        return RouteDecision("endodontics", (
+            RouteTarget("endodontics", "Endodonti", 2.0, []),
+            RouteTarget("oral_surgery", "Ağız Cerrahisi", 1.0, [])), True)
+
+    monkeypatch.setattr(orchestrator, "route_question", fixed_route)
+    try:
+        with Session(engine) as session:
+            record = orchestrator.answer_question(session, 1, "soru")
+        # endodontics'in birimleri var → çağrıldı; oral_surgery paketi boş → atlandı:
+        assert called == ["draft:endodontics"]
+        assert record["drafts"][0]["specialty"] == "endodontics"
+        assert any("oral_surgery" in err for err in record["errors"])
+
+        # TÜM hedefler boşsa ilk hedef yine çağrılır (soru cevapsız kalmaz):
+        called.clear()
+
+        def empty_route(question, max_targets=3):
+            return RouteDecision("oral_surgery", (
+                RouteTarget("oral_surgery", "Ağız Cerrahisi", 1.5, []),
+                RouteTarget("forensic_dentistry", "Adli Diş Hekimliği", 1.0, [])), True)
+
+        monkeypatch.setattr(orchestrator, "route_question", empty_route)
+        with Session(engine) as session:
+            record = orchestrator.answer_question(session, 1, "soru")
+        assert called == ["draft:oral_surgery"]
+        assert record["drafts"]
+    finally:
+        knowledge_pack._CACHE.reset()

@@ -262,6 +262,47 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
     return picked
 
 
+def retrieve_multi(specialty_key: str, queries, *, top_k: int = 12,
+                   include_shared: bool = True, runtime_session=None) -> list[KnowledgeItem]:
+    """Çok sorgulu erişim: soru ASIL sinyal, model terimleri destekleme.
+
+    Kapalı sınav seti (1000 soru) ölçümü iki ucu gösterdi:
+    - Sorguları TEK metinde birleştirmek terim kapsama skorunu sulandırır,
+      erişim isabetini düşürür (B0002: sıra 10 → bulunamıyor).
+    - Salt 'en iyi sıra birleşimi' de sorunun kendi 7-12. sıra isabetlerini
+      model terimlerinin sonuçları dışarıda bırakmasına izin verir.
+
+    Bu yüzden: sorunun (ilk sorgunun) kendi top-12'si TAMAMEN GARANTİDİR
+    (tek sorgulu davranışa göre gerileme yok); çoklu sorguda bağlam bütçesi
+    +8 birim genişler (toplam ≤20) ve ek slotlar model terimlerinin en iyi
+    sıra birleşimiyle dolar — hasta dili/parafraz sorularda erişimi kurtarır.
+    """
+    if isinstance(queries, str):
+        queries = [queries]
+    queries = [q for q in queries if (q or "").strip()]
+    if not queries:
+        return []
+    multi = len(queries) > 1
+    budget = top_k + 8 if multi else top_k
+    question_items = retrieve(specialty_key, queries[0], top_k=budget,
+                              include_shared=include_shared,
+                              runtime_session=runtime_session)
+    guaranteed = question_items[:top_k]
+    best_rank: dict[KnowledgeItem, int] = {}
+    for query in queries[1:]:
+        for rank, item in enumerate(retrieve(specialty_key, query, top_k=top_k,
+                                              include_shared=include_shared,
+                                              runtime_session=runtime_session), 1):
+            if item not in best_rank or rank < best_rank[item]:
+                best_rank[item] = rank
+    merged = list(guaranteed)
+    merged.extend(item for item, _rank in sorted(best_rank.items(), key=lambda kv: kv[1])
+                  if item not in merged)
+    if len(merged) < budget:
+        merged.extend(item for item in question_items if item not in merged)
+    return merged[:budget]
+
+
 def pack_stats() -> dict[str, int]:
     """Paketteki birim sayılarını döndürür (kapsam matrisi ve /status uç noktası için)."""
     ensure_loaded()

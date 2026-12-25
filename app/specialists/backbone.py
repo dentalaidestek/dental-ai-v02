@@ -71,7 +71,9 @@ Yalnızca JSON döndür, başka hiçbir şey yazma. Alanlar:
 - "specialties": en fazla 4 öğe; her öğe {"key": <anahtar>, "reason": <tek cümle gerekçe>,
   "confidence": 0-1}. Bu soruyu YANITLAMASI GEREKEN uzmanlar; sadece adı geçen
   değil, kavramsal olarak ilgisi olanlar da (ör. süt dişi pulpotomisi →
-  pedodontics + endodontics). Emin değilsen general_dentistry ekle.
+  pedodontics + endodontics). general_dentistry YÖNLENDİRİCİ ajandır: kendi
+  ders notu paketi yoktur; yalnızca hiçbir somut uzmanlık uymuyorsa birincil
+  yap, aksi halde somut uzmanlıkları ön sıraya koy.
 - "retrieval_queries": en fazla 6 Türkçe arama ifadesi; bilgi tabanında hangi
   terimlerle arama yapılmalı (kullanıcının kullandığı terimler + tıpkarşılıkları,
   örn. "amputasyon pulpotomi süt dişi endikasyon").
@@ -114,6 +116,20 @@ class BackboneUnderstanding:
         """Bilgi paketi erişimini besleyen zenginleştirilmiş sorgu."""
         extra = " ".join(q for q in self.retrieval_queries if q)[:800]
         return f"{question}\n{extra}" if extra else question
+
+    def retrieval_context_queries(self, question: str) -> list[str]:
+        """Erişim için sorgu LİSTESİ: sorunun kendisi + modelin arama terimleri.
+
+        Sorgular tek metinde birleştirilmez: kapalı sınav ölçümünde birleştirme
+        (enriched_query) erişim isabetini düşürüyordu — terim kapsama skoru
+        sulanıyordu. Her sorgu knowledge_pack.retrieve_multi ile ayrı aranır.
+        """
+        queries = [question]
+        for q in self.retrieval_queries:
+            text = (q or "").strip()
+            if text and text not in queries:
+                queries.append(text)
+        return queries[:MAX_RETRIEVAL_QUERIES + 1]
 
 
 def backbone_enabled() -> bool:
@@ -206,6 +222,11 @@ def route_from_understanding(understanding: BackboneUnderstanding, question: str
 
     Kural katmanı burada SADECE doğrular: geçersiz anahtar ayıklanır, en az
     bir hedef garanti edilir, skorlar güventen türetilir. Yorumu yapan model.
+
+    Sözleşme kuralı (sınav ölçümünde bulunan ölü yol): general_dentistry
+    yönlendirici ajandır, kendi bilgi paketi yoktur — model onu birincil
+    seçse bile listede somut uzmanlık varsa somut uzmanlık birincil alınır;
+    general_dentistry işbirlikçi olarak listede kalır.
     """
     targets: list[RouteTarget] = []
     for row in understanding.specialties:
@@ -220,6 +241,10 @@ def route_from_understanding(understanding: BackboneUnderstanding, question: str
         spec = SPECIALTIES["general_dentistry"]
         targets = [RouteTarget("general_dentistry", spec.label, 1.0,
                                ["backbone yorumu uygulanamadı"])]
+    if len(targets) > 1 and targets[0].specialty == "general_dentistry":
+        concrete = [t for t in targets if t.specialty != "general_dentistry"]
+        if concrete:
+            targets = concrete + [t for t in targets if t.specialty == "general_dentistry"]
     targets = targets[:max_targets]
     return RouteDecision(targets[0].specialty, tuple(targets), len(targets) > 1)
 

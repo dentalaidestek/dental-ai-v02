@@ -31,18 +31,40 @@ _DRAFT_CONTRACT = (
 )
 
 
-def _build_context(specialty_key: str, query: str, runtime_session) -> tuple[str, list[dict]]:
-    items = knowledge_pack.retrieve(specialty_key, query, top_k=12,
-                                    include_shared=True, runtime_session=runtime_session)
+def _build_context(specialty_key: str, queries, runtime_session) -> tuple[str, list[dict]]:
+    """queries: tek soru metni veya sorgu listesi (her biri ayrı aranır, birleşir)."""
+    items = knowledge_pack.retrieve_multi(specialty_key, queries, top_k=12,
+                                           include_shared=True,
+                                           runtime_session=runtime_session)
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
     return context, [item.citation() for item in items]
 
 
-def specialist_draft(specialty_key: str, question: str, runtime_session=None) -> dict:
-    """Bir uzman ajanın bağımsız değerlendirmesi."""
+def specialist_draft(specialty_key: str, question: str, runtime_session=None,
+                     *, retrieval_queries: list[str] | None = None) -> dict:
+    """Bir uzman ajanın bağımsız değerlendirmesi.
+
+    question: kullanıcıya gösterilen asıl soru (taslak promptuna aynen girer).
+    retrieval_queries: bilgi paketi erişiminde kullanılacak sorgular; None ise
+    [question] kullanılır. Backbone açıkken modelin ürettiği arama terimleri
+    buraya gelir — soru metnini kirletmez, erişimi besler.
+    """
     spec = specialty(specialty_key)
-    context, citations = _build_context(specialty_key, question, runtime_session)
+    context, citations = _build_context(specialty_key,
+                                         retrieval_queries or [question], runtime_session)
+    return _draft_from_context(specialty_key, question, context, citations)
+
+
+def _draft_from_context(specialty_key: str, question: str,
+                        context: str, citations: list[dict]) -> dict:
+    """Sağlayıcı çağrısını yapar; bağlam önceden kurulmuş olmalı.
+
+    Bölünme sebebi: answer_question bağlamı kendisi kurup BOŞ bağlamda
+    (hiç kaynak çıkmadığında) sağlayıcı çağrısını atlayabilsin — sınav
+    ölçümünde bilgi paketi olmayan hedefler için çağrı/süre israfı bulundu.
+    """
+    spec = specialty(specialty_key)
     system_prompt = spec.instructions
     prompt = (
         f"SORU: {question}\n\nBİLGİ TABANI (kaynak önceliği: ders notu > paylaşılan kanıt):\n"
@@ -152,7 +174,7 @@ def answer_question(session, owner_user_id: int, question: str,
                                     "(SPECIALIST_AGENTS_ENABLED=0).")
     understanding = None
     decision: RouteDecision = route_question(question, max_targets=max_targets)
-    retrieval_query = question
+    retrieval_queries: list[str] | None = None
     backbone_mode = "deterministic"
     backbone_model = ""
     try:
@@ -161,7 +183,7 @@ def answer_question(session, owner_user_id: int, question: str,
             understanding = backbone.understand(question)
             decision = backbone.route_from_understanding(
                 understanding, question, max_targets=max_targets)
-            retrieval_query = understanding.enriched_query(question)
+            retrieval_queries = understanding.retrieval_context_queries(question)
             backbone_mode = "llm"
             backbone_model = understanding.model
     except Exception as exc:
@@ -171,8 +193,18 @@ def answer_question(session, owner_user_id: int, question: str,
     errors: list[str] = []
     for target in decision.targets:
         try:
-            drafts.append(specialist_draft(target.specialty, retrieval_query,
-                                           runtime_session=session))
+            context, citations = _build_context(target.specialty,
+                                                 retrieval_queries or [question], session)
+            if not citations and drafts:
+                # Kaynak bağlamı boş hedef: sağlayıcı çağrısı israf olur ve
+                # kaynaksız taslak halüsinasyon riski taşır. Soru sahipsiz
+                # kalmaz — eldeki taslaklar yeter; hiç taslak yoksa ilk hedef
+                # yine çağrılır.
+                errors.append(f"{target.specialty}: boş bilgi bağlamı — taslak atlandı")
+                logger.info("empty context, draft skipped specialty=%s", target.specialty)
+                continue
+            drafts.append(_draft_from_context(target.specialty, question,
+                                               context, citations))
         except SpecialistUnavailable as exc:
             errors.append(f"{target.specialty}: {exc}")
             logger.info("specialist draft failed specialty=%s", target.specialty)
