@@ -6,24 +6,31 @@ yapılandırılmış veri bulunur.
 
 ## Üretim hattı
 
-`scripts/specialists/` altındaki offline hatt (`extract_notes.py → retry_failed.py →
-build_topic_inventory.py → seed_units.py`) 2026-12-25'te çalıştırıldı.
+`scripts/specialists/` altındaki offline hatt (`extract_notes.py → build_units_full.py`)
+2026-12-25'te TAM KAPSAM çalıştırıldı: indirilen 218 not dosyasının 209'u çıkarıldı ve
+**envanterdeki her alt başlık** (9.646) kaynak metniyle birlikte bilgi birimine
+dönüştürüldü — örnekleme yok, LLM yok (deterministik `note_section` birimleri).
 
 Kaynaklar:
-- `disk.yandex.com.tr/d/2iPAZVj63exMWw` — "3. Sınıf DHF" (10 ders klasörü)
+- `disk.yandex.com.tr/d/2iPAZVj63exMWw` — "3. Sınıf DHF" (10 ders klasörü, öğretmen alt klasörleri)
 - `disk.yandex.com.tr/d/a2d3W5IsFEO7ow` — "3. Sınıf" (alt klasör "ezgininolusturduguonlinekaosları": Anestezi, Cerrahi, Endo, Farma, Oral, Orto, Pato, Pedo, Perio, Protez, Resto)
-- `disk.yandex.com.tr/d/ABd9eyE-_-bbWw` — "5. Sınıf" (Adli tıp, Cerrahi Hastalık, Lazer, Toplum ağız ve diş sağlığı, Çene yüz cerrahisi, İlk yardım)
-- SharePoint "Notlar 4.sınıf ümo" — **ERİŞİLEMEDİ (403)**; kapsam matrisinde eksik kaynak olarak işaretlidir.
+- `disk.yandex.com.tr/d/ABd9eyE-_-bbWw` — "5. Sınıf" (Adli tıp, Cerrahi Hastalık, İlk yardım, Lazer, Toplum ağız ve diş sağlığı, Çene yüz cerrahisi)
+- SharePoint "Notlar 4.sınıf ümo" — **ERİŞİLEMEDİ (403)**; kapsam matrisinde eksik kaynak
+  olarak işaretlidir. Erişim sağlanırsa hatt yeniden çalıştırılmalıdır.
 
 ## Dosyalar
 
 | Dosya | İçerik |
 | --- | --- |
 | `manifest.json` | 218 kaynak dosyanın listesi: uzmanlık eşlemesi, tür, sayfa, karakter, sha1, çıkarım yöntemi, durum |
-| `topic_inventory.json` | Konu envanteri: her dosya için dosya-düzeyi satır + her alt başlık (slayt başlığı / sayfa başlık satırı) bir satır; `status`: inventoried/extracted/structured/verified/failed |
+| `topic_inventory.json` | Konu envanteri (kompakt): her dosya için dosya-düzeyi satır + her alt başlık bir satır; `status`: extracted/structured/verified/failed |
 | `coverage_matrix.json` | Bilgi Kapsam Matrisi (makine okunur): uzmanlık × konu hücreleri + özet |
 | `coverage_matrix.md` | Aynı matris, insan okunur tablo |
-| `specialties/<key>/units.jsonl` | Uzmanlık başına yapılandırılmış bilgi birimleri: `unit_kind`, `statement`, `details`, `source_file`, `source_section`, `source_page` |
+| `specialties/<key>/units.jsonl` | LLM tohumlu özet bilgi birimleri (774 birim; unit_kind: definition/treatment/…) |
+| `specialties/<key>/units_full.jsonl` | **TAM KAPSAM** deterministik birimler: envanterdeki her alt başlık için `note_section` birimi (dosya+bölüm+sayfa referanslı, 9.646 birim) |
+
+Loader (`app/specialists/knowledge_pack.py`) `units*.jsonl` deseninin TÜM dosyalarını
+yükler; iki katman birlikte 10.420 birim oluşturur.
 
 ## Kaynak önceliği (yanıt üretiminde)
 
@@ -36,8 +43,13 @@ asla silinmez.
 
 ## Dürüst kapsam muhasebesi
 
-Matristeki `missing` sütunu, envanterde mevcut olduğu hâlde bilgi birimi üretilmemiş
-alt başlıkları gösterir. Sistem, alt başlıkların tamamı `verified` olmadan kendisini
-%100 kapsamda göstermez. Eksikleri kapatmak için: admin panelinden
-`POST /specialists/learning/run` (bütçeli denetim döngüsü) veya `scripts/specialists/`
-hattını yeni notlarla yeniden çalıştırın.
+- `structured` = 9.646 / 9.646 alt başlık (0 eksik; 557 birim yalnız-başlıklı — görsel
+  slaytlar, gövde metni yok).
+- `verified` = 0: doğrulama yalnızca denetim ajanının sınav döngüsüyle artar
+  (admin: `POST /specialists/learning/run`).
+- 9 dosya çıkarılamadı: 1 şifreli `.sdocx`, 7 okunaksız sınav fotoğrafı (JPG), 1 OCR
+  vermeyen taranmış PDF. Liste `manifest.json` içinde.
+- SharePoint 4. sınıf klasörü erişilebilir olmadığı için kapsam dışıdır; sistem
+  alt başlıkların tamamı `verified` olmadan kendisini %100 kapsamda göstermez.
+- DB'ye aktarım: admin `POST /specialists/learning/import` (PACK_IMPORT işi) envanter
+  satırlarını + her iki birim katmanını idempotent biçimde işler.
