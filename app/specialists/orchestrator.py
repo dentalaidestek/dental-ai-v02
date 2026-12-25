@@ -31,8 +31,8 @@ _DRAFT_CONTRACT = (
 )
 
 
-def _build_context(specialty_key: str, question: str, runtime_session) -> tuple[str, list[dict]]:
-    items = knowledge_pack.retrieve(specialty_key, question, top_k=12,
+def _build_context(specialty_key: str, query: str, runtime_session) -> tuple[str, list[dict]]:
+    items = knowledge_pack.retrieve(specialty_key, query, top_k=12,
                                     include_shared=True, runtime_session=runtime_session)
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
@@ -139,16 +139,40 @@ def _resolve_with_source_precedence(contradictions: list[dict], drafts: list[dic
 
 def answer_question(session, owner_user_id: int, question: str,
                     *, max_targets: int = 3) -> dict:
-    """Orkestratör ana girdi noktası. Returns tam yapılandırılmış yanıt dict'i."""
+    """Orkestratör ana girdi noktası. Returns tam yapılandırılmış yanıt dict'i.
+
+    Backbone (SPECIALIST_BACKBONE_ENABLED=1): soru önce büyük modelle anlaşılır,
+    yönlendirme LLM yorumundan gelir ve final yanıt büyük modelle sentezlenir.
+    Backbone herhangi bir adımda başarısız olursa deterministik akış (kural
+    yönlendirmesi + dikiş birleştirme) sorunsuz devreye girer; soru sahipsiz
+    kalmaz. Kapalıyken (varsayılan) davranış öncekiyle birebir aynıdır.
+    """
     if not agents_enabled():
         raise SpecialistUnavailable("Uzmanlık ajanları bu dağıtımda etkin değil "
                                     "(SPECIALIST_AGENTS_ENABLED=0).")
+    understanding = None
     decision: RouteDecision = route_question(question, max_targets=max_targets)
+    retrieval_query = question
+    backbone_mode = "deterministic"
+    backbone_model = ""
+    try:
+        from app.specialists import backbone
+        if backbone.backbone_enabled():
+            understanding = backbone.understand(question)
+            decision = backbone.route_from_understanding(
+                understanding, question, max_targets=max_targets)
+            retrieval_query = understanding.enriched_query(question)
+            backbone_mode = "llm"
+            backbone_model = understanding.model
+    except Exception as exc:
+        logger.info("backbone understanding unavailable, deterministic routing: %s", exc)
+        backbone_mode = "deterministic_fallback" if _backbone_flag_on() else "deterministic"
     drafts: list[dict] = []
     errors: list[str] = []
     for target in decision.targets:
         try:
-            drafts.append(specialist_draft(target.specialty, question, runtime_session=session))
+            drafts.append(specialist_draft(target.specialty, retrieval_query,
+                                           runtime_session=session))
         except SpecialistUnavailable as exc:
             errors.append(f"{target.specialty}: {exc}")
             logger.info("specialist draft failed specialty=%s", target.specialty)
@@ -159,6 +183,85 @@ def answer_question(session, owner_user_id: int, question: str,
     if contradictions:
         contradictions = _resolve_with_source_precedence(contradictions, drafts)
 
+    synthesized: str | None = None
+    if understanding is not None:
+        try:
+            from app.specialists import backbone
+            synthesized = backbone.synthesize(question, drafts, contradictions)
+        except Exception as exc:
+            logger.info("backbone synthesize unavailable, legacy merge: %s", exc)
+            synthesized = None
+
+    if synthesized is not None:
+        final_answer = synthesized.strip()
+    else:
+        final_answer = _legacy_merge(question, drafts, contradictions)
+    sources = []
+    seen_sources = set()
+    for draft in drafts:
+        for source in draft.get("sources", ()):
+            key = (source.get("file"), source.get("section"), source.get("page"))
+            if key not in seen_sources:
+                seen_sources.add(key)
+                sources.append(source)
+    if synthesized is not None and "Kullanılan kaynaklar" not in synthesized:
+        # Sentetik yanıt kaynak bölümünü taşımıyorsa sözleşme gereği eklenir.
+        final_answer = _append_sources_section(final_answer, sources)
+
+    record = {
+        "question": question,
+        "routed": [{"specialty": t.specialty, "score": t.score, "reasons": t.reasons}
+                   for t in decision.targets],
+        "drafts": drafts,
+        "contradictions": contradictions,
+        "final_answer": final_answer,
+        "specialties": [d["specialty"] for d in drafts],
+        "errors": errors,
+        "backbone": {"mode": backbone_mode, "model": backbone_model,
+                     "intent": getattr(understanding, "intent", "") or "",
+                     "retrieval_queries": getattr(understanding, "retrieval_queries", []) or []},
+    }
+    try:
+        from app.specialists.memory import SpecialistConsultation
+        session.add(SpecialistConsultation(
+            owner_user_id=owner_user_id, question=question[:2000],
+            routed_json=json.dumps(record["routed"], ensure_ascii=False),
+            drafts_json=json.dumps(drafts, ensure_ascii=False)[:60000],
+            contradictions_json=json.dumps(contradictions, ensure_ascii=False)[:8000],
+            final_answer=final_answer[:60000]))
+        session.commit()
+    except Exception:
+        logger.exception("consultation persist failed")
+        session.rollback()
+    return record
+
+
+def _backbone_flag_on() -> bool:
+    try:
+        from app.specialists.backbone import backbone_enabled
+        return backbone_enabled()
+    except Exception:
+        return False
+
+
+def _append_sources_section(final_answer: str, sources: list[dict]) -> str:
+    if not sources:
+        return final_answer
+    citation_lines = []
+    for source in sources[:12]:
+        location = source.get("file") or "?"
+        if source.get("section"):
+            location += f" > {source['section']}"
+        if source.get("page"):
+            location += f", s.{source['page']}"
+        origin = {"notes": "ders notu", "shared": "paylaşılan kanıt",
+                  "runtime": "öğrenme hafızası"}.get(source.get("origin"), source.get("origin"))
+        citation_lines.append(f"- {location} ({origin})")
+    return final_answer + "\n\nKullanılan kaynaklar:\n" + "\n".join(citation_lines)
+
+
+def _legacy_merge(question: str, drafts: list[dict], contradictions: list[dict]) -> str:
+    """Backbone kapalıyken/başarısızken kullanılan dikiş birleştirme (eski akış)."""
     primary = drafts[0]
     sections: list[str] = []
     sections.append(primary["answer"])
@@ -192,43 +295,23 @@ def answer_question(session, owner_user_id: int, question: str,
                       "runtime": "öğrenme hafızası"}.get(source.get("origin"), source.get("origin"))
             citation_lines.append(f"- {location} ({origin})")
         sections.append("\n\nKullanılan kaynaklar:\n" + "\n".join(citation_lines))
-
-    final_answer = "".join(sections).strip()
-    record = {
-        "question": question,
-        "routed": [{"specialty": t.specialty, "score": t.score, "reasons": t.reasons}
-                   for t in decision.targets],
-        "drafts": drafts,
-        "contradictions": contradictions,
-        "final_answer": final_answer,
-        "specialties": [d["specialty"] for d in drafts],
-        "errors": errors,
-    }
-    try:
-        from app.specialists.memory import SpecialistConsultation
-        session.add(SpecialistConsultation(
-            owner_user_id=owner_user_id, question=question[:2000],
-            routed_json=json.dumps(record["routed"], ensure_ascii=False),
-            drafts_json=json.dumps(drafts, ensure_ascii=False)[:60000],
-            contradictions_json=json.dumps(contradictions, ensure_ascii=False)[:8000],
-            final_answer=final_answer[:60000]))
-        session.commit()
-    except Exception:
-        logger.exception("consultation persist failed")
-        session.rollback()
-    return record
+    return "".join(sections).strip()
 
 
 def public_answer(record: dict) -> dict:
     """API yanıtına giden sadeleştirilmiş görünüm (taslak ham verisi hariç)."""
+    backbone = record.get("backbone") or {}
     return {
         "answer": record["final_answer"],
-        "specialties": [specialty(key)["label"] for key in record["specialties"]],
-        "routing": [{"specialty": specialty(item["specialty"])["label"],
+        "specialties": [specialty(key).label for key in record["specialties"]],
+        "routing": [{"specialty": specialty(item["specialty"]).label,
                      "reasons": item["reasons"]} for item in record["routed"]],
-        "contradictions": [{"between": [specialty(s)["label"] for s in c["specialties"]],
+        "contradictions": [{"between": [specialty(s).label for s in c["specialties"]],
                             "resolution": c.get("resolution", "")}
                            for c in record["contradictions"]],
         "sources": sorted({(s.get("file") or "") + (f" > {s['section']}" if s.get("section") else "")
                            for d in record["drafts"] for s in d.get("sources", ())}),
+        "reasoning": {"mode": backbone.get("mode") or "deterministic",
+                      "model": backbone.get("model") or "",
+                      "intent": backbone.get("intent") or ""},
     }
