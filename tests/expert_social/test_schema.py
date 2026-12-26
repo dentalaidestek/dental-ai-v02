@@ -35,9 +35,12 @@ def test_social_revision_one_upgrades_to_three_without_losing_posts(tmp_path):
     apply(engine)
     require_schema(engine)
     with engine.connect() as conn:
+        # V90'tan beri SCHEMA_VERSION=4 (Instagram tarzı bildirim dedup şeması);
+        # eski sürümler apply() ile EN GÜNCEL revizyona yükselir.
+        from app.expert_social_schema import SCHEMA_VERSION
         assert (
             conn.execute(text("SELECT version FROM dental_social_revision")).scalar()
-            == 3
+            == SCHEMA_VERSION
         )
     assert inspect(engine).has_table(SocialPost.__tablename__)
 
@@ -88,9 +91,11 @@ def test_native_stepup_schema_advances_revision_two_contract_to_three(tmp_path):
     apply(engine)
     require_schema(engine)
     with engine.connect() as connection:
+        # V90'tan beri SCHEMA_VERSION=4; revizyon 2 → GÜNCEL sözleşme aynıdır.
+        from app.expert_social_schema import SCHEMA_VERSION
         assert connection.execute(
             text("SELECT version FROM dental_social_revision WHERE id=1")
-        ).scalar_one() == 3
+        ).scalar_one() == SCHEMA_VERSION
     assert inspect(engine).has_table("socialadminstepupchallenge")
     assert inspect(engine).has_table("socialadminstepupsession")
 
