@@ -119,13 +119,36 @@ export default function NativeConsultationRequest({token,userId,route,navigation
  {patients.items.map(row=><Button key={row.id} title={[row.first_name,row.last_name].filter(Boolean).join(" ")+" · "+row.anonymous_id} disabled={frozen} onPress={()=>choosePatient(row)}/>)}
  {patients.busy&&<ActivityIndicator/>}{!!patients.error&&<><Text style={{color:color.red}}>{patients.error}</Text><Button title="Hastaları yeniden yükle" onPress={()=>void patients.refresh()}/></>}{patients.hasMore&&<Button title="Daha fazla hasta" disabled={patients.busy} onPress={()=>void patients.loadMore()}/>}</View>}
  {!!patientError&&<Text style={{color:color.red}}>{patientError}</Text>}
- {!!draft.patientId&&<View style={{backgroundColor:"white",padding:14,borderRadius:14,marginTop:14}}>
- <Text style={{fontWeight:"800",color:color.navy}}>🔒 Uzmanla paylaşılacak bilgiler</Text>
- <Text style={{color:color.navy,marginTop:8}}>Vaka no: {patient?.anonymous_id||"Doğrulanıyor"}{patient?.age?" · "+patient.age+" yaş":""}</Text>
- <Text style={{color:color.muted,marginTop:8}}>Uzman diş/bölgeyi, yazdığınız klinik bilgileri ve yalnızca seçtiğiniz görüntüleri görür. Ad soyad, telefon, kimlik ve adres bilgileri paylaşılmaz. Dental AI sonucu otomatik paylaşılmaz. Yazdığınız metinlere de kimlik bilgisi eklemeyin.</Text>
- <Text style={{fontWeight:"800",color:color.navy,marginTop:14}}>Vakayla paylaşılacak görüntüler · {draft.mediaIds.length} seçili</Text>
- {media.items.map(item=><Pressable key={item.id} accessibilityRole="checkbox" accessibilityState={{checked:draft.mediaIds.includes(item.id),disabled:frozen}} disabled={frozen} onPress={()=>setDraft(previous=>({...previous,mediaIds:previous.mediaIds.includes(item.id)?previous.mediaIds.filter(id=>id!==item.id):[...previous.mediaIds,item.id]}))} style={{padding:12,borderBottomWidth:1,borderBottomColor:color.line}}><Text style={{color:color.navy}}>{draft.mediaIds.includes(item.id)?"☑":"☐"} {item.media_type==="RADIOGRAPH"?"Radyograf":"Fotoğraf"} · {item.filename}</Text><Image source={{uri:item.url,headers:{Authorization:"Bearer "+token}}} resizeMode="contain" style={{height:80,width:120,marginTop:6}}/></Pressable>)}
- {media.busy&&<ActivityIndicator/>}{!!media.error&&<><Text style={{color:color.red}}>{media.error}</Text><Button title="Görüntüleri yeniden yükle" onPress={()=>void media.refresh()}/></>}{media.hasMore&&<Button title="Daha fazla görüntü" disabled={media.busy} onPress={()=>void media.loadMore()}/>}
+ {/* V95: web case-privacy-preview birebir — iki sütunlu "Uzman görecek / Gizli kalacak" ızgarası, web renkleriyle (#cfe3f7 çerçeve, #e8f3ff kilit kutusu, ✓ yeşil / — gri önekler). */}
+ {!!draft.patientId&&<View style={{marginTop:14,borderWidth:1,borderColor:"#cfe3f7",borderRadius:14,backgroundColor:"#f8fbff",padding:11}}>
+  <View style={{flexDirection:"row",gap:8,alignItems:"center",marginBottom:9}}>
+   <View style={{width:30,height:30,alignItems:"center",justifyContent:"center",borderRadius:9,backgroundColor:"#e8f3ff"}}><Text style={{fontSize:14}}>🔒</Text></View>
+   <View style={{flex:1}}>
+    <Text style={{color:"#0f172a",fontWeight:"800",fontSize:12}}>Uzmanla paylaşılacak bilgiler</Text>
+    <Text style={{color:"#64748b",fontSize:10}}>Göndermeden önce uzmanın ne göreceğini kontrol edin.</Text>
+   </View>
+  </View>
+  <View style={{flexDirection:"row",gap:7,alignItems:"stretch"}}>
+   <View style={{flex:1,backgroundColor:"white",borderRadius:10,padding:8,gap:3}}>
+    <Text style={{color:"#166534",fontWeight:"800",fontSize:10,marginBottom:2}}>Uzman görecek</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#16a34a",fontWeight:"900"}}>✓ </Text>Vaka #{patient?.anonymous_id||"Doğrulanıyor"}</Text>
+    {!!patient?.age&&<Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#16a34a",fontWeight:"900"}}>✓ </Text>{patient.age} yaş</Text>}
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#16a34a",fontWeight:"900"}}>✓ </Text>Diş/bölge ve yazacağınız klinik bilgiler</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#16a34a",fontWeight:"900"}}>✓ </Text>Yalnızca seçtiğiniz görüntüler</Text>
+   </View>
+   <View style={{flex:1,backgroundColor:"#f8fafc",borderRadius:10,padding:8,gap:3}}>
+    <Text style={{color:"#475569",fontWeight:"800",fontSize:10,marginBottom:2}}>Gizli kalacak</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#94a3b8",fontWeight:"900"}}>— </Text>Ad ve soyad</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#94a3b8",fontWeight:"900"}}>— </Text>Telefon ve iletişim bilgileri</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#94a3b8",fontWeight:"900"}}>— </Text>T.C./kimlik bilgileri</Text>
+    <Text style={{color:"#475569",fontSize:10,lineHeight:14}}><Text style={{color:"#94a3b8",fontWeight:"900"}}>— </Text>Adres ve hasta profilindeki tanımlayıcı bilgiler</Text>
+   </View>
+  </View>
+  <Text style={{color:"#64748b",fontSize:10,marginTop:7}}>Dental AI analiz sonucu otomatik paylaşılmaz.</Text>
+  <Text style={{fontWeight:"800",color:"#0f172a",fontSize:12,marginTop:14}}>Vakayla paylaşılacak görüntüler</Text>
+  <Text style={{color:"#64748b",fontSize:10,marginTop:2}}>Yalnız seçtikleriniz uzmana açılır.</Text>
+  {media.items.map(item=><Pressable key={item.id} accessibilityRole="checkbox" accessibilityState={{checked:draft.mediaIds.includes(item.id),disabled:frozen}} disabled={frozen} onPress={()=>setDraft(previous=>({...previous,mediaIds:previous.mediaIds.includes(item.id)?previous.mediaIds.filter(id=>id!==item.id):[...previous.mediaIds,item.id]}))} style={{padding:12,borderBottomWidth:1,borderBottomColor:color.line}}><Text style={{color:color.navy}}>{draft.mediaIds.includes(item.id)?"☑":"☐"} {item.media_type==="RADIOGRAPH"?"Radyograf":"Fotoğraf"} · {item.filename}</Text><Image source={{uri:item.url,headers:{Authorization:"Bearer "+token}}} resizeMode="contain" style={{height:80,width:120,marginTop:6}}/></Pressable>)}
+  {media.busy&&<ActivityIndicator/>}{!!media.error&&<><Text style={{color:color.red}}>{media.error}</Text><Button title="Görüntüleri yeniden yükle" onPress={()=>void media.refresh()}/></>}{media.hasMore&&<Button title="Daha fazla görüntü" disabled={media.busy} onPress={()=>void media.loadMore()}/>}
  </View>}
  <Text style={{fontWeight:"800",color:color.navy,marginTop:20}}>Öncelik</Text>
  {(context?.urgencies||[]).map(item=><Button key={item.value} title={(draft.urgency===item.value?"✓ ":"")+item.label} disabled={frozen||!ready} onPress={()=>change("urgency",item.value)}/>)}

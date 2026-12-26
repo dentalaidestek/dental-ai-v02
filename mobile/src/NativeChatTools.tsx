@@ -11,10 +11,16 @@ function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;di
 export {default as ChatImage} from "./ChatImageViewer";
 export {default as ChatPhotoComposer} from "./ChatAttachmentComposer";
 export function ChatActions({token,userId,conversation,onChanged,onDeleted}:{token:string;userId:number;conversation:any;onChanged:()=>Promise<void>;onDeleted:()=>void}){
- const [open,setOpen]=useState(false),[form,setForm]=useState<"report"|"review"|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[detail,setDetail]=useState(""),[reason,setReason]=useState<ChatAction["reason"]>("OTHER"),[rating,setRating]=useState(5),[start,setStart]=useState<ChatAction["start_option"]>("NOW");
+ // V95: sohbet başlığındaki düğme web'deki ⋮ menüsüyle ("Vaka seçenekleri") birebir.
+ // Kabul/red, süre önerisi, tamamlama ve değerlendirme akışları mesajların üstündeki
+ // web paritesi durum kartlarına taşındı (WebCaseRoom.tsx); burada yalnızca web
+ // case-room-menu-panel içeriği kalır: bitir + şikâyet formu + engelle/kaldır.
+ // (Gelen kutusundan kaldırma mobil özelliği olarak en altta kalır.)
+ const[open,setOpen]=useState(false),[form,setForm]=useState<"report"|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[detail,setDetail]=useState(""),[reason,setReason]=useState<ChatAction["reason"]>("OTHER");
  const lock=useRef(false),scope=useRef(token+":"+conversation?.id);scope.current=token+":"+conversation?.id;
  useEffect(()=>{setOpen(false);setForm(null);setError("");setDetail("");setBusy(false);lock.current=false},[token,conversation?.id]);
- const requester=conversation?.requester_user_id===userId,expert=conversation?.expert_user_id===userId,status=conversation?.status;
+ const requester=conversation?.requester_user_id===userId,status=conversation?.status;
+ const canShowReportForm=!conversation?.messages_deleted_at&&(String(status)!=="COMPLETED"||!!conversation?.can_report);
  async function act(payload:ChatAction){
   if(lock.current||!conversation)return;lock.current=true;setBusy(true);setError("");const expected=scope.current;
   try{await performChatAction(token,conversation.id,payload);if(expected!==scope.current)return;setForm(null);setDetail("");setOpen(false);if(payload.action==="delete")onDeleted();else await onChanged()}
@@ -22,20 +28,20 @@ export function ChatActions({token,userId,conversation,onChanged,onDeleted}:{tok
   finally{if(expected===scope.current){lock.current=false;setBusy(false)}}
  }
  const confirm=(title:string,body:string,payload:ChatAction)=>Alert.alert(title,body,[{text:"Vazgeç",style:"cancel"},{text:"Onayla",onPress:()=>void act(payload)}]);
- return <View><Button title="Görüşme işlemleri ⋯" disabled={!conversation} onPress={()=>setOpen(true)}/>
+ return <View><Button title="Vaka seçenekleri ⋮" disabled={!conversation} onPress={()=>setOpen(true)}/>
  <Modal visible={open} transparent animationType="slide" onRequestClose={()=>{if(!busy)setOpen(false)}}>
  <View style={{flex:1,backgroundColor:"rgba(7,27,53,.6)",justifyContent:"flex-end"}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"85%",backgroundColor:"white",borderTopLeftRadius:20,borderTopRightRadius:20}} contentContainerStyle={{padding:20,paddingBottom:40}}>
- <Text style={{fontSize:20,fontWeight:"800",color:navy}}>Görüşme işlemleri</Text>
+ <Text style={{fontSize:20,fontWeight:"800",color:navy}}>Vaka seçenekleri</Text>
  <Button title="Kapat" disabled={busy} onPress={()=>setOpen(false)}/>
- {expert&&status==="REQUESTED"&&<><Text style={{marginTop:14,color:muted}}>Kabul ederseniz başlangıç zamanı</Text>{([["NOW","Şimdi"],["30M","30 dakika"],["1H","1 saat"],["3H","3 saat"],["TODAY","Bugün"]] as const).map(([value,label])=><Button key={value} title={(start===value?"✓ ":"")+label} disabled={busy} onPress={()=>setStart(value)}/>)}<Button title="Talebi kabul et" disabled={busy} onPress={()=>confirm("Talebi kabul et","Webdeki başlangıç süresi ve vaka kapasitesi kuralları uygulanır.",{action:"expert-response",decision:"ACCEPT",start_option:start})}/><Button title="Talebi reddet" disabled={busy} onPress={()=>confirm("Talebi reddet","Bu danışmanlık talebi reddedilecek.",{action:"expert-response",decision:"REJECT"})}/></>}
- {requester&&status==="PROPOSED"&&<><Text style={{color:navy,marginTop:12}}>{conversation.proposed_start_label} {conversation.expert_proposal_note||""}</Text><Button title="Başlangıç önerisini kabul et" disabled={busy} onPress={()=>confirm("Öneriyi kabul et","Uzmanın önerdiği başlangıç süresini kabul ediyorsunuz.",{action:"proposal",decision:"ACCEPT"})}/><Button title="Öneriyi reddet" disabled={busy} onPress={()=>confirm("Öneriyi reddet","Bu başlangıç önerisi reddedilecek.",{action:"proposal",decision:"REJECT"})}/></>}
- {((requester&&["ACTIVE","EXPERT_COMPLETED"].includes(status))||(expert&&status==="ACTIVE"))&&<Button title={expert?"Danışmanlığı tamamlandı işaretle":"Danışmanlığı tamamla"} disabled={busy} onPress={()=>confirm("Tamamlama onayı","Bu işlem webdeki danışmanlık ve ödeme durumunu günceller.",{action:"complete",completion_action:"COMPLETE"})}/>}
- {requester&&status==="EXPERT_COMPLETED"&&<Button title="Görüşmeye devam et" disabled={busy} onPress={()=>void act({action:"complete",completion_action:"CONTINUE"})}/>}
- {conversation?.can_dispute&&<Button title="Danışmanlık için inceleme iste" disabled={busy} onPress={()=>confirm("İnceleme iste","Danışmanlık uyuşmazlık incelemesine alınacak.",{action:"complete",completion_action:"DISPUTE"})}/>}
- {conversation?.can_report&&<><Button title={conversation.blocked_by_me?"Engeli kaldır":"Kullanıcıyı engelle"} disabled={busy} onPress={()=>confirm("Engelleme tercihi","Bu tercih sunucudaki mevcut görüşme kurallarıyla uygulanacak.",{action:conversation.blocked_by_me?"unblock":"block"})}/><Button title="Sorun bildir" disabled={busy} onPress={()=>{setForm("report");setDetail("")}}/></>}
- {requester&&status==="COMPLETED"&&!conversation.review_submitted&&<Button title="Uzmanı değerlendir" disabled={busy} onPress={()=>{setForm("review");setDetail("")}}/>}
- {form==="report"&&<View>{([["HARASSMENT","Taciz"],["PROFANITY","Küfür"],["SPAM","Spam"],["INAPPROPRIATE","Uygunsuz içerik"],["OTHER","Diğer"]] as const).map(([value,label])=><Button key={value} title={(reason===value?"✓ ":"")+label} disabled={busy} onPress={()=>setReason(value)}/>)}<TextInput accessibilityLabel="Bildirim açıklaması" placeholder="Açıklama" multiline maxLength={1000} value={detail} onChangeText={setDetail} style={{padding:12,borderWidth:1,borderColor:line,color:navy}}/><Button title="Bildirimi gönder" disabled={busy} onPress={()=>void act({action:"report",reason,detail})}/></View>}
- {form==="review"&&<View><View style={{flexDirection:"row"}}>{[1,2,3,4,5].map(value=><Button key={value} title={(rating===value?"★ ":"")+value} disabled={busy} onPress={()=>setRating(value)}/>)}</View><TextInput accessibilityLabel="Değerlendirme yorumu" placeholder="Yorum" multiline maxLength={2000} value={detail} onChangeText={setDetail} style={{padding:12,borderWidth:1,borderColor:line,color:navy}}/><Button title="Değerlendirmeyi kaydet" disabled={busy} onPress={()=>void act({action:"review",rating,comment:detail})}/></View>}
+ {status==="ACTIVE"&&<Button title={requester?"Danışmayı bitir":"Danışmanlığı bitir"} disabled={busy} onPress={()=>void act({action:"complete",completion_action:"COMPLETE"})}/>}
+ {canShowReportForm&&<><Button title="Sorun bildir" disabled={busy} onPress={()=>{setForm(form==="report"?null:"report");setDetail("")}}/>
+ {form==="report"&&<View>
+  <Text style={{marginTop:8,color:muted,fontSize:12,lineHeight:17}}>Bilgi: Sohbet içinden sorun bildirirseniz karşı tarafa bu görüşmeyle ilgili sorun bildirildiği gösterilir. Bildirimin karşı tarafça görülmesini istemiyorsanız menüdeki Destek Talebi Oluştur bölümünü kullanın.</Text>
+  {([["HARASSMENT","Taciz / zorbalık"],["PROFANITY","Hakaret / küfür"],["SPAM","Spam"],["INAPPROPRIATE","Uygunsuz içerik"],["OTHER","Diğer"]] as const).map(([value,label])=><Button key={value} title={(reason===value?"✓ ":"")+label} disabled={busy} onPress={()=>setReason(value)}/>)}
+  <TextInput accessibilityLabel="Bildirim açıklaması" placeholder="Kısa açıklama" maxLength={1000} multiline value={detail} onChangeText={setDetail} style={{padding:12,borderWidth:1,borderColor:line,color:navy}}/>
+  <Button title="Kullanıcıyı şikâyet et" disabled={busy} onPress={()=>void act({action:"report",reason,detail})}/>
+ </View>}</>}
+ {!!conversation&&<Button title={conversation.blocked_by_me?"Engeli kaldır":"Kullanıcıyı engelle"} disabled={busy} onPress={()=>{if(conversation.blocked_by_me)void act({action:"unblock"});else confirm("Kullanıcı engellensin mi?","Bu görüşmede mesajlaşma iki taraf için de kapatılır.",{action:"block"})}}/>}
  <Button title="Görüşmeyi gelen kutumdan kaldır" disabled={busy} onPress={()=>confirm("Görüşmeyi kaldır","Yalnızca kendi gelen kutunuzdan kaldırılır. Webdeki geri yükleme süresi geçerlidir.",{action:"delete"})}/>
  {busy&&<ActivityIndicator color={navy}/>} {!!error&&<Text style={{color:"#B42318",marginTop:12}}>{error}</Text>}
  </ScrollView></View></Modal></View>;

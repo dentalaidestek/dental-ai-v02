@@ -3911,6 +3911,15 @@ def _mobile_chat_context(session, case, user):
         web.UserReport.case_id == case.id, web.UserReport.reporter_user_id == other_id,
         web.UserReport.reported_user_id == user.id, web.UserReport.status != "CLOSED",
     ).order_by(web.UserReport.created_at.desc())).first()
+    # V95 web-parity: the case room state cards (expert_case_room.html) render a
+    # compact payment row, completion countdown and the retention deadlines for
+    # the COMPLETED card. Mobile mirrors the web route's computation exactly:
+    # report window = retention start + CONSULTATION_REPORT_DAYS (3), permanent
+    # delete = retention start + 7 days. Naive UTC ISO strings; the client
+    # formats them in Türkiye local time like the web template does.
+    payment = session.exec(select(web.ConsultationPayment).where(
+        web.ConsultationPayment.case_id == case.id).order_by(web.ConsultationPayment.id.desc())).first()
+    retention_start = web._consultation_retention_start(case)
     return {
         "shared_media": shared_media,
         "other_display_name": peer.display_name if peer else "Kullanıcı",
@@ -3920,6 +3929,11 @@ def _mobile_chat_context(session, case, user):
         "completed_at": case.completed_at, "expert_completed_at": case.expert_completed_at,
         "proposed_start_label": case.proposed_start_label, "expert_proposal_note": case.expert_proposal_note,
         "review_submitted": review is not None,
+        "completion_confirmation_deadline": case.completion_confirmation_deadline,
+        "chat_report_deadline": retention_start + timedelta(days=web.CONSULTATION_REPORT_DAYS) if case.completed_at else None,
+        "chat_delete_deadline": retention_start + timedelta(days=7) if case.completed_at else None,
+        "payment": None if payment is None else {"status": payment.status, "amount": payment.amount},
+        "iyzico_enabled": bool(web._iyzico_enabled()),
         "chat_reported": chat_reported,
         "visible_report": None if visible_report is None else {
             "id": visible_report.id, "status": visible_report.status,
