@@ -117,8 +117,12 @@ services:
         sync: false
       - key: WEB_PUSH_VAPID_SUBJECT
         sync: false
+      # V93: cihaz bildirimleri varsayılan AÇIK (app/mobile_push.py is_enabled —
+      # canlıda env değişkeni hiç tanımsızdı ve sıfır bildirimin görünmez köküydü;
+      # yalnız 0/false/no/off kapatır). Değer ayrıca burada da sabitlenir ki
+      # blueprint sync açık/kapalı durumunu panelde dursa bile açık tutar.
       - key: MOBILE_PUSH_ENABLED
-        sync: false
+        value: "1"
       - key: EXPO_ACCESS_TOKEN
         sync: false
       - key: BREVO_API_KEY

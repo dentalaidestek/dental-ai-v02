@@ -29,6 +29,7 @@ from sqlmodel import SQLModel, Session, func, select, Field as SQLField
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import and_, or_, text
 from app.clinical_media import sanitize_clinical_media_image
+from app.mobile_push import is_enabled as _mobile_push_is_enabled
 from app.tooth_surface_status import (
     observation_revision,
     upsert_tooth_observation,
@@ -1903,7 +1904,7 @@ def register_mobile_push_device(
         except IntegrityError:
             session.rollback()
             raise HTTPException(status_code=409, detail="Cihaz bildirimi başka bir oturumda kaydedildi. Tekrar deneyin.")
-    return {"ok": True, "delivery_enabled": os.getenv("MOBILE_PUSH_ENABLED", "").lower() in {"1", "true", "yes"}}
+    return {"ok": True, "delivery_enabled": _mobile_push_is_enabled()}
 
 
 @router.delete("/push/devices/{device_id}")

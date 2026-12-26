@@ -11,6 +11,7 @@ from app.mobile_push import (
     MAX_RECEIPT_BATCH,
     REQUEST_TIMEOUT_SECONDS,
     get_push_receipts,
+    is_enabled,
     send_push_tokens,
     token_fingerprint,
 )
@@ -35,12 +36,21 @@ class _Response:
 
 
 class PushTransportTests(unittest.TestCase):
-    def test_disabled_by_default(self):
-        with patch.dict(os.environ, {"MOBILE_PUSH_ENABLED": ""}), patch("app.mobile_push.request.urlopen") as send:
-            result = send_push_tokens([token(1)])
-            self.assertEqual(result["sent"], 0)
-            self.assertEqual(result["tickets"], [])
-            send.assert_not_called()
+    def test_enabled_by_default_and_kill_switch(self):
+        # V93: unset/empty no longer disables the transport; only an explicit
+        # opt-out does. Production ran with this env var missing and every
+        # registered device was silently unreachable from the push path.
+        with patch.dict(os.environ, {"MOBILE_PUSH_ENABLED": ""}):
+            self.assertTrue(is_enabled())
+        for opt_out in ("0", "false", "no", "off"):
+            with patch.dict(os.environ, {"MOBILE_PUSH_ENABLED": opt_out}), patch(
+                "app.mobile_push.request.urlopen"
+            ) as send:
+                result = send_push_tokens([token(1)])
+                self.assertEqual(result["enabled"], False)
+                self.assertEqual(result["sent"], 0)
+                self.assertEqual(result["tickets"], [])
+                send.assert_not_called()
 
     def test_deduplicates_and_returns_only_fingerprinted_ticket_metadata(self):
         receipt_id = str(uuid.UUID(int=1))

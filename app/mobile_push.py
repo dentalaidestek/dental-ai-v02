@@ -45,7 +45,10 @@ _ERROR_CODES = {
 
 
 def is_enabled() -> bool:
-    return os.getenv("MOBILE_PUSH_ENABLED", "").lower() in {"1", "true", "yes"}
+    """Push is ON by default (V93): production never had this env var set, which
+    silently disabled every device notification after registration. Only an
+    explicit opt-out (0/false/no/off) turns the bounded Expo transport off."""
+    return os.getenv("MOBILE_PUSH_ENABLED", "").strip().lower() not in {"0", "false", "no", "off"}
 
 
 def is_valid_expo_push_token(token: object) -> bool:

@@ -54,7 +54,9 @@ def _client_db(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(TestClient is None, reason="Starlette TestClient unavailable")
 def test_push_registration_is_strict_owner_scoped_and_revocable(monkeypatch, tmp_path):
-    monkeypatch.delenv("MOBILE_PUSH_ENABLED", raising=False)
+    # V93: push defaults ON; pin this test to the explicit opt-out branch so
+    # delivery_enabled stays deterministic regardless of the host environment.
+    monkeypatch.setenv("MOBILE_PUSH_ENABLED", "0")
     engine, owner_id, other_id, owner_token, other_token = _client_db(monkeypatch, tmp_path)
     device_id = str(uuid.uuid4())
     push_token = "ExpoPushToken[abcdefgh12345678]"
