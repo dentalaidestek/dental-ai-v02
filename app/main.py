@@ -10264,7 +10264,14 @@ async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
             complete_mobile_push_deliveries,
             reserve_mobile_push_deliveries,
         )
-        if not is_enabled():
+        # V97 (kullanıcı: 'jsonu env'e ekledim deploy ettim hala bildirim
+        # gelmiyor'): MOBILE_PUSH_ENABLED yalnızca EXPO kolunu denetler. Doğrudan
+        # FCM (hizmet hesabı yapılandırılmışsa) kendi başına yeterlidir — bayrak
+        # unutulursa bile Android cihazlara bildirim gider. Expo göndericinin
+        # kendi iç is_enabled() denetimi korunur (bayrak yoksa Expo koluna
+        # 'enabled:false' döner, receipt defteri tutarlı kalır).
+        from app.mobile_fcm import is_configured as fcm_direct_configured
+        if not is_enabled() and not fcm_direct_configured():
             return
         with Session(engine, expire_on_commit=False) as session:
             if event.event_type == "NOTICE_CREATED":

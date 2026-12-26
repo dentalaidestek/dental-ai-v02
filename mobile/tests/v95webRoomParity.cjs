@@ -103,7 +103,10 @@ test('düğme renkleri web state-btn sabitleri (style.css 5323-5326)',()=>{
 test('ekartışma ekranı: kartlar mesajların üstünde + ödeme satırı + Soru kartı',()=>{
  assert.ok(screens.includes('<CaseStateCards token={token} userId={userId} conversation={visibleData?.case} navigation={navigation} onChanged={load}/>'),'state cards mounted');
  assert.ok(screens.indexOf('CaseStateCards')<screens.indexOf('FlatList'),'kartlar liste üstünde');
- assert.ok(screens.includes('<CasePaymentRow payment={visibleData?.case?.payment}'),'payment row mounted');
+ // V97 (kullanıcı isteği: 'ödeme sonradan eklenecektir yazısı şimdilik mobilden
+ // kaldırılsın'): ödeme satırı mobilden KALDIRILDI — web'de kalır.
+ assert.ok(!screens.includes('<CasePaymentRow'),'V97: payment row mobilden kaldırıldı');
+ assert.ok(!require('fs').readFileSync(require.resolve('../src/WebCaseRoom.tsx'),'utf8').includes('CasePaymentRow'),'V97: WebCaseRoom payment row dışarı aldı');
  assert.ok(screens.includes('<CaseQuestionCard'),'question card mounted');
  assert.ok(screens.includes('Paylaşılan görüntüler'),'web shared media title');
  // Web kilit metni
@@ -153,9 +156,9 @@ test('backend parite alanları: geri sayım, retention tarihleri ve ödeme satı
  assert.ok(api.includes('"iyzico_enabled"'));
 });
 
-test('versionCode damgası V96 (0.2.19) — V95 paritesinin sürüm satırı güncellendi',()=>{
- assert.equal(appJson.expo.android.versionCode,96);
- assert.equal(appJson.expo.version,'0.2.19');
+test('versionCode damgası V97 (0.2.20) — V96 sonrası sürüm satırı güncellendi',()=>{
+ assert.equal(appJson.expo.android.versionCode,97);
+ assert.equal(appJson.expo.version,'0.2.20');
  const pkg=JSON.parse(fs.readFileSync(__dirname+'/../package.json','utf8'));
- assert.equal(pkg.version,'0.2.19');
+ assert.equal(pkg.version,'0.2.20');
 });

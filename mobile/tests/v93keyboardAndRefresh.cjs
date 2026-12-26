@@ -25,16 +25,20 @@ test('Klavye inset paylaşılan kancada; itici TEK: kök shim (V93→V94)',()=>{
   assert.ok(hook.includes("Platform.OS !== 'android'"),'iOS KAV zaten itiyor; kanca yalnızca Android dinler');
   assert.ok(!hook.includes('Dimensions.get')&&!hook.includes('Dimensions.addEventListener'),'kancada pencere ölçümü yok');
   const modern=read('ModernScreens.tsx'),clinic=read('ClinicScreens.tsx'),composer=read('NativeAcademicComposer.tsx'),app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
-  assert.ok(app.includes('RootKeyboardShim'),'App.tsx kök shim var — klavyenin TEK iticisi (V82 sözleşmesi)');
+  assert.ok(app.includes('RootKeyboardShim'),'App.tsx kök shim var (V97: klavye SAHİBİ olmayan ekranları iter)');
+  const owner=read('keyboardPushOwnership.ts');
+  assert.ok(/export function setKeyboardPushOwner/.test(owner),'V97 klavye sahiplik modülü var');
+  assert.ok(app.includes('getKeyboardPushOwner()===""'),'V97: shim yalnız sahipli ekran olmadığında iter');
   assert.ok(app.includes('kbPad?{paddingBottom:kbPad}'),'kök padding klavye açıkken uygulanır');
   assert.ok(modern.includes('const chatKbPad=useKeyboardInset()'),'danışmanlık sohbeti paylaşılan kancayı kullanır (açık/kapalı sinyali)');
   assert.ok(clinic.includes('const kbPad = useKeyboardInset()'),'KlinikArkadaşım sohbeti paylaşılan kancayı kullanır (açık/kapalı sinyali)');
   assert.ok(!composer.includes('useKeyboardInset'),'V94: akademik composer klavye kancası KULLANMAZ — kök shim yeter');
   assert.ok(!composer.includes('paddingBottom:kbInset'),"V94: composer footer klavye padding alamaz (cifte itme koku)");
-  assert.ok(modern.includes('chatKbPad>0?0:chatNavInset'),'V94: danışmanlık ekranı klavye açıkken pad 0 uygular');
-  assert.ok(clinic.includes('kbPad > 0 ? 0 : navBottomInset'),'V94: klinik sohbeti klavye açıkken pad 0 uygular');
+  assert.ok(modern.includes('setKeyboardPushOwner(chatOwner)'),'V97: danışmanlık sohbeti klavye sahipliğini alır');
+  assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'V97: danışmanlık ekranı GERÇEK klavye yüksekliğiyle iter');
+  assert.ok(clinic.includes('setKeyboardPushOwner(chatOwner)'),'V97: klinik sohbeti klavye sahipliğini alır');
+  assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'V97: klinik sohbeti GERÇEK klavye yüksekliğiyle iter');
   assert.ok(!modern.includes('Dimensions.addEventListener')&&!clinic.includes('Dimensions.addEventListener'),'V93: ekranlarda resize tahmini kalmadı');
-  assert.ok(!modern.includes('chatKbPad>0?chatKbPad:chatNavInset')&&!clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),"V94: ekranda klavye yuksekligi paddingi kalmadi (ziplama koku)");
 });
 
 test('Gönderi/yorum/paylaşım metninde uzun basma seçimi kapalı; kopyalama menüde (V93)',()=>{

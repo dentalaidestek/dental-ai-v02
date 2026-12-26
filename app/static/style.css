@@ -5329,6 +5329,14 @@ body.study-chat-active .study-chat-gap { height: 10px !important; }
 .expert-room .consult-state-card.expired{opacity:.76}
 .expert-room .consult-state-card .case-proposal-note{display:block;margin-top:5px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.72);color:#475569}
 .expert-room .case-review-form.consult-review-panel{margin-top:8px;border-color:#bbf7d0;background:#f7fef9;border-radius:14px}
+/* V97: Değerlendirme şablonu overlay — her şeyi ezer (kullanıcı isteği). */
+.consult-review-overlay{position:fixed;inset:0;z-index:1800;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,17,31,.55);backdrop-filter:blur(2px)}
+.consult-review-overlay[hidden]{display:none}
+.consult-review-overlay .consult-review-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:default}
+.consult-review-overlay .consult-review-panel{position:relative;width:min(430px,100%);max-height:min(88vh,720px);overflow:auto;margin:0;padding:18px;background:#fff;border:1px solid #bbf7d0;border-radius:18px;box-shadow:0 24px 60px rgba(7,17,31,.28)}
+.consult-review-overlay .consult-review-panel b{display:block;margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:900}
+.consult-review-overlay .consult-review-panel .consult-review-close{display:block;width:100%;min-height:40px;margin-top:7px;border:1px solid #ef4444;border-radius:9px;background:#fff;color:#dc2626;font-size:12.5px;font-weight:800;cursor:pointer}
+@media(max-width:700px){.consult-review-overlay{padding:14px;align-items:flex-end}.consult-review-overlay .consult-review-panel{width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}}
 .expert-room .case-review-form.consult-review-panel[hidden]{display:none}
 .expert-room .consult-review-toggle{border:1px solid #22c55e!important;background:#fff!important;color:#15803d!important}
 @media(max-width:700px){

@@ -12,6 +12,7 @@ import * as Crypto from "expo-crypto";
 import Svg, { Circle, Path } from "react-native-svg";
 import { getPublicExpert } from "./publicationsApi";
 import { useKeyboardInset } from "./useKeyboardInset";
+import { clearKeyboardPushOwner, setKeyboardPushOwner } from "./keyboardPushOwnership";
 
 // Sekme pill ikonları (referans ekrandaki outline çizimler; stroke ikonlar).
 function PillIcon({ kind, color }: { kind: "chat" | "people"; color: string }) {
@@ -1912,8 +1913,14 @@ export function ClinicChat({ token, user, route, navigation }: {
   // KAPALIYKEN pad = nav çubuğu inset'i (V89 sözleşmesi geri geldi).
   // Dimensions tahmini ve 150ms yarışı V93'ten beri yok; harness'te 0 kalır.
   const kbPad = useKeyboardInset();
+  // V97: KlinikArkadaşım sohbeti de klavyeyi KENDİ iter (V89 mekanizması —
+  // gerçek yükseklik composer'da). Ekran klavye sahipliğini alır; App.tsx shim'i
+  // bu sohbette ikinci itmeden kendini çeker. V94–V96'nın pad-0 sözleşmesi
+  // kullanıcı cihazında composer'ı klavyenin altında bırakıyordu.
+  const chatOwner = "ClinicFriendChat";
+  useEffect(() => { setKeyboardPushOwner(chatOwner); return () => clearKeyboardPushOwner(chatOwner); }, [chatOwner]);
   const navBottomInset = (() => { try { const insets = require("react-native-safe-area-context").useSafeAreaInsets?.(); return Math.max(0, Number(insets?.bottom) || 0); } catch { return 0; } })();
-  const composePad = kbPad > 0 ? 0 : navBottomInset;
+  const composePad = kbPad > 0 ? kbPad : navBottomInset;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>

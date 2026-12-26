@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {Pressable,Text,TextInput,View} from "react-native";
+import {Modal,Pressable,Text,TextInput,View} from "react-native";
 import {ChatAction,performChatAction} from "./modernApi";
 
 // V95 — "uzmandan destek al" görüşme ekranının durum kartları web (expert_case_room.html)
@@ -112,19 +112,6 @@ function trDateTime(iso?:string|null){
  const d=new Date(iso+"Z");
  return Number.isNaN(d.getTime())?"":d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 }
-const PAYMENT_STATUS_TR:Record<string,string>={NOT_STARTED:"Ödeme henüz başlatılmadı",INTEGRATION_PENDING:"Ödeme işlemi hazırlanıyor",AUTHORIZATION_REQUIRED:"Ödeme onayı bekleniyor",AUTHORIZED:"Ödeme güvence altına alındı",PAYOUT_ELIGIBLE:"Ödeme tamamlanmaya hazır",CANCELLED:"Ödeme iptal edildi",REFUNDED:"Ödeme iade edildi",ON_HOLD:"Ödeme incelemede"};
-
-// Web case-payment-compact satırı: "Ödeme" + durum metni + "N TL".
-export function CasePaymentRow({payment,iyzicoEnabled}:{payment?:{status:string;amount:number}|null;iyzicoEnabled?:boolean}){
- if(!payment)return null;
- const status=PAYMENT_STATUS_TR[payment.status]||"Ödeme durumu güncelleniyor";
- return <View style={{flexDirection:"row",alignItems:"center",gap:7,marginHorizontal:16,marginTop:8,paddingVertical:7,paddingHorizontal:10,borderRadius:12,borderWidth:1,borderColor:"#e2e8f0",backgroundColor:"#f8fafc"}}>
-  <Text style={{color:"#0f172a",fontSize:11,fontWeight:"800"}}>Ödeme</Text>
-  <Text style={{flex:1,color:"#475569",fontSize:10}} numberOfLines={1}>{iyzicoEnabled?status:"Ödeme işlemleri yakında kullanılabilir olacak"}</Text>
-  <Text style={{color:"#0f172a",fontSize:12,fontWeight:"800"}}>{payment.amount} TL</Text>
- </View>;
-}
-
 // Web case-question-card ("Soru" + "Detay ▼").
 export function CaseQuestionCard({question,clinicalSummary,requesterOpinion}:{question?:string|null;clinicalSummary?:string|null;requesterOpinion?:string|null}){
  const[open,setOpen]=useState(false);
@@ -246,13 +233,25 @@ export function CaseStateCards({token,userId,conversation,navigation,onChanged}:
    {requester&&conversation?.review_submitted&&<Notice p={PALETTES.completed} text="Değerlendirmeniz için teşekkürler. Puanınız ve yorumunuz kaydedildi."/>}
    {requester&&!conversation?.review_submitted&&<View style={{marginTop:3}}>
     <Notice p={PALETTES.completed} text="Geri bildiriminiz bizim için değerli. İsterseniz uzmanı değerlendirebilirsiniz."/>
-    {!reviewOpen&&<View style={{marginTop:3}}><StateButton label="Değerlendirme yap" variant="muted" disabled={busy} onPress={()=>setReviewOpen(true)}/></View>}
-    {reviewOpen&&<View style={{marginTop:7,borderWidth:1,borderColor:PALETTES.completed.border,borderRadius:9,backgroundColor:"white",padding:10,gap:7}}>
-     <Text style={{color:"#0f172a",fontSize:12,fontWeight:"800"}}>Uzmanı değerlendir</Text>
-     <View style={{flexDirection:"row",flexWrap:"wrap",gap:7}}>{[5,4,3,2,1].map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={"Puan "+value} onPress={()=>setRating(value)} style={{borderWidth:1,borderColor:rating===value?"#16a34a":"#cbd5e1",borderRadius:9,backgroundColor:rating===value?"#f2fcf7":"white",paddingVertical:7,paddingHorizontal:10}}><Text style={{color:"#1e293b",fontSize:12,fontWeight:rating===value?"800":"400"}}>{(rating===value?"★ ":"")+value}</Text></Pressable>)}</View>
-     <TextInput accessibilityLabel="Değerlendirme yorumu" placeholder="Danışmanlık deneyiminiz" placeholderTextColor="#94a3b8" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} style={{borderWidth:1,borderColor:"#cbd5e1",borderRadius:9,backgroundColor:"white",color:"#1e293b",paddingVertical:9,paddingHorizontal:10,fontSize:12,minHeight:54,textAlignVertical:"top"}}/>
-     <StateButton label="Değerlendirmeyi Kaydet" variant="primary" disabled={busy} onPress={()=>void act({action:"review",rating,comment})}/>
-    </View>}
+    <View style={{marginTop:3}}><StateButton label="Değerlendirme yap" variant="muted" disabled={busy} onPress={()=>setReviewOpen(true)}/></View>
+    {/* V97 (kullanıcı isteği: 'değerlendirme şablonu her şeyi ezip gözüksün'):
+        form artık kart içinde ezilen satır içi panel değil, HER ŞEYİN ÜSTÜNDE
+        ortalanmış overlay — mesaj kutusu ve klavye dahil tüm içeriği örter. */}
+    <Modal visible={reviewOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>{if(!busy)setReviewOpen(false)}}>
+     <View style={{flex:1,backgroundColor:"rgba(7,17,31,.62)",alignItems:"center",justifyContent:"center",padding:20}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Değerlendirmeyi kapat" disabled={busy} onPress={()=>setReviewOpen(false)} style={{position:"absolute",left:0,right:0,top:0,bottom:0}}/>
+      <View style={{width:"100%",maxWidth:380,backgroundColor:"white",borderRadius:18,padding:16,gap:7,shadowColor:"#07111f",shadowOpacity:.3,shadowRadius:18,elevation:8}}>
+       <Text style={{color:"#0f172a",fontSize:15,fontWeight:"900"}}>Uzmanı değerlendir</Text>
+       <Text style={{color:"#475569",fontSize:11,lineHeight:16}}>Puanınız ve yorumunuz kaydedilir; uzman profilinde gösterilir.</Text>
+       <View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginTop:2}}>{[5,4,3,2,1].map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={"Puan "+value} onPress={()=>setRating(value)} disabled={busy} style={{flex:1,minWidth:44,alignItems:"center",paddingVertical:10,borderWidth:1,borderRadius:10,borderColor:rating===value?PALETTES.completed.accentHex:"#cbd5e1",backgroundColor:rating===value?PALETTES.completed.bg:"white"}}><Text style={{color:rating===value?PALETTES.completed.accentHex:"#334155",fontWeight:"800",fontSize:13}}>{rating===value?"★ "+value:String(value)}</Text></Pressable>)}</View>
+       <TextInput accessibilityLabel="Değerlendirme yorumu" placeholder="Danışmanlık deneyiminiz" placeholderTextColor="#94a3b8" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} style={{borderWidth:1,borderColor:"#cbd5e1",borderRadius:10,backgroundColor:"white",color:"#1e293b",paddingVertical:9,paddingHorizontal:10,fontSize:12,minHeight:64,textAlignVertical:"top"}}/>
+       <View style={{flexDirection:"row",gap:7,marginTop:2}}>
+        <StateButton label="Değerlendirmeyi Kaydet" variant="primary" disabled={busy} onPress={()=>void act({action:"review",rating,comment})}/>
+        <StateButton label="Vazgeç" variant="danger" disabled={busy} onPress={()=>setReviewOpen(false)}/>
+       </View>
+      </View>
+     </View>
+    </Modal>
    </View>}
    {errorText}
   </StateCard>;

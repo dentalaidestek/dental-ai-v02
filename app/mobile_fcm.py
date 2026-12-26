@@ -34,7 +34,21 @@ _FCM_TOKEN_RE = re.compile(r"[A-Za-z0-9_\-:]{40,4096}")
 _ACCESS_LOCK = threading.Lock()
 _CACHED_TOKEN: dict[str, object] = {}
 
-ENV_NAMES = ("FCM_SERVICE_ACCOUNT_JSON", "FIREBASE_SERVICE_ACCOUNT_JSON", "GOOGLE_SERVICE_ACCOUNT_JSON")
+# V97: kullanıcı JSON'u hangi adla eklediğinden emin olamayız ('jsonu env'e
+# ekledim') — deploy platformlarının en yaygın adlarının hepsi kabul edilir.
+ENV_NAMES = (
+    "FCM_SERVICE_ACCOUNT_JSON",
+    "FIREBASE_SERVICE_ACCOUNT_JSON",
+    "GOOGLE_SERVICE_ACCOUNT_JSON",
+    "FIREBASE_SERVICE_ACCOUNT",
+    "FIREBASE_ADMIN_SDK_JSON",
+    "FIREBASE_ADMIN_JSON",
+    "FIREBASE_CREDENTIALS_JSON",
+    "GOOGLE_CREDENTIALS_JSON",
+    "GOOGLE_APPLICATION_CREDENTIALS_JSON",
+)
+# Dosya yolu taşıyan ortam değişkenleri (platformlar gizli dosya bağlayabilir).
+FILE_ENV_NAMES = ("FIREBASE_SERVICE_ACCOUNT_FILE", "GOOGLE_APPLICATION_CREDENTIALS")
 
 
 class FcmNotConfigured(RuntimeError):
@@ -43,21 +57,47 @@ class FcmNotConfigured(RuntimeError):
 
 def _load_service_account() -> dict:
     raw = ""
+    source = ""
     for name in ENV_NAMES:
         raw = os.getenv(name, "").strip()
         if raw:
+            source = name
             break
     if not raw:
+        for name in FILE_ENV_NAMES:
+            path = os.getenv(name, "").strip()
+            if not path:
+                continue
+            try:
+                with open(path, "r", encoding="utf-8") as handle:
+                    raw = handle.read().strip()
+            except OSError:
+                logger.warning("FCM service account file %s could not be read", name)
+                continue
+            if raw:
+                source = name
+                break
+    if not raw:
         return {}
+    account = {}
     try:
-        return json.loads(raw)
+        account = json.loads(raw)
     except ValueError:
         try:
             decoded = base64.b64decode(raw, validate=True).decode("utf-8")
-            return json.loads(decoded)
+            account = json.loads(decoded)
         except Exception:
-            logger.warning("FCM service account env var is neither JSON nor base64 JSON")
+            logger.warning("FCM service account env var %s is neither JSON nor base64 JSON", source)
             return {}
+    if not isinstance(account, dict):
+        logger.warning("FCM service account %s did not decode to a JSON object", source)
+        return {}
+    # V97: bazı platform panelleri gerçek satır sonlarını '\\n' olarak saklar;
+    # RS256 imzası gerçek satır sonu ister. Literal kaçış karakterlerini onar.
+    private_key = account.get("private_key")
+    if isinstance(private_key, str) and "\\n" in private_key and "\n" not in private_key:
+        account["private_key"] = private_key.replace("\\n", "\n")
+    return account
 
 
 def is_configured() -> bool:

@@ -57,9 +57,10 @@ test('V89: kök shim klavye-yalnızdır; nav inset COMPOSER seviyesindedir (V88 
  const clinic=fs.readFileSync(require.resolve('../src/ClinicScreens.tsx'),'utf8');
  assert.ok(clinic.includes('navBottomInset'),'KlinikArkadaşım nav inset almalı');
  assert.ok(clinic.includes('marginBottom: composePad'),'KlinikArkadaşım composer pad uygulanmalı');
- // V94: klavye açıkken itme KÖKTEKİ shim'dedir (tek itici); ekran pad'i 0 — üstüne eklenmez
- assert.ok(modern.includes('chatKbPad>0?0:chatNavInset'),'V94: klavye açıkken 0 (shim iter), değilse nav inset');
- assert.ok(clinic.includes('kbPad > 0 ? 0 : navBottomInset'),'V94: klavye açıkken 0 (shim iter), değilse nav inset');
+ // V97: Stack sohbetlerinde itme EKRANDA, GERÇEK klavye yüksekliğiyle (klavye
+ // sahipliği alınır; kök shim bu ekranlarda kendini geri çeker).
+ assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'V97: klavye açıkken gerçek yükseklik, değilse nav inset');
+ assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'V97: klavye açıkken gerçek yükseklik, değilse nav inset');
 });
 
 test("yorum menüsünde 'Metni kopyala' vardır (yanıtı tek başına saklama)",()=>{

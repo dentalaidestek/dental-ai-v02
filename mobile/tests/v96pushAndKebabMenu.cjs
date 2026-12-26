@@ -30,18 +30,22 @@ test('⋮ Vaka seçenekleri kutusu başlığın sağ üst köşesinde (web parit
  assert.ok(/width:38,height:38/.test(tools)&&tools.includes('borderRadius:10'),'⋮ 38×38 kare, 10 radius (web .case-room-menu>summary)');
  assert.ok(tools.includes('>⋮</Text>'),'tetikleyici glif ⋮');
  assert.ok(!tools.includes('title="Vaka seçenekleri ⋮"'),'tam genişlik düğme tetikleyicisi kalktı');
- const headerStart=screens.indexOf('V96: ⋮ (Vaka seçenekleri) web\'deki gibi');
- assert.ok(headerStart>0,'başlık satırı V96 düzeni yorumu');
- const header=screens.slice(screens.indexOf('<View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1'),screens.indexOf('<ChatActions key={chatRenderKey}'));
+ // V97: 'Vaka Görüşmesi' başlığı kalktı (headerShown:false) — tek üst bar web
+ // expert-room-head birebir: [geri oku | ad+rol/branş/bölge/durum flex:1 | ⋮].
+ assert.ok(screens.includes('V97 (kullanıcı isteği: \'vaka görüşmesi yazan yer olmasın'),'V97 başlık yorumu');
+ assert.ok(fs.readFileSync(require.resolve('../App.tsx'),'utf8').includes('name="ConsultationChat" options={{headerShown:false}}'),'V97: yerel başlık kapalı');
+ const header=screens.slice(screens.indexOf('paddingHorizontal:10,paddingTop:6,paddingBottom:8,borderBottomWidth:1'),screens.indexOf('<ChatActions key={chatRenderKey}'));
  assert.ok(/flex:1,minWidth:0/.test(header),'sol blok flex:1 — ⋮ sağa itilir');
- assert.ok(/flexDirection:"row",alignItems:"flex-start"/.test(header),'başlık satır düzeni [sol | ⋮]');
+ assert.ok(/fontSize:16,fontWeight:"900"/.test(header),'V97: ad 16pt — bar daraltıldı');
+ assert.ok(screens.includes('accessibilityLabel="Geri dön"'),'V97: geri oku üst barda');
  const after=screens.slice(screens.indexOf('<ChatActions key={chatRenderKey}'),screens.indexOf('<ChatActions key={chatRenderKey}')+400);
  assert.ok(after.includes('onDeleted={()=>navigation.goBack()}'),'ChatActions satırın son öğesi (sağ köşe)');
 });
 
-test('Sürüm damgası versionCode 96 (0.2.19)',()=>{
+test('Sürüm damgası versionCode 97 (0.2.20)',()=>{
  const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'../app.json'),'utf8'));
- assert.equal(pkg.expo.android.versionCode,96);
- assert.equal(pkg.expo.version,'0.2.19');
+ assert.equal(pkg.expo.android.versionCode,97);
+ assert.equal(pkg.expo.version,'0.2.20');
+ assert.equal(pkg.expo.android.googleServicesFile,'./google-services.json','V97: FCM istemci yapılandırması APK derlemesine girer');
  assert.equal(pkg.expo.android.softwareKeyboardLayoutMode,'resize','klavye düzeni resize kalmalı (V82 sözleşmesi)');
 });

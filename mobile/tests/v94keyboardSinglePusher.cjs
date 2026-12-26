@@ -21,13 +21,17 @@ const read=file=>fs.readFileSync(path.join(__dirname,'../src/'+file),'utf8');
 
 test('Klavyeyi yalnızca kök shim iter; ekranlar üstüne ek itme yapmaz (V94)',()=>{
   const app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
-  assert.ok(app.includes('RootKeyboardShim'),'App.tsx kök shim içerir (klavyenin tek iticisi)');
+  assert.ok(app.includes('RootKeyboardShim'),'App.tsx kök shim içerir (V97: sahipli olmayan ekranlar için)');
   assert.ok(app.includes('kbPad?{paddingBottom:kbPad}'),'shim klavye açıkken kök padding uygular');
+  assert.ok(app.includes('getKeyboardPushOwner()===""'),'V97: Stack sohbeti klavyenin sahibiyken shim itmez');
   const modern=read('ModernScreens.tsx'),clinic=read('ClinicScreens.tsx'),composer=read('NativeAcademicComposer.tsx');
-  assert.ok(modern.includes('chatKbPad>0?0:chatNavInset'),'Danışmanlık: klavye açıkken 0, kapalıyken nav inset');
-  assert.ok(!modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'Danışmanlık: eski çifte itme kalmadı');
-  assert.ok(clinic.includes('kbPad > 0 ? 0 : navBottomInset'),'Klinik: klavye açıkken 0, kapalıyken nav inset');
-  assert.ok(!clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'Klinik: eski çifte itme kalmadı');
+  // V97: kullanıcı cihazında V94 pad-0 sözleşmesi composer'ı klavyenin altında
+  // bıraktı (V89: kök padding Stack'e güvenilir ulaşmaz). Stack sohbetleri tekrar
+  // KENDİ iter (gerçek yükseklik) + klavye sahipliği alır; shim çift itmez.
+  assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'V97 Danışmanlık: klavye açıkken GERÇEK yükseklik, kapalıyken nav inset');
+  assert.ok(modern.includes('setKeyboardPushOwner(chatOwner)'),'V97 Danışmanlık: klavye sahipliği alınır');
+  assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'V97 Klinik: klavye açıkken GERÇEK yükseklik, kapalıyken nav inset');
+  assert.ok(clinic.includes('setKeyboardPushOwner(chatOwner)'),'V97 Klinik: klavye sahipliği alınır');
   assert.ok(!composer.includes('useKeyboardInset'),'Akademik composer klavye kancası kullanmaz (kök shim yeter)');
   assert.ok(!composer.includes('paddingBottom:kbInset'),'Akademik composer footer klavye padding alamaz');
 });
@@ -42,8 +46,8 @@ test('Danışmanlıklar ~6 satır görünür; metin biraz büyük (V94)',()=>{
   assert.ok(!modern.includes('height:38,width:38,borderRadius:19'),'eski 38px avatar kalmadı');
 });
 
-test('app.json versionCode ≥94 (V94+: mevcut sürüm damgası V96 ile 96/0.2.19)',()=>{
+test('app.json versionCode ≥94 (V94+: mevcut sürüm damgası V97 ile 97/0.2.20)',()=>{
   const conf=JSON.parse(fs.readFileSync(path.join(__dirname,'../app.json'),'utf8'));
   assert.ok(conf.expo.android.versionCode>=94,'versionCode en az 94 olmalı (V94 artifact dental-ai-beta-V94; V95=95)');
-  assert.ok(['0.2.17','0.2.18','0.2.19'].includes(conf.expo.version),'sürüm etiketi 0.2.17 (V94), 0.2.18 (V95) veya 0.2.19 (V96)');
+  assert.ok(['0.2.17','0.2.18','0.2.19','0.2.20'].includes(conf.expo.version),'sürüm etiketi 0.2.17 (V94), 0.2.18 (V95), 0.2.19 (V96) veya 0.2.20 (V97)');
 });

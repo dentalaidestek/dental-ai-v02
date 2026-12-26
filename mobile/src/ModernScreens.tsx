@@ -6,7 +6,8 @@ import NativeImageEditor from "./NativeImageEditor";
 import {ChatFile} from "./chatFiles";
 import NativeConsultationRequest from "./NativeConsultationRequest";
 import {ChatActions,ChatImage,ChatPhotoComposer,DeletedChatsIconButton} from "./NativeChatTools";
-import {CasePaymentRow,CaseQuestionCard,CaseStateCards} from "./WebCaseRoom";
+import {CaseQuestionCard,CaseStateCards} from "./WebCaseRoom";
+import {clearKeyboardPushOwner,setKeyboardPushOwner} from "./keyboardPushOwnership";
 import {useKeyboardInset} from "./useKeyboardInset";
 import type {ChatComposerHandle} from "./ChatAttachmentComposer";
 import {useNavigation,useIsFocused,useRoute} from "@react-navigation/native";
@@ -263,7 +264,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 92</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 97</Text>
    </View>
   </ScrollView>}
  </View>;
@@ -590,21 +591,37 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  // = nav çubuğu inset'i (V89 sözleşmesi geri geldi). Dimensions tahmini ve
  // 150ms yarışı V93'ten beri yok; harness'te inset 0 kalır (sözleşmeler bozulmaz).
  const chatKbPad=useKeyboardInset();
+ // V97 (kullanıcı: 'klavye hatası hala devam ediyor'): V94–V96 pad'i 0'a çekip
+ // itmayı App.tsx shim'ine bıraktı; V89'un kendi teşhisi doğruydu — kök padding
+ // Stack fragment'ine güvenilir ulaşmaz ve kullanıcı cihazında composer
+ // klavyenin altında kaldı (V96 SS). V97'de bu ekran klavyeyi KENDİ iter:
+ // V89 mekanizması, V93'te cihazda KANITLANMIŞ gerçek yükseklik itmesi. Ekran
+ // bu sohbet için klavye SAHİPLİĞİNİ alır; shim ikinci itmeden kendini çeker
+ // (çift itme — V93 'zıplama' — böylece imkansız kalır).
+ const chatOwner="ConsultationChat:"+id;
+ useEffect(()=>{setKeyboardPushOwner(chatOwner);return()=>clearKeyboardPushOwner(chatOwner)},[chatOwner]);
  const chatNavInset=(()=>{try{const insets=require("react-native-safe-area-context").useSafeAreaInsets?.();return Math.max(0,Number(insets?.bottom)||0)}catch{return 0}})();
- const chatPad=chatKbPad>0?0:chatNavInset;
+ const chatPad=chatKbPad>0?chatKbPad:chatNavInset;
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":undefined}>
- {/* V95: başlık web expert-room-head birebir — ad kalın, altında "Uzman/Hekim · branş · bölge · durum"; durum ACTIVE'de web'deki gibi yeşil (#15803d, .case-room-status.is-active). V96: ⋮ (Vaka seçenekleri) web'deki gibi başlığın SAĞ ÜST köşesinde — satır düzeni [sol blok flex:1 | ⋮]. */}
- <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:"row",alignItems:"flex-start"}}>
+ {/* V97 (kullanıcı isteği: 'vaka görüşmesi yazan yer olmasın, aynı yere kullanıcı
+     adı ve bilgileri yazılsın; üst barı biraz daralt'): yerel 'Vaka Görüşmesi'
+     başlığı App.tsx'te kapatıldı (headerShown:false). TEK ÜST BAR bu satır — web
+     expert-room-head birebir: solda geri oku, ortada ad kalın + 'Uzman/Hekim ·
+     branş · bölge · durum' (ACTIVE'de web'deki gibi yeşil #15803d), sağda ⋮.
+     'Daralt': padding 14→6/8/10, ad 18→16 tek satır, alt yazı 12pt tek satır. */}
+ <View style={{backgroundColor:C.white,paddingHorizontal:10,paddingTop:6,paddingBottom:8,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:"row",alignItems:"center",gap:6}}>
+  <Pressable accessibilityRole="button" accessibilityLabel="Geri dön" accessibilityHint="Danışmanlık listesine döner" hitSlop={10} onPress={()=>{try{if(navigation.canGoBack&&navigation.canGoBack())navigation.goBack();else navigation.navigate("Consultations")}catch{navigation.goBack()}}} style={{width:36,height:40,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,lineHeight:34,color:C.navy}}>‹</Text></Pressable>
   <View style={{flex:1,minWidth:0}}>
-   <Text style={{fontSize:18,fontWeight:"900",color:C.navy,lineHeight:24}}>{visibleData?.case?.other_display_name||"Güvenli görüşme"}</Text>
-   <Text style={s.muted}>{Number(visibleData?.case?.requester_user_id)===userId?"Uzman":"Hekim"} · {visibleData?.case?.specialty||"Uzman desteği"}{visibleData?.case?.tooth_region?" · "+String(visibleData.case.tooth_region):""} · <Text style={chatStatus==="ACTIVE"?{color:"#15803d",fontWeight:"800"}:undefined}>{consultationStatusLabel(visibleData?.case?.status)}</Text></Text>
+   <Text numberOfLines={1} style={{fontSize:16,fontWeight:"900",color:C.navy,lineHeight:20}}>{visibleData?.case?.other_display_name||"Güvenli görüşme"}</Text>
+   <Text numberOfLines={1} style={{fontSize:12,color:C.muted,lineHeight:16}}>{Number(visibleData?.case?.requester_user_id)===userId?"Uzman":"Hekim"} · {visibleData?.case?.specialty||"Uzman desteği"}{visibleData?.case?.tooth_region?" · "+String(visibleData.case.tooth_region):""} · <Text style={chatStatus==="ACTIVE"?{color:"#15803d",fontWeight:"800"}:undefined}>{consultationStatusLabel(visibleData?.case?.status)}</Text></Text>
   </View>
   <ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/>
  </View>
  {!!visibleData?.case?.chat_reported&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.soft,padding:12}}><Text style={{color:C.red,fontSize:12,fontWeight:"700"}}>Bu görüşmeyle ilgili bir sorun bildirildi; süreç yönetimde.</Text></View>}
  {/* V95: durum kartları + ödeme satırı + Soru kartı web expert_case_room.html #caseStateRegion düzeninde — kartlar mesajların ÜSTÜNDE, web renkleriyle; kapatılabılır (ⓧ) kartlar durum değişene dek kaybolur. */}
+ {/* V97 (kullanıcı isteği): ÖDEME SATIRI mobilden kaldırıldı — ödeme devreye
+     girince web'deki case-payment-compact satırıyla birlikte döner. */}
  <CaseStateCards token={token} userId={userId} conversation={visibleData?.case} navigation={navigation} onChanged={load}/>
- <CasePaymentRow payment={visibleData?.case?.payment} iyzicoEnabled={visibleData?.case?.iyzico_enabled}/>
  <CaseQuestionCard question={visibleData?.case?.question} clinicalSummary={visibleData?.case?.clinical_summary} requesterOpinion={visibleData?.case?.requester_opinion}/>
  {!!visibleData?.case?.shared_media?.length&&<View style={{padding:12}}><Text style={s.title}>Paylaşılan görüntüler</Text><ScrollView horizontal>{visibleData.case.shared_media.map((media:{id:number;media_type:string})=><ChatImage key={chatRenderKey+":"+media.id} token={token} caseId={id} message={{id:media.id} as ChatMessage} sourceOverride={sharedCaseImageSource(token,id,media.id)} canEdit={canCompose} onEdited={file=>{setReplyTo(null);setPreparedAttachment({file,nonce:file.uri,scope:activeScope.current})}}/>)}</ScrollView></View>}
  <FlatList style={s.page} contentContainerStyle={[s.pad,{paddingBottom:20}]} data={visibleData?.messages||[]} keyExtractor={(x:ChatMessage)=>String(x.id)} ListHeaderComponent={visibleData?.next_before?<Btn title={olderBusy?"Yükleniyor…":"Önceki mesajları yükle"} disabled={olderBusy} onPress={()=>void loadOlder()}/>:null}

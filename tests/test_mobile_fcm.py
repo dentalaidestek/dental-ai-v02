@@ -379,3 +379,49 @@ def test_direct_fcm_dead_token_retires_device_by_transport_fingerprint(tmp_path,
         assert row.status == "DEVICE_NOT_REGISTERED"
         device_row = session.exec(select(main.MobilePushDevice).where(main.MobilePushDevice.device_id == device_id)).one()
         assert device_row.enabled is False
+
+
+# ---------------------------------------------------------------------------
+# V97: kullanıcı JSON'u hangi ortam adıyla eklediyse bulunsun + platformların
+# satır sonu saklaması onarılır ('jsonu env'e ekledim deploy ettim' — isim
+# uyumsuzluğu bildirim gelmemesinin olası köklerindendi).
+# ---------------------------------------------------------------------------
+def test_v97_discovers_alternative_env_names(monkeypatch, tmp_path, account):
+    from app import mobile_fcm
+
+    for name in (
+        "FIREBASE_SERVICE_ACCOUNT",
+        "FIREBASE_ADMIN_SDK_JSON",
+        "FIREBASE_ADMIN_JSON",
+        "FIREBASE_CREDENTIALS_JSON",
+        "GOOGLE_CREDENTIALS_JSON",
+        "GOOGLE_APPLICATION_CREDENTIALS_JSON",
+    ):
+        for stale in mobile_fcm.ENV_NAMES:
+            monkeypatch.delenv(stale, raising=False)
+        monkeypatch.setenv(name, json.dumps(account))
+        assert mobile_fcm.is_configured() is True, name
+
+
+def test_v97_discovers_service_account_from_file_path(monkeypatch, tmp_path, account):
+    from app import mobile_fcm
+
+    for name in mobile_fcm.ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    path = tmp_path / "service-account.json"
+    path.write_text(json.dumps(account), encoding="utf-8")
+    monkeypatch.setenv("FIREBASE_SERVICE_ACCOUNT_FILE", str(path))
+    assert mobile_fcm.is_configured() is True
+
+
+def test_v97_repairs_literal_newline_escapes_in_private_key(monkeypatch, account):
+    from app import mobile_fcm
+
+    escaped = dict(account)
+    escaped["private_key"] = account["private_key"].replace("\n", "\\n")
+    for name in mobile_fcm.ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FIREBASE_SERVICE_ACCOUNT", json.dumps(escaped))
+    loaded = mobile_fcm._load_service_account()
+    assert "PRIVATE KEY" in loaded["private_key"]
+    assert "\n" in loaded["private_key"], "RS256 imzası gerçek satır sonu ister"
