@@ -59,8 +59,10 @@ function StateCard({p,icon,title,copy,onDismiss,children}:{p:Palette;icon:string
 }
 
 function InfoRows({p,rows}:{p:Palette;rows:Array<{label:string;value:string;deadline?:string|null}>}){
+ // Web: geri sayım satırı yalnız deadline varsa render edilir ({% if ... %}) — null'da satır tamamen gizlenir.
+ const visible=rows.filter(row=>!(row.deadline!==undefined&&!row.deadline));
  return <View style={{gap:5,paddingVertical:9,paddingHorizontal:10,borderRadius:10,backgroundColor:"rgba(255,255,255,.68)"}}>
-  {rows.map(row=><View key={row.label} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}} accessibilityLabel={row.label}>
+  {visible.map(row=><View key={row.label} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}} accessibilityLabel={row.label}>
    <Text style={{color:"#475569",fontSize:11.5}}>{row.label}</Text>
    {row.deadline!==undefined?<CaseCountdown deadline={row.deadline} accentHex={p.accentHex}/>:<Text style={{color:"#1e293b",fontWeight:"800",fontSize:11.5,textAlign:"right",flexShrink:1}} numberOfLines={2}>{row.value}</Text>}
   </View>)}
