@@ -4,7 +4,7 @@ const source=fs.readFileSync(path.join(__dirname,'../src/NativeAcademicComposer.
 const compiled=ts.transpileModule(source,{fileName:'NativeAcademicComposer.tsx',compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.React}}).outputText;
 const composerExports={};
 const native={ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',Text:'Text',TextInput:'TextInput',View:'View',StyleSheet:{create:value=>value}};
-vm.runInNewContext(compiled,{exports:composerExports,require:name=>name==='react'?{...React,default:React}:native});
+vm.runInNewContext(compiled,{exports:composerExports,require:name=>name==='react'?{...React,default:React}:name==='./useKeyboardInset'?{useKeyboardInset:()=>0}:native});
 const Composer=composerExports.default;
 
 test('Academic composer enforces the web 8000-character limit and exposes accessible send controls',async()=>{

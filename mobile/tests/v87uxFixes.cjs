@@ -4,8 +4,9 @@
 //     measureLayout zinciri bazı cihazlarda sessizce başarısız oluyordu;
 //     V87 formun kendi onLayout'i kaydırmayı güvence altına alır.
 // (2) Danışmanlık + KlinikArkadaşım sohbetlerinde klavye açılınca composer
-//     klavyenin ÜSTÜNE itilir (V79 mekanizması: keyboardDidShow ölçümü +
-//     composer marginBottom; resize zaten uygulanmışsa çift itme yok).
+//     klavyenin ÜSTÜNE itilir. V93: klavye ölçümü paylaşılan useKeyboardInset
+//     kancasındadır (tek doğruluk kaynağı): klavye event'ının kendi
+//     yüksekliği kullanılır; ekran başına Dimensions pencere tahmini kalktı.
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 global.IS_REACT_ACT_ENVIRONMENT=true;
@@ -84,23 +85,29 @@ test('Tedavi hızlı işlem butonu formu açar VE sayfayı tedavi bölümüne ka
  await renderer.act(async()=>tree.unmount());
 });
 
-test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne itilir (V79 mekanizması)',()=>{
+test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne itilir (V93 paylaşılan kanca)',()=>{
  const modern=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
- assert.ok(modern.includes('Keyboard.addListener("keyboardDidShow"'),'ModernScreens klavye dinleyicisi eksik');
+ const hook=fs.readFileSync(require.resolve('../src/useKeyboardInset.ts'),'utf8');
+ // V93: klavye ölçümü paylaşılan useKeyboardInset kancasında — ekran pencere
+ // ölçümü yapmaz (Dimensions tahmini ve 150ms yarışı kaldırıldı).
+ assert.ok(modern.includes('useKeyboardInset'),'ModernScreens paylaşılan klavye kancasını kullanmalı');
+ assert.ok(hook.includes("Keyboard.addListener('keyboardDidShow'"),'kanca keyboardDidShow dinlemeli');
+ assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
+ assert.ok(/endCoordinates\.height/.test(hook),'kanca klavye eventının kendi yüksekliğini kullanmalı (tahmin yok)');
+ assert.ok(!modern.includes('Dimensions.addEventListener'),'V93: ModernScreens Dimensions tahminini bırakmalı');
  // V89: marginBottom chatPad = klavye açıksa chatKbPad, kapalıysa chatNavInset
  assert.ok(modern.includes('marginBottom:chatPad'),'composer marginBottom eksik (V89 chatPad)');
  assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'klavye açıksa klavye, değilse nav inset');
- assert.ok(modern.includes('keyboardDidHide'),'keyboardDidHide eksik');
- // resize uygulanmışsa çift itmeyi önleyen pencere ölçümü
- assert.ok(modern.includes('Dimensions.addEventListener'),'Dimensions dinleyicisi eksik');
 });
 
-test('KlinikArkadaşım sohbetinde aynı klavye itme mekanizması vardır',()=>{
+test('KlinikArkadaşım sohbetinde aynı paylaşılan klavye kancası vardır',()=>{
  const clinic=fs.readFileSync(require.resolve('../src/ClinicScreens.tsx'),'utf8');
- assert.ok(clinic.includes('Keyboard.addListener("keyboardDidShow"'),'ClinicScreens klavye dinleyicisi eksik');
+ const hook=fs.readFileSync(require.resolve('../src/useKeyboardInset.ts'),'utf8');
+ assert.ok(clinic.includes('useKeyboardInset'),'ClinicScreens paylaşılan klavye kancasını kullanmalı');
+ assert.ok(hook.includes("Keyboard.addListener('keyboardDidShow'"),'kanca keyboardDidShow dinlemeli');
+ assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
+ assert.ok(!clinic.includes('Dimensions.addEventListener'),'V93: ClinicScreens Dimensions tahminini bırakmalı');
  // V89: marginBottom composePad = klavye açıksa kbPad, kapalıysa navBottomInset
  assert.ok(clinic.includes('marginBottom: composePad'),'composer marginBottom eksik (V89 composePad)');
  assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'klavye açıksa klavye, değilse nav inset');
- assert.ok(clinic.includes('keyboardDidHide'),'keyboardDidHide eksik');
- assert.ok(clinic.includes('Dimensions.addEventListener'),'Dimensions dinleyicisi eksik');
 });

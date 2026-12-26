@@ -4,7 +4,7 @@ const compile=file=>ts.transpileModule(fs.readFileSync(require.resolve(file),'ut
 function api(request=async()=>({})){const exports={};vm.runInNewContext(compile('../src/academicApi.ts'),{exports,require:()=>({request})});return exports}
 const text=n=>typeof n==='string'?n:!n?'':(n.children||[]).map(text).join('');
 const button=(t,label)=>t.root.findAllByType('Pressable').find(n=>n.findAllByType('Text').some(c=>text(c)===label));
-function composerComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicComposer.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:native});return exports.default;}
+function composerComponent(native){const exports={};vm.runInNewContext(compile('../src/NativeAcademicComposer.tsx'),{exports,require:n=>n==='react'?{...React,default:React}:n==='./useKeyboardInset'?{useKeyboardInset:()=>0}:native});return exports.default;}
 const svgNamed={Path:'Path',Rect:'Rect',Line:'Line',Polyline:'Polyline',Circle:'Circle'};
 const SvgShim=props=>React.createElement('Svg',props);
 svgNamed.Svg=SvgShim;

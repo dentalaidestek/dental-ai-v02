@@ -11,6 +11,7 @@ import {
 import {
  BlogListView,ContentEditor,PreviewPost,SiteContentData,SitePreviewModal,TemplateGallery,Btn,WriteEditor,
 } from './siteScreens';
+import {useRealtime} from './realtime';
 import {
  SiteAppointment,SiteContent,SiteOverview,SitePostRow,webBase,
  createSite,deleteSite,getSiteAppointments,getSiteContent,getSiteOverview,getSitePosts,getSiteTemplates,
@@ -82,6 +83,9 @@ function draftToPayload(draft:SiteContentData,reviews:unknown[],analyticsId:stri
 
 export default function NativeWebSitem({token}:{token:string}){
  const focused=useIsFocused();
+ // V93: SITE_UPDATED realtime olayı — site içeriği sunucuda değiştiğinde
+ // (kayıt, yayın, yazı; web panelinden veya başka cihazdan) bu ekran tazelenir.
+ const{lastEvent}=useRealtime();
  // V72: ekranın kendi stack navigation'ı — başlık geri düğmesi ve pop
  // (beforeRemove) buradan yakalanır; donanım tuşu BackHandler'dan gelir.
  const navigation:any=useNavigation();
@@ -171,7 +175,11 @@ export default function NativeWebSitem({token}:{token:string}){
   }finally{if(mounted.current&&generation.current===seq)setRefreshing(false)}
  },[token,loadPosts]);
 
- useEffect(()=>{void load()},[load,focused]);
+ // V93: odak-yenileme kalktı; yüklemeyi ilk açılış + SITE_UPDATED realtime
+ // olayı yönetiyor (odak her seferinde tüm panoyu yeniden çekmiyor).
+ useEffect(()=>{void load()},[load]);
+ // V93: sunucudaki içerik/yayın/yazı değişikliği gerçek olayla yansır.
+ useEffect(()=>{const type=String(lastEvent?.event_type||lastEvent?.type||'');if(type==='SITE_UPDATED')void load()},[lastEvent,load]);
  useEffect(()=>{
   let active=true;
   getSiteTemplates(token).then(catalog=>{

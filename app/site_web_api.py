@@ -18,7 +18,10 @@ import os
 import re
 import secrets
 import threading
+from functools import partial
 from typing import Optional
+
+from anyio import to_thread
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -27,6 +30,7 @@ from sqlmodel import Session, select
 from app import object_storage, site_builder, site_host
 from app.ai_provider import ask_ai
 from app.clinic_network_models import ClinicProfile
+from app.execution import on_loop
 from app.site_builder import _utcnow_naive as _utcnow
 from app.site_web_models import DomainOrder, SiteAppointment, SiteEvent, SitePost, SiteProject, SiteViewDaily
 
@@ -120,6 +124,35 @@ def _audit(session, site: SiteProject, user, action: str, detail: Optional[dict]
         action=action,
         detail_json=json.dumps(detail or {}, ensure_ascii=False)[:2000],
     ))
+
+
+def _record_site_updated(session: Session, site: SiteProject, action: str):
+    """V93: site içeriği değişti realtime işaretleyicisi (SITE_UPDATED).
+
+    Mobil 'Web Sitem' ekranı odak-yenilemesi yerine bu olayla tazelenir;
+    web panelinden veya başka bir cihazdan yapılan kayıt/yayın/yazı
+    değişiklikleri anında yansır. Kayıt commit'e kadar flush edilir; yayını
+    çağıran uç (commit sonrası) yapar.
+    """
+    return _main._record_realtime_event(
+        session, site.user_id, "SITE_UPDATED", "site", site.id,
+        {"site_id": site.id, "action": action},
+    )
+
+
+def _publish_site_event(event) -> None:
+    """Committed olayı realtime hattına ver (sync/threadpool uçları için)."""
+    if event is not None:
+        on_loop(_main._publish_realtime_event, event)
+
+
+async def _publish_site_event_async(event) -> None:
+    """async def uçları için: on_loop (anyio.from_thread.run) YALNIZCA worker
+    thread içinden çağrılabilir — ASGI event loop üzerindeki async uçlarda
+    yayın bir worker thread'e taşınır (AnyIO kısıtı; doğrudan çağrı
+    RuntimeError verir). Commit'ten sonra çağrılır, gecikme yaratmaz."""
+    if event is not None:
+        await to_thread.run_sync(partial(on_loop, _main._publish_realtime_event, event))
 
 
 def _render_page(request: Request, name: str, status_code: int = 200, **context):
@@ -395,7 +428,7 @@ async def site_ai_regenerate(request: Request):
         return JSONResponse({"error": "kaynak"}, status_code=403)
     if not os.getenv("GEMINI_API_KEY"):
         return JSONResponse({"error": "AI metinleri şu an kullanılamıyor (sunucu anahtarı tanımlı değil)."}, status_code=503)
-    with Session(engine) as s:
+    with Session(engine, expire_on_commit=False) as s:
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
@@ -406,7 +439,9 @@ async def site_ai_regenerate(request: Request):
         site.updated_at = _utcnow()
         s.add(site)
         _audit(s, site, user, "AI_TEXTS_REGENERATED", {"ai_texts": ai_ok})
+        site_event = _record_site_updated(s, site, "AI_REGENERATED")
         s.commit()
+    await _publish_site_event_async(site_event)
     return JSONResponse({"ok": True, "ai_texts": ai_ok})
 
 
@@ -535,7 +570,7 @@ async def site_edit_save(request: Request):
             raise ValueError
     except Exception:
         return JSONResponse({"error": "form"}, status_code=400)
-    with Session(engine) as s:
+    with Session(engine, expire_on_commit=False) as s:
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
@@ -544,7 +579,9 @@ async def site_edit_save(request: Request):
         site.updated_at = _utcnow()
         s.add(site)
         _audit(s, site, user, "CONTENT_UPDATED", {"template": site.template_id})
+        site_event = _record_site_updated(s, site, "CONTENT_SAVED")
         s.commit()
+    await _publish_site_event_async(site_event)
     return JSONResponse({"ok": True})
 
 
@@ -555,15 +592,17 @@ async def site_publish(request: Request):
         return JSONResponse({"error": "oturum"}, status_code=401)
     if not _same_origin(request):
         return JSONResponse({"error": "kaynak"}, status_code=403)
-    with Session(engine) as s:
+    with Session(engine, expire_on_commit=False) as s:
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
         _publish_site(s, site, user)
         slug = site.slug
         _audit(s, site, user, "SITE_PUBLISHED", {"bundle_version": site.bundle_version})
+        site_event = _record_site_updated(s, site, "PUBLISHED")
         s.commit()
-        return JSONResponse({"ok": True, "preview_url": f"/s/{slug}"})
+    await _publish_site_event_async(site_event)
+    return JSONResponse({"ok": True, "preview_url": f"/s/{slug}"})
 
 
 @router.get("/web-sitem/onizleme", response_class=HTMLResponse)
@@ -680,7 +719,7 @@ async def site_blog_save(request: Request):
     if not excerpt:
         excerpt = (body[:200] + "…") if len(body) > 200 else body
     post_id = payload.get("id")
-    with Session(engine) as s:
+    with Session(engine, expire_on_commit=False) as s:
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
@@ -702,6 +741,7 @@ async def site_blog_save(request: Request):
             s.commit()
             s.refresh(post)
             _audit(s, site, user, "POST_CREATED", {"post_id": post.id, "slug": post.slug})
+            site_event = _record_site_updated(s, site, "POST_SAVED")
             s.commit()
         else:
             existing.title = title
@@ -710,9 +750,11 @@ async def site_blog_save(request: Request):
             existing.updated_at = _utcnow()
             s.add(existing)
             _audit(s, site, user, "POST_UPDATED", {"post_id": existing.id})
+            site_event = _record_site_updated(s, site, "POST_SAVED")
             s.commit()
             post = existing
         result_id, result_status = post.id, post.status
+    await _publish_site_event_async(site_event)
     return JSONResponse({"ok": True, "id": result_id, "status": result_status})
 
 
@@ -730,7 +772,7 @@ async def site_blog_set_status(request: Request, post_id: int):
         return JSONResponse({"error": "form"}, status_code=400)
     if action not in ("yayinla", "geri-al", "sil"):
         return JSONResponse({"error": "Geçersiz işlem."}, status_code=400)
-    with Session(engine) as s:
+    with Session(engine, expire_on_commit=False) as s:
         site = _owned_site(s, user)
         if not site:
             return JSONResponse({"error": "site"}, status_code=404)
@@ -758,7 +800,10 @@ async def site_blog_set_status(request: Request, post_id: int):
         # Blog listesi pakette olduğundan paketi tazele (site yayında ise).
         if site.status == "PUBLISHED":
             _publish_site(s, site, user)
-        return JSONResponse({"ok": True, "status": result_status})
+        site_event = _record_site_updated(s, site, "POST_STATUS")
+        s.commit()
+    await _publish_site_event_async(site_event)
+    return JSONResponse({"ok": True, "status": result_status})
 
 
 @router.post("/web-sitem/blog/ai-taslak")

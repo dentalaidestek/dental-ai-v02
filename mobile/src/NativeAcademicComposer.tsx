@@ -1,5 +1,6 @@
 import React from 'react';
 import {ActivityIndicator,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useKeyboardInset} from './useKeyboardInset';
 
 type Props={
   value:string;
@@ -21,7 +22,13 @@ type Props={
 export default function NativeAcademicComposer({value,onChangeText,onSend,disabled=false,blockedNotice='',onBlocked,running=false,stopping=false,onStop}:Props){
   const blocked=!disabled&&blockedNotice.length>0;
   const canSend=!disabled&&!blocked&&value.trim().length>0;
-  return <View style={s.footer}>
+  // V93: bu composer'a hiç inset mekanizması yoktu — Android'de klavye yazma
+  // alanını kapatıyordu. Danışmanlık ve KlinikArkadaşım sohbetleriyle AYNI
+  // paylaşılan useKeyboardInset kancası: klavye event'ının kendi yüksekliği
+  // footer'a paddingBottom olarak uygulanır. Klavye kapalıyken 0'dır (mevcut
+  // düzen değişmez); iOS'ta KeyboardAvoidingView zaten ittiğinden kanca 0 döner.
+  const kbInset=useKeyboardInset();
+  return <View style={[s.footer,kbInset>0&&{paddingBottom:kbInset}]}>
     <View style={s.composer}>
       <TextInput
         accessibilityLabel="Akademik soru"

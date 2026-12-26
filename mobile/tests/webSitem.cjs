@@ -281,6 +281,7 @@ function ui(api){
   :n==='./siteBlocks'?siteBlocks
   :n==='./siteScreens'?screens
   :n==='./siteApi'?api
+  :n==='./realtime'?{useRealtime:()=>({lastEvent:null,connected:false,lastEventId:0,invalidate:()=>{}})}
   :require(n)});
  return exports.default;
 }

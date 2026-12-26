@@ -3,7 +3,7 @@
 // boş/hata durumları, dokunma alanları ve geri tuşu desteği.
 import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {
-  ActivityIndicator, Alert, FlatList, Dimensions, Keyboard, KeyboardAvoidingView, Modal, Platform,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform,
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import Svg, { Circle, Path } from "react-native-svg";
 import { getPublicExpert } from "./publicationsApi";
+import { useKeyboardInset } from "./useKeyboardInset";
 
 // Sekme pill ikonları (referans ekrandaki outline çizimler; stroke ikonlar).
 function PillIcon({ kind, color }: { kind: "chat" | "people"; color: string }) {
@@ -1902,36 +1903,15 @@ export function ClinicChat({ token, user, route, navigation }: {
     finally { setMenuBusy(false); }
   };
   const REPORT_REASONS = [["HARASSMENT", "Taciz"], ["PROFANITY", "Küfür"], ["SPAM", "Spam"], ["INAPPROPRIATE", "Uygunsuz içerik"], ["OTHER", "Diğer"]] as const;
-  // V87: KlinikArkadaşım sohbetinde klavye yazma alanını kapatıyordu
-  // (kullanıcı SS'leri). V79 yorum panelinde kanıtlanmış mekanizma:
-  // Android'de klavye yüksekliği klavye eventlerinden ölçülür, composer'a
-  // marginBottom uygulanır; resize zaten çalışıyorsa (pencere küçükse)
-  // çift itmeyi önlemek için itme sıfırlanır. iOS KAV 'padding'i kalır.
-  const [kbPad, setKbPad] = useState(0);
-  const kbPadRef = useRef(0);
-  const maxWinRef = useRef<number>((() => { try { return Dimensions.get("window").height || 720; } catch { return 720; } })());
-  useEffect(() => {
-    if (Platform.OS !== "android") return;
-    const readWin = () => { try { return Dimensions.get("window").height || 720; } catch { return maxWinRef.current; } };
-    const syncFromWindow = () => { const h = readWin(); if (kbPadRef.current <= 0) maxWinRef.current = Math.max(maxWinRef.current, h); if (h >= maxWinRef.current - 80) setKbPad(0); };
-    const onShow = (e: any) => {
-      const kh = Number(e?.endCoordinates?.height) || 0;
-      kbPadRef.current = kh;
-      const win = readWin();
-      if (win >= maxWinRef.current - 80) { setKbPad(kh); } else { setKbPad(0); }
-      setTimeout(() => { const h2 = readWin(); if (h2 >= maxWinRef.current - 80 && kbPadRef.current > 0) { setKbPad(kbPadRef.current); } }, 150);
-    };
-    const onHide = () => { kbPadRef.current = 0; setKbPad(0); maxWinRef.current = Math.max(maxWinRef.current, readWin()); };
-    const listeners = [Dimensions.addEventListener("change", syncFromWindow), Keyboard.addListener("keyboardDidShow", onShow), Keyboard.addListener("keyboardDidHide", onHide)];
-    return () => { listeners.forEach((l) => l.remove()); };
-  }, []);
-  // V89 (kullanıcı: 'klavye sorununu da çözmedin'): Stack ekranında kök
-  // padding güvenilir değil (V87 notu: kök paddingBottom Stack'te geç
-  // etkiler; V88'den sonra SS'te hâlâ ezik). Yorum paneli (Modal) kendi
-  // bottom inset'ini kendisi aldığı için düzgündü — aynı şey burada:
-  // klavye KAPALIYKEN pad = nav çubuğu inset'i; klavye AÇILINCA pad =
-  // ölçülen klavye yüksekliği (klavye inset'i zaten kapsar). Harness'te
-  // inset yoksa 0 → test sözleşmeleri değişmez.
+  // V93: V87/V89'un pencere-ölçümlü resize tahmini (Dimensions + 150ms ikinci
+  // okuma) bazı cihazlarda klavye açılır açılmaz yanlış karar veriyordu;
+  // yazma alanı klavyenin altında kalıyor ya da çok yukarı fırlıyordu.
+  // Danışmanlık sohbetiyle AYNI paylaşılan useKeyboardInset kancası kullanılır
+  // (tek doğruluk kaynağı): klavye event'ının kendi yüksekliği, tahmin yok.
+  const kbPad = useKeyboardInset();
+  // V89 sözleşmesi korunur: klavye KAPALIYKEN pad = nav çubuğu inset'i; klavye
+  // AÇILINCA pad = ölçülen klavye yüksekliği (klavye inset'i zaten kapsar).
+  // Harness'te inset yoksa 0 → test sözleşmeleri değişmez.
   const navBottomInset = (() => { try { const insets = require("react-native-safe-area-context").useSafeAreaInsets?.(); return Math.max(0, Number(insets?.bottom) || 0); } catch { return 0; } })();
   const composePad = kbPad > 0 ? kbPad : navBottomInset;
   return (

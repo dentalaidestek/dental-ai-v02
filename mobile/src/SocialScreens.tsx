@@ -766,7 +766,7 @@ function Composer({
             son kontrolü burada yapın.
           </Text>
           <View style={s.card}>
-            <Text selectable style={s.body}>
+            <Text selectable={false} style={s.body}>
               {d.draft.text}
             </Text>
             {previewGalleryIds.length > 0 && (
@@ -1507,7 +1507,7 @@ function CommentThread({
               Yanıt → {item.reply_target_name || replyTargetName}
             </Text>
           )}
-          <Text selectable style={s.ttText}>
+          <Text selectable={false} style={s.ttText}>
             {item.text}
           </Text>
           {item.status !== "PUBLISHED" && (
@@ -2276,7 +2276,7 @@ function PostCard({
         </Pressable>
       </View>
       {post.pinned && <Text style={s.action}>📌 Sabit gönderi</Text>}
-      <Text selectable style={s.body}>
+      <Text selectable={false} style={s.body}>
         {post.text}
       </Text>
       {gallery.length > 0 && (
@@ -2529,6 +2529,20 @@ function PostCard({
       {menuOpen && (
         <Sheet title="Gönderi işlemleri" onClose={() => setMenuOpen(false)}>
           <View style={s.pad}>
+            {/* V93: gönderi gövdesinde uzun basma seçimi kapatıldı
+                (selectable={false} — yanlışlıkla seçim menüsü çıkmıyor);
+                kopyalama ⋯ menüsündeki 'Kopyala' üzerinden, yorum satırındaki
+                V88 'Kopyala' sözleşmesiyle aynı. Herkes görebilir. */}
+            <Button
+              title="Kopyala"
+              onPress={() =>
+                choose(() => {
+                  void Clipboard.setStringAsync(post.text).then(() => {
+                    Alert.alert("Kopyalandı", "Gönderi metni panoya kopyalandı.");
+                  });
+                })
+              }
+            />
             {post.owned && showExpertActions ? (
               <Button
                 title="Profilimde yönet"

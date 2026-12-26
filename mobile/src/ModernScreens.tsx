@@ -6,13 +6,14 @@ import NativeImageEditor from "./NativeImageEditor";
 import {ChatFile} from "./chatFiles";
 import NativeConsultationRequest from "./NativeConsultationRequest";
 import {ChatActions,ChatImage,ChatPhotoComposer,DeletedChatsIconButton} from "./NativeChatTools";
+import {useKeyboardInset} from "./useKeyboardInset";
 import type {ChatComposerHandle} from "./ChatAttachmentComposer";
 import {useNavigation,useIsFocused,useRoute} from "@react-navigation/native";
 import React,{useCallback,useEffect,useRef,useState}from"react";
 
 import * as SecureStore from"expo-secure-store";
 import * as Crypto from "expo-crypto";
-import{ActivityIndicator,Alert,AppState,Dimensions,FlatList,Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View}from"react-native";
+import{ActivityIndicator,Alert,AppState,FlatList,Image,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View}from"react-native";
 import{getAnalysisHistory,getConsultation,getConsultationUpdates,getConsultations,getCourses,getAcademicMessages,getExperts,getNotifications,markNotificationRead,markAllNotificationsRead,askAcademic,sendConsultationMessage,getConsultationMessageReceipt,markConsultationRead,createConsultation,performChatAction,createAvailabilityWatch,getAvailabilityWatch,AvailabilityWatch,EXPERT_SPECIALTIES,Expert,Consultation,Course,ChatMessage,chatImageSource}from"./modernApi";
 import{useRealtime}from"./realtime";
 import {ApiError} from "./api";
@@ -376,7 +377,6 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  const[annotateMessage,setAnnotateMessage]=useState<ChatMessage|null>(null),[annotateText,setAnnotateText]=useState(""),[annotateBusy,setAnnotateBusy]=useState(false),[drawMessage,setDrawMessage]=useState<ChatMessage|null>(null);
  const[ctxOpen,setCtxOpen]=useState(false),[attachBusy,setAttachBusy]=useState(false),[queueCount,setQueueCount]=useState(0);
  const composerRef=useRef<ChatComposerHandle|null>(null);
- const chatKbPadRef=useRef(0);
  const activeScope=useRef(token+":"+userId+":"+id);activeScope.current=token+":"+userId+":"+id;
  const [preparedAttachment,setPreparedAttachment]=useState<{file:ChatFile;nonce:string;scope:string}|null>(null);
  const requestSeq=useRef(0),sending=useRef(false),draftRevision=useRef(0),pending=useRef<{content:string;id:string;scope:string;replyTo:number|null}|null>(null);
@@ -580,39 +580,18 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  // App.tsx tüm uygulamayı bir KeyboardAvoidingView ile sarıyor (iOS padding;
  // Android'de V80 ile undefined + app.json 'resize'). İç KAV yalnızca iOS'ta
  // padding uygular, Android'de devre dışı — çift kırpma olmaz.
- // V87: Android'de 'resize' modu (Expo prebuild windowSoftInputMode) bazı
- // cihazlarda pencereyi küçültmez ve RootKeyboardShim'in paddingBottom'u da
- // Stack ekranlarında layout geç etkiler → kullanıcı SS'lerinde danışmanlık
- // sohbetinde yazma alanı klavyenin altında kalıyor. V79 yorum panelinde
- // KANITLANMIŞ mekanizma buraya da uygulanır: klavye yüksekliği klavye
- // eventlerinden ölçülür ve composer bloğu marginBottom kadar YUKARI itilir.
- // resize ÇALIŞIYORSA pencere zaten küçüldüğünden klavye yüksekliği ekran
- // koordinatında küçülür — çift itmeyi önlemek için Dimensions referansı ile
- // resize algılanır; algılanırsa itme sıfırlanır.
- const[chatKbPad,setChatKbPad]=useState(0),chatMaxWinRef=useRef(Dimensions.get("window").height||720);
- // V89 (kullanıcı: 'klavye sorununu da çözmedin, render tarafına hiç
- // bakmadın'): V88'in kök-level bottom inset'i Stack native fragment'e
- // güvenilir aktarılmıyor (V87 commit notu: kök padding Stack ekranlarda
- // GEÇ etkiler; kullanıcı SS'si V88'den sonra da composer eziliyor).
- // DOĞRU seviye composer'ın kendisi — yorum paneli (Modal) SS'lerde
- // düzgündü çünkü kendi bottom inset'ini kendisi alıyordu
- // (SocialScreens sheetBottom). Aynı mekanizma buraya taşındı:
- // klavye KAPALIYKEN chatKbPad = nav çubuğu inset'i (composer 3 düğmeli
- // gezinme çubuğunun ALTINA artık taşmaz); klavye AÇILINCA pad = klavye
- // yüksekliği (klavye zaten inset'i kapsar → max almaya gerek yok, SS'ler
- // klavye açıkken düzgündü). Harness'te inset ölçülemezse 0'dır (test
- // sözleşmeleri bozulmaz).
+ // V93: V87/V89'un pencere-ölçümlü resize tahmini bazı cihazlarda klavye
+ // açılır açılmaz yanlış karar veriyordu (ölçüm gecikmesi yazma alanını
+ // klavyenin altında bırakıyor ya da fazla yukarı itiyordu). Tahmin kalktı:
+ // paylaşılan useKeyboardInset kancası klavye event'ının kendi yüksekliğini
+ // kullanır — Dimensions pencere ölçümü yok, yarış yok.
+ const chatKbPad=useKeyboardInset();
+ // V89 sözleşmesi korunur: klavye KAPALIYKEN chatKbPad = nav çubuğu inset'i
+ // (composer 3 düğmeli gezinme çubuğunun ALTINA taşmaz); klavye AÇILINCA pad
+ // = klavye yüksekliği (klavye zaten inset'i kapsar). Harness'te inset
+ // ölçülemezse 0'dır (test sözleşmeleri bozulmaz).
  const chatNavInset=(()=>{try{const insets=require("react-native-safe-area-context").useSafeAreaInsets?.();return Math.max(0,Number(insets?.bottom)||0)}catch{return 0}})();
  const chatPad=chatKbPad>0?chatKbPad:chatNavInset;
- useEffect(()=>{
-  if(Platform.OS!=="android")return;
-  const readWin=()=>{try{return Dimensions.get("window").height||720}catch{return chatMaxWinRef.current}};
-  const syncFromWindow=()=>{const h=readWin();if(chatKbPadRef.current<=0)chatMaxWinRef.current=Math.max(chatMaxWinRef.current,h);if(h>=chatMaxWinRef.current-80)setChatKbPad(0)};
-  const onShow=(e:any)=>{const kh=Number(e?.endCoordinates?.height)||0;chatKbPadRef.current=kh;const win=readWin();if(win>=chatMaxWinRef.current-80){setChatKbPad(kh)}else{setChatKbPad(0)}setTimeout(()=>{const h2=readWin();if(h2>=chatMaxWinRef.current-80&&chatKbPadRef.current>0){setChatKbPad(chatKbPadRef.current)}},150)};
-  const onHide=()=>{chatKbPadRef.current=0;setChatKbPad(0);chatMaxWinRef.current=Math.max(chatMaxWinRef.current,readWin())};
-  const listeners=[Dimensions.addEventListener("change",syncFromWindow),Keyboard.addListener("keyboardDidShow",onShow),Keyboard.addListener("keyboardDidHide",onHide)];
-  return()=>{listeners.forEach(l=>l.remove())};
- },[]);
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":undefined}>
  <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={s.title}>{visibleData?.case?.other_display_name||"Güvenli görüşme"} · Vaka #{id}</Text><ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/><Text style={s.muted}>{visibleData?.case?.specialty||"Uzman desteği"} · {consultationStatusLabel(visibleData?.case?.status)}</Text></View>
  {!!visibleData?.case?.chat_reported&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.soft,padding:12}}><Text style={{color:C.red,fontSize:12,fontWeight:"700"}}>Bu görüşmeyle ilgili bir sorun bildirildi; süreç yönetimde.</Text></View>}

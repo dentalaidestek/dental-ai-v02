@@ -57,7 +57,11 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
   });
   return()=>listener.remove();
  },[focused,load]);
- useEffect(()=>{if(!lastEvent||Number(lastEvent.payload?.patient_id||lastEvent.entity_id)!==patientId)return;const type=String(lastEvent.event_type||lastEvent.type);if(type==='PATIENT_DELETED')actions.deleted();else if(['PATIENT_UPDATED','TOOTH_UPDATED','PATIENT_MEDIA_CREATED','PATIENT_MEDIA_DELETED','TREATMENT_CREATED','TREATMENT_UPDATED'].includes(type))void load()},[lastEvent,patientId,load]);
+ // V93: görsel eklenince/silince tüm profili yeniden çekme KALKTI (paralel
+ // yenileme yaşı — NativePatientMedia bu olayları dinler ve yalnız kendi
+ // galerisini tazeler; profil/tedavi kayıtları değişmedi). Yalnız hasta
+ // bilgileri, diş grafiği ve tedavi değişiklikleri tüm sayfayı yeniler.
+ useEffect(()=>{if(!lastEvent||Number(lastEvent.payload?.patient_id||lastEvent.entity_id)!==patientId)return;const type=String(lastEvent.event_type||lastEvent.type);if(type==='PATIENT_DELETED')actions.deleted();else if(['PATIENT_UPDATED','TOOTH_UPDATED','TREATMENT_CREATED','TREATMENT_UPDATED'].includes(type))void load()},[lastEvent,patientId,load]);
  function toggleInfo(){if(!detail||busy)return;if(!infoOpen&&patientProfileEditMatches(patientForm,patientFormBase)&&profileConflicts.length===0&&!revisionConflict){const p=detail.patient;const values={first_name:p.first_name||'',last_name:p.last_name||'',phone:p.phone||'',birth_date:p.birth_date||'',tc_kimlik_no:p.tc_kimlik_no||'',address:p.address||'',chief_complaint:p.chief_complaint||''};setPatientForm(values);setPatientFormBase(values);setProfileConflicts([])}setInfoOpen(v=>!v)}
  async function savePatient(){
   if(profileConflicts.length){setMutationError('Önce başka oturumda değiştirilen alanlar için taslak veya güncel değeri seçin.');return}
