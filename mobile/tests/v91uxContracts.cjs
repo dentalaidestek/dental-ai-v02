@@ -129,15 +129,16 @@ test('V92: yorum paneli tutamacı tıkla/sürükle → TAM EKRAN (kullanıcı SS
  assert.ok(social.includes('setExpanded(false)'),'✕ kapanışta tam ekran modu sıfırlanmalı');
 });
 
-test('V92: Danışmanlıklar satırı — durum rozeti ismin SAĞINDA, satır daralt',()=>{
+test('V94: Danışmanlıklar satırı — rozet ismin sağında; ~6 satır görünür, metin biraz büyük',()=>{
  const modernRaw=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
  const modern=stripComments(modernRaw);
  // Rozet ad+saat satırında (title'dan sonra), meta satırında DEĞİL.
  const rowStart=modern.indexOf('görüşmesini aç');
  const row=modern.slice(rowStart,modern.indexOf('ListEmptyComponent',rowStart));
  assert.ok(row.indexOf('s.pill')>row.indexOf('s.title'),'rozet ad satırının SAĞINDA olmalı (title\'dan sonra)');
- assert.ok(/paddingVertical:6,marginBottom:6/.test(row),'satır dikeyde daraltılmalı (ilk ekranda ~7 görüşme)');
+ assert.ok(/paddingVertical:12,marginBottom:8/.test(row),'V94: satır büyütüldü (kullanıcı: 6 satır + biraz büyük metin)');
  assert.ok(!/marginTop:5,gap:8/.test(row),'eski meta satırı (rozet altta) kalmamalı');
- // Avatar 46→38 daralması listede.
- assert.ok(modern.includes('height:38,width:38,borderRadius:19'),'avatar 38px olmalı');
+ // V94: avatar 38→46 (kullanıcı: mesajlarda biraz büyütelim, ilk ekranda ~6 görüşme).
+ assert.ok(modern.includes('height:46,width:46,borderRadius:23'),'V94: avatar 46px olmalı');
+ assert.ok(!modern.includes('height:38,width:38,borderRadius:19'),'V94: eski 38px avatar kalmadı');
 });

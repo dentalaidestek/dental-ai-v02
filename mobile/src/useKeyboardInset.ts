@@ -1,14 +1,15 @@
 import {useEffect, useRef, useState} from 'react';
 import {Keyboard, Platform} from 'react-native';
 
-// V93: paylaşılan klavye inset ölçer — TEK doğruluk kaynağı.
-// ÖNCEKİ yaklaşım (V87/V89): danışmanlık sohbeti, KlinikArkadaşım sohbeti ve
-// akademik composer'ın her biri kendi pencere ölçümüyle (Dimensions) 'resize
-// modu çalışıyor mu' tahmin ediyordu. Klavye açıldığı anda pencere ölçümü
-// eski yüksekliği döndürünce itme sıfırlanıyordu; 150ms'lik ikinci okuma da
-// cihaza göre yarışıyordu — yazma alanı klavyenin altında kalıyor ya da çok
-// yukarı fırlıyordu. V93 sözleşmesi: tahmin yok, pencere ölçümü yok; klavye
-// event'ının KENDİ endCoordinates.height değeri kullanılır.
+// V94: paylaşılan klavye ölçer — TEK doğruluk kaynağı, AÇIK/KAPALI sinyali.
+// Android'de pencere klavye için küçülMEZ (Android 15 edge-to-edge + Expo 54;
+// V82 teşhisi). İçeriği klavyenin üstüne App.tsx'teki RootKeyboardShim
+// (V82 sözleşmesi) TEK BAŞINA iter. Ekranlar bu kancayı yalnızca açık/kapalı
+// SİNYALİ olarak kullanır: klavye AÇIKKEN ekran pad'i 0'dır (shim yeter),
+// KAPALIYKEN ekran nav çubuğu inset'ini uygular. Döndürülen yükseklikle ekranda
+// padding UYGULANMAZ — V93'te iki itme üst üste bindi ve yazma alanı yukarı
+// fırladı ('mesaj kutusu çok zıplıyor'). Ölçüm tek kaynağı klavye event'ının
+// KENDİ endCoordinates.height değeridir (Dimensions tahmini yok, yarış yok).
 // iOS'ta KeyboardAvoidingView 'padding' zaten itiyor → yalnızca Android
 // dinlenir. Test harness'lerinde Keyboard stub'ı event tetiklemezse inset
 // 0 kalır (sözleşmeler bozulmaz).

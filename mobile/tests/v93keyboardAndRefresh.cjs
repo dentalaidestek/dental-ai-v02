@@ -1,8 +1,10 @@
-// V93 sözleşme testleri:
-// (1) Klavye inset ölçümü paylaşılan useKeyboardInset kancasındadır (tek
-//     doğruluk kaynağı): Danışmanlık sohbeti, KlinikArkadaşım sohbeti ve
-//     Akademik composer footer'ı aynı kancayı kullanır; ekran başına
-//     Dimensions pencere tahmini ve 150ms'lik yarış kalmadı.
+// V93 sözleşme testleri (V94 ile güncellenen klavye bölümü):
+// (1) Klavye ölçümü paylaşılan useKeyboardInset kancasındadır (tek doğruluk
+//     kaynağı; Dimensions pencere tahmini ve 150ms yarışı yok). V94: kanca
+//     yalnızca AÇIK/KAPALI sinyalidir — itmeyi App.tsx RootKeyboardShim TEK
+//     BAŞINA yapar; ekranlar klavye açıkken pad 0 uygular (V93'ün klavye
+//     yüksekliği padding'i shim'in üstüne binip 'yukarı zıplama' yapıyordu).
+//     Akademik composer kendi klavye padding'ini uygulamaz.
 // (2) Gönderi gövdesi, yorum satırı ve paylaşım önizlemesinde uzun basma
 //     seçimi kapatıldı (selectable={false}); gönderi kopyalama ⋯ menüsündeki
 //     'Kopyala' üzerinden (yorum satırı V88 sözleşmesiyle aynı).
@@ -16,18 +18,23 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src/'+file),'utf8');
 
-test('Klavye inset paylaşılan kancada; ekranlar pencere ölçümü yapmaz (V93)',()=>{
+test('Klavye inset paylaşılan kancada; itici TEK: kök shim (V93→V94)',()=>{
   const hook=read('useKeyboardInset.ts');
   assert.ok(/export function useKeyboardInset/.test(hook),'paylaşınan kanca dosyası var');
   assert.ok(hook.includes('endCoordinates'),'kanca klavye eventının kendi yüksekliğini kullanır (tahmin yok)');
   assert.ok(hook.includes("Platform.OS !== 'android'"),'iOS KAV zaten itiyor; kanca yalnızca Android dinler');
   assert.ok(!hook.includes('Dimensions.get')&&!hook.includes('Dimensions.addEventListener'),'kancada pencere ölçümü yok');
-  const modern=read('ModernScreens.tsx'),clinic=read('ClinicScreens.tsx'),composer=read('NativeAcademicComposer.tsx');
-  assert.ok(modern.includes('const chatKbPad=useKeyboardInset()'),'danışmanlık sohbeti paylaşılan kancayı kullanır');
-  assert.ok(clinic.includes('const kbPad = useKeyboardInset()'),'KlinikArkadaşım sohbeti paylaşılan kancayı kullanır');
-  assert.ok(composer.includes('const kbInset=useKeyboardInset()'),'akademik composer paylaşılan kancayı kullanır');
-  assert.ok(composer.includes('paddingBottom:kbInset'),'composer footer klavye inset alır (V93: mekanizma yoktu)');
+  const modern=read('ModernScreens.tsx'),clinic=read('ClinicScreens.tsx'),composer=read('NativeAcademicComposer.tsx'),app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');
+  assert.ok(app.includes('RootKeyboardShim'),'App.tsx kök shim var — klavyenin TEK iticisi (V82 sözleşmesi)');
+  assert.ok(app.includes('kbPad?{paddingBottom:kbPad}'),'kök padding klavye açıkken uygulanır');
+  assert.ok(modern.includes('const chatKbPad=useKeyboardInset()'),'danışmanlık sohbeti paylaşılan kancayı kullanır (açık/kapalı sinyali)');
+  assert.ok(clinic.includes('const kbPad = useKeyboardInset()'),'KlinikArkadaşım sohbeti paylaşılan kancayı kullanır (açık/kapalı sinyali)');
+  assert.ok(!composer.includes('useKeyboardInset'),'V94: akademik composer klavye kancası KULLANMAZ — kök shim yeter');
+  assert.ok(!composer.includes('paddingBottom:kbInset'),"V94: composer footer klavye padding alamaz (cifte itme koku)");
+  assert.ok(modern.includes('chatKbPad>0?0:chatNavInset'),'V94: danışmanlık ekranı klavye açıkken pad 0 uygular');
+  assert.ok(clinic.includes('kbPad > 0 ? 0 : navBottomInset'),'V94: klinik sohbeti klavye açıkken pad 0 uygular');
   assert.ok(!modern.includes('Dimensions.addEventListener')&&!clinic.includes('Dimensions.addEventListener'),'V93: ekranlarda resize tahmini kalmadı');
+  assert.ok(!modern.includes('chatKbPad>0?chatKbPad:chatNavInset')&&!clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),"V94: ekranda klavye yuksekligi paddingi kalmadi (ziplama koku)");
 });
 
 test('Gönderi/yorum/paylaşım metninde uzun basma seçimi kapalı; kopyalama menüde (V93)',()=>{

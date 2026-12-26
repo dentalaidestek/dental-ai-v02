@@ -612,6 +612,12 @@ function AppContent(){
 // taşındı (ModernScreens chatKbPad, ClinicScreens kbPad). Kök shim
 // yalnızca klavye AÇIKKEN itme yapar (V82 sözleşmesi) — nav çubuğu
 // ezmesi composer seviyesinde çözülür, kökte değil.
+// V94: bu shim klavyenin TEK İTİCİSİDİR. Ekranlar klavye açıkken kendi
+// pad'ini 0'a çeker (chatPad/composePad = 0; yalnızca klavye KAPALIYKEN
+// nav inset'i uygularlar). Klavye yüksekliğini ekranda İKİNCİ KEZ
+// uygulamak shim'in üstüne biner: içerik klavye yüksekliğinin 2 katı
+// yukarı fırlar (V93'te 'mesaj kutusu çok zıplıyor' hatasının kökü —
+// geri getirilmesin).
 function RootKeyboardShim({children}:{children:React.ReactNode}){
  const kbPad=useKeyboardBottomPadding();
  return <View style={{flex:1,...(kbPad?{paddingBottom:kbPad}:{})}}>{children}</View>;

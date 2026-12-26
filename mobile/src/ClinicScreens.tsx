@@ -1903,17 +1903,17 @@ export function ClinicChat({ token, user, route, navigation }: {
     finally { setMenuBusy(false); }
   };
   const REPORT_REASONS = [["HARASSMENT", "Taciz"], ["PROFANITY", "Küfür"], ["SPAM", "Spam"], ["INAPPROPRIATE", "Uygunsuz içerik"], ["OTHER", "Diğer"]] as const;
-  // V93: V87/V89'un pencere-ölçümlü resize tahmini (Dimensions + 150ms ikinci
-  // okuma) bazı cihazlarda klavye açılır açılmaz yanlış karar veriyordu;
-  // yazma alanı klavyenin altında kalıyor ya da çok yukarı fırlıyordu.
-  // Danışmanlık sohbetiyle AYNI paylaşılan useKeyboardInset kancası kullanılır
-  // (tek doğruluk kaynağı): klavye event'ının kendi yüksekliği, tahmin yok.
+  // V94 (zıplamanın asıl kökü): Android'de pencere klavye için küçülMEZ
+  // (Android 15 edge-to-edge + Expo 54; V82 teşhisi) — içeriği klavyenin
+  // üstüne App.tsx'teki RootKeyboardShim TEK BAŞINA iter (V82 sözleşmesi).
+  // V93'ün ekrana özel klavye yüksekliği padding'i shim'in ÜSTÜNE bindi:
+  // içerik klavye yüksekliğinin 2 katı yukarı fırlıyordu ('zıplama'). Kanca
+  // yalnızca AÇIK/KAPALI sinyalidir: klavye AÇIKKEN pad 0 (shim iter),
+  // KAPALIYKEN pad = nav çubuğu inset'i (V89 sözleşmesi geri geldi).
+  // Dimensions tahmini ve 150ms yarışı V93'ten beri yok; harness'te 0 kalır.
   const kbPad = useKeyboardInset();
-  // V89 sözleşmesi korunur: klavye KAPALIYKEN pad = nav çubuğu inset'i; klavye
-  // AÇILINCA pad = ölçülen klavye yüksekliği (klavye inset'i zaten kapsar).
-  // Harness'te inset yoksa 0 → test sözleşmeleri değişmez.
   const navBottomInset = (() => { try { const insets = require("react-native-safe-area-context").useSafeAreaInsets?.(); return Math.max(0, Number(insets?.bottom) || 0); } catch { return 0; } })();
-  const composePad = kbPad > 0 ? kbPad : navBottomInset;
+  const composePad = kbPad > 0 ? 0 : navBottomInset;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>

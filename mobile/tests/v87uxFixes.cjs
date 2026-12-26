@@ -95,9 +95,10 @@ test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne i
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
  assert.ok(/endCoordinates\.height/.test(hook),'kanca klavye eventının kendi yüksekliğini kullanmalı (tahmin yok)');
  assert.ok(!modern.includes('Dimensions.addEventListener'),'V93: ModernScreens Dimensions tahminini bırakmalı');
- // V89: marginBottom chatPad = klavye açıksa chatKbPad, kapalıysa chatNavInset
+ // V89: marginBottom chatPad korunur; V94: klavye açıkken pad 0 (kök shim tek itici)
  assert.ok(modern.includes('marginBottom:chatPad'),'composer marginBottom eksik (V89 chatPad)');
- assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'klavye açıksa klavye, değilse nav inset');
+ assert.ok(modern.includes('chatKbPad>0?0:chatNavInset'),'V94: klavye açıkken 0 (shim iter), değilse nav inset');
+ assert.ok(!modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'V94: eski çifte itme (klavye yüksekliği) kalmadı');
 });
 
 test('KlinikArkadaşım sohbetinde aynı paylaşılan klavye kancası vardır',()=>{
@@ -107,7 +108,8 @@ test('KlinikArkadaşım sohbetinde aynı paylaşılan klavye kancası vardır',(
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidShow'"),'kanca keyboardDidShow dinlemeli');
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
  assert.ok(!clinic.includes('Dimensions.addEventListener'),'V93: ClinicScreens Dimensions tahminini bırakmalı');
- // V89: marginBottom composePad = klavye açıksa kbPad, kapalıysa navBottomInset
+ // V89: marginBottom composePad korunur; V94: klavye açıkken pad 0 (kök shim tek itici)
  assert.ok(clinic.includes('marginBottom: composePad'),'composer marginBottom eksik (V89 composePad)');
- assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'klavye açıksa klavye, değilse nav inset');
+ assert.ok(clinic.includes('kbPad > 0 ? 0 : navBottomInset'),'V94: klavye açıkken 0 (shim iter), değilse nav inset');
+ assert.ok(!clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'V94: eski çifte itme (klavye yüksekliği) kalmadı');
 });
