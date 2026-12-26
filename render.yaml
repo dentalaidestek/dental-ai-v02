@@ -54,6 +54,16 @@ envVarGroups:
         value: "0"
       - key: DENTAL_RUNTIME_DIAGNOSTICS
         value: "0"
+      - key: SPECIALIST_AGENTS_ENABLED
+        value: "0"
+      - key: SPECIALIST_MAX_QUESTIONS_PER_RUN
+        value: "8"
+      - key: SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN
+        value: "24"
+      - key: SPECIALIST_LEARNING_AUTO_CHAIN
+        value: "0"
+      - key: SPECIALIST_ASK_DAILY_LIMIT
+        value: "40"
 
 services:
   - type: web

@@ -1,0 +1,66 @@
+name: Specialist Agents CI
+# Feature branch gate: registry/routing/memory/examiner determinism + pack integrity.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/specialists/**"
+      - "app/specialists_api.py"
+      - "app/work_worker.py"
+      - "app/migrate.py"
+      - "tests/test_specialists_*.py"
+      - "specialists_knowledge/**"
+  push:
+    branches:
+      - feature/dental-specialist-agents-learning-system
+      - "work/specialists-*"
+    paths:
+      - "app/specialists/**"
+      - "app/specialists_api.py"
+      - "app/work_worker.py"
+      - "app/migrate.py"
+      - "tests/test_specialists_*.py"
+      - "specialists_knowledge/**"
+
+concurrency:
+  group: specialists-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  specialists-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install production web dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-web.lock
+          python -m pip install --disable-pip-version-check pytest==9.1.1 httpx==0.28.1
+      - name: Specialist unit tests (no network, no provider keys)
+        env:
+          SPECIALIST_AGENTS_ENABLED: "1"
+        run: |
+          python -m pytest -q tests/test_specialists_core.py tests/test_specialists_learning.py
+      - name: Pack integrity (topic inventory + coverage matrix consistency)
+        run: |
+          python - <<'PY'
+          import json, sys
+          inventory = json.load(open("specialists_knowledge/topic_inventory.json", encoding="utf-8"))
+          matrix = json.load(open("specialists_knowledge/coverage_matrix.json", encoding="utf-8"))
+          assert inventory, "topic inventory empty"
+          statuses = {"inventoried", "extracted", "structured", "verified", "failed"}
+          for row in inventory:
+              assert row["status"] in statuses, row
+              assert row["specialty"], row
+          total_subs = sum(1 for r in inventory if r.get("depth", 1) == 2)
+          matrix_subs = sum(c["subtopic_count"] for c in matrix["cells"])
+          assert total_subs == matrix_subs, (total_subs, matrix_subs)
+          print(f"inventory rows={len(inventory)} matrix_cells={len(matrix['cells'])}")
+          PY
