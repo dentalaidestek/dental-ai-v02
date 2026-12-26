@@ -87,7 +87,9 @@ test('Tedavi hızlı işlem butonu formu açar VE sayfayı tedavi bölümüne ka
 test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne itilir (V79 mekanizması)',()=>{
  const modern=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
  assert.ok(modern.includes('Keyboard.addListener("keyboardDidShow"'),'ModernScreens klavye dinleyicisi eksik');
- assert.ok(modern.includes('marginBottom:chatKbPad'),'composer marginBottom eksik');
+ // V89: marginBottom chatPad = klavye açıksa chatKbPad, kapalıysa chatNavInset
+ assert.ok(modern.includes('marginBottom:chatPad'),'composer marginBottom eksik (V89 chatPad)');
+ assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'klavye açıksa klavye, değilse nav inset');
  assert.ok(modern.includes('keyboardDidHide'),'keyboardDidHide eksik');
  // resize uygulanmışsa çift itmeyi önleyen pencere ölçümü
  assert.ok(modern.includes('Dimensions.addEventListener'),'Dimensions dinleyicisi eksik');
@@ -96,7 +98,9 @@ test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne i
 test('KlinikArkadaşım sohbetinde aynı klavye itme mekanizması vardır',()=>{
  const clinic=fs.readFileSync(require.resolve('../src/ClinicScreens.tsx'),'utf8');
  assert.ok(clinic.includes('Keyboard.addListener("keyboardDidShow"'),'ClinicScreens klavye dinleyicisi eksik');
- assert.ok(clinic.includes('marginBottom: kbPad'),'composer marginBottom eksik');
+ // V89: marginBottom composePad = klavye açıksa kbPad, kapalıysa navBottomInset
+ assert.ok(clinic.includes('marginBottom: composePad'),'composer marginBottom eksik (V89 composePad)');
+ assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'klavye açıksa klavye, değilse nav inset');
  assert.ok(clinic.includes('keyboardDidHide'),'keyboardDidHide eksik');
  assert.ok(clinic.includes('Dimensions.addEventListener'),'Dimensions dinleyicisi eksik');
 });

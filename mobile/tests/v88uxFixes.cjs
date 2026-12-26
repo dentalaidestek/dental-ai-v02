@@ -8,7 +8,7 @@
 // (2) ALT GEZİNME ÇUBUĞU (kullanıcı: 'mesaj kutusu telefonun alt çubuğu
 //     altında eziliyor'): App.tsx kök shim'i klavye kapalıyken de bottom
 //     inset kadar padding uygular (useSafeAreaInsets → max(kbPad, inset)).
-// (3) Yorum menüsünde 'Metni kopyala' (yanıtı tek başına saklama yolu).
+// (3) Yorum menüsünde 'Metni kopyala' (kullanıcı isteği: 'kopyala yazması yeterli').
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
@@ -44,14 +44,26 @@ test('PUBLISHED yanıt pendingReply ile thread içinde anında görünür',()=>{
  assert.ok(social.includes("created.status === 'PUBLISHED') setPendingReply(created)"),'send yalnız PUBLISHED yanıt için pendingReply set etmeli');
 });
 
-test('App.tsx kök shim klavye kapalıyken bottom inset uygular',()=>{
- assert.ok(app.includes('useSafeAreaBottomInset'),'bottom inset hook olmalı');
- assert.ok(app.includes('Math.max(kbPad,bottomInset)'),'klavye ve inset birlikte değerlendirilmeli');
- assert.ok(app.includes('paddingBottom:pad'),'kök padding uygulanmalı');
+test('V89: kök shim klavye-yalnızdır; nav inset COMPOSER seviyesindedir (V88 kök yaklaşımı kanıtla çürütüldü)',()=>{
+ // V88'deki kök-level bottom inset Stack native fragment'e güvenilir
+ // aktarılmıyordu (kullanıcı SS'si V88 sonrası da ezik). V89'da kök shim
+ // V82 sözleşmesine döndü (klavye AÇIKKEN padding), nav çubuğu inset'i
+ // composer'ın kendi wrapper'ında uygulanır.
+ assert.ok(!app.includes('useSafeAreaBottomInset'),'kökte inset hook olmamalı (Stack güvenilmez)');
+ assert.ok(app.includes('kbPad?{paddingBottom:kbPad}'),'kök padding yalnız klavye açıkken');
+ const modern=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
+ assert.ok(modern.includes('chatNavInset'),'Vaka Görüşmesi nav inset almalı');
+ assert.ok(modern.includes('marginBottom:chatPad'),'Vaka Görüşmesi composer pad uygulanmalı');
+ const clinic=fs.readFileSync(require.resolve('../src/ClinicScreens.tsx'),'utf8');
+ assert.ok(clinic.includes('navBottomInset'),'KlinikArkadaşım nav inset almalı');
+ assert.ok(clinic.includes('marginBottom: composePad'),'KlinikArkadaşım composer pad uygulanmalı');
+ // Klavye açıkken klavye yüksekliği inset'i kapsar → ikame edilir, üstüne eklenmez
+ assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'klavye açıksa klavye yüksekliği, değilse nav inset');
+ assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'klavye açıksa klavye yüksekliği, değilse nav inset');
 });
 
 test("yorum menüsünde 'Metni kopyala' vardır (yanıtı tek başına saklama)",()=>{
- assert.ok(social.includes('Metni kopyala'),'menüde Metni kopyala olmalı');
+ assert.ok(social.includes('"Kopyala"'),'menüde Kopyala olmalı (kısa etiket)');
  assert.ok(social.includes('setStringAsync'),'expo-clipboard setStringAsync kullanılmalı');
  assert.ok(social.includes('expo-clipboard'),'expo-clipboard kullanılmalı (RN Clipboard deprecated)');
  // Android 3 buton kısıtına uyum: ana menüde Sil YOKSA kopyala ana menüde;
@@ -60,6 +72,6 @@ test("yorum menüsünde 'Metni kopyala' vardır (yanıtı tek başına saklama)"
  assert.ok(social.includes('Yorum silinsin mi?'),'Sil onay adası olmalı');
  const confirmAt=social.indexOf('Yorum silinsin mi?');
  const confirmBlock=social.slice(confirmAt,confirmAt+1200);
- assert.ok(confirmBlock.includes('Metni kopyala'),'Sil onayında kopyala sunulmalı (sahibi senaryosu)');
+ assert.ok(confirmBlock.includes('"Kopyala"'),'Sil onayında kopyala sunulmalı (sahibi senaryosu)');
  assert.ok(confirmBlock.includes('destructive'),'Sil butonu destructive olmalı');
 });

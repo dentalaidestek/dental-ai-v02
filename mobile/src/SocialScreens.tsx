@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 // aynı yolla kullanılır).
 import Svg, { Path } from "react-native-svg";
 import * as Clipboard from "expo-clipboard";
+// V89: Instagram tarzı yanıt görünürlüğü — bölüm bütçesine sığan kadar
+// yanıt gösterilir (sabit sayı değil), kalanlar 'Daha fazlasını gör' ile.
+import { expandVisible, estimateReplyRowHeight, budgetForWindow } from "./replyVisibility";
 import {
   ActivityIndicator,
   Alert,
@@ -1093,11 +1096,17 @@ function CommentThread({
     [editText, setEditText] = useState(item.text);
   const [open, setOpen] = useState(false),
     [replies, setReplies] = useState<api.SocialComment[]>([]),
+    // V89: Instagram düzeni — görünen yanıt sayısı bütçe dolana kadar
+    // büyür; uzun yanıt 3-4, kısa yanıt 8 sığar (kullanıcı isteği).
+    [visibleCount, setVisibleCount] = useState(0),
     [next, setNext] = useState<number | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const replyGeneration = useRef(0), replyLock = useRef(false), commentEditLock = useRef(false), commentDeleteLock = useRef(false);
   const autoOpened = useRef(false);
+  // V89: more() içinde en güncel replies değerini okumak için ref —
+  // await sonrası setReplies eski closure'a bakmasın.
+  const repliesRef = useRef<api.SocialComment[]>([]);
   // V80: sıfırlama yalnızca YENİ bir yorum satırına geçişte yapılır. Yanıt
   // gönderilip listede reply_count artınca (Instagram davranışı) AÇIK thread
   // KAPANMAZ — açık kalır, yeni yanıt kökün altında görünür. useLayout/
@@ -1111,6 +1120,8 @@ function CommentThread({
     replyLock.current = false;
     setBusy(false);
     setReplies([]);
+    repliesRef.current = [];
+    setVisibleCount(0);
     setNext(null);
     setOpen(false);
     return () => {
@@ -1142,7 +1153,14 @@ function CommentThread({
       pendingReply.status === "PUBLISHED" &&
       !replies.some((r) => r.id === pendingReply.id)
     ) {
-      setReplies((v) => (v.some((r) => r.id === pendingReply.id) ? v : [...v, pendingReply]));
+      const merged = repliesRef.current.some((r) => r.id === pendingReply.id)
+        ? repliesRef.current
+        : [...repliesRef.current, pendingReply];
+      repliesRef.current = merged;
+      setReplies(merged);
+      // V89: iyimser yanıt eklenince görünür sayı en az bu yanıtı kapsasın
+      // (bütçe zaten doluysa +1 — son yanıt hiçbir koşulda gizli kalmaz).
+      setVisibleCount((v) => Math.max(v, merged.length));
       setOpen(true);
     }
   }, [pendingReply, item.id]);
@@ -1167,10 +1185,38 @@ function CommentThread({
     try {
       const page = await api.getComments(token, postId, next || 0, item.id, 10);
       if (request !== replyGeneration.current) return;
-      setReplies((v) => [
-        ...v,
-        ...page.items.filter((x) => !v.some((y) => y.id === x.id)),
-      ]);
+      const merged = [
+        ...repliesRef.current,
+        ...page.items.filter((x) => !repliesRef.current.some((y) => y.id === x.id)),
+      ];
+      repliesRef.current = merged;
+      setReplies(merged);
+      // V89 (kullanıcı: 'her seferinde 5 ya da son 10 gözüksün değil;
+      // Instagram'da bazen 8 bazen 3 gözüküyor — bölüme sığana göre'):
+      // görünen sayı SABIT DEĞIL; satır yükseklikleri yanıt metninin
+      // uzunluğundan türetilir, expandVisible bölüm bütçesi dolana kadar
+      // ekler. Kısa yanıtlar 8 sığar, uzun yanıtlar 3-4 — kalan N için
+      // 'Daha fazlasını gör (N)' satırı çıkar (Instagram davranışı).
+      // SAVUNMA: yükseklik tahmini/bütçe hesabı herhangi bir sebeple
+      // atarsa (eksik mock, cihaz tuhaflığı) FALLBACK olarak fetch
+      // edilenlerin TÜMÜ gösterilir — yanıt asla KAYBOLMAZ (kullanıcının
+      // asıl şikâyeti buydu); Instagram bütçesi bir sonraki açılışta
+      // yeniden uygulanır.
+      let expandedCount = merged.length;
+      try {
+        const expanded = expandVisible({
+          visibleCount: 0,
+          totalCount: merged.length,
+          heights: merged.map((c) => estimateReplyRowHeight((c.text || "").length, { hasReplyTo: !!c.reply_target_name })),
+          budget: budgetForWindow(Dimensions.get("window").height),
+        });
+        if (Number.isSafeInteger(expanded?.visibleCount) && expanded.visibleCount > 0) {
+          expandedCount = expanded.visibleCount;
+        }
+      } catch {
+        expandedCount = merged.length;
+      }
+      setVisibleCount(expandedCount);
       // Reply cursors advance by comment ID; reject repeated or invalid pages.
       setNext(
         page.next_cursor !== null &&
@@ -1210,7 +1256,7 @@ function CommentThread({
       Alert.alert("Yorum silinsin mi?", "Bu işlem geri alınamaz.", [
         { text: "Vazgeç", style: "cancel" },
         {
-          text: "Metni kopyala",
+          text: "Kopyala",
           onPress: () => {
             void Clipboard.setStringAsync(item.text).then(() => {
               if (Platform.OS === "android") {
@@ -1255,7 +1301,7 @@ function CommentThread({
     // sunulur. Basit ve kısıta uyan düzen: kopyala daima İLK fiilî buton,
     // düzenle/sil/bildir koşullara göre en fazla 2 adet daha.
     const copyAction = {
-      text: "Metni kopyala",
+      text: "Kopyala",
       onPress: () => {
         void Clipboard.setStringAsync(item.text).then(() => {
           if (Platform.OS === "android") {
@@ -1410,7 +1456,7 @@ function CommentThread({
       </View>
       {open && (
         <View style={s.ttReplies}>
-          {replies.map((c) => (
+          {replies.slice(0, visibleCount).map((c) => (
             <CommentThread
               key={c.id}
               token={token}
@@ -1422,19 +1468,49 @@ function CommentThread({
               replyTargetName={item.author_name}
               onProfile={onProfile}
               onReply={onReply}
-              onChange={(v, id) =>
-                setReplies((old) =>
-                  v
-                    ? old.map((x) => (x.id === id ? v : x))
-                    : old.filter((x) => x.id !== id),
-                )
-              }
+              onChange={(v, id) => {
+                const nextReplies = repliesRef.current.some((x) => x.id === id)
+                  ? v
+                    ? repliesRef.current.map((x) => (x.id === id ? v : x))
+                    : repliesRef.current.filter((x) => x.id !== id)
+                  : repliesRef.current;
+                if (nextReplies === repliesRef.current) return;
+                repliesRef.current = nextReplies;
+                setReplies(nextReplies);
+                // V89: satır silinirse görünürlük taşmasın (fetch edilen
+                // sayfayı aşamaz zaten clamp eder, silinmede kısalmalı).
+                setVisibleCount((k) => Math.min(k, nextReplies.length));
+              }}
               onCountChange={onCountChange}
             />
           ))}
-          {next && (
+          {/* V89 Instagram düzeni: sunucudan çekilenler bütçeye sığdı;
+              fetch edilen ama GÖRÜNMEYEN kalan varsa 'Daha fazlasını gör'
+              satırı — aynı bölümde, satır içi (ayrı sayfa yok). */}
+          {replies.length > visibleCount && (
+            <Pressable
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Daha fazla yanıt göster"
+              onPress={() => {
+                const expanded = expandVisible({
+                  visibleCount,
+                  totalCount: replies.length,
+                  heights: replies.map((c) => estimateReplyRowHeight((c.text || "").length, { hasReplyTo: !!c.reply_target_name })),
+                  budget: budgetForWindow(Dimensions.get("window").height),
+                });
+                setVisibleCount(expanded.visibleCount);
+              }}
+            >
+              <Text style={s.ttSeeReplies}>{`Daha fazlasını gör (${replies.length - visibleCount}) ⌄`}</Text>
+            </Pressable>
+          )}
+          {/* Bütçe doldu VE sunucuda başka sayfa varsa: önceki sayfanın
+              tamamı göründükten sonra yeni sayfa çekilir (Instagram'da
+              'daha fazla' her basışta bölümü yine doldurur). */}
+          {next && visibleCount >= replies.length && (
             <Button
-              title="Diğer yanıtlar"
+              title={busy ? "Yanıtlar yükleniyor…" : "Daha fazla yanıt yükle"}
               disabled={busy}
               onPress={() => void more()}
             />

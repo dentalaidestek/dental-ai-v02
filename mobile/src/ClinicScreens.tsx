@@ -1895,6 +1895,15 @@ export function ClinicChat({ token, user, route, navigation }: {
     const listeners = [Dimensions.addEventListener("change", syncFromWindow), Keyboard.addListener("keyboardDidShow", onShow), Keyboard.addListener("keyboardDidHide", onHide)];
     return () => { listeners.forEach((l) => l.remove()); };
   }, []);
+  // V89 (kullanıcı: 'klavye sorununu da çözmedin'): Stack ekranında kök
+  // padding güvenilir değil (V87 notu: kök paddingBottom Stack'te geç
+  // etkiler; V88'den sonra SS'te hâlâ ezik). Yorum paneli (Modal) kendi
+  // bottom inset'ini kendisi aldığı için düzgündü — aynı şey burada:
+  // klavye KAPALIYKEN pad = nav çubuğu inset'i; klavye AÇILINCA pad =
+  // ölçülen klavye yüksekliği (klavye inset'i zaten kapsar). Harness'te
+  // inset yoksa 0 → test sözleşmeleri değişmez.
+  const navBottomInset = (() => { try { const insets = require("react-native-safe-area-context").useSafeAreaInsets?.(); return Math.max(0, Number(insets?.bottom) || 0); } catch { return 0; } })();
+  const composePad = kbPad > 0 ? kbPad : navBottomInset;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
       <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
@@ -1952,7 +1961,7 @@ export function ClinicChat({ token, user, route, navigation }: {
         ListEmptyComponent={busy ? null : <Text style={[s.cardSub, { textAlign: "center", margin: 20 }]}>Henüz mesaj yok.</Text>}
       />
       {!!error && <Text style={[s.errorText, { paddingHorizontal: 14 }]}>{error}</Text>}
-      <View style={{ marginBottom: kbPad }}>
+      <View style={{ marginBottom: composePad }}>
       <View style={s.composer}>
         <TextInput style={s.composerInput} value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Mesaj yazın..." placeholderTextColor={C.muted} />
         <Pressable accessibilityRole="button" accessibilityLabel="Gönder" onPress={() => void send()} disabled={sending || !content.trim()} style={[s.sendButton, (!content.trim() || sending) && { opacity: 0.4 }]}>

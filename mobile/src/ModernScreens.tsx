@@ -572,6 +572,20 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  // koordinatında küçülür — çift itmeyi önlemek için Dimensions referansı ile
  // resize algılanır; algılanırsa itme sıfırlanır.
  const[chatKbPad,setChatKbPad]=useState(0),chatMaxWinRef=useRef(Dimensions.get("window").height||720);
+ // V89 (kullanıcı: 'klavye sorununu da çözmedin, render tarafına hiç
+ // bakmadın'): V88'in kök-level bottom inset'i Stack native fragment'e
+ // güvenilir aktarılmıyor (V87 commit notu: kök padding Stack ekranlarda
+ // GEÇ etkiler; kullanıcı SS'si V88'den sonra da composer eziliyor).
+ // DOĞRU seviye composer'ın kendisi — yorum paneli (Modal) SS'lerde
+ // düzgündü çünkü kendi bottom inset'ini kendisi alıyordu
+ // (SocialScreens sheetBottom). Aynı mekanizma buraya taşındı:
+ // klavye KAPALIYKEN chatKbPad = nav çubuğu inset'i (composer 3 düğmeli
+ // gezinme çubuğunun ALTINA artık taşmaz); klavye AÇILINCA pad = klavye
+ // yüksekliği (klavye zaten inset'i kapsar → max almaya gerek yok, SS'ler
+ // klavye açıkken düzgündü). Harness'te inset ölçülemezse 0'dır (test
+ // sözleşmeleri bozulmaz).
+ const chatNavInset=(()=>{try{const insets=require("react-native-safe-area-context").useSafeAreaInsets?.();return Math.max(0,Number(insets?.bottom)||0)}catch{return 0}})();
+ const chatPad=chatKbPad>0?chatKbPad:chatNavInset;
  useEffect(()=>{
   if(Platform.OS!=="android")return;
   const readWin=()=>{try{return Dimensions.get("window").height||720}catch{return chatMaxWinRef.current}};
@@ -601,7 +615,7 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
   messageCursor.current=Math.max(messageCursor.current,message.id);
   setData((previous:any)=>previous?.accountScope!==scope?previous:{...previous,messages:mergeConsultationMessages(previous.messages||[],[message])});
  }else await load();
-}}/><View style={{marginBottom:chatKbPad}}><View style={s.composer}><Pressable accessibilityRole="button" accessibilityLabel="Dosya ekle" accessibilityHint="Fotoğraf, kamera veya PDF/Ses ekleme seçeneklerini açar ve kapatır" disabled={!canCompose||!draftReady||sendBusy} onPress={()=>setAttachOpen(v=>!v)} style={s.plusBtn}><Text style={s.plusT}>＋</Text></Pressable><TextInput style={[s.input,{flex:1,marginTop:0,maxHeight:120}]} multiline maxLength={4000} value={text} onChangeText={v=>{draftRevision.current++;setText(v);pending.current=null;void SecureStore.setItemAsync(draftKey,v).catch(()=>{})}} editable={!sendBusy&&!pendingMessage&&canCompose&&draftReady} placeholder="Mesaj yaz..." placeholderTextColor={C.muted}/><Pressable accessibilityRole="button" accessibilityLabel="Gönder" accessibilityHint="Mesajı ve seçili ekleri gönderir; bekleyen gönderim varsa güvenle tekrar dener" style={[s.send,(!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0))&&{opacity:.5}]} onPress={()=>void sendCurrent()} disabled={!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0)}><Text style={s.sendArrow}>↑</Text></Pressable></View></View>
+}}/><View style={{marginBottom:chatPad}}><View style={s.composer}><Pressable accessibilityRole="button" accessibilityLabel="Dosya ekle" accessibilityHint="Fotoğraf, kamera veya PDF/Ses ekleme seçeneklerini açar ve kapatır" disabled={!canCompose||!draftReady||sendBusy} onPress={()=>setAttachOpen(v=>!v)} style={s.plusBtn}><Text style={s.plusT}>＋</Text></Pressable><TextInput style={[s.input,{flex:1,marginTop:0,maxHeight:120}]} multiline maxLength={4000} value={text} onChangeText={v=>{draftRevision.current++;setText(v);pending.current=null;void SecureStore.setItemAsync(draftKey,v).catch(()=>{})}} editable={!sendBusy&&!pendingMessage&&canCompose&&draftReady} placeholder="Mesaj yaz..." placeholderTextColor={C.muted}/><Pressable accessibilityRole="button" accessibilityLabel="Gönder" accessibilityHint="Mesajı ve seçili ekleri gönderir; bekleyen gönderim varsa güvenle tekrar dener" style={[s.send,(!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0))&&{opacity:.5}]} onPress={()=>void sendCurrent()} disabled={!canCompose||!draftReady||sendBusy||attachBusy||(!text.trim()&&queueCount===0)}><Text style={s.sendArrow}>↑</Text></Pressable></View></View>
  </KeyboardAvoidingView>;
 }
 

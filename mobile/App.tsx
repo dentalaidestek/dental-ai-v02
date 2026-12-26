@@ -600,32 +600,21 @@ function AppContent(){
 // kaydırmayı bozmaz, TÜM ekranlarda (AI sohbet, blog, sesli muayene
 // metni, yorum paneli, arama) çalışır. iOS 'padding' (resize yok, KAV
 // klavye dışı alana göre içerik taşır) olduğu gibi kalır.
-// V88: ALT GEZİNME ÇUBUĞU KÖK DÜZELTMESİ. V82 klavye shim'i yalnızca
-// klavye AÇIKKEN itme yapıyordu; SafeAreaView bottom inset vermediği için
-// (edges top/left/right — V82'de bilinçli), Android 15 edge-to-edge'de
-// 3 düğmeli gezinme çubuğu ekranın parçası olduktan sonra klavye KAPALI
-// halde composer'lar nav çubuğunun ALTINA taşıyordu (kullanıcı SS'si:
-// 'Vaka Görüşmesi'nde yazma kutusunun alt yarısı tuşların arkasında).
-// Çözüm: SafeAreaProvider zaten kökte; RootKeyboardShim de onun içinde
-// render edildiği için useSafeAreaInsets DOĞRUDAN bileşen seviyesinde
-// çağrılabilir (hook kuralları bozulmaz). Inset ölçülemezse (test
-// harness'ta provider mock'u) 0 kabul edilir; klavye açıkken klavye
-// yüksekliği inset'i zaten kapsar → max(kbPad, inset) alınır.
+// V89: V88'in kök-level bottom inset'i KANITLANMIŞ OLARAK Stack
+// ekranlarına ulaşmıyor (V87 commit notu: 'RootKeyboardShim'in
+// paddingBottom'u Stack ekranlarda layout geç etkiler' + kullanıcı
+// SS'si: Vaka Görüşmesi composer'ı V88'den sonra DA hâlâ eziliyor).
+// Native Stack fragment'leri kendi ölçümlerini yapıyor; kök RN ağacına
+// verilen padding fragment içine güvenilir aktarılmıyor. DOĞRU seviye
+// composer'ın kendisi: yorum paneli (Modal) SS'lerde DÜZGÜN görünüyordu
+// çünkü kendi bottom inset'ini KENDİSİ alıyor (SocialScreens sheetBottom).
+// O mekanizma iki Stack sohbetine (Vaka Görüşmesi + KlinikArkadaşım)
+// taşındı (ModernScreens chatKbPad, ClinicScreens kbPad). Kök shim
+// yalnızca klavye AÇIKKEN itme yapar (V82 sözleşmesi) — nav çubuğu
+// ezmesi composer seviyesinde çözülür, kökte değil.
 function RootKeyboardShim({children}:{children:React.ReactNode}){
  const kbPad=useKeyboardBottomPadding();
- const bottomInset=useSafeAreaBottomInset();
- const pad=Math.max(kbPad,bottomInset);
- return <View style={{flex:1,...(pad?{paddingBottom:pad}:{})}}>{children}</View>;
-}
-function useSafeAreaBottomInset(){
- try{
-  // SafeAreaProvider kökte sarmış durumda; hook provider bağlamından
-  // gerçek bottom inset'i verir. Harness'te modül mock'u yoksa 0 döner.
-  const insets=require("react-native-safe-area-context").useSafeAreaInsets?.();
-  return Math.max(0,Number(insets?.bottom)||0);
- }catch{
-  return 0;
- }
+ return <View style={{flex:1,...(kbPad?{paddingBottom:kbPad}:{})}}>{children}</View>;
 }
 function useKeyboardBottomPadding(){
  const [pad,setPad]=React.useState(0);
