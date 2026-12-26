@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1021086044829",
+    "project_id": "dentalai-ae6ba",
+    "storage_bucket": "dentalai-ae6ba.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1021086044829:android:d0d7ad1bc8937e4a6b3a74",
+        "android_client_info": {
+          "package_name": "tr.dentalai.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6NqJHaqFg_A4MADO2ViSkTfjtnqdwFlc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
