@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 // dönüşür — react-native-svg zaten bağımlılıktadır (ClinicScreens'te de
 // aynı yolla kullanılır).
 import Svg, { Path } from "react-native-svg";
+import * as Clipboard from "expo-clipboard";
 import {
   ActivityIndicator,
   Alert,
@@ -1066,6 +1067,7 @@ function CommentThread({
   canDeleteOthers,
   commentsClosed,
   autoOpenId,
+  pendingReply,
   isReply,
   replyTargetName,
   onChange,
@@ -1079,6 +1081,7 @@ function CommentThread({
   canDeleteOthers: boolean;
   commentsClosed: boolean;
   autoOpenId?: number | null;
+  pendingReply?: api.SocialComment | null;
   isReply?: boolean;
   replyTargetName?: string;
   onChange: (c: api.SocialComment | null, id: number) => void;
@@ -1126,6 +1129,23 @@ function CommentThread({
       void more();
     }
   }, [autoOpenId, item.id, item.reply_count]);
+  // V88: İYİMSER YANIT — bu köke yeni gönderilen yanıt (pendingReply)
+  // sunucudan more() listesi gelmeden ÖNCE anında thread içinde görünür
+  // (kullanıcı: 'yanıt anında gözükmüyor'). more() sonuçlandığında aynı
+  // kimlik listede varsa iyimser satır zaten erir (birleşme); yoksa
+  // kalıcı gerçek satırla değişir. Yanıt DENETİMDE (PENDING) ise
+  // gösterilmez — sahte içerik görünmesin.
+  useEffect(() => {
+    if (
+      pendingReply &&
+      pendingReply.parent_id === item.id &&
+      pendingReply.status === "PUBLISHED" &&
+      !replies.some((r) => r.id === pendingReply.id)
+    ) {
+      setReplies((v) => (v.some((r) => r.id === pendingReply.id) ? v : [...v, pendingReply]));
+      setOpen(true);
+    }
+  }, [pendingReply, item.id]);
   // V77: profil tıklama sözleşmesi — doğrulanmış uzmanSA uzman profili açılır;
   // doğrulanmamış kullanıcıDA "uzman unvanlarına sahip değil" bilgilendirme
   // mesajı çıkar, yorum satırı tıklanabilir ama sessiz kalmaz.
@@ -1184,8 +1204,23 @@ function CommentThread({
   }
   function menu() {
     const remove = () => {
+      // V88: sahibi menüsünde kopyala burada sunulur — ana menüde Düzenle+
+      // Sil zaten 2 fiilî buton; Android Alert 3 buton sınırı nedeniyle
+      // kopyalama Sil onay adasında yer alır (Vazgeç / Metni kopyala / Sil).
       Alert.alert("Yorum silinsin mi?", "Bu işlem geri alınamaz.", [
         { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Metni kopyala",
+          onPress: () => {
+            void Clipboard.setStringAsync(item.text).then(() => {
+              if (Platform.OS === "android") {
+                ToastAndroid.show("Yorum metni kopyalandı.", ToastAndroid.SHORT);
+              } else {
+                Alert.alert("Kopyalandı", "Yorum metni panoya kopyalandı.");
+              }
+            });
+          },
+        },
         {
           text: "Sil",
           style: "destructive",
@@ -1207,6 +1242,30 @@ function CommentThread({
         },
       ]);
     };
+    // V88 (kullanıcı: 'yanıtları tek başına kaydıramıyorum'): yorum/yanıt
+    // metnini panoya kopyalar — tek başına saklamanın (TikTok 'Kaydet'
+    // paritesi) güvenli karşılığı. Android Alert EN FAZLA 3 buton gösterir
+    // (RN kısıtı; mevcut sözleşme testi bunu koruyor) — kopyalama bu
+    // yüzden ANA menüde değil, ikinci aşamada verilir: ana menüde 'Kopyala'
+    // yok, kopyalamak için satırın ··· menüsündeki 'Metni kopyala' seçeneği
+    // alt Alert'te sunulur. Sahibi olmayan yorumda: Vazgeç / Metni kopyala /
+    // Bildir (3). Sahibinde: Vazgeç / Metni kopyala / Düzenle + Sil 4 olur —
+    // Sil onay Alert'i zaten ayrı; bu yüzden sahibi menüsünde kopyala
+    // BİRINCI onay adasında değil, Sil onayının yanında ikincil olarak
+    // sunulur. Basit ve kısıta uyan düzen: kopyala daima İLK fiilî buton,
+    // düzenle/sil/bildir koşullara göre en fazla 2 adet daha.
+    const copyAction = {
+      text: "Metni kopyala",
+      onPress: () => {
+        void Clipboard.setStringAsync(item.text).then(() => {
+          if (Platform.OS === "android") {
+            ToastAndroid.show("Yorum metni kopyalandı.", ToastAndroid.SHORT);
+          } else {
+            Alert.alert("Kopyalandı", "Yorum metni panoya kopyalandı.");
+          }
+        });
+      },
+    };
     const actions = [
       { text: "Vazgeç", style: "cancel" as const },
       ...(item.owned && !commentsClosed
@@ -1223,7 +1282,24 @@ function CommentThread({
       ...(item.owned || canDeleteOthers
         ? [{ text: "Sil", style: "destructive" as const, onPress: remove }]
         : []),
-      ...(!item.owned
+      // V88: kopyalama ANA menüde yalnızca Sil YOKSA (sahibi olmayan normal
+      // üye) görünür → Vazgeç / Metni kopyala / Bildir = 3 buton. Sil varsa
+      // (sahibi veya gönderi sahibi) ana menü zaten 2 fiilî butonla dolu;
+      // kopyalama Sil onay adasında sunulur (Vazgeç / Metni kopyala / Sil).
+      ...(!item.owned && !canDeleteOthers
+        ? [copyAction,
+            {
+              text: "Bildir",
+              onPress: () => {
+                api
+                  .reportSocial(token, "COMMENT", item.id)
+                  .then(() => Alert.alert("Bildirim alındı"))
+                  .catch((e) => setError(message(e)));
+              },
+            },
+          ]
+        : []),
+      ...(!item.owned && canDeleteOthers
         ? [
             {
               text: "Bildir",
@@ -1434,6 +1510,8 @@ function Comments({
   onCountChange: (postId: number, count: number) => void;
 }) {
   const [items, setItems] = useState<api.SocialComment[]>([]),
+    // V88: son gönderilen yanıt — ilgili kök thread'inde iyimser görünür.
+    [pendingReply, setPendingReply] = useState<api.SocialComment | null>(null),
     [next, setNext] = useState<number | null>(null),
     [commentCount, setCommentCount] = useState(post.comment_count),
     [busy, setBusy] = useState(false),
@@ -1537,7 +1615,10 @@ function Comments({
     setBusy(true);
     setError("");
     try {
-      const replyParent = d.draft.link ? Number(d.draft.link) : undefined;
+      // V88: d.send, taslaktaki hedef kimliğini (v.link) sunucuya taşır —
+      // backend yanıtsa kökünü kendisi çözümler ve döner. İstemci kökü
+      // buradan tahmin ETMEZ (V87 hatası: draft.link yanıtın kendisiyse
+      // kök sanılıyordu).
       const created = await d.send((v) =>
         api.createComment(
           token,
@@ -1551,35 +1632,48 @@ function Comments({
         setCommentCount(created.comment_count);
         onCountChange(post.id, created.comment_count);
       }
-      // Yanıtsa: gönderilen yanıtın ana yorumu (kök) listede otomatik açılır.
-      // created.parent_id varsa yanıt bir YANITIN yanıtına verildi → kökünü
-      // bulmak için listeyi taramak yerine sunucunun kök kimliğini kullanırız.
-      const rootId =
-        replyParent !== undefined && Number.isSafeInteger(replyParent) && replyParent > 0
-          ? replyParent
-          : created.parent_id !== null && created.parent_id !== undefined
-            ? created.parent_id
-            : null;
+      // V88 (kullanıcı: 'yanıtım yorum gibi gitti, sonra kayboldu; yanıt
+      // sayısı güncellenmedi'): V87'nin anında-ekleme mantığı yanıtları da
+      // ÜST DÜZ LİSTEYE ekliyordu — parent_id'li bir yanıt üst listede
+      // yoktur; liste yeniden yüklenince kaybolur, kökün "N yanıtı"
+      // sayacı hiç artmaz. Doğru akış:
+      //  (a) KÖK Kimliği daima sunucudan gelir: create response
+      //      parent_id'si zaten KÖK kimliğidir (backend yanıtları tek
+      //      seviyede saklar; yanıtsa kökü, değilse null). Taslaktaki
+      //      hedef kimliği (draft.link) yanıtın KENDİSİ olabilir — kök
+      //      değildir; kök çıkarmak için kullanılamaz (V87 hatası buydu).
+      //  (b) YANIT üst listeye EKLENMEZ: autoOpenRef kökü işaret eder,
+      //      CommentThread kökün altında açılır ve yanıt orada görünür.
+      //  (c) Üst düzey yorum ise (parent_id === null) anında listeye
+      //      girer (V87 davranışı korunur).
+      const createdParentId =
+        created.parent_id !== null && Number.isSafeInteger(created.parent_id)
+          ? created.parent_id
+          : null;
+      const rootId = createdParentId ?? null;
       autoOpenRef.current = rootId;
       setParent(undefined);
       setReplyTo(null);
-      // V87 (kullanıcı: 'yorum atınca sayfanın yenilenmesi anında
-      // yansımıyor'): gönderim başarıyla dönen yorum nesnesi doğrudan
-      // listeye eklenir — tüm listeyi yeniden çekmek (gidiş-dönüş +
-      // tekrar çizim) yerine anında görünür. Sunucu zaten kesin yorumu
-      // (kimlik, zaman, yazar) döndürür; ek yük yok. Liste arka planda
-      // tazelenmez; sayfalama imleçleri korunur.
-      setItems((v) => (v.some((x) => x.id === created.id) ? v : [...v, created]));
-      // Kök yorumun yanıt sayacı hemen artar (TikTok paritesi: "N yanıtı"
-      // satırı yeniden yükleme beklemez).
-      if (rootId !== null) {
+      if (createdParentId === null) {
+        // Üst düzey yorum: anında listede (V87 sözleşmesi aynen).
+        setItems((v) => (v.some((x) => x.id === created.id) ? v : [...v, created]));
+      } else {
+        // Yanıt: kök satırının sayaçlarını sunucu değerleriyle tazele ve
+        // thread'i aç — yanıt (a) aşağıda autoOpen effect'inde more() ile
+        // sunucudan çekilir (kesin sıra + kimlik) ya da (b) thread zaten
+        // açıksa doğrudan görünecektir. Kökün reply_count'u sunucunun
+        // döndürdüğü comment_count/post alanlarından değil, satırın kendi
+        // sayacından +1 artar — kaybolma yok, çünkü satır listede kalır.
         setItems((v) =>
           v.map((x) =>
-            x.id === rootId
+            x.id === createdParentId
               ? { ...x, reply_count: Math.max(0, Number(x.reply_count || 0) + 1) }
               : x,
           ),
         );
+        // İyimser yanıt: ilgili kök thread'i anında göstersin (PENDING
+        // yorumlar için pendingReply set edilmez — denetim sonrası görünür).
+        if (created.status === 'PUBLISHED') setPendingReply(created);
       }
     } catch (e) {
       setError(message(e));
@@ -1651,6 +1745,7 @@ function Comments({
             canDeleteOthers={post.owned}
             commentsClosed={post.comments_closed}
             autoOpenId={autoOpenRef.current}
+            pendingReply={pendingReply}
             onProfile={onProfile}
             onCountChange={(count) => onCountChange(post.id, count)}
             onReply={(id, name) => beginReply(id, name)}

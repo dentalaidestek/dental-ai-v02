@@ -508,7 +508,7 @@ test('native comment moderation matches web ownership rules and updates the auth
  const member=harness();
  tree=member.render('CommentThread',{token:'synthetic',item,postId:4,canDeleteOthers:false,commentsClosed:false,onChange(){},onReply(){},onProfile(){},onCountChange(){}});
  nodes(tree).find(n=>n.props?.accessibilityLabel==='Yorum işlemleri').props.onPress();
- assert.deepEqual(member.alerts[0][2].map(a=>a.text),['Vazgeç','Bildir']);
+ assert.deepEqual(member.alerts[0][2].map(a=>a.text),['Vazgeç','Metni kopyala','Bildir']);
 
  const author=harness();
  tree=author.render('CommentThread',{token:'synthetic',item:{...item,owned:true},postId:4,canDeleteOthers:false,commentsClosed:false,onChange(){},onReply(){},onProfile(){},onCountChange(){}});
