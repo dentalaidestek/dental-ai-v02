@@ -4,9 +4,15 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 // aynı yolla kullanılır).
 import Svg, { Path } from "react-native-svg";
 import * as Clipboard from "expo-clipboard";
-// V89: Instagram tarzı yanıt görünürlüğü — bölüm bütçesine sığan kadar
-// yanıt gösterilir (sabit sayı değil), kalanlar 'Daha fazlasını gör' ile.
-import { expandVisible, estimateReplyRowHeight, budgetForWindow } from "./replyVisibility";
+// V89→V91: Instagram tarzı yanıt görünürlüğü — bölüm bütçesine sığan kadar
+// yanıt gösterilir (sabit sayı değil). V91: açılışta sığanlar OTOMATİK
+// görünür (autoVisibleCount). V91-düzeltme (kullanıcı: 'diğer yanıtları gör
+// kısmını niye kaldırıyorsun — 500 yanıt olsa hepsi ekranda mı duracak'):
+// thread içinde gizli kalanlar için 'Diğer yanıtları gör (N)' GERİ GELDİ —
+// basınca TEK TEK değil yine alan (bütçe) kadar açılır (expandVisible);
+// fetch edilen sayfa bittiğinde yenisi kendiliğinden çekilir (sonsuz akış).
+// Dev 'Daha fazla yanıt yükle' düğmesi YOKTUR (kullanıcı isteği).
+import { autoVisibleCount, expandVisible, estimateReplyRowHeight, budgetForWindow } from "./replyVisibility";
 import {
   ActivityIndicator,
   Alert,
@@ -1158,12 +1164,43 @@ function CommentThread({
         : [...repliesRef.current, pendingReply];
       repliesRef.current = merged;
       setReplies(merged);
-      // V89: iyimser yanıt eklenince görünür sayı en az bu yanıtı kapsasın
-      // (bütçe zaten doluysa +1 — son yanıt hiçbir koşulda gizli kalmaz).
+      // V89→V91: iyimser yanıt eklenince görünür sayı en az bu yanıtı
+      // kapsasın (son yanıt hiçbir koşulda gizli kalmaz).
       setVisibleCount((v) => Math.max(v, merged.length));
       setOpen(true);
     }
   }, [pendingReply, item.id]);
+  // V91 (kullanıcı isteği) + V91-düzeltme: SONSUZ OTOMATİK SAYFA AKIŞI —
+  // thread açıkken bütçeye sığan kadar yanıt OTOMATİK görünür; gizli
+  // kalanlar 'Diğer yanıtları gör (N)' ile alan-kadar bölüm hâlinde açılır
+  // (tek tek değil). Fetch edilen sayfanın TAMAMI görünür olunca VE
+  // sunucuda başka sayfa varsa (next) yeni sayfa KENDİLİĞİNDEN çekilir.
+  // Dev 'Daha fazla yanıt yükle' düğmesi YOKTUR (kullanıcı isteği).
+  // İki kollu çalışır: (a) görünen == fetch edilen ('Diğer yanıtları gör'
+  // ile sayfanın tamamı açıldı) → yeni sayfa çek; (b) fetch edilen >
+  // görünen (silme sonrası bolluk) → bütçeyle yeniden hesapla. Böylece
+  // satır silinince alttaki gizli yanıtlar kendiliğinden yukarı kayar;
+  // sayfa bittiğinde (next=null) akış durur. more() kendi
+  // autoVisibleCount'unu yapar — (a) kolunda ikinci hesap gerekmez.
+  useEffect(() => {
+    if (!open) return;
+    // (b) fetch edilen ama görünmeyen kalan var: alan boşaldı, yeniden doldur.
+    if (visibleCount < replies.length) {
+      try {
+        const refit = autoVisibleCount({
+          totalCount: replies.length,
+          heights: replies.map((c) => estimateReplyRowHeight((c.text || "").length, { hasReplyTo: !!c.reply_target_name })),
+          budget: budgetForWindow(Dimensions.get("window").height),
+          visibleCount, // hiçe azaltma koruması: elle açılan kapanmaz
+        });
+        if (refit.visibleCount > visibleCount) setVisibleCount(refit.visibleCount);
+      } catch { /* tahmin atarsa sessizce boşver — yanıt kaybolmaz */ }
+    }
+    // (a) görünen her şey tam görünüyor ve sayfa var: yeni sayfayı çek.
+    if (!busy && next && visibleCount >= replies.length) {
+      void more();
+    }
+  }, [open, busy, next, visibleCount, replies.length]);
   // V77: profil tıklama sözleşmesi — doğrulanmış uzmanSA uzman profili açılır;
   // doğrulanmamış kullanıcıDA "uzman unvanlarına sahip değil" bilgilendirme
   // mesajı çıkar, yorum satırı tıklanabilir ama sessiz kalmaz.
@@ -1191,32 +1228,34 @@ function CommentThread({
       ];
       repliesRef.current = merged;
       setReplies(merged);
-      // V89 (kullanıcı: 'her seferinde 5 ya da son 10 gözüksün değil;
-      // Instagram'da bazen 8 bazen 3 gözüküyor — bölüme sığana göre'):
-      // görünen sayı SABIT DEĞIL; satır yükseklikleri yanıt metninin
-      // uzunluğundan türetilir, expandVisible bölüm bütçesi dolana kadar
-      // ekler. Kısa yanıtlar 8 sığar, uzun yanıtlar 3-4 — kalan N için
-      // 'Daha fazlasını gör (N)' satırı çıkar (Instagram davranışı).
+      // V91-düzeltme: görünen sayı SABİT DEĞİL — autoVisibleCount bölüm
+      // alanına sığan KADARINI otomatik gösterir (kısa yanıtta 8, uzun
+      // yanıtta 3-4; 'Daha fazlasını gör (4→3→2→1)' kademeli sayacı kalktı).
+      // Fonksiyonel set + floor (prev): mevcut görünürlük ASLA KÜÇÜLMEZ —
+      // sonsuz-akış (a) kolu yeni sayfa çektiğinde açılmış satırlar
+      // kapanmaz; yeni sayfanın satırları 'Diğer yanıtları gör (N)'
+      // ardında bekler. İlk açılışta prev=0 → SAF bütçe kadar görünür.
       // SAVUNMA: yükseklik tahmini/bütçe hesabı herhangi bir sebeple
       // atarsa (eksik mock, cihaz tuhaflığı) FALLBACK olarak fetch
       // edilenlerin TÜMÜ gösterilir — yanıt asla KAYBOLMAZ (kullanıcının
-      // asıl şikâyeti buydu); Instagram bütçesi bir sonraki açılışta
-      // yeniden uygulanır.
-      let expandedCount = merged.length;
-      try {
-        const expanded = expandVisible({
-          visibleCount: 0,
-          totalCount: merged.length,
-          heights: merged.map((c) => estimateReplyRowHeight((c.text || "").length, { hasReplyTo: !!c.reply_target_name })),
-          budget: budgetForWindow(Dimensions.get("window").height),
-        });
-        if (Number.isSafeInteger(expanded?.visibleCount) && expanded.visibleCount > 0) {
-          expandedCount = expanded.visibleCount;
+      // asıl şikâyeti buydu).
+      setVisibleCount((prev) => {
+        let expandedCount = merged.length;
+        try {
+          const expanded = autoVisibleCount({
+            totalCount: merged.length,
+            heights: merged.map((c) => estimateReplyRowHeight((c.text || "").length, { hasReplyTo: !!c.reply_target_name })),
+            budget: budgetForWindow(Dimensions.get("window").height),
+            visibleCount: prev, // V91-düzeltme: hiçe azaltma koruması
+          });
+          if (Number.isSafeInteger(expanded?.visibleCount) && expanded.visibleCount > 0) {
+            expandedCount = expanded.visibleCount;
+          }
+        } catch {
+          expandedCount = merged.length;
         }
-      } catch {
-        expandedCount = merged.length;
-      }
-      setVisibleCount(expandedCount);
+        return expandedCount;
+      });
       // Reply cursors advance by comment ID; reject repeated or invalid pages.
       setNext(
         page.next_cursor !== null &&
@@ -1484,14 +1523,19 @@ function CommentThread({
               onCountChange={onCountChange}
             />
           ))}
-          {/* V89 Instagram düzeni: sunucudan çekilenler bütçeye sığdı;
-              fetch edilen ama GÖRÜNMEYEN kalan varsa 'Daha fazlasını gör'
-              satırı — aynı bölümde, satır içi (ayrı sayfa yok). */}
+          {/* V91-düzeltme (kullanıcı: 'diğer yanıtları gör kısmını niye
+              kaldırıyorsun — 500 yanıt olsa hepsi ekranda mı duracak'):
+              fetch edilen ama bütçe dışı kalan yanıtlar için 'Diğer
+              yanıtları gör (N)' GERİ GELDİ. Basınca TEK TEK değil, yine
+              bölüm alanına (bütçeye) sığan kadar açılır (expandVisible);
+              açılan satırlar asla kapanmaz. Sayfanın TAMAMI görünür olunca
+              sonsuz-akış effect'i yeni sayfayı kendiliğinden çeker (alttaki
+              spinner) — 500 yanıt hiçbir zaman hepsi birden ekrana gelmez. */}
           {replies.length > visibleCount && (
             <Pressable
               disabled={busy}
               accessibilityRole="button"
-              accessibilityLabel="Daha fazla yanıt göster"
+              accessibilityLabel="Diğer yanıtları göster"
               onPress={() => {
                 const expanded = expandVisible({
                   visibleCount,
@@ -1502,18 +1546,13 @@ function CommentThread({
                 setVisibleCount(expanded.visibleCount);
               }}
             >
-              <Text style={s.ttSeeReplies}>{`Daha fazlasını gör (${replies.length - visibleCount}) ⌄`}</Text>
+              <Text style={s.ttSeeReplies}>{`Diğer yanıtları gör (${replies.length - visibleCount}) ⌄`}</Text>
             </Pressable>
           )}
-          {/* Bütçe doldu VE sunucuda başka sayfa varsa: önceki sayfanın
-              tamamı göründükten sonra yeni sayfa çekilir (Instagram'da
-              'daha fazla' her basışta bölümü yine doldurur). */}
-          {next && visibleCount >= replies.length && (
-            <Button
-              title={busy ? "Yanıtlar yükleniyor…" : "Daha fazla yanıt yükle"}
-              disabled={busy}
-              onPress={() => void more()}
-            />
+          {busy && next !== null && (
+            <View style={{ paddingVertical: 8, alignItems: "center" }}>
+              <ActivityIndicator size="small" />
+            </View>
           )}
         </View>
       )}
@@ -1810,6 +1849,14 @@ function Comments({
         contentContainerStyle={s.pad}
         refreshing={busy}
         onRefresh={() => void load()}
+        // V91 (kullanıcı isteği): 'Diğer yorumlar' düğmesi KALKTI — liste
+        // sonuna yaklaşınca sonraki sayfa otomatik çekilir (TikTok/Instagram
+        // sonsuz akışı). load(next) zaten çift isteği ve imleç tekrarını
+        // reddediyor; burada yalnızca yaklaşım tetiği gerekir.
+        onEndReached={() => {
+          if (next && !busy) void load(next);
+        }}
+        onEndReachedThreshold={0.4}
         // V78: klavye açıkken liste öğesindeki Yanıtla tek dokunuşla çalışır
         // (klavye ilk dokunuşu "kapat" olarak yutuyordu).
         keyboardShouldPersistTaps="handled"
@@ -1847,12 +1894,12 @@ function Comments({
           )
         }
         ListFooterComponent={
-          next ? (
-            <Button
-              title="Diğer yorumlar"
-              disabled={busy}
-              onPress={() => void load(next)}
-            />
+          // V91: 'Diğer yorumlar' düğmesi kalktı; sayfa varken küçük
+          // arka plan yüklenme göstergesi kalır (sonsuz akış görsel geri bildirimi).
+          next && busy ? (
+            <View style={{ paddingVertical: 10, alignItems: "center" }}>
+              <ActivityIndicator size="small" />
+            </View>
           ) : null
         }
       />

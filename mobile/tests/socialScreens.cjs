@@ -406,6 +406,8 @@ test('Dental Flow reconnect refresh is event-driven, owner-only and bounded',()=
 
 
 test('comment refresh invalidates an in-flight page lease without wedging the next cursor',async()=>{
+ // V91: 'Diğer yorumlar' footer düğmesi kalktı — sayfalama artık
+ // FlatList onEndReached ile tetiklenir; kira/imleç sözleşmesi aynı.
  const h=harness(),pending=[];
  const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r});return {promise,resolve}};
  h.setGetCommentsHandler((_token,_postId,after)=>{
@@ -415,27 +417,23 @@ test('comment refresh invalidates an in-flight page lease without wedging the ne
   throw Error('unexpected cursor '+after);
  });
  const props={token:'synthetic',userId:2,post:{id:5,comments_closed:false},onClose(){},onProfile(){}};
+ const endReached=(h)=>{const tree=h.render('Comments',props);const list=nodes(tree).find(n=>n.type==='FlatList');assert.ok(list,'comments use the native paged list');assert.equal(typeof list.props.onEndReached,'function','V91: infinite scroll handler exists');list.props.onEndReached();return list};
  h.render('Comments',props);await tick();
- let tree=h.render('Comments',props),list=nodes(tree).find(n=>n.type==='FlatList');
- assert.ok(list,'comments use the native paged list');
- list.props.ListFooterComponent.props.onPress();
+ endReached(h);
  assert.equal(h.requests.length,2,'the first older-page request starts');
- list.props.onRefresh();
+ const refresh=(h)=>{const tree=h.render('Comments',props);const list=nodes(tree).find(n=>n.type==='FlatList');list.props.onRefresh()};
+ refresh(h);
  await tick();
- tree=h.render('Comments',props);list=nodes(tree).find(n=>n.type==='FlatList');
- list.props.ListFooterComponent.props.onPress();
+ endReached(h);
  assert.equal(h.requests.length,4,'refresh releases the stale page lease so the current cursor can be requested again');
  assert.equal(h.requests[3][2],10);
  pending[0].resolve({items:[{id:11,text:'stale page',author_name:'A',parent_id:null}],next_cursor:20});
  await tick();
- tree=h.render('Comments',props);list=nodes(tree).find(n=>n.type==='FlatList');
- list.props.ListFooterComponent.props.onPress();
+ endReached(h);
  assert.equal(h.requests.length,4,'a stale finally block must not release the newer page request lease');
  pending[1].resolve({items:[{id:21,text:'current page',author_name:'B',parent_id:null}],next_cursor:20});
  await tick();
- tree=h.render('Comments',props);list=nodes(tree).find(n=>n.type==='FlatList');
- assert.equal(list.props.ListFooterComponent.props.disabled,false);
- list.props.ListFooterComponent.props.onPress();await tick();
+ endReached(h);await tick();
  assert.equal(h.requests.length,5,'pagination continues from the current page cursor');
  assert.equal(h.requests[4][2],20);
 });

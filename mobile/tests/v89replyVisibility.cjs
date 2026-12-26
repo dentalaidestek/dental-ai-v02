@@ -84,3 +84,44 @@ test('boş/garip girdiler: patlamaz, tutarlı döner',()=>{
  assert.equal(R.expandVisible({visibleCount:0,totalCount:5,heights:[],budget:1000}).visibleCount,5);
  assert.ok(R.budgetForWindow(0)>=420-32,'min bütçe korunur');
 });
+
+// V91: autoVisibleCount — kademeli düğmenin yerini alan otomatik görünürlük.
+// Kullanıcı isteği: "ilk açılan pencere alanı kadar kaç yorum sığıyorsa o
+// kadar açsın" — düğme basmadan, thread açılınca doğrudan.
+
+test('autoVisibleCount: kısa yanıtlardan bütçe kadar otomatik görünür (düğmesiz)',()=>{
+ const budget=R.budgetForWindow(720);
+ const heights=Array.from({length:20},()=>R.estimateReplyRowHeight(10));
+ const out=R.autoVisibleCount({totalCount:20,heights,budget});
+ assert.ok(out.visibleCount>=6&&out.visibleCount<=8,`kısa: ${out.visibleCount} (beklenen 6-8)`);
+ assert.equal(out.hiddenCount,20-out.visibleCount);
+});
+
+test('autoVisibleCount: uzun yanıtta 3-4 sığar — metin uzunluğu belirler',()=>{
+ const budget=R.budgetForWindow(720);
+ const long=R.autoVisibleCount({totalCount:20,heights:Array.from({length:20},()=>R.estimateReplyRowHeight(120)),budget});
+ const short=R.autoVisibleCount({totalCount:20,heights:Array.from({length:20},()=>R.estimateReplyRowHeight(8)),budget});
+ assert.ok(long.visibleCount>=3&&long.visibleCount<=5,`uzun: ${long.visibleCount} (beklenen 3-5)`);
+ assert.ok(short.visibleCount>long.visibleCount,'kısa > uzun (Instagram davranışı korunur)');
+});
+
+test('autoVisibleCount: girdiden gelen görünürlüğü asla AZALTMAZ (hiç kapatma yok)',()=>{
+ const budget=R.budgetForWindow(720);
+ const heights=Array.from({length:20},()=>R.estimateReplyRowHeight(10));
+ // Elle açılmış 12 satır, bütçe 7 sığar → 12 kalır (Instagram: kapanmaz).
+ const out=R.autoVisibleCount({totalCount:20,heights,budget,visibleCount:12});
+ assert.equal(out.visibleCount,12);
+ assert.equal(out.hiddenCount,8);
+});
+
+test('autoVisibleCount: toplam azsa hepsi görünür (2 yanıtlık thread)',()=>{
+ const out=R.autoVisibleCount({totalCount:2,heights:[52,60],budget:R.budgetForWindow(720)});
+ assert.equal(out.visibleCount,2);assert.equal(out.hiddenCount,0);
+});
+
+test('autoVisibleCount: boş ve garip girdilerde patlamaz',()=>{
+ assert.equal(R.autoVisibleCount({totalCount:0,heights:[],budget:100}).visibleCount,0);
+ assert.equal(R.autoVisibleCount({totalCount:5,heights:[],budget:1000}).visibleCount,5);
+ assert.equal(R.autoVisibleCount({totalCount:5,heights:[],budget:100}).visibleCount,5);
+});
+

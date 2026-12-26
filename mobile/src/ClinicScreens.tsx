@@ -1612,8 +1612,33 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
       void load();
     } catch (e) { Alert.alert("İşlem tamamlanamadı", message(e)); }
   };
+  // V91 (kullanıcı isteği): KlinikArkadaşım sohbet listesinde de arama var —
+  // "Sohbette ara". Danışmanlıklar sekmesindeki "Sohbetlerde ara" ile aynı
+  // davranış: yazıldıkça liste canlı filtrelenir (bulunana kadar beklemek yok).
+  const [search, setSearch] = useState("");
+  const visibleConversations = items.filter((conversation) =>
+    [conversation.other?.display_name, conversation.last_message, conversation.related_listing_title]
+      .some((value) => String(value || "").toLocaleLowerCase("tr-TR").includes(search.trim().toLocaleLowerCase("tr-TR")))
+  );
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* V91 (kullanıcı isteği): üst satır — arama kutusu + ＋ karesi.
+          ＋ YALNIZ İlan Bul yapar (ClinicFriendHome: ilan/partnerlık arama
+          ekranı); uzman arama Danışmanlıklar sekmesinin ＋ karesinde. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingTop: 12, marginBottom: 4 }}>
+        <TextInput
+          accessibilityLabel="Sohbette ara"
+          placeholder="Sohbette ara"
+          placeholderTextColor={C.muted}
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          style={{ flex: 1, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: C.text }}
+        />
+        <Pressable accessibilityRole="button" accessibilityLabel="İlan bul" onPress={() => navigation.navigate("ClinicFriendHome")} style={{ width: 44, height: 44, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 24, fontWeight: "900", color: C.navy, lineHeight: 28 }}>＋</Text>
+        </Pressable>
+      </View>
       {!!error && <View style={{ padding: 14 }}><EmptyState title="Konuşmalar yüklenemedi" body={error} retry={() => void load()} /></View>}
       {!!incomingApplications.length && (
         <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
@@ -1660,12 +1685,13 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
           ))}
         </View>
       )}
-      {!error && !busy && !items.length && !pendingOffers.length && !incomingApplications.length && (
+      {!error && !busy && !items.length && !pendingOffers.length && !incomingApplications.length && !search.trim() && (
         <View style={{ padding: 14 }}>
           <EmptyState title="Henüz konuşma yok" body="İlan başvuruları, gelen teklifler ve kabul edilen konuşmalar burada görünür." />
         </View>
       )}
-      {items.map((conversation) => {
+      {/* V91: liste arama sonucuna göre — visibleConversations (Sohbette ara). */}
+      {visibleConversations.map((conversation) => {
         const kindLabel = conversation.related_listing_title
           ? "İlan · " + conversation.related_listing_title
           : conversation.related_offer_id
@@ -1689,6 +1715,10 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
         </Pressable>
         );
       })}
+      {/* V91: arama sonuç vermedi — kullanıcıya neden boş olduğunu söyle. */}
+      {!busy && !error && search.trim() && !visibleConversations.length && !incomingApplications.length && !pendingOffers.length ? (
+        <View style={{ padding: 14 }}><EmptyState title="Eşleşen sohbet yok" body={`"${search.trim()}" ile eşleşen KlinikArkadaşım sohbeti bulunamadı.`} /></View>
+      ) : null}
       {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
     </View>
   );

@@ -261,7 +261,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 90</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 91</Text>
    </View>
   </ScrollView>}
  </View>;
@@ -319,28 +319,30 @@ export function Consultations({token,userId,navigation}:{token:string;userId:num
   {/* V86: kocaman "Mesajlar" başlığı, "Uzman desteği · Vaka görüşmeleri"
       alt yazısı ve "＋ Uzman bul" butonu KALDIRILDI (kullanıcı isteği) —
       liste doğrudan arama satırıyla başlar, kazanılan dikey alan listedir.
-      "Silinen görüşmeler" tam genişlik kutusu da kalktı: artık arama
-      satırının EN SAĞINDA küçük modern çöp kutusu ikonu (Instagram tarzı,
-      site silmedeki kırmızı değil — nötr lacivert çizgi ikon). */}
+      V91 (kullanıcı isteği): çöp kutusu ikonu arama satırından Filtreler
+      SATIRINA taşındı — ＋ karesiyle aynı hizada iki kare kafa karıştırıcıydı;
+      ＋ da Filtreler satırının sağ ucuna geçti ve yalnız Uzman Bul yapar. */}
   <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:12}}>
    <TextInput accessibilityLabel="Sohbetlerde ara" placeholder="Sohbetlerde ara" placeholderTextColor={C.muted} style={[s.input,{marginTop:0,marginBottom:0,flex:1}]} value={search} onChangeText={setSearch} autoCorrect={false}/>
-   <DeletedChatsIconButton token={token} onRestored={load}/>
-   {/* V90 (kullanıcı isteği): arama satırının sağ köşesinde AYRI BİR KARE —
-       içinde iki hızlı giriş: "Uzman Bul" (uzman dizini) ve "İlan Bul"
-       (KlinikArkadaşım ana ekranı). V86'da kaldırılan kocaman "＋ Uzman bul"
-       bandı geri dönmedi; kompakt kare + Android 3-buton uyarılı menü. */}
-   <Pressable accessibilityRole="button" accessibilityLabel="Uzman veya ilan bul" onPress={()=>Alert.alert("Ne arıyorsun?","Görüşme başlatmak için birini seç:",[{text:"Uzman Bul",onPress:()=>navigation.navigate("ExpertDirectory")},{text:"İlan Bul",onPress:()=>navigation.navigate("ClinicFriendHome")},{text:"Vazgeç",style:"cancel"}])} style={{width:44,height:44,minHeight:44,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.white,alignItems:"center",justifyContent:"center"}}>
-    <Text style={{fontSize:24,fontWeight:"900",color:C.navy,lineHeight:28}}>＋</Text>
-   </Pressable>
   </View>
   {/* V86: filtre çipleri tek "Filtreler" butonu altında açılır-kapanır.
       Varsayılan kapalı: "Tümü" etkin filtredir ve tek satırlık görünüm
       yeterlidir; kullanıcı filtre uygulamak istediğinde açar. Aktif filtre
-      "Tümü" değilse buton üzerinde seçili sayısı görünür. */}
-  <Pressable accessibilityRole="button" accessibilityLabel="Filtreler" accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(v=>!v)} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:14,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:filter!=="all"?C.navy:C.line,backgroundColor:filter!=="all"?C.navy:C.white,marginBottom:filtersOpen?12:16}}>
-   <Text style={{color:filter!=="all"?C.white:C.text,fontWeight:"700"}}>{filter==="all"?"Filtreler":`Filtreler · ${CHAT_FILTERS.find(f=>f.key===filter)?.label||""}`}</Text>
-   <Text style={{color:filter!=="all"?C.white:C.navy,fontWeight:"900"}}>{filtersOpen?"⌃":"⌄"}</Text>
-  </Pressable>
+      "Tümü" değilse buton üzerinde seçili sayısı görünür.
+      V91 (kullanıcı isteği): bu satır artık üç parçalı — filtre hapı
+      esnek genişlikte, sağında çöp kutusu (silinen görüşmeler) ve EN
+      sağda ＋ karesi. ＋ yalnız Uzman Dizini'ne gider (İlan Bul yok — o
+      artık KlinikArkadaşım sekmesinin kendi ＋ karesinde). */}
+  <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:filtersOpen?12:16}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Filtreler" accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(v=>!v)} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flex:1,paddingHorizontal:14,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:filter!=="all"?C.navy:C.line,backgroundColor:filter!=="all"?C.navy:C.white}}>
+    <Text style={{color:filter!=="all"?C.white:C.text,fontWeight:"700"}}>{filter==="all"?"Filtreler":`Filtreler · ${CHAT_FILTERS.find(f=>f.key===filter)?.label||""}`}</Text>
+    <Text style={{color:filter!=="all"?C.white:C.navy,fontWeight:"900"}}>{filtersOpen?"⌃":"⌄"}</Text>
+   </Pressable>
+   <DeletedChatsIconButton token={token} onRestored={load}/>
+   <Pressable accessibilityRole="button" accessibilityLabel="Uzman bul" onPress={()=>navigation.navigate("ExpertDirectory")} style={{width:44,height:44,minHeight:44,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.white,alignItems:"center",justifyContent:"center"}}>
+    <Text style={{fontSize:24,fontWeight:"900",color:C.navy,lineHeight:28}}>＋</Text>
+   </Pressable>
+  </View>
   {filtersOpen&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:16}}>{CHAT_FILTERS.map(f=><Pressable key={f.key} accessibilityRole="button" accessibilityState={{selected:filter===f.key}} onPress={()=>{setFilter(f.key);setFiltersOpen(false)}} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:20,backgroundColor:filter===f.key?C.navy:C.white,borderWidth:1,borderColor:filter===f.key?C.navy:C.line}}><Text style={{color:filter===f.key?C.white:C.text,fontWeight:"700"}}>{f.label}</Text></Pressable>)}</View>}
  </View>}
  ListFooterComponent={<><Text style={{color:C.red}}>{pages.error}</Text>{pages.error&&<Btn title="Tekrar dene" onPress={pages.refresh}/>} {pages.hasMore&&<Btn title={pages.busy?"Yükleniyor…":"Daha fazla görüşme"} disabled={pages.busy} onPress={pages.loadMore}/>}</>}

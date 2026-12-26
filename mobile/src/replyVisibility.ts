@@ -49,10 +49,47 @@ export function budgetForWindow(windowHeight?: number): number {
   const raw = h * 0.58;
   return Math.min(560, Math.max(420, Math.round(raw))) - 32;
 }
+// V91: OTOMATİK görünür sayı — thread açılınca/yanıt eklenince çağrılır.
+// Kullanıcı isteği (V89'daki "Daha fazlasını gör (4→3→2→1)" kademeli
+// sayacın kalkması): görünür sayı artık bir düğme turuna değil, doğrudan
+// BÖLÜM ALANINA bağlanır — alan (bütçe) ne kadar yanıt sığıyorsa o kadar
+// yanıt OTOMATİK görünür. Kademeli "4→3→2→1" sayacı ve 'Daha fazlasını
+// gör' düğmesi YOKTUR; sığmayan yanıtlar için daha fazla sayfa çekilir
+// (sonsuz akış — SocialScreens more() zinciri) ve görünür sayı alan
+// büyüdükçe/yanıt silindikçe kendiliğinden yeniden hesaplanır.
+//
+// expandVisible'dan farkı: o mevcut görünürlüğü koruyup ÜZERİNE ekler
+// (düğme turları için); bu fonksiyon her çağrıda bütçeyi BAŞTAN sayar —
+// min(current, budget-fit) değil SAF budget-fit. visibleCount parametresi
+// yalnızca "hiç azaltma" koruması içindir: otomatik yeniden hesap, elle
+// açılmış görünürlüğü asla geri çekmez (Instagram paritesi: satırlar
+// kullanıcı kaydırdıkça açıldı, kapanmaz).
+export function autoVisibleCount(input: Omit<ReplyVisibilityInput, "visibleCount"> & { visibleCount?: number }): ReplyVisibility {
+  const total = Math.max(0, Math.floor(Number(input.totalCount) || 0));
+  const floor = Math.max(0, Math.floor(Number(input.visibleCount) || 0));
+  const budget = Math.max(120, Math.floor(Number(input.budget ?? budgetForWindow()) || 0));
+  const heights = Array.isArray(input.heights) ? input.heights : [];
+  // SAVUNMA: heights dizisi totalCount'ı kapsamıyorsa (eksik mock, bayat
+  // çağrı alanı) tahmine güvenilmez — FALLBACK olarak hepsi görünür.
+  // expandVisible'ın 'at least one row' kuralı burada 'all or fit' olur;
+  // yanıt asla tahmin hatası yüzünden GİZLENMEZ (V89 fallback sözleşmesi).
+  if (heights.length < total) return { visibleCount: Math.max(floor, total), hiddenCount: 0 };
+  let visible = 0, used = 0;
+  while (visible < total) {
+    const h = Math.max(REPLY_ROW_BASE, Number(heights[visible]) || REPLY_ROW_BASE);
+    if (visible > 0 && used + h > budget) break;
+    used += h;
+    visible++;
+  }
+  return { visibleCount: Math.max(floor, visible), hiddenCount: Math.max(0, total - Math.max(floor, visible)) };
+}
+
 // Kademeli yükleme: mevcut görünür sayıdan devam ederek bütçeye kadar
 // EKLER (Instagram'da 'daha fazlasını gör' her basışta bütçe yeniden
 // dolar). Ekran boyutu değişirse (dönme) bütçe yeniden hesaplanır ama
 // görünür sayı hiç azalmaz — daraltma yok.
+// V91: arayüzde kademeli düğme kalktı; expandVisible test sözleşmelerinde
+// ve geriye dönük uyumlulukta (eski çağrı alanları) yaşamaya devam eder.
 export function expandVisible(input: ReplyVisibilityInput): ReplyVisibility {
   const total = Math.max(0, Math.floor(Number(input.totalCount) || 0));
   let visible = Math.max(0, Math.floor(Number(input.visibleCount) || 0));
