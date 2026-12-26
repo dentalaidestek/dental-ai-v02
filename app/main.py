@@ -301,6 +301,10 @@ class MobilePushDevice(SQLModel, table=True):
     # Hash of the installation-held proof; never persist the raw proof or Expo token in delivery rows.
     device_proof_hash: Optional[str] = None
     expo_push_token: str = Field(index=True, unique=True)
+    # V96: raw Android FCM registration token for the direct FCM v1 transport
+    # (Expo project has no FCM credentials, so the Expo hop cannot deliver on
+    # Android). Nullable: legacy rows and iOS devices keep the Expo transport.
+    fcm_device_token: Optional[str] = Field(default=None, index=True)
     platform: str
     enabled: bool = True
     updated_at: datetime = Field(default_factory=_utcnow_naive)
@@ -317,6 +321,9 @@ class MobilePushDelivery(SQLModel, table=True):
     user_id: int = Field(index=True)
     device_id: str = Field(index=True)
     token_fingerprint: str
+    # V96: "fcm" rows carry direct FCM v1 deliveries (synchronous, no Expo
+    # ticket/receipt follow-up); "expo" keeps the classic ticket lifecycle.
+    transport: str = Field(default="expo")
     ticket_id: Optional[str] = Field(default=None, unique=True, index=True)
     status: str = Field(default="SENDING", index=True)
     error_code: Optional[str] = None
@@ -2176,6 +2183,24 @@ def init_db():
                     conn.exec_driver_sql(f'ALTER TABLE "expertdevicechallenge" ADD COLUMN {column} VARCHAR')
             if cols:
                 conn.exec_driver_sql('CREATE UNIQUE INDEX IF NOT EXISTS ix_expertdevicechallenge_public_token ON "expertdevicechallenge" (public_token)')
+
+    # V96: doğrudan FCM v1 taşıması için additive, nullable, idempotent sütunlar —
+    # mobilepushdevice.fcm_device_token (ham Android FCM anahtarı) ve
+    # mobilepushdelivery.transport ('expo' | 'fcm'). create_all yeni veritabanlarında
+    # halleder; bu blok mevcut Render/SQLite kurulumlarını güvenle yükseltir.
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            conn.exec_driver_sql('ALTER TABLE mobilepushdevice ADD COLUMN IF NOT EXISTS fcm_device_token VARCHAR')
+            conn.exec_driver_sql('CREATE INDEX IF NOT EXISTS ix_mobilepushdevice_fcm_token ON mobilepushdevice (fcm_device_token)')
+            conn.exec_driver_sql('ALTER TABLE mobilepushdelivery ADD COLUMN IF NOT EXISTS transport VARCHAR DEFAULT \'expo\'')
+        elif engine.dialect.name == "sqlite":
+            device_cols = {row[1] for row in conn.exec_driver_sql('PRAGMA table_info(mobilepushdevice)').fetchall()}
+            if "fcm_device_token" not in device_cols:
+                conn.exec_driver_sql('ALTER TABLE mobilepushdevice ADD COLUMN fcm_device_token VARCHAR')
+            conn.exec_driver_sql('CREATE INDEX IF NOT EXISTS ix_mobilepushdevice_fcm_token ON mobilepushdevice (fcm_device_token)')
+            delivery_cols = {row[1] for row in conn.exec_driver_sql('PRAGMA table_info(mobilepushdelivery)').fetchall()}
+            if "transport" not in delivery_cols:
+                conn.exec_driver_sql("ALTER TABLE mobilepushdelivery ADD COLUMN transport VARCHAR DEFAULT 'expo'")
 
     # create_all() does not add columns to existing tables. Keep this additive,
     # nullable migration idempotent for both PostgreSQL (Render) and SQLite.
@@ -10023,6 +10048,17 @@ def _web_push_copy(notice_type: str) -> str:
     if kind == "EXPERT_TITLE_CHANGE_APPROVE": return "Yeni unvanınız doğrulandı ve profiliniz güncellendi."
     if kind == "EXPERT_TITLE_CHANGE_REJECT": return "Yeni unvan belgeniz doğrulanamadı; mevcut unvanınız değişmedi."
     if "COMPLET" in kind: return "Danışmanlık tamamlanma süreciyle ilgili yeni bir bildiriminiz var."
+    # V96: cihaz bildirimleri web push ile AYNI sabit metinleri kullanır
+    # ('Instagram gibi' gerçek tür bilgisi; ad/klinik içerik asla taşınmaz).
+    if kind == "SOCIAL_POST_LIKE": return "Gönderiniz beğenildi."
+    if kind == "SOCIAL_COMMENT": return "Gönderinize yeni bir yorum yapıldı."
+    if kind == "SOCIAL_COMMENT_LIKE": return "Yorumunuza yeni bir beğeni geldi."
+    if kind.startswith("SOCIAL_MODERATION_"): return "İçerik moderasyon durumunuz güncellendi."
+    if kind == "SOCIAL_REVIEW_REQUIRED": return "Yeni bir içerik inceleme bildirimi var."
+    if kind == "CLINIC_NETWORK": return "KlinikArkadaşım akışınızda yeni bir bildirim var."
+    if kind == "CONSULTATION_ACCEPTED": return "Danışmanlık talebiniz kabul edildi."
+    if kind == "CONSULTATION_REJECTED": return "Danışmanlık talebiniz reddedildi."
+    if kind == "EXPERT_AVAILABLE": return "Takip ettiğiniz uzman artık yeni danışmanlık kabul ediyor."
     return "Dental AI'da yeni bir bildiriminiz var."
 
 
@@ -10175,6 +10211,43 @@ async def _deliver_web_push_for_notice(event: RealtimeEvent) -> None:
         logger.exception("Web Push delivery failed for notice %s", event.entity_id)
 
 
+def _send_reserved_mobile_pushes(reserved, *, title: str, body: str, data) -> dict:
+    """Route each reserved device through its chosen transport (worker thread).
+
+    V96: Android devices that registered a raw FCM token while a service
+    account (FCM_SERVICE_ACCOUNT_JSON) is configured go DIRECT to FCM v1 —
+    Expo's per-project FCM credentials are absent, so the Expo hop would
+    reject every Android push with InvalidCredentials. Everything else keeps
+    the bounded Expo transport. Both transports return the same ticket shape,
+    so receipt bookkeeping stays transport-agnostic.
+    """
+    result: dict = {"enabled": True, "sent": 0, "tickets": [], "errors": []}
+    fcm_items = [item for item in reserved if item.get("transport") == "fcm"]
+    expo_items = [item for item in reserved if item.get("transport") != "fcm"]
+    if fcm_items:
+        from app.mobile_fcm import send_fcm_tokens
+        fcm_result = send_fcm_tokens(
+            [item["token"] for item in fcm_items], title=title, body=body, data=data,
+        )
+        result["sent"] += fcm_result.get("sent", 0)
+        result["tickets"].extend(fcm_result.get("tickets", []))
+        if not fcm_result.get("enabled"):
+            result["enabled"] = False
+    if expo_items:
+        from app.mobile_push import send_push_tokens
+        expo_result = send_push_tokens(
+            [item["token"] for item in expo_items], title=title, body=body, data=data,
+        )
+        result["sent"] += expo_result.get("sent", 0)
+        result["tickets"].extend(expo_result.get("tickets", []))
+        result["errors"].extend(expo_result.get("errors", []))
+        if not expo_result.get("enabled"):
+            # Mixed results: keep enabled=True so accepted tickets are honored.
+            if not fcm_items:
+                result["enabled"] = False
+    return result
+
+
 async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
     """Mirror web event policy while recording only owner/device-scoped Expo receipts."""
     if event.event_type not in {"NOTICE_CREATED", "MESSAGE_CREATED"} or not event.id:
@@ -10198,12 +10271,9 @@ async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
                 notice = session.get(AdminNotice, int(event.entity_id)) if event.entity_id else None
                 if not notice or notice.user_id != event.user_id or notice.status != "ACTIVE":
                     return
-                if notice.notice_type == "PROGRAM_REMINDER":
-                    # Keep the exact web push copy for program reminders; the
-                    # title/body pair is allowlisted in mobile_push content checks.
-                    title, body = "Dental AI", "Programınızdaki yaklaşan kayıt için hatırlatmanız var."
-                else:
-                    title, body = "Dental AI", "Yeni bir bildiriminiz var."
+                # V96 ('Instagram gibi'): gövde, notice_type sabit sözlüğünden gelir —
+                # web push ile AYNI metin; ad/klinik içerik/mesaj metni asla taşınmaz.
+                title, body = "Dental AI", _web_push_copy(notice.notice_type)
                 route = {"kind": "notification", "notice_id": notice.id}
             else:
                 title, body = "Dental AI", "Yeni bir uzman mesajınız var."
@@ -10220,7 +10290,7 @@ async def _deliver_mobile_push_for_event(event: RealtimeEvent) -> None:
         if not reserved:
             return
         result = await asyncio.to_thread(
-            send_push_tokens, [item["token"] for item in reserved],
+            _send_reserved_mobile_pushes, reserved,
             title=title, body=body, data=route,
         )
         complete_mobile_push_deliveries(engine, reserved, result)

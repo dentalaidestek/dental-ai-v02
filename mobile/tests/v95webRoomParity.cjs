@@ -114,7 +114,9 @@ test('ekartışma ekranı: kartlar mesajların üstünde + ödeme satırı + Sor
 });
 
 test('⋮ menü web "Vaka seçenekleri" içeriğine iner (durum aksiyonları kartlara taşındı)',()=>{
- assert.ok(tools.includes('Vaka seçenekleri ⋮'),'header button is web ⋮ menu');
+ // V96: tetikleyici tam genişlik düğmeden ⋮ köşe kutusuna döndü (web .case-room-menu summary)
+ assert.ok(tools.includes('accessibilityLabel="Vaka seçenekleri"'),'⋮ köşe kutusu (web summary aria-label birebir)');
+ assert.ok(/width:38,height:38/.test(tools),'⋮ kutusu web ölçüsü 38×38 (10 radius)');
  assert.ok(tools.includes('>Vaka seçenekleri</Text>'),'sheet title');
  assert.ok(tools.includes('requester?"Danışmayı bitir":"Danışmanlığı bitir"'),'web COMPLETE label');
  assert.ok(tools.includes('Kullanıcıyı şikâyet et'),'web report submit label');
@@ -151,9 +153,9 @@ test('backend parite alanları: geri sayım, retention tarihleri ve ödeme satı
  assert.ok(api.includes('"iyzico_enabled"'));
 });
 
-test('versionCode 95 (0.2.18)',()=>{
- assert.equal(appJson.expo.android.versionCode,95);
- assert.equal(appJson.expo.version,'0.2.18');
+test('versionCode damgası V96 (0.2.19) — V95 paritesinin sürüm satırı güncellendi',()=>{
+ assert.equal(appJson.expo.android.versionCode,96);
+ assert.equal(appJson.expo.version,'0.2.19');
  const pkg=JSON.parse(fs.readFileSync(__dirname+'/../package.json','utf8'));
- assert.equal(pkg.version,'0.2.18');
+ assert.equal(pkg.version,'0.2.19');
 });

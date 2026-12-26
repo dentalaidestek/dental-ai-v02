@@ -11,7 +11,7 @@ function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;di
 export {default as ChatImage} from "./ChatImageViewer";
 export {default as ChatPhotoComposer} from "./ChatAttachmentComposer";
 export function ChatActions({token,userId,conversation,onChanged,onDeleted}:{token:string;userId:number;conversation:any;onChanged:()=>Promise<void>;onDeleted:()=>void}){
- // V95: sohbet başlığındaki düğme web'deki ⋮ menüsüyle ("Vaka seçenekleri") birebir.
+ // V96: başlıktaki ⋮ kutusu web'deki ⋮ menüsüyle ("Vaka seçenekleri") birebir:
  // Kabul/red, süre önerisi, tamamlama ve değerlendirme akışları mesajların üstündeki
  // web paritesi durum kartlarına taşındı (WebCaseRoom.tsx); burada yalnızca web
  // case-room-menu-panel içeriği kalır: bitir + şikâyet formu + engelle/kaldır.
@@ -28,7 +28,13 @@ export function ChatActions({token,userId,conversation,onChanged,onDeleted}:{tok
   finally{if(expected===scope.current){lock.current=false;setBusy(false)}}
  }
  const confirm=(title:string,body:string,payload:ChatAction)=>Alert.alert(title,body,[{text:"Vazgeç",style:"cancel"},{text:"Onayla",onPress:()=>void act(payload)}]);
- return <View><Button title="Vaka seçenekleri ⋮" disabled={!conversation} onPress={()=>setOpen(true)}/>
+ // V96: tetikleyici artık tam genişlik düğme DEĞİL — web .case-room-menu > summary
+ // (⋮) ile birebir: 38×38 kare, 10 radius, başlığın sağ üst köşesinde. Panel
+ // içeriği (bitir + şikâyet + engelle/kaldır) web case-room-menu-panel ile aynı.
+ return <View>
+ <Pressable accessibilityRole="button" accessibilityLabel="Vaka seçenekleri" accessibilityHint="Bitir, şikâyet et, engelle ve kaldır seçeneklerini açar" hitSlop={8} disabled={!conversation} onPress={()=>setOpen(true)} style={{width:38,height:38,marginLeft:8,marginTop:2,borderRadius:10,alignItems:"center",justifyContent:"center",opacity:conversation?1:0.4}}>
+  <Text style={{fontSize:25,fontWeight:"900",lineHeight:26,color:navy,marginTop:-3}}>⋮</Text>
+ </Pressable>
  <Modal visible={open} transparent animationType="slide" onRequestClose={()=>{if(!busy)setOpen(false)}}>
  <View style={{flex:1,backgroundColor:"rgba(7,27,53,.6)",justifyContent:"flex-end"}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"85%",backgroundColor:"white",borderTopLeftRadius:20,borderTopRightRadius:20}} contentContainerStyle={{padding:20,paddingBottom:40}}>
  <Text style={{fontSize:20,fontWeight:"800",color:navy}}>Vaka seçenekleri</Text>

@@ -1758,6 +1758,10 @@ class MobilePushRegistration(BaseModel):
     platform: str = RequestField(min_length=1, max_length=16)
     # Optional during the rolling upgrade; new native builds always send it.
     installation_proof: Optional[str] = RequestField(default=None, min_length=64, max_length=64)
+    # V96: raw Android FCM registration token for the direct FCM v1 transport.
+    # Optional for backward compatibility; validated when present and only
+    # accepted for the Android platform.
+    device_push_token: Optional[str] = RequestField(default=None, min_length=40, max_length=256)
 
 
 class MobilePushDeviceClaim(BaseModel):
@@ -1848,6 +1852,15 @@ def register_mobile_push_device(
         raise HTTPException(status_code=422, detail="Geçersiz cihaz bilgisi.")
     if not re.fullmatch(r"(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{8,128}\]", token):
         raise HTTPException(status_code=422, detail="Geçersiz Expo push token.")
+    fcm_device_token = None
+    if payload.device_push_token is not None:
+        raw_push_token = payload.device_push_token.strip()
+        if platform == "android":
+            if not re.fullmatch(r"[A-Za-z0-9_\-:]{40,4096}", raw_push_token):
+                raise HTTPException(status_code=422, detail="Geçersiz cihaz bildirim anahtarı.")
+            fcm_device_token = raw_push_token
+        elif raw_push_token:
+            raise HTTPException(status_code=422, detail="Cihaz bildirim anahtarı yalnızca Android için kabul edilir.")
 
     with Session(engine, expire_on_commit=False) as session:
         _lock_mobile_push_device_identity(session, device_id)
@@ -1896,6 +1909,7 @@ def register_mobile_push_device(
             device_id=device_id,
             device_proof_hash=proof_hash,
             expo_push_token=token,
+            fcm_device_token=fcm_device_token,
             platform=platform,
             enabled=True,
         ))

@@ -1,6 +1,6 @@
 {
   "name": "dental-ai-mobile",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "private": true,
   "main": "expo/AppEntry",
   "scripts": {

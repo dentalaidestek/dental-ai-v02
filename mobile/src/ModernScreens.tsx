@@ -593,8 +593,14 @@ export function ConsultationChat({token,route,userId}:{token:string;route:any;us
  const chatNavInset=(()=>{try{const insets=require("react-native-safe-area-context").useSafeAreaInsets?.();return Math.max(0,Number(insets?.bottom)||0)}catch{return 0}})();
  const chatPad=chatKbPad>0?0:chatNavInset;
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==="ios"?"padding":undefined}>
- {/* V95: başlık web expert-room-head birebir — ad kalın, altında "Uzman/Hekim · branş · bölge · durum"; durum ACTIVE'de web'deki gibi yeşil (#15803d, .case-room-status.is-active). */}
- <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={{fontSize:18,fontWeight:"900",color:C.navy,lineHeight:24}}>{visibleData?.case?.other_display_name||"Güvenli görüşme"}</Text><ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/><Text style={s.muted}>{Number(visibleData?.case?.requester_user_id)===userId?"Uzman":"Hekim"} · {visibleData?.case?.specialty||"Uzman desteği"}{visibleData?.case?.tooth_region?" · "+String(visibleData.case.tooth_region):""} · <Text style={chatStatus==="ACTIVE"?{color:"#15803d",fontWeight:"800"}:undefined}>{consultationStatusLabel(visibleData?.case?.status)}</Text></Text></View>
+ {/* V95: başlık web expert-room-head birebir — ad kalın, altında "Uzman/Hekim · branş · bölge · durum"; durum ACTIVE'de web'deki gibi yeşil (#15803d, .case-room-status.is-active). V96: ⋮ (Vaka seçenekleri) web'deki gibi başlığın SAĞ ÜST köşesinde — satır düzeni [sol blok flex:1 | ⋮]. */}
+ <View style={{backgroundColor:C.white,padding:14,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:"row",alignItems:"flex-start"}}>
+  <View style={{flex:1,minWidth:0}}>
+   <Text style={{fontSize:18,fontWeight:"900",color:C.navy,lineHeight:24}}>{visibleData?.case?.other_display_name||"Güvenli görüşme"}</Text>
+   <Text style={s.muted}>{Number(visibleData?.case?.requester_user_id)===userId?"Uzman":"Hekim"} · {visibleData?.case?.specialty||"Uzman desteği"}{visibleData?.case?.tooth_region?" · "+String(visibleData.case.tooth_region):""} · <Text style={chatStatus==="ACTIVE"?{color:"#15803d",fontWeight:"800"}:undefined}>{consultationStatusLabel(visibleData?.case?.status)}</Text></Text>
+  </View>
+  <ChatActions key={chatRenderKey} token={token} userId={userId} conversation={visibleData?.case} onChanged={load} onDeleted={()=>navigation.goBack()}/>
+ </View>
  {!!visibleData?.case?.chat_reported&&<View style={{marginHorizontal:16,marginTop:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.soft,padding:12}}><Text style={{color:C.red,fontSize:12,fontWeight:"700"}}>Bu görüşmeyle ilgili bir sorun bildirildi; süreç yönetimde.</Text></View>}
  {/* V95: durum kartları + ödeme satırı + Soru kartı web expert_case_room.html #caseStateRegion düzeninde — kartlar mesajların ÜSTÜNDE, web renkleriyle; kapatılabılır (ⓧ) kartlar durum değişene dek kaybolur. */}
  <CaseStateCards token={token} userId={userId} conversation={visibleData?.case} navigation={navigation} onChanged={load}/>

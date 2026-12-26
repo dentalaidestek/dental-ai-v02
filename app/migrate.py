@@ -42,6 +42,9 @@ def _ensure_mobile_push_device_table(engine):
         columns = {column["name"] for column in inspect(connection).get_columns(table.name)}
         if "device_proof_hash" not in columns:
             connection.execute(text(f"ALTER TABLE {table.name} ADD COLUMN device_proof_hash VARCHAR"))
+        # V96: doğrudan FCM v1 taşıyıcısının ham Android anahtarı (nullable).
+        if "fcm_device_token" not in columns:
+            connection.execute(text(f"ALTER TABLE {table.name} ADD COLUMN fcm_device_token VARCHAR"))
         for index in table.indexes:
             index.create(connection, checkfirst=True)
 
@@ -56,6 +59,11 @@ def _ensure_mobile_push_delivery_table(engine):
             connection.execute(text("SET LOCAL lock_timeout = '10s'"))
             connection.execute(text('SELECT pg_advisory_xact_lock(71048236)'))
         table.create(connection, checkfirst=True)
+        columns = {column["name"] for column in inspect(connection).get_columns(table.name)}
+        if "transport" not in columns:
+            # V96: 'expo' | 'fcm' — doğrudan FCM satırları senkron sonuçlanır,
+            # Expo bilet/yankı döngüsüne girmez. Eski satırlar 'expo' kalır.
+            connection.execute(text("ALTER TABLE " + table.name + " ADD COLUMN transport VARCHAR DEFAULT 'expo'"))
         for index in table.indexes:
             index.create(connection, checkfirst=True)
 

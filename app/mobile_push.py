@@ -55,6 +55,42 @@ def is_valid_expo_push_token(token: object) -> bool:
     return isinstance(token, str) and bool(_TOKEN_RE.fullmatch(token))
 
 
+# V96: cihaz bildirimi gövde metinlerinin KAPALI sözlüğü. Sınıflandırıcı
+# main._web_push_copy'tur (notice_type -> metin); buradaki küme taşmaya karşı
+# son savunmadır — sözlük dışı her metin genel satıra düşer. Klinik içerik,
+# hasta verisi veya mesaj metni buraya asla girmez (sınanır).
+SAFE_PUSH_BODIES = frozenset({
+    # V93 sözleşmeleri (geriye dönük uyumluluk)
+    "Yeni bir bildiriminiz var.",
+    "Yeni bir uzman mesajınız var.",
+    "Programınızdaki yaklaşan kayıt için hatırlatmanız var.",
+    # web _web_push_copy paritesi (web push ile AYNI metinler)
+    "Destek talebinizde yeni bir mesaj var.",
+    "Destek talebinizin durumu güncellendi.",
+    "Gönderdiğiniz bildirimin durumu güncellendi.",
+    "Yeni danışmanlık talebiniz var.",
+    "Başlangıç öneriniz için onay bekleniyor.",
+    "Danışmanlık işleminiz için süreyle ilgili yeni bir bildiriminiz var.",
+    "Yeni danışmanlık kabul durumunuz güncellendi.",
+    "Yeni danışmanlık kabul durumunuz yeniden müsait.",
+    "Yeni unvan belgeniz incelemeye alındı.",
+    "Yeni unvanınız doğrulandı ve profiliniz güncellendi.",
+    "Yeni unvan belgeniz doğrulanamadı; mevcut unvanınız değişmedi.",
+    "Danışmanlık tamamlanma süreciyle ilgili yeni bir bildiriminiz var.",
+    "Dental AI'da yeni bir bildiriminiz var.",
+    # V96 ekleri: sosyal + klinik akışları (sabit, tür bazlı metinler)
+    "Gönderiniz beğenildi.",
+    "Gönderinize yeni bir yorum yapıldı.",
+    "Yorumunuza yeni bir beğeni geldi.",
+    "İçerik moderasyon durumunuz güncellendi.",
+    "Yeni bir içerik inceleme bildirimi var.",
+    "KlinikArkadaşım akışınızda yeni bir bildirim var.",
+    "Danışmanlık talebiniz kabul edildi.",
+    "Danışmanlık talebiniz reddedildi.",
+    "Takip ettiğiniz uzman artık yeni danışmanlık kabul ediyor.",
+})
+
+
 def token_fingerprint(token: str) -> str:
     """Stable one-way token binding; raw Expo tokens are never persisted in receipts."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
@@ -78,13 +114,18 @@ def _safe_error_code(value: object) -> str:
 
 
 def _safe_notification_content(title, body):
-    allowed = {
-        ("Dental AI", "Yeni bir bildiriminiz var."),
-        ("Dental AI", "Yeni bir uzman mesajınız var."),
-        ("Dental AI", "Programınızdaki yaklaşan kayıt için hatırlatmanız var."),
-    }
-    pair = (title, body)
-    return pair if pair in allowed else ("Dental AI", "Yeni bir bildiriminiz var.")
+    """Fixed-vocabulary outbound copy (V96 'Instagram gibi' notice texts).
+
+    Push bodies travel through third-party push hops (Expo / FCM), so outbound
+    text stays inside a static, curated vocabulary. Business code selects a
+    copy by notice type (see main._web_push_copy); unknown or clinical-looking
+    text falls back to the generic line. Message contents are never passed in.
+    """
+    if not isinstance(title, str) or title != "Dental AI":
+        title = "Dental AI"
+    if not isinstance(body, str) or body not in SAFE_PUSH_BODIES:
+        body = "Yeni bir bildiriminiz var."
+    return title, body
 
 
 def _safe_route_data(data):

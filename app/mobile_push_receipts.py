@@ -57,6 +57,8 @@ def reserve_mobile_push_deliveries(engine, *, event_id: int, user_id: int, devic
     if not candidate_ids:
         return []
 
+    from app.mobile_fcm import is_configured as fcm_direct_configured, is_valid_fcm_token
+
     stamp = _now()
     reserved = []
     with Session(engine, expire_on_commit=False) as session:
@@ -71,8 +73,23 @@ def reserve_mobile_push_deliveries(engine, *, event_id: int, user_id: int, devic
             .with_for_update(skip_locked=True)
         ).all()
         for device in current_devices:
+            # V96 transport pick: direct FCM v1 for Android devices that carry a
+            # raw registration token while a service account is configured;
+            # everything else keeps the bounded Expo token path.
+            transport = "expo"
             token = device.expo_push_token
-            if not is_valid_expo_push_token(token):
+            fcm_token = (getattr(device, "fcm_device_token", None) or "").strip()
+            if (
+                str(device.platform or "").lower() == "android"
+                and fcm_token
+                and fcm_direct_configured()
+                and is_valid_fcm_token(fcm_token)
+            ):
+                transport = "fcm"
+                token = fcm_token
+            if transport == "expo" and not is_valid_expo_push_token(token):
+                continue
+            if transport == "fcm" and not is_valid_fcm_token(token):
                 continue
             lease_token = secrets.token_hex(24)
             row = MobilePushDelivery(
@@ -80,6 +97,7 @@ def reserve_mobile_push_deliveries(engine, *, event_id: int, user_id: int, devic
                 user_id=user_id,
                 device_id=device.device_id,
                 token_fingerprint=token_fingerprint(token),
+                transport=transport,
                 status="SENDING",
                 lease_token=lease_token,
                 lease_until=stamp + SENDING_LEASE,
@@ -96,6 +114,7 @@ def reserve_mobile_push_deliveries(engine, *, event_id: int, user_id: int, devic
             reserved.append({
                 "id": row.id,
                 "device_id": device.device_id,
+                "transport": transport,
                 "token": token,
                 "token_fingerprint": row.token_fingerprint,
                 "lease_token": lease_token,
@@ -111,7 +130,17 @@ def _disable_device_if_current(session, delivery) -> bool:
         MobilePushDevice.user_id == delivery.user_id,
         MobilePushDevice.device_id == delivery.device_id,
     ).with_for_update()).first()
-    if device is None or token_fingerprint(device.expo_push_token) != delivery.token_fingerprint:
+    if device is None:
+        return False
+    # V96: compare the fingerprint of the token actually used for this transport —
+    # a rotated Expo token must not retire the device on an FCM receipt error and
+    # vice versa.
+    transport = getattr(delivery, "transport", "expo") or "expo"
+    if transport == "fcm":
+        current_token = (getattr(device, "fcm_device_token", None) or "").strip()
+    else:
+        current_token = device.expo_push_token
+    if token_fingerprint(current_token) != delivery.token_fingerprint:
         return False
     device.enabled = False
     device.updated_at = _now()
@@ -149,6 +178,11 @@ def complete_mobile_push_deliveries(engine, reserved, result) -> int:
                 row.ticket_id = ticket["ticket_id"]
                 row.status = "PENDING_RECEIPT"
                 row.next_check_at = stamp + RECEIPT_FIRST_CHECK
+                row.error_code = None
+            elif ticket and ticket.get("status") == "ok":
+                # V96 direct FCM: the provider accepted the message synchronously;
+                # there is no Expo ticket to poll, so the delivery is final here.
+                row.status = "DELIVERED"
                 row.error_code = None
             elif ticket and ticket.get("error_code") == "DeviceNotRegistered":
                 row.status = "DEVICE_NOT_REGISTERED"
@@ -340,7 +374,7 @@ def _maintain_receipt_rows(engine, *, limit: int = MAINTENANCE_BATCH_LIMIT) -> i
             )).rowcount or 0
 
         terminal = [
-            "PROVIDER_ACCEPTED", "DEVICE_NOT_REGISTERED", "TICKET_ERROR",
+            "PROVIDER_ACCEPTED", "DELIVERED", "DEVICE_NOT_REGISTERED", "TICKET_ERROR",
             "RECEIPT_ERROR", "RECEIPT_EXPIRED", "SEND_UNCERTAIN", "SEND_FAILED", "SEND_DISABLED",
         ]
         old_ids = session.exec(

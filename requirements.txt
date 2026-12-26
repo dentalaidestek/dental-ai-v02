@@ -6,6 +6,8 @@ starlette==1.6.0
 jinja2==3.1.6
 python-multipart==0.0.32
 argon2-cffi==25.1.0
+# V96: FCM v1 doğrudan gönderim için RS256 JWT imzası (pypdf[crypto]/pywebpush zaten çeker; açıkça bildirilir)
+cryptography>=42
 
 psycopg2-binary==2.9.13
 

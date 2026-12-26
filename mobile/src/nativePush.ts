@@ -106,7 +106,7 @@ export async function getNativePushState(userId: number): Promise<NativePushStat
   };
 }
 
-async function expoToken(): Promise<{ deviceId: string; installationProof: string; token: string; platform: "android" | "ios" }> {
+async function expoToken(): Promise<{ deviceId: string; installationProof: string; token: string; platform: "android" | "ios"; deviceToken?: string }> {
   const platform = platformName();
   const projectId = easProjectId();
   if (!projectId) {
@@ -147,8 +147,21 @@ async function expoToken(): Promise<{ deviceId: string; installationProof: strin
   if (!isValidExpoPushToken(result.data)) {
     throw new Error("Expo geçerli bir cihaz bildirim anahtarı döndürmedi.");
   }
+  // V96: ham cihaz anahtarını da al (Android'de FCM kayıt anahtarı). Sunucu
+  // FCM_SERVICE_ACCOUNT_JSON tanımlıysa doğrudan FCM v1 iletir — Expo projesinde
+  // FCM kimlik bilgisi olmadığı için Expo aktarım hattı Android'de InvalidCredentials
+  // ile ölür; ham anahtar doğrudan FCM kapısını açar. Alınamazsa sessiz atlanır:
+  // Expo yolu (kimlik bilgisi bir gün yüklenirse) aynı kayıtla yaşamaya devam eder.
+  let deviceToken: string | undefined;
+  try {
+    const device = await Notifications.getDevicePushTokenAsync();
+    const raw = (device && typeof device === "object" ? (device as { data?: unknown }).data : undefined);
+    if (typeof raw === "string" && raw.length >= 40) deviceToken = raw;
+  } catch {
+    deviceToken = undefined;
+  }
   const identity = await deviceIdentity();
-  return { ...identity, token: result.data, platform };
+  return { ...identity, token: result.data, platform, deviceToken };
 }
 
 const AUTO_PROMPT_KEY = (userId: number) => "dai.push.autoprompt." + String(userId);
@@ -169,7 +182,7 @@ export async function requestNativePushPermissionOnEntry(token: string, userId: 
     await SecureStore.setItemAsync(AUTO_PROMPT_KEY(userId), "1");
     await enqueueInstallationMutation(async () => {
       const registration = await expoToken();
-      const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof);
+      const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof, registration.deviceToken);
       await SecureStore.setItemAsync(enabledKey(userId), "1");
       await SecureStore.setItemAsync(DELIVERY_USER_KEY(userId), registered.delivery_enabled ? "1" : "0");
     });
@@ -181,7 +194,7 @@ export async function requestNativePushPermissionOnEntry(token: string, userId: 
 /** Called only from the explicit account setting; never prompts during app startup. */
 export async function enableNativePush(token: string, userId: number): Promise<NativePushState> {  await enqueueInstallationMutation(async () => {
     const registration = await expoToken();
-    const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof);
+    const registered = await registerPushDevice(token, registration.deviceId, registration.token, registration.platform, registration.installationProof, registration.deviceToken);
     await SecureStore.setItemAsync(enabledKey(userId), "1");
     await SecureStore.setItemAsync(DELIVERY_USER_KEY(userId), registered.delivery_enabled ? "1" : "0");
   });

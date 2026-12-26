@@ -155,9 +155,13 @@ export type Consultation={id:number;other_user_id:number;other_display_name:stri
 export type ChatMessage={id:number;sender_user_id:number;message_type:string;content:string;reply_to_message_id?:number|null;created_at:string;has_media?:boolean;client_message_id?:string};
 export type AnalysisHistory={id:number;patient_id:number;patient_name:string;tooth_number?:string|null;status:string;clinical_notes?:string|null;created_at:string;is_voice_review?:boolean};
 export type Course={id:number;title:string;description?:string|null;updated_at:string;material_count:number};
-export const registerPushDevice=(t:string,deviceId:string,expoPushToken:string,platform:"android"|"ios",installationProof:string)=>{
+export const registerPushDevice=(t:string,deviceId:string,expoPushToken:string,platform:"android"|"ios",installationProof:string,devicePushToken?:string)=>{
  if(!/^[0-9a-f]{64}$/.test(installationProof))throw Error("Geçersiz cihaz kurulum doğrulaması.");
- return req<{ok:boolean;delivery_enabled?:boolean}>("/push/devices",t,{method:"POST",body:JSON.stringify({device_id:deviceId,expo_push_token:expoPushToken,platform,installation_proof:installationProof})});
+ // V96: ham Android FCM anahtarı da gönderilir; sunucu FCM_SERVICE_ACCOUNT_JSON
+ // tanımlıysa doğrudan FCM v1 ile iletir (Expo projesinde FCM kimlik bilgisi yok).
+ const body:Record<string,unknown>={device_id:deviceId,expo_push_token:expoPushToken,platform,installation_proof:installationProof};
+ if(platform==="android"&&devicePushToken&&/^[A-Za-z0-9_\-:]{40,256}$/.test(devicePushToken))body.device_push_token=devicePushToken;
+ return req<{ok:boolean;delivery_enabled?:boolean}>("/push/devices",t,{method:"POST",body:JSON.stringify(body)});
 };
 export const claimPushDevice=(t:string,deviceId:string,installationProof:string)=>{
  if(!/^[0-9a-f]{64}$/.test(installationProof))throw Error("Geçersiz cihaz kurulum doğrulaması.");
