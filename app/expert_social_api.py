@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Query
 from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel, ConfigDict, Field as Input
-from sqlalchemy import and_, delete, func, or_, update
+from sqlalchemy import and_, delete, func, nullslast, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
@@ -1428,6 +1428,84 @@ def register(app, main):
             s.commit()
         return {"ok": True}
 
+    @r.get("/posts/{ident}/likes")
+    def post_likers(request: Request, ident: int):
+        # V90 (kullanıcı isteği): Instagram tarzı beğenenler listesi — beğeni
+        # sayısına dokununca açılır. Gönderiyi görebilen her üye listeyi
+        # görebilir; payload yalnız herkese açık profil alanlarını taşır
+        # (e-posta/kullanıcı adı yok), tıpkı takip listeleri gibi. En son
+        # beğenen üstte; V90 öncesi satırların created_at'i NULL'dur (en altta).
+        u = actor(request)
+        with Session(main.engine) as s:
+            load_post(s, ident, u, request)
+            profile_model = main.ExpertProfile
+            eligibility = and_(
+                profile_model.application_status == "APPROVED",
+                profile_model.verification_status == "VERIFIED",
+                profile_model.specialty_verified == True,  # noqa: E712
+                profile_model.credential_document_path != None,  # noqa: E711
+                profile_model.phone != None,  # noqa: E711
+            )
+            rows = s.exec(
+                select(main.User, profile_model, SocialLike.created_at, eligibility.label("is_expert"))
+                .join(SocialLike, SocialLike.user_id == main.User.id)
+                .outerjoin(profile_model, profile_model.user_id == main.User.id)
+                .where(SocialLike.post_id == ident)
+                .order_by(nullslast(SocialLike.created_at.desc()), main.User.id.asc())
+                .limit(200)
+            ).all()
+            like_count = s.exec(
+                select(func.count()).select_from(SocialLike).where(SocialLike.post_id == ident)
+            ).one()
+            items = []
+            for member, profile, liked_at, is_expert in rows:
+                is_expert = bool(is_expert)
+                name = member.display_name
+                if is_expert:
+                    name = expert_display_name(profile, name)
+                items.append({
+                    "user_id": member.id,
+                    "name": name,
+                    "photo": main._profile_photo_url(member),
+                    "is_expert": is_expert,
+                    "specialty": profile.specialty if is_expert else None,
+                    "liked_at": liked_at.isoformat() + "Z" if liked_at else None,
+                })
+            return JSONResponse({"items": items, "like_count": like_count}, headers=HEADERS)
+
+    def _unread_social_notice(session, *, user_id, notice_type, target_url):
+        # V90 (kullanıcı isteği): aynı hedef+türe ait OKUNMAMIŞ bildirim satırı.
+        # Varsa yeni eylem YENİ SATIR açmaz; son eylem yapan kişi ve penceredeki
+        # kişi sayısı bu satıra yazılır (Instagram tarzı "X ve N kişi daha").
+        # Bildirim okunduğunda pencere kapanır; sonraki eylem normal satır açar.
+        if not target_url:
+            return None
+        return session.exec(
+            select(main.AdminNotice)
+            .where(
+                main.AdminNotice.user_id == user_id,
+                main.AdminNotice.notice_type == notice_type,
+                main.AdminNotice.target_url == target_url,
+                main.AdminNotice.read_at == None,  # noqa: E711
+                main.AdminNotice.status == "ACTIVE",
+            )
+            .order_by(main.AdminNotice.created_at.desc())
+        ).first()
+
+    def _social_actor_name(session, actor_user):
+        # Bildirim metninde görünen ad uzmanda unvanlı biçimdedir — profil
+        # ve takip listeleriyle tutarlı ("Uzm. Dt. …"). Uzman olmayan üyeler
+        # düz görünen adıyla kalır.
+        profile = session.exec(
+            select(main.ExpertProfile).where(main.ExpertProfile.user_id == actor_user.id)
+        ).first()
+        if profile is None:
+            return actor_user.display_name
+        try:
+            return expert_display_name(profile, actor_user.display_name)
+        except Exception:
+            return actor_user.display_name
+
     @r.put("/posts/{ident}/like")
     def like(request: Request, ident: int, body: LikeBody):
         u = actor(request)
@@ -1437,24 +1515,56 @@ def register(app, main):
             if p.status != "PUBLISHED":
                 raise HTTPException(409, "Gönderi yayınlanmamış.")
             old = s.get(SocialLike, (ident, u.id))
+            like_row = None
             if body.liked and not old:
-                s.add(SocialLike(post_id=ident, user_id=u.id))
+                like_row = SocialLike(post_id=ident, user_id=u.id)
+                s.add(like_row)
             if not body.liked and old:
                 s.delete(old)
-            # V80: gönderi beğeni bildirimi — beğeniyi KAZANAN gönderinin
-            # sahibine gider; beğeniden dönmek sessizdir. dedup_key aynı
-            # kişi tekrar beğenince bildirimi yeniden doğurmaz.
+            # V80→V90: beğeniyi KAZANAN gönderinin sahibine gider; beğeniden
+            # dönmek sessizdir; dedup_key aynı kişiyi yeniden doğurmaz. V90
+            # eklemesi (kullanıcı isteği): bu gönderi için OKUNMAMIŞ beğeni
+            # bildirimi VARSA yeni satır AÇILMAZ — mevcut satır "X ve N kişi
+            # daha beğendi" olarak güncellenir (binlerce beğeni bildirim
+            # listesini tıkamaz) ve gerçek zamanlı etkinlik YAYILMAZ (bildirim
+            # tepsisi spam'i yok; ilk beğenide tek itme gider).
             notice_event = None
-            if body.liked and not old:
-                _, notice_event, _ = main._notify_user(
-                    s, user_id=p.author_id, actor_user_id=u.id,
-                    notice_type="SOCIAL_POST_LIKE",
-                    title="Gönderiniz beğenildi",
-                    message="Gönderinizden bir beğeni geldi.",
-                    related_type="social_post", related_id=p.id,
-                    dedup_key=f"social-post-like:{ident}:{u.id}",
-                    target_url=f"/expert-support/expert/{p.author_id}?post={p.id}",
+            if body.liked and not old and like_row is not None and p.author_id != u.id:
+                target_url = f"/expert-support/expert/{p.author_id}?post={p.id}"
+                unread = _unread_social_notice(
+                    s, user_id=p.author_id, notice_type="SOCIAL_POST_LIKE", target_url=target_url
                 )
+                if unread is not None:
+                    window = s.exec(
+                        select(func.count()).select_from(SocialLike).where(
+                            SocialLike.post_id == ident,
+                            SocialLike.created_at != None,  # noqa: E711
+                            SocialLike.created_at >= unread.created_at,
+                        )
+                    ).one()
+                    actor_name = _social_actor_name(s, u)
+                    unread.message = (
+                        f"Gönderinizi {actor_name} beğendi."
+                        if window <= 1
+                        else f"Gönderinizi {actor_name} ve {window - 1} kişi daha beğendi."
+                    )[:2000]
+                    s.add(unread)
+                else:
+                    notice, notice_event, created = main._notify_user(
+                        s, user_id=p.author_id, actor_user_id=u.id,
+                        notice_type="SOCIAL_POST_LIKE",
+                        title="Gönderiniz beğenildi",
+                        message=f"Gönderinizi {_social_actor_name(s, u)} beğendi.",
+                        related_type="social_post", related_id=p.id,
+                        dedup_key=f"social-post-like:{ident}:{u.id}",
+                        target_url=target_url,
+                    )
+                    if created and notice is not None:
+                        # Pencere çapası: bildirim zamanı yerine bu BEĞENİNİN
+                        # zamanı — sonraki "N kişi daha" sayısı buradan başlar
+                        # (ilk beğenen de pencereye dahil kalır).
+                        notice.created_at = like_row.created_at
+                        s.add(notice)
             try:
                 s.commit()
             except IntegrityError:
@@ -1640,12 +1750,16 @@ def register(app, main):
             except IntegrityError as exc:
                 s.rollback()
                 raise HTTPException(409, "Bu yorum isteği zaten kullanıldı.") from exc
-            # V80: sosyal etkileşim bildirimleri — gönderiye yorum gelince
+            # V80→V90: sosyal etkileşim bildirimleri — gönderiye yorum gelince
             # GÖNDERİ SAHİBİNE, bir yoruma yanıt gelince YANITLANAN YORUMUN
-            # SAHİBİNE bildirim gider (kendine değil; _notify_user bastırır).
-            # Yalnızca yayınlanmış yorum bildirim üretir; beğeni bildirimi
-            # like_comment ucunda verilir. Bildirim kalıcı satırdır, realtime
-            # event'le birlikte düşük maliyetle iletilir.
+            # SAHİBİNE bildirim gider (kendine değil). Yalnızca yayınlanmış
+            # yorum bildirim üretir. V90 (kullanıcı isteği): gönderiye gelen
+            # YORUM bildirimleri de Instagram tarzı toplanır — okunmamış
+            # SOCIAL_COMMENT satırı VARSA yeni satır açılmaz, "X ve N kişi
+            # daha yorum yaptı" olarak güncellenir (N ayrı KİŞİ sayısıdır;
+            # aynı kişinin yeni yorumları sayıyı değiştirmez) ve gerçek zamanlı
+            # etkinlik yayılmaz. Yanıt bildirimleri (SOCIAL_COMMENT_REPLY)
+            # kişiye özeldir, V89 akışında kalır.
             notice_event = None
             if c.status == "PUBLISHED":
                 recipient = None
@@ -1665,14 +1779,55 @@ def register(app, main):
                             "Yorumunuza yeni bir yanıt geldi.",
                         )
                         notice_type = "SOCIAL_COMMENT_REPLY"
-                if recipient is not None:
-                    _, notice_event, _ = main._notify_user(
-                        s, user_id=recipient, actor_user_id=u.id,
-                        notice_type=notice_type, title=title, message=message_text,
-                        related_type="social_comment", related_id=c.id,
-                        dedup_key=f"social-comment:{c.id}:{recipient}",
-                        target_url=f"/expert-support/expert/{p.author_id}?post={p.id}",
-                    )
+                if recipient is not None and recipient != u.id:
+                    target_url = f"/expert-support/expert/{p.author_id}?post={p.id}"
+                    if notice_type == "SOCIAL_COMMENT":
+                        unread = _unread_social_notice(
+                            s, user_id=recipient, notice_type="SOCIAL_COMMENT", target_url=target_url
+                        )
+                        if unread is not None:
+                            window = s.exec(
+                                select(func.count(func.distinct(SocialComment.author_id))).where(
+                                    SocialComment.post_id == p.id,
+                                    SocialComment.author_id != recipient,
+                                    SocialComment.status == "PUBLISHED",
+                                    SocialComment.created_at != None,  # noqa: E711
+                                    SocialComment.created_at >= unread.created_at,
+                                )
+                            ).one()
+                            actor_name = _social_actor_name(s, u)
+                            unread.message = (
+                                f"Gönderinize {actor_name} yorum yaptı."
+                                if window <= 1
+                                else f"Gönderinize {actor_name} ve {window - 1} kişi daha yorum yaptı."
+                            )[:2000]
+                            s.add(unread)
+                            # Yorum satırı yukarıda commit'lendi; bildirim
+                            # güncellemesi kendi kısa işlemiyle kalıcılaşır
+                            # (realtime yayını olmadığı için başka commit yok).
+                            s.commit()
+                        else:
+                            notice, notice_event, created = main._notify_user(
+                                s, user_id=recipient, actor_user_id=u.id,
+                                notice_type=notice_type, title=title,
+                                message=f"Gönderinize {_social_actor_name(s, u)} yorum yaptı.",
+                                related_type="social_comment", related_id=c.id,
+                                dedup_key=f"social-comment:{c.id}:{recipient}",
+                                target_url=target_url,
+                            )
+                            if created and notice is not None:
+                                # Pencere çapası: bildirim zamanı yerine ilk
+                                # YORUMUN zamanı — "N kişi" sayısı buradan başlar.
+                                notice.created_at = c.created_at
+                                s.add(notice)
+                    else:
+                        _, notice_event, _ = main._notify_user(
+                            s, user_id=recipient, actor_user_id=u.id,
+                            notice_type=notice_type, title=title, message=message_text,
+                            related_type="social_comment", related_id=c.id,
+                            dedup_key=f"social-comment:{c.id}:{recipient}",
+                            target_url=target_url,
+                        )
                     if notice_event is not None:
                         s.commit()
                         try:

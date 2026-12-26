@@ -8,7 +8,8 @@ export type NativeNotificationRoute =
   | { screen: "SupportRequests"; params: { ticketId?: number } }
   | { screen: "Notifications"; params: { noticeId: number } }
   | { screen: "SocialAdmin" }
-  | { screen: "ClinicOffers", params: { tab: "received" } };
+  | { screen: "ClinicOffers", params: { tab: "received" } }
+  | { screen: "ExpertProfile"; params: { id: number; postId?: number } };
 
 export type NativeNotificationTarget =
   | { kind: "none" }
@@ -94,6 +95,20 @@ export function resolveNativeNotificationTarget(value: unknown): NativeNotificat
     const id = positiveId(patientMatch[1]);
     return id ? { kind: "navigate", route: { screen: "Patients", params: { screen: "PatientDetail", params: { id } } } } : { kind: "unsupported", path };
   }
+  // V90 (kullanıcı isteği): sosyal beğeni/yorum bildirimleri bu yolla gelir
+  // (ör. /expert-support/expert/7?post=42). Önceden "hedef sayfa mobil uygulamada
+  // yok" uyarısı veriyordu; artık uzman profilini ve varsa ilgili gönderiyi açar.
+  const expertProfileMatch = path.match(/^\/expert-support\/expert\/(\d+)$/);
+  if (expertProfileMatch) {
+    const id = positiveId(expertProfileMatch[1]);
+    if (!id) return { kind: "unsupported", path };
+    const rawPostId = queryParam(raw, "post");
+    const postId = rawPostId === null ? null : positiveId(rawPostId);
+    if (rawPostId !== null && !postId) return { kind: "unsupported", path };
+    const params: { id: number; postId?: number } = { id };
+    if (postId) params.postId = postId;
+    return { kind: "navigate", route: { screen: "ExpertProfile", params } };
+  }
   if (path === "/consultations" || path === "/expert/consultations") {
     return { kind: "navigate", route: { screen: "Consultations" } };
   }
@@ -128,4 +143,12 @@ export function resolveNativeNotificationTarget(value: unknown): NativeNotificat
     return { kind: "navigate", route: { screen: "ClinicOffers", params: { tab: "received" } } };
   }
   return { kind: "unsupported", path };
+}
+
+/** V90 (kullanıcı isteği): yorum bildirimi gönderiyi VE yorum panelini açar;
+ *  beğeni bildirimi yalnızca gönderiyi gösterir (panel elle açılır). */
+export function socialNoticeOpensComments(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const kind = value.trim().toUpperCase();
+  return kind === "SOCIAL_COMMENT" || kind === "SOCIAL_COMMENT_REPLY";
 }

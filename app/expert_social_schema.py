@@ -7,9 +7,11 @@ from app.expert_social_models import SOCIAL_MODELS
 
 logger = logging.getLogger(__name__)
 
-# Additive tables/indexes advance the social extension to revision three.
+# Additive tables/indexes advance the social extension to revision four:
+# V90 adds sociallike.created_at — the window anchor for Instagram-style
+# notification aggregation ("X ve N kişi daha beğendi/yorum yaptı").
 # Native step-up records remain separate from browser MFA state.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 REQUIRED_INDEXES = {
     "socialpost": "ix_socialpost_moderation",
     "socialcomment": "ix_socialcomment_moderation",
@@ -34,6 +36,14 @@ def apply(engine):
             conn.execute(text("SET LOCAL lock_timeout = '10s'"))
             conn.execute(text("SET LOCAL statement_timeout = '60s'"))
             conn.execute(text("SELECT pg_advisory_xact_lock(71048235)"))
+        # V90: sociallike.created_at — var olan tablolara ADDITIVE kolon;
+        # CREATE TABLE bunu atladığından (checkfirst) elle eklenir.
+        # Yeni kurgulanmış veritabanlarında tablo zaten kolonla doğar.
+        schema_inspector = inspect(conn)
+        if "sociallike" in schema_inspector.get_table_names():
+            existing_columns = {c["name"] for c in schema_inspector.get_columns("sociallike")}
+            if "created_at" not in existing_columns:
+                conn.execute(text("ALTER TABLE sociallike ADD COLUMN created_at TIMESTAMP"))
         for model in SOCIAL_MODELS:
             model.__table__.create(conn, checkfirst=True)
             # Table.create(checkfirst=True) skips indexes on existing tables.
@@ -75,7 +85,19 @@ def require_schema(engine):
                 name in {index["name"] for index in indexes.get((None, table), [])}
                 for table, name in requirements
             )
-        if revision != SCHEMA_VERSION or not complete or not indexed:
+            sociallike_columns = (
+                inspector.get_columns("sociallike") if complete else []
+            )
+            sociallike_columns_ready = complete and all(
+                name in {column["name"] for column in sociallike_columns}
+                for name in ("created_at",)
+            )
+        if (
+            revision != SCHEMA_VERSION
+            or not complete
+            or not indexed
+            or not sociallike_columns_ready
+        ):
             raise RuntimeError()
     except Exception as exc:
         raise RuntimeError(

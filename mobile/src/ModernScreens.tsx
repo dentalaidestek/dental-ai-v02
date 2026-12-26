@@ -19,7 +19,7 @@ import {ApiError} from "./api";
 import {applyConsultationInboxEvent,applyConsultationChatEvent,mergeConsultationMessages,consultationStatusLabel,consultationMessagePreview} from "./consultationRealtime";
 import {patientAnalysisHistoryStatus} from "./patientHistoryPresentation";
 import {usePagedRecords} from "./usePagedRecords";
-import {resolveNativeNotificationTarget} from "./notificationTarget";
+import {resolveNativeNotificationTarget,socialNoticeOpensComments} from "./notificationTarget";
 import useSessionRenderKey from "./useSessionRenderKey";
 import {applyNotificationReadAllSnapshot,parseNotificationTimestamp} from "./notificationState";
 import {shouldRefreshNotificationList} from "./notificationRefresh";
@@ -90,8 +90,16 @@ export function Notifications({token,initialNoticeId}:{token:string;initialNotic
   }
   if(activeToken.current!==requestToken)return;
   if(target.kind==="navigate"){
-   if("params" in target.route)nav.navigate(target.route.screen,target.route.params);
-   else nav.navigate(target.route.screen);
+   const route=target.route;
+   if(route.screen==="ExpertProfile"&&"params" in route&&"postId" in route.params){
+    // V90 (kullanıcı isteği): yorum bildirimi gönderiyi VE yorum panelini
+    // açar; beğeni bildirimi yalnız gönderiyi gösterir (panel elle açılır).
+    const params=route.params as {id:number;postId:number};
+    nav.navigate("ExpertProfile",{...params,openComments:socialNoticeOpensComments(item.notice_type)});
+    return;
+   }
+   if("params" in route)nav.navigate(route.screen,route.params);
+   else nav.navigate(route.screen);
   }
  }
  useEffect(()=>{
@@ -253,7 +261,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 51</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 90</Text>
    </View>
   </ScrollView>}
  </View>;
@@ -317,6 +325,13 @@ export function Consultations({token,userId,navigation}:{token:string;userId:num
   <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:12}}>
    <TextInput accessibilityLabel="Sohbetlerde ara" placeholder="Sohbetlerde ara" placeholderTextColor={C.muted} style={[s.input,{marginTop:0,marginBottom:0,flex:1}]} value={search} onChangeText={setSearch} autoCorrect={false}/>
    <DeletedChatsIconButton token={token} onRestored={load}/>
+   {/* V90 (kullanıcı isteği): arama satırının sağ köşesinde AYRI BİR KARE —
+       içinde iki hızlı giriş: "Uzman Bul" (uzman dizini) ve "İlan Bul"
+       (KlinikArkadaşım ana ekranı). V86'da kaldırılan kocaman "＋ Uzman bul"
+       bandı geri dönmedi; kompakt kare + Android 3-buton uyarılı menü. */}
+   <Pressable accessibilityRole="button" accessibilityLabel="Uzman veya ilan bul" onPress={()=>Alert.alert("Ne arıyorsun?","Görüşme başlatmak için birini seç:",[{text:"Uzman Bul",onPress:()=>navigation.navigate("ExpertDirectory")},{text:"İlan Bul",onPress:()=>navigation.navigate("ClinicFriendHome")},{text:"Vazgeç",style:"cancel"}])} style={{width:44,height:44,minHeight:44,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.white,alignItems:"center",justifyContent:"center"}}>
+    <Text style={{fontSize:24,fontWeight:"900",color:C.navy,lineHeight:28}}>＋</Text>
+   </Pressable>
   </View>
   {/* V86: filtre çipleri tek "Filtreler" butonu altında açılır-kapanır.
       Varsayılan kapalı: "Tümü" etkin filtredir ve tek satırlık görünüm

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const ts=require('typescript');
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{fileName:filename,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
-const {resolveNativeNotificationTarget:resolve,resolveExpoPushTarget:resolvePush}=require('../src/notificationTarget.ts');
+const {resolveNativeNotificationTarget:resolve,resolveExpoPushTarget:resolvePush,socialNoticeOpensComments:opensComments}=require('../src/notificationTarget.ts');
 
 test('canonical web consultation case links open the native case chat',()=>{
  for(const url of ['/expert-support/cases/42','/expert-support/cases/42/','/expert-support/cases/42?tab=messages','/expert-support/cases/42/messages','/consultations/42','/expert/consultations/42/messages','/cases/42'])
@@ -101,4 +101,25 @@ test('push notification deep links request the exact owner-scoped notice before 
  assert.ok(screens.includes('initialNoticeId'));
  assert.ok(backend.includes('AdminNotice.id == notice_id'));
  assert.ok(backend.includes('AdminNotice.user_id == user.id'));
+});
+
+test('V90: sosyal beğeni/yorum bildirim hedefi uzman profilini ve gönderiyi açar',()=>{
+ // Backend beğeni/yorum bildirimlerinde target_url bu biçimdedir
+ // (expert_social_api.py): /expert-support/expert/{author_id}?post={post_id}
+ for(const url of ['/expert-support/expert/7?post=42','/expert-support/expert/7/?post=42'])
+  assert.deepEqual(resolve(url),{kind:'navigate',route:{screen:'ExpertProfile',params:{id:7,postId:42}}});
+ assert.deepEqual(resolve('/expert-support/expert/7'),{kind:'navigate',route:{screen:'ExpertProfile',params:{id:7}}});
+ // Bozuk/oversized kimlikler parametre olamaz.
+ for(const url of ['/expert-support/expert/abc?post=42','/expert-support/expert/0?post=42','/expert-support/expert/9007199254740992?post=42','/expert-support/expert/7?post=abc','/expert-support/expert/7?post=0'])
+  assert.equal(resolve(url).kind,'unsupported');
+});
+
+test('V90: yorum bildirimi yorum panelini açar; beğeni bildirimi yalnız gönderiyi gösterir',()=>{
+ assert.equal(opensComments('SOCIAL_COMMENT'),true,'gönderi yorumu paneli açar');
+ assert.equal(opensComments('social_comment_reply'),true,'yorum yanıtı paneli açar');
+ assert.equal(opensComments('SOCIAL_POST_LIKE'),false,'gönderi beğenisi yalnız gönderiyi gösterir');
+ assert.equal(opensComments('SOCIAL_COMMENT_LIKE'),false,'yorum beğenisi yalnız gönderiyi gösterir');
+ assert.equal(opensComments(undefined),false);
+ assert.equal(opensComments(42),false);
+ assert.equal(opensComments(''),false);
 });

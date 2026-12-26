@@ -104,6 +104,11 @@ class SocialLike(SQLModel, table=True):
         primary_key=True, foreign_key="socialpost.id", ondelete="CASCADE"
     )
     user_id: int = Field(primary_key=True, foreign_key="user.id", ondelete="CASCADE")
+    # V90: Instagram tarzı bildirim toplulaştırması ("X ve N kişi daha
+    # beğendi") pencere çapası — beğeninin zamanı. V89'a kadar olan satırlarda
+    # yoktur (NULL): yalnızca yeni beğeniler pencereye girer; eskileri zaten
+    # V89'da kişi başına ayrı bildirim almıştı.
+    created_at: Optional[datetime] = Field(default_factory=now, index=True)
 
 
 class SocialBookmark(SQLModel, table=True):

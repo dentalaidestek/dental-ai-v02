@@ -714,3 +714,29 @@ test('consultation list rows show the counterpart profile photo with initial-let
  assert.ok(source.includes('<ChatRowAvatar name={item.other_display_name||"U"} userId={item.other_user_id} token={token}/>'),'Mesajlar rows must render the counterpart photo');
  assert.match(source,/onError=\{\(\)=>setBroken\(true\)\}/,'photo failure falls back to the initial circle');
 });
+
+test('V90: beğeni sayacı beğenenler listesini açar; kalp beğenmeyi korur',async()=>{
+ // Kullanıcı isteği: "beğeni butonuna basılınca beğenenlerin profili açılsın" —
+ // kalp BEĞENMEYİ, sayaç BEĞENENLER LİSTESİNİ açar (Instagram tarzı ayrım).
+ const h=harness(),likers=[],likes=[];
+ const post={id:42,author_id:7,author_name:'Synthetic expert',text:'Synthetic post',media:[],status:'PUBLISHED',owned:false,author_followed:false,author_support_available:true,comments_closed:false,liked:false,like_count:5,comment_count:0,created_at:'2026-12-26'};
+ const api=h.api;
+ api.setPostLike=async(_t,_id,liked)=>{likes.push(liked);return {liked,like_count:liked?6:4}};
+ const props={token:'synthetic',userId:2,post,showExpertActions:true,onUpdate(){},onComments(){},onProfile(){},onImage(){},onEdit(){},onFollow:async()=>true,onSupport(){},onLikers(){likers.push(1)}};
+ let tree=h.render('PostCard',props);
+ const count=nodes(tree).find(n=>n.props?.accessibilityLabel==='Beğenenler 5');
+ assert.ok(count,'beğeni sayısı ayrı bir basılabilir alandır');
+ count.props.onPress();
+ assert.equal(likers.length,1,'sayaca basmak beğenenler listesini açar');
+ // Kalp hâlâ beğenmeyi yapar; beğeni durumu sayaca basınca DEĞİŞMEZ.
+ const heart=nodes(tree).find(n=>n.props?.accessibilityLabel==='Beğen');
+ assert.ok(heart,'kalp hâlâ beğeni tuşudur');
+ await heart.props.onPress();await tick();
+ assert.deepEqual(likes,[true],'kalp beğeni isteği gönderir');
+ assert.equal(likers.length,1,'kalp beğenenler listesini açmaz');
+ // onLikers verilmediğinde sayaç pasiftir (eski çağrı alanları kırılmaz).
+ const tree2=h.render('PostCard',{...props,onLikers:undefined,post:{...post,like_count:0}});
+ const zero=nodes(tree2).find(n=>n.props?.accessibilityLabel==='Beğenenler 0');
+ assert.ok(zero,'sayaç her zaman görünür');
+ assert.equal(zero.props.disabled,true,'0 beğeni veya eksik geri çağırı pasiftir');
+});

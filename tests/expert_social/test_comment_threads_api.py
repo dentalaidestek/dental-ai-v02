@@ -374,7 +374,20 @@ def test_additive_comment_like_schema_preserves_revision_and_checks_both_indexes
     assert {row["referred_table"] for row in foreign_keys} == {"socialcomment", "user"}
     assert all(row["options"]["ondelete"] == "CASCADE" for row in foreign_keys)
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT version FROM dental_social_revision WHERE id=1")).scalar_one() == 3
+        assert connection.execute(text("SELECT version FROM dental_social_revision WHERE id=1")).scalar_one() == 4
+    # V90: sociallike.created_at (bildirim toplulaştırma pencere çapası)
+    # yoksa require_schema fail-closed durur; apply() kolonu VE indeksini
+    # geri ekler (ADDITIVE kolon + yeni kurulumlarda model zaten doğurur).
+    with engine.begin() as connection:
+        connection.execute(text("DROP INDEX IF EXISTS ix_sociallike_created_at"))
+        connection.execute(text("ALTER TABLE sociallike DROP COLUMN created_at"))
+    with pytest.raises(RuntimeError):
+        require_schema(engine)
+    apply(engine)
+    require_schema(engine)
+    with engine.begin() as connection:
+        connection.execute(text("DROP INDEX IF EXISTS ix_sociallike_created_at"))
+    # V89 sözleşmeleri aynen korunur: tablo bütünlüğü + indeksler fail-closed.
     with engine.begin() as connection:
         SocialCommentLike.__table__.drop(connection)
     with pytest.raises(RuntimeError):

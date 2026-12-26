@@ -878,6 +878,57 @@ export const setFollow = (t: string, id: number, followed: boolean) =>
     method: "PUT",
     body: JSON.stringify({ followed }),
   });
+// V90: gönderiyi beğenenlerin listesi (Instagram tarzı beğenenler paneli).
+export type SocialLiker = {
+  user_id: number;
+  name: string;
+  photo: string | null;
+  is_expert: boolean;
+  specialty: string | null;
+};
+export const getPostLikers = async (
+  t: string,
+  id: number,
+): Promise<{ items: SocialLiker[]; like_count: number }> => {
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new Error("Geçersiz gönderi kimliği.");
+  }
+  const result = await socialRequest<{ items: unknown[]; like_count: unknown }>(
+    t,
+    `/posts/${id}/likes`,
+  );
+  if (
+    !result ||
+    typeof result !== "object" ||
+    !Array.isArray(result.items) ||
+    !Number.isSafeInteger(result.like_count) ||
+    (result.like_count as number) < 0
+  ) {
+    throw new ApiError(502, "Beğenenler yanıtı doğrulanamadı.");
+  }
+  const items = result.items.map((value): SocialLiker => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new ApiError(502, "Beğenen satırı doğrulanamadı.");
+    }
+    const row = value as Record<string, unknown>;
+    if (
+      !Number.isSafeInteger(row.user_id) ||
+      (row.user_id as number) < 1 ||
+      typeof row.name !== "string" ||
+      typeof row.is_expert !== "boolean"
+    ) {
+      throw new ApiError(502, "Beğenen alanları doğrulanamadı.");
+    }
+    return {
+      user_id: row.user_id as number,
+      name: row.name,
+      photo: typeof row.photo === "string" ? row.photo : null,
+      is_expert: row.is_expert,
+      specialty: typeof row.specialty === "string" ? row.specialty : null,
+    };
+  });
+  return { items, like_count: result.like_count as number };
+};
 export const setPostLike = (t: string, id: number, liked: boolean) =>
   socialRequest<{ liked: boolean; like_count: number }>(
     t,

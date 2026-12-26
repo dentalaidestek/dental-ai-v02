@@ -1947,6 +1947,7 @@ function PostCard({
   onEdit,
   onFollow,
   onSupport,
+  onLikers,
   showExpertActions,
 }: {
   token: string;
@@ -1959,6 +1960,7 @@ function PostCard({
   onEdit: () => void;
   onFollow: (authorId: number, followed: boolean) => Promise<boolean>;
   onSupport: () => void;
+  onLikers?: () => void;
   showExpertActions: boolean;
 }) {
   const [busy, setBusy] = useState(false),
@@ -2274,6 +2276,10 @@ function PostCard({
         </View>
       )}
       <View style={s.row}>
+        {/* V90 (kullanıcı isteği): kalp BEĞENMEYİ, sayaç BEĞENENLER LİSTESİNİ
+            açar (Instagram tarzı). Kalp ile sayaç ayrı basılabilir alanlar;
+            sayaca basmak beğeni durumunu DEĞİŞTİRMEZ. */}
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={post.liked ? "Beğenmekten vazgeç" : "Beğen"}
@@ -2294,10 +2300,18 @@ function PostCard({
             )
           }
         >
-          <Text style={s.action}>
-            {post.liked ? "♥" : "♡"} {post.like_count}
-          </Text>
+          <Text style={s.action}>{post.liked ? "♥" : "♡"}</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Beğenenler ${post.like_count}`}
+          disabled={busy || !onLikers || post.status !== "PUBLISHED" || post.like_count === 0}
+          onPress={onLikers}
+          hitSlop={8}
+        >
+          <Text style={s.action}>{post.like_count}</Text>
+        </Pressable>
+        </View>
         {!post.comments_closed ? (
           <Pressable
             accessibilityRole="button"
@@ -2464,6 +2478,8 @@ export function DentalFlow({
   expertName,
   expertHeader,
   canCompose,
+  focusPostId,
+  focusComments,
 }: {
   token: string;
   user: User;
@@ -2472,6 +2488,8 @@ export function DentalFlow({
   expertName?: string;
   expertHeader?: React.ReactNode;
   canCompose?: boolean;
+  focusPostId?: number;
+  focusComments?: boolean;
 }) {
   const [sessionEpoch, setSessionEpoch] = useState(0);
   const [readySession, setReadySession] = useState({ userId: user.id, token });
@@ -2486,6 +2504,7 @@ export function DentalFlow({
     [specialties, setSpecialties] = useState<string[]>([]),
     [compose, setCompose] = useState(false),
     [comments, setComments] = useState<api.SocialPost | null>(null),
+    [likers, setLikers] = useState<api.SocialPost | null>(null),
     [image, setImage] = useState<{ media: api.SocialPost["media"]; index: number } | null>(null),
     [editing, setEditing] = useState<api.SocialPost | null>(null),
     [editText, setEditText] = useState(""),
@@ -2521,6 +2540,21 @@ export function DentalFlow({
       current && current.id === postId ? { ...current, comment_count: count } : current,
     );
   }, [pages.setItems, token, user.id]);
+  // V90 (kullanıcı isteği): bildirimden gelen odak — yorum bildirimi gönderiyi
+  // VE yorum panelini açar (getPost ile tek gönderi çekilir; akış sayfalamasının
+  // derinliğine bakılmaz). Beğeni bildiriminde panel AÇILMAZ: profil açılır,
+  // gönderi listede görünür. Gönderi silinmişse sessizce boşverilir.
+  const focusHandled = useRef<{ postId: number; token: string } | null>(null);
+  useEffect(() => {
+    if (focusPostId === undefined || !focusComments) return;
+    if (focusHandled.current?.postId === focusPostId && focusHandled.current.token === token) return;
+    focusHandled.current = { postId: focusPostId, token };
+    void api.getPost(token, focusPostId).then((post) => {
+      if (focusHandled.current?.postId !== focusPostId || focusHandled.current.token !== token) return;
+      if (!isSocialSessionCurrent(sessionScope.current, { userId: user.id, token })) return;
+      setComments(post);
+    }).catch(() => { /* gönderi silinmiş/moderasyona takılmış olabilir */ });
+  }, [focusPostId, focusComments, token, user.id]);
   const observedSession = useRef({ userId: user.id, token });
   useEffect(() => {
     // Advance only on a real identity change; do not duplicate the initial feed request.
@@ -2864,6 +2898,7 @@ export function DentalFlow({
             }}
             onUpdate={(p) => update(p, item.id, { userId: user.id, token })}
             onComments={() => { if (isSocialSessionCurrent(sessionScope.current, { userId: user.id, token })) setComments(item); }}
+            onLikers={() => { if (isSocialSessionCurrent(sessionScope.current, { userId: user.id, token })) setLikers(item); }}
             onProfile={() => profile(item.author_id, item.author_name)}
             onImage={(media, index) => setImage({ media, index })}
             onEdit={() => {
@@ -2917,6 +2952,15 @@ export function DentalFlow({
             void pages.refresh();
           }}
           onProfile={profile}
+        />
+      )}
+      {likers && sessionReady && (
+        <LikersSheet
+          key={`${sessionKey}:likers:${likers.id}`}
+          token={token}
+          post={likers}
+          navigation={navigation}
+          onClose={() => { if (isSocialSessionCurrent(sessionScope.current, { userId: user.id, token })) setLikers(null); }}
         />
       )}
       {image && sessionReady && (
@@ -3014,6 +3058,7 @@ export function SavedPosts({
   );
   const [image, setImage] = useState<{ media: api.SocialPost["media"]; index: number } | null>(null);
   const [comments, setComments] = useState<api.SocialPost | null>(null);
+  const [likers, setLikers] = useState<api.SocialPost | null>(null);
   const profile = (authorId: number, authorName: string) => {
     navigation.navigate("ExpertProfile", { id: authorId, name: authorName });
   };
@@ -3054,6 +3099,7 @@ export function SavedPosts({
               );
             }}
             onComments={() => setComments(item)}
+            onLikers={() => setLikers(item)}
             onProfile={() => profile(item.author_id, item.author_name)}
             onImage={(media, index) => setImage({ media, index })}
             onEdit={() => {}}
@@ -3085,6 +3131,15 @@ export function SavedPosts({
           onProfile={profile}
         />
       )}
+      {likers && (
+        <LikersSheet
+          key={`saved-likers:${likers.id}`}
+          token={token}
+          post={likers}
+          navigation={navigation}
+          onClose={() => setLikers(null)}
+        />
+      )}
       {image && (
         <NativeSocialMediaViewer
           key={`saved-media:${image.media.map((item) => item.id).join(",")}`}
@@ -3102,6 +3157,80 @@ export function SavedPosts({
         </View>
       )}
     </View>
+  );
+}
+function LikersSheet({
+  token,
+  post,
+  navigation,
+  onClose,
+}: {
+  token: string;
+  post: api.SocialPost;
+  navigation: any;
+  onClose: () => void;
+}) {
+  // V90 (kullanıcı isteği): beğeni sayısına dokununca açılan BEĞENENLER
+  // LİSTESİ — Instagram tarzı. Satıra dokununca uzman profilini açar;
+  // uzman olmayan üyeler dokunulamaz kalır (takip listeleriyle aynı kural).
+  const [items, setItems] = useState<api.SocialLiker[] | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const scope = useRef(token + ":" + post.id);
+  scope.current = token + ":" + post.id;
+  useEffect(() => {
+    const expected = scope.current;
+    setItems(null);
+    setError("");
+    setBusy(true);
+    void api.getPostLikers(token, post.id)
+      .then((result) => {
+        if (scope.current !== expected) return;
+        setItems(result.items);
+      })
+      .catch((e) => {
+        if (scope.current !== expected) return;
+        setError(e instanceof Error ? e.message : "Beğenenler alınamadı.");
+      })
+      .finally(() => {
+        if (scope.current === expected) setBusy(false);
+      });
+  }, [token, post.id]);
+  return (
+    <Sheet title="Gönderiyi Beğenenler" onClose={onClose}>
+      <FlatList
+        style={{ flex: 1 }}
+        data={items ?? []}
+        keyExtractor={(item) => String(item.user_id)}
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole={item.is_expert ? "button" : "text"}
+            disabled={!item.is_expert}
+            onPress={item.is_expert ? () => {
+              onClose();
+              navigation.navigate("ExpertProfile", { id: item.user_id });
+            } : undefined}
+            style={s.likerRow}
+          >
+            {item.photo ? (
+              <Image source={api.socialImageSource(item.photo, token)} style={s.likerPhoto} />
+            ) : (
+              <View style={[s.likerPhoto, { backgroundColor: "#E8F0FF", alignItems: "center", justifyContent: "center" }]}>
+                <Text style={{ fontWeight: "800", color: "#1769AA" }}>{item.name[0] || "D"}</Text>
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={s.likerName} numberOfLines={1}>{item.name}</Text>
+              <Text style={s.meta} numberOfLines={1}>{item.is_expert ? item.specialty || "Doğrulanmış uzman" : "Dental AI üyesi"}</Text>
+            </View>
+          </Pressable>
+        )}
+        ListEmptyComponent={
+          busy ? <ActivityIndicator color={C.navy} style={{ marginTop: 24 }} /> :
+            <Text style={[s.meta, { marginTop: 24 }]}>{error || "Henüz beğenen yok."}</Text>
+        }
+      />
+    </Sheet>
   );
 }
 const s = StyleSheet.create({
@@ -3145,6 +3274,10 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   avatar: { width: 40, height: 40, borderRadius: 20 },
+  // V90: beğenenler listesi satır stilleri (takip listeleriyle aynı boyutlar).
+  likerRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 4 },
+  likerPhoto: { width: 40, height: 40, borderRadius: 20 },
+  likerName: { fontSize: 14, fontWeight: "700", color: C.text },
   placeholder: {
     backgroundColor: C.line,
     alignItems: "center",
