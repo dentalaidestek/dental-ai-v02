@@ -154,8 +154,8 @@ const expertResponseCache=new Map<string,number|null>();
 
 function ChatRowAvatar({name,userId,token}:{name:string;userId:number;token:string}){
  const[broken,setBroken]=useState(false);
- if(!broken&&userId>0)return <Image source={socialImageSource("/api/expert-social/experts/"+userId+"/photo",token)} style={{height:46,width:46,borderRadius:23,backgroundColor:"#E8F0F8"}} onError={()=>setBroken(true)}/>;
- return <View style={{height:46,width:46,borderRadius:23,backgroundColor:"#E8F0F8",alignItems:"center",justifyContent:"center"}}><Text style={{color:C.navy,fontSize:19,fontWeight:"800"}}>{(name||"U").slice(0,1).toLocaleUpperCase("tr-TR")}</Text></View>;
+ if(!broken&&userId>0)return <Image source={socialImageSource("/api/expert-social/experts/"+userId+"/photo",token)} style={{height:38,width:38,borderRadius:19,backgroundColor:"#E8F0F8"}} onError={()=>setBroken(true)}/>;
+ return <View style={{height:38,width:38,borderRadius:19,backgroundColor:"#E8F0F8",alignItems:"center",justifyContent:"center"}}><Text style={{color:C.navy,fontSize:16,fontWeight:"800"}}>{(name||"U").slice(0,1).toLocaleUpperCase("tr-TR")}</Text></View>;
 }
 
 function ExpertAvatar({item,token,size=56}:{item:{user_id:number;display_name:string;photo_url?:string|null};token:string;size?:number}){
@@ -261,7 +261,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 91</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 92</Text>
    </View>
   </ScrollView>}
  </View>;
@@ -322,32 +322,33 @@ export function Consultations({token,userId,navigation}:{token:string;userId:num
       V91 (kullanıcı isteği): çöp kutusu ikonu arama satırından Filtreler
       SATIRINA taşındı — ＋ karesiyle aynı hizada iki kare kafa karıştırıcıydı;
       ＋ da Filtreler satırının sağ ucuna geçti ve yalnız Uzman Bul yapar. */}
+  {/* V92 (kullanıcı isteği: '＋ butonu da sohbetin köşesinde bir karede
+      olsun dedim'): ＋ karesi ARAMA SATIRININ SAĞ KÖŞESİNDE — arama
+      + ＋ aynı satırda; Filtreler satırı tek başına yalın kalır. */}
   <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:12}}>
    <TextInput accessibilityLabel="Sohbetlerde ara" placeholder="Sohbetlerde ara" placeholderTextColor={C.muted} style={[s.input,{marginTop:0,marginBottom:0,flex:1}]} value={search} onChangeText={setSearch} autoCorrect={false}/>
-  </View>
-  {/* V86: filtre çipleri tek "Filtreler" butonu altında açılır-kapanır.
-      Varsayılan kapalı: "Tümü" etkin filtredir ve tek satırlık görünüm
-      yeterlidir; kullanıcı filtre uygulamak istediğinde açar. Aktif filtre
-      "Tümü" değilse buton üzerinde seçili sayısı görünür.
-      V91 (kullanıcı isteği): bu satır artık üç parçalı — filtre hapı
-      esnek genişlikte, sağında çöp kutusu (silinen görüşmeler) ve EN
-      sağda ＋ karesi. ＋ yalnız Uzman Dizini'ne gider (İlan Bul yok — o
-      artık KlinikArkadaşım sekmesinin kendi ＋ karesinde). */}
-  <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:filtersOpen?12:16}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Filtreler" accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(v=>!v)} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flex:1,paddingHorizontal:14,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:filter!=="all"?C.navy:C.line,backgroundColor:filter!=="all"?C.navy:C.white}}>
-    <Text style={{color:filter!=="all"?C.white:C.text,fontWeight:"700"}}>{filter==="all"?"Filtreler":`Filtreler · ${CHAT_FILTERS.find(f=>f.key===filter)?.label||""}`}</Text>
-    <Text style={{color:filter!=="all"?C.white:C.navy,fontWeight:"900"}}>{filtersOpen?"⌃":"⌄"}</Text>
-   </Pressable>
-   <DeletedChatsIconButton token={token} onRestored={load}/>
    <Pressable accessibilityRole="button" accessibilityLabel="Uzman bul" onPress={()=>navigation.navigate("ExpertDirectory")} style={{width:44,height:44,minHeight:44,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.white,alignItems:"center",justifyContent:"center"}}>
     <Text style={{fontSize:24,fontWeight:"900",color:C.navy,lineHeight:28}}>＋</Text>
    </Pressable>
   </View>
-  {filtersOpen&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:16}}>{CHAT_FILTERS.map(f=><Pressable key={f.key} accessibilityRole="button" accessibilityState={{selected:filter===f.key}} onPress={()=>{setFilter(f.key);setFiltersOpen(false)}} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:20,backgroundColor:filter===f.key?C.navy:C.white,borderWidth:1,borderColor:filter===f.key?C.navy:C.line}}><Text style={{color:filter===f.key?C.white:C.text,fontWeight:"700"}}>{f.label}</Text></Pressable>)}</View>}
+  {/* V86: filtre çipleri tek "Filtreler" butonu altında açılır-kapanır.
+      Varsayılan kapalı: "Tümü" etkin filtredir ve tek satırlık görünüm
+      yeterlidir. V91: çöp kutusu Filtreler SATIRINA taşınmıştı. V92
+      (kullanıcı isteği: 'çöp kutusunu filtreler başlığının altına koy,
+      filtrelere tıklayınca gözüksün'): çöp kutusu SATIRDAN kalktı —
+      Filtreler PANELİNİN içinde, çiplerin yanında durur; tıklayınca
+      görünür (panel kapalıyken satır yalın). */}
+  <View style={{marginBottom:filtersOpen?12:16}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Filtreler" accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(v=>!v)} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,paddingHorizontal:14,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:filter!=="all"?C.navy:C.line,backgroundColor:filter!=="all"?C.navy:C.white}}>
+    <Text style={{color:filter!=="all"?C.white:C.text,fontWeight:"700"}}>{filter==="all"?"Filtreler":`Filtreler · ${CHAT_FILTERS.find(f=>f.key===filter)?.label||""}`}</Text>
+    <Text style={{color:filter!=="all"?C.white:C.navy,fontWeight:"900"}}>{filtersOpen?"⌃":"⌄"}</Text>
+   </Pressable>
+  </View>
+  {filtersOpen&&<View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:7,marginBottom:16}}><DeletedChatsIconButton token={token} onRestored={load}/>{CHAT_FILTERS.map(f=><Pressable key={f.key} accessibilityRole="button" accessibilityState={{selected:filter===f.key}} onPress={()=>{setFilter(f.key);setFiltersOpen(false)}} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:20,backgroundColor:filter===f.key?C.navy:C.white,borderWidth:1,borderColor:filter===f.key?C.navy:C.line}}><Text style={{color:filter===f.key?C.white:C.text,fontWeight:"700"}}>{f.label}</Text></Pressable>)}</View>}
  </View>}
  ListFooterComponent={<><Text style={{color:C.red}}>{pages.error}</Text>{pages.error&&<Btn title="Tekrar dene" onPress={pages.refresh}/>} {pages.hasMore&&<Btn title={pages.busy?"Yükleniyor…":"Daha fazla görüşme"} disabled={pages.busy} onPress={pages.loadMore}/>}</>}
  refreshControl={<RefreshControl refreshing={pages.busy} onRefresh={load}/>}
- renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.other_display_name+" görüşmesini aç"} style={[card,{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:14}]} onPress={()=>navigation.navigate("ConsultationChat",{id:item.id})}><ChatRowAvatar name={item.other_display_name||"U"} userId={item.other_user_id} token={token}/><View style={{flex:1}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:6}}><Text style={[s.title,{flexShrink:1}]} numberOfLines={1}>{item.other_display_name||"Kullanıcı"}</Text><Text style={s.meta}>{item.last_message_at?new Date(item.last_message_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</Text></View><Text style={s.meta} numberOfLines={1}>{item.specialty} · Vaka #{item.id}</Text><Text style={s.body} numberOfLines={2}>{item.last_message||item.question||"Klinik içerik"}</Text><View style={{flexDirection:"row",alignItems:"center",marginTop:5,gap:8}}><Text style={[s.pill,String(item.status_key||item.status).toUpperCase()==="ACTIVE"&&{backgroundColor:"#ECFDF5",color:"#047857"},["NEW_REQUEST","ACTION_REQUIRED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FFF7ED",color:"#C2410C"},["MISSED","DELAYED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FEF2F2",color:"#B91C1C"}]}>{item.status_label||consultationStatusLabel(item.status_key||item.status)}</Text>{Number(item.unread_count||0)>0&&<Text style={{color:C.navy,fontWeight:"900"}}>{Number(item.unread_count||0)}</Text>}</View></View><Pressable accessibilityRole="button" accessibilityLabel="Görüşme işlemleri" hitSlop={10} onPress={()=>{setRowReason("");setRowDetail("");setRowMenu(item)}} style={s.rowMenu}><Text style={{fontSize:22,color:C.navy,fontWeight:"800"}}>⋯</Text></Pressable></Pressable>}
+ renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.other_display_name+" görüşmesini aç"} style={[card,{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:6,marginBottom:6}]} onPress={()=>navigation.navigate("ConsultationChat",{id:item.id})}><ChatRowAvatar name={item.other_display_name||"U"} userId={item.other_user_id} token={token}/><View style={{flex:1}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:6}}><Text style={[s.title,{flexShrink:1,fontSize:15,lineHeight:20}]} numberOfLines={1}>{item.other_display_name||"Kullanıcı"}</Text>{/* V92 (kullanıcı isteği: "Sohbet aktif / Sorun bildirildi yazıları ismin sağında olsun, orayı daralt"): durum rozeti meta satırından KALKTI — ad + saat satırının SAĞINDA; satır dikeyde daraldı (paddingVertical 14→6, avatar 46→38, meta marginTop 7→2, önizleme tek satır), ilk ekranda ~7 görüşme sığar. */}<View style={{flexDirection:"row",alignItems:"center",gap:6,flexShrink:0}}><Text style={[s.pill,{paddingHorizontal:8,paddingVertical:2,fontSize:11},String(item.status_key||item.status).toUpperCase()==="ACTIVE"&&{backgroundColor:"#ECFDF5",color:"#047857"},String(item.status_key||item.status).toUpperCase()==="DISPUTE"&&{backgroundColor:"#FEF2F2",color:"#B91C1C"},["NEW_REQUEST","ACTION_REQUIRED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FFF7ED",color:"#C2410C"},["MISSED","DELAYED"].includes(String(item.status_key||item.status).toUpperCase())&&{backgroundColor:"#FEF2F2",color:"#B91C1C"}]} numberOfLines={1}>{item.status_label||consultationStatusLabel(item.status_key||item.status)}</Text><Text style={[s.meta,{marginTop:0,flexShrink:0}]}>{item.last_message_at?new Date(item.last_message_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</Text>{Number(item.unread_count||0)>0&&<Text style={{color:C.navy,fontWeight:"900"}}>{Number(item.unread_count||0)}</Text>}</View></View><Text style={[s.meta,{marginTop:2,fontSize:10,lineHeight:13}]} numberOfLines={1}>{item.specialty} · Vaka #{item.id}</Text><Text style={[s.body,{marginTop:2,fontSize:13,lineHeight:17}]} numberOfLines={1}>{item.last_message||item.question||"Klinik içerik"}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Görüşme işlemleri" hitSlop={10} onPress={()=>{setRowReason("");setRowDetail("");setRowMenu(item)}} style={s.rowMenu}><Text style={{fontSize:22,color:C.navy,fontWeight:"800"}}>⋯</Text></Pressable></Pressable>}
  ListEmptyComponent={<Empty title={search||filter!=="all"?"Eşleşen görüşme yok":"Henüz görüşmeniz yok"} sub={pages.hasMore?"Diğer görüşmeleri yükleyerek aramaya devam edin.":"Uzman desteği görüşmeleriniz burada görünecek."}/>}/>
  {rowMenu&&<View style={{position:"absolute",left:0,right:0,top:0,bottom:0,backgroundColor:"rgba(7,27,53,.6)",justifyContent:"flex-end"}}><View style={{backgroundColor:C.white,padding:16,borderTopLeftRadius:18,borderTopRightRadius:18}}>
   <Text style={s.title}>{rowMenu.other_display_name||"Görüşme"} · Vaka #{rowMenu.id}</Text>

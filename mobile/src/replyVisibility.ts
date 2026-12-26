@@ -13,6 +13,13 @@
 // sayfalar bütçe doldurana kadar EKLENİR; bütçe dolunca kalan N için
 // 'Daha fazlasını gör (N)' gösterilir. Böylece kısa yanıtlarda 8, uzun
 // yanıtlarda 3 sığar — Instagram'daki gibi sabit sayı YOKTUR.
+//
+// V92 (kullanıcı isteği, 26 Aralık 14:xx SS'leri): (1) 'Diğer yanıtları
+// gör' her basışta EN AZ 3 yanıt açar — uzun metinlerde bütçe başına 1
+// satır düşerdi, kullanıcı 'hala bir mesajı tek açıyor' dedi; artık
+// asgari adım 3 (kalan<=3'te hepsi). (2) Sayfa boyutu 10→30: 10'lu
+// sayfa basış başına yeni fetch'e yol açıp 'geç açılıyor' şikâyetini
+// yapıyordu; 30'lu sayfa + bütçe-prefetch ile basış anında satır hazır.
 export type ReplyVisibilityInput = {
   // Görünür yanıt sayısı (0 = hiç yüklenmemiş).
   visibleCount: number;
@@ -64,6 +71,15 @@ export function budgetForWindow(windowHeight?: number): number {
 // yalnızca "hiç azaltma" koruması içindir: otomatik yeniden hesap, elle
 // açılmış görünürlüğü asla geri çekmez (Instagram paritesi: satırlar
 // kullanıcı kaydırdıkça açıldı, kapanmaz).
+// V92: 'Diğer yanıtları gör' ve thread ilk açılışında ASGARİ adım — her
+// turda/açılışta en az 3 yanıt görünür (kullanıcı: 'birer birer açılmaz';
+// 'en az 3 mesaj gözüksün'). Bütçe kısa yanıtlarda 6-8 sığdırır; uzun
+// yanıtlarda asgari 3'ü garantiler.
+export const MIN_STEP_VISIBLE = 3;
+// V92: yanıt sayfası 10'dan 30'a çıktı (sunucu tavanı 50; 10'lu sayfa
+// her basışta yeni fetch gerektiriyordu). SocialScreens more() bunu
+// kullanır; 'geç açılıyor' şikâyetinin yarısı buydu.
+export const REPLY_PAGE_LIMIT = 30;
 export function autoVisibleCount(input: Omit<ReplyVisibilityInput, "visibleCount"> & { visibleCount?: number }): ReplyVisibility {
   const total = Math.max(0, Math.floor(Number(input.totalCount) || 0));
   const floor = Math.max(0, Math.floor(Number(input.visibleCount) || 0));
@@ -81,6 +97,13 @@ export function autoVisibleCount(input: Omit<ReplyVisibilityInput, "visibleCount
     used += h;
     visible++;
   }
+  // V92 (kullanıcı: 'mesaj ne kadar uzun olursa olsun en az 3 mesaj
+  // gözüksün — hala bir mesajı tek açıyor'): bütçe ÇOK UZUN yanıtlarda
+  // tek satır bırakıyordu; thread'e girildiğinde ASGARİ 3 yanıt görünür
+  // (kalan daha azsa hepsi). Satırlar kaydırılabilir — taşma yok.
+  if (visible < total && visible < MIN_STEP_VISIBLE) {
+    visible = Math.min(total, MIN_STEP_VISIBLE);
+  }
   return { visibleCount: Math.max(floor, visible), hiddenCount: Math.max(0, total - Math.max(floor, visible)) };
 }
 
@@ -90,6 +113,11 @@ export function autoVisibleCount(input: Omit<ReplyVisibilityInput, "visibleCount
 // görünür sayı hiç azalmaz — daraltma yok.
 // V91: arayüzde kademeli düğme kalktı; expandVisible test sözleşmelerinde
 // ve geriye dönük uyumlulukta (eski çağrı alanları) yaşamaya devam eder.
+// V92: MIN_STEP_VISIBLE — her basışta EN AZ 3 yanıt açılır (kullanıcı:
+// 'birer birer de açılmaz'). Bütçe uzun yanıtlarda 1 satır verse bile
+// adım 3'e tamamlanır (ekran scroll'lu olduğu için taşma sorun değil);
+// kalan ≤3 ise hepsi açılır. 500 yanıtta sayaç böylece 10→7→4→1 iner.
+
 export function expandVisible(input: ReplyVisibilityInput): ReplyVisibility {
   const total = Math.max(0, Math.floor(Number(input.totalCount) || 0));
   let visible = Math.max(0, Math.floor(Number(input.visibleCount) || 0));
@@ -106,6 +134,13 @@ export function expandVisible(input: ReplyVisibilityInput): ReplyVisibility {
     used += h;
     visible++;
     added++;
+  }
+  // V92: asgari adım — bütçe kısıtlıysa bile tur başına en az 3 açılır
+  // (kalan daha azsa hepsi). Satırlar zaten kaydırılabilir; 3 satırın
+  // paneli patlatması söz konusu değil, birer-birer tıklama ise asla
+  // olmamalı (kullanıcının açık isteği).
+  if (added < MIN_STEP_VISIBLE && visible < total) {
+    visible = Math.min(total, Math.max(visible, Math.floor(Number(input.visibleCount) || 0) + MIN_STEP_VISIBLE));
   }
   return { visibleCount: visible, hiddenCount: Math.max(0, total - visible) };
 }

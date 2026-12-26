@@ -125,3 +125,37 @@ test('autoVisibleCount: boş ve garip girdilerde patlamaz',()=>{
  assert.equal(R.autoVisibleCount({totalCount:5,heights:[],budget:100}).visibleCount,5);
 });
 
+// V92 (kullanıcı, 26 Aralık SS'leri): 'birer birer açılmaz — en az 3';
+// 'geç açılıyor — 30'lu sayfa'. Modül sözleşmeleri:
+test('V92 MIN_STEP_VISIBLE=3: uzun yanıtlarda bile her basışta EN AZ 3 açılır',()=>{
+ const budget=R.budgetForWindow(720);
+ // ÇOK uzun yanıtlar: bütçe başına 1 satır düşer — ama asgari adım 3.
+ const heights=Array.from({length:20},()=>R.estimateReplyRowHeight(400));
+ let v=R.expandVisible({visibleCount:0,totalCount:20,heights,budget}).visibleCount;
+ assert.ok(v>=3,`ilk basışta en az 3 olmalı (aldı: ${v})`);
+ v=R.expandVisible({visibleCount:v,totalCount:20,heights,budget}).visibleCount;
+ assert.ok(v>=6,`ikinci basışta toplam en az 6 olmalı (aldı: ${v})`);
+});
+test('V92 MIN_STEP_VISIBLE: kalan 3 veya daha azsa HEPSİ açılır',()=>{
+ const budget=R.budgetForWindow(720);
+ const heights=Array.from({length:8},()=>R.estimateReplyRowHeight(400));
+ // 5 görünür, 3 kalan → basış hepsini açmalı (7-8).
+ const v=R.expandVisible({visibleCount:5,totalCount:8,heights,budget}).visibleCount;
+ assert.equal(v,8);
+});
+test('V92 REPLY_PAGE_LIMIT=30: sayfa boyutu 30 (sunucu tavanı 50 altında)',()=>{
+ assert.equal(R.REPLY_PAGE_LIMIT,30);
+ assert.ok(R.REPLY_PAGE_LIMIT<=50,'sunucu limiti 50 — aşmamalı');
+});
+test('V92 autoVisibleCount: çok uzun yanıtlarda bile açılışta ASGARİ 3 görünür',()=>{
+ const budget=R.budgetForWindow(720);
+ const heights=Array.from({length:10},()=>R.estimateReplyRowHeight(600));
+ const out=R.autoVisibleCount({totalCount:10,heights,budget});
+ assert.ok(out.visibleCount>=3,`açılışta en az 3 (aldı: ${out.visibleCount})`);
+ assert.equal(out.hiddenCount,10-out.visibleCount);
+});
+test('V92 autoVisibleCount: kalan 2 yanıtlık thread hepsi görünür (asgari 3 aşmamalı)',()=>{
+ const out=R.autoVisibleCount({totalCount:2,heights:[52,52],budget:R.budgetForWindow(720)});
+ assert.equal(out.visibleCount,2);
+ assert.equal(out.hiddenCount,0);
+});

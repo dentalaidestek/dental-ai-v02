@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // V85: PostCard'taki yorum göstergesi Instagram outline balon ikonuna
 // dönüşür — react-native-svg zaten bağımlılıktadır (ClinicScreens'te de
 // aynı yolla kullanılır).
@@ -12,7 +12,7 @@ import * as Clipboard from "expo-clipboard";
 // basınca TEK TEK değil yine alan (bütçe) kadar açılır (expandVisible);
 // fetch edilen sayfa bittiğinde yenisi kendiliğinden çekilir (sonsuz akış).
 // Dev 'Daha fazla yanıt yükle' düğmesi YOKTUR (kullanıcı isteği).
-import { autoVisibleCount, expandVisible, estimateReplyRowHeight, budgetForWindow } from "./replyVisibility";
+import { autoVisibleCount, expandVisible, estimateReplyRowHeight, budgetForWindow, REPLY_PAGE_LIMIT } from "./replyVisibility";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +23,7 @@ import {
   Keyboard,
   Linking,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -1028,6 +1029,33 @@ function Sheet({
   // zaten klavye dışı alana göre hesaplanıyor, taşma yok.
   const sheetBottom =
     kbHeight > 0 ? kbHeight + bottomInset : bottomInset;
+  // V92 (kullanıcı isteği: 'küçük çizgiyi yukarı çektim tam ekran olmadı,
+  // tıkladım tam ekran olmadı'): tutamaç (grabber) artık HEM tıklanabilir
+  // HEM sürüklenebilir — ikisi de paneli TAM EKRAN yapar (görünür alanın
+  // ~%94'ü; klavye açıkken klavye üstü alan). Açıkken tutamacın üst
+  // ucundaki ✕ ile veya tutamacı AŞAĞI çekerek normal yüksekliğe dönülür.
+  const [expanded, setExpanded] = useState(false);
+  const expandedHeight = Math.max(
+    sheetHeight,
+    Math.round(visibleHeight * 0.94) - Math.round(sheetBottom),
+  );
+  const grabberResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6,
+        onPanResponderRelease: (_e, g) => {
+          // Tıklama (küçük hareket) veya yukarı çekme → tam ekran.
+          // Açıkken belirgin aşağı çekme → normale dön.
+          if (expanded ? g.dy > 24 : g.dy > -12) {
+            if (expanded) setExpanded(false);
+          } else {
+            setExpanded(true);
+          }
+        },
+      }),
+    [expanded],
+  );
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.ttSheetDim}>
@@ -1038,14 +1066,26 @@ function Sheet({
         />
         {/* V79: marginBottom ile panel klavye kadar YUKARI İTİLİR —
             yükseklik kısmak yetmez, alt kenarın klavyenin üstüne
-            OTURMASI gerekir. Klavye kapalıyken alt safe-area payı. */}
+            OTURMASI gerekir. Klavye kapalıyken alt safe-area payı.
+            V92: expanded ise yükseklik TAM EKRAN (aşağıdaki marginBottom
+            korunur — klavye açıkken bile alt kenar doğru yerde). */}
         <View
           style={[
             s.ttSheetPanel,
-            { height: sheetHeight, marginBottom: sheetBottom },
+            {
+              height: expanded ? expandedHeight : sheetHeight,
+              marginBottom: sheetBottom,
+            },
           ]}
         >
-          <View style={s.ttSheetGrabber} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? "Yorumları küçült" : "Yorumları tam ekrana aç"}
+            hitSlop={{ top: 12, bottom: 12, left: 40, right: 40 }}
+            onPress={() => setExpanded((v) => !v)}
+          >
+            <View style={s.ttSheetGrabber} {...(grabberResponder?.panHandlers || {})} />
+          </Pressable>
           <View style={s.ttSheetHeader}>
             <View style={{ width: 40 }} />
             <Text style={s.ttSheetTitle}>{title}</Text>
@@ -1053,7 +1093,12 @@ function Sheet({
               accessibilityLabel="Pencereyi kapat"
               accessibilityRole="button"
               hitSlop={12}
-              onPress={onClose}
+              onPress={() => {
+                // V92: tam ekran modu kapanışta sıfırlanır — bir sonraki
+                // açılış normal ~%72 yükseklikle başlar.
+                setExpanded(false);
+                onClose();
+              }}
               style={s.ttSheetClose}
             >
               <Text style={s.ttSheetCloseIcon}>✕</Text>
@@ -1200,6 +1245,21 @@ function CommentThread({
     if (!busy && next && visibleCount >= replies.length) {
       void more();
     }
+    // V92 PREFETCH (kullanıcı: 'diğer yanıtı göster tuşuna tıklayınca
+    // GEÇ açılıyor'): gizli kalan son 2 satıra yaklaşınca SONRAKİ sayfa
+    // ARKA PLANDA çekilir — kullanıcı 'Diğer yanıtları gör'e bastığında
+    // satırlar çoğu zaman zaten RAM'dedir, basış ANINDA görünür. Görsel
+    // spinner YOK (sessiz); yalnızca fetch sonrası gerçek yüklemede
+    // gösterilir. autoVisibleCount ilk açılışta da bu kolu tetikler:
+    // açılış sayfası görünür kalırken 2. sayfa arka planda hazır olur.
+    else if (
+      !busy &&
+      next &&
+      replies.length - visibleCount <= 2 &&
+      replies.length > 0
+    ) {
+      void more();
+    }
   }, [open, busy, next, visibleCount, replies.length]);
   // V77: profil tıklama sözleşmesi — doğrulanmış uzmanSA uzman profili açılır;
   // doğrulanmamış kullanıcıDA "uzman unvanlarına sahip değil" bilgilendirme
@@ -1220,7 +1280,11 @@ function CommentThread({
     const request = replyGeneration.current;
     setBusy(true);
     try {
-      const page = await api.getComments(token, postId, next || 0, item.id, 10);
+      // V92 (kullanıcı: "diğer yanıtı göster tuşuna tıklayınca geç açılıyor"):
+      // sayfa 10 yerine 30 (REPLY_PAGE_LIMIT) — basış başına yeni fetch
+      // tetiklenmez; ayrıca thread açıkken son 2 görünen satıra yaklaşınca
+      // SONRAKİ sayfa arka planda prefetch edilir (aşağıdaki effect).
+      const page = await api.getComments(token, postId, next || 0, item.id, REPLY_PAGE_LIMIT);
       if (request !== replyGeneration.current) return;
       const merged = [
         ...repliesRef.current,
@@ -1537,6 +1601,11 @@ function CommentThread({
               accessibilityRole="button"
               accessibilityLabel="Diğer yanıtları göster"
               onPress={() => {
+                // V92 HIZ (kullanıcı: 'geç açılıyor'): fetch edilmiş gizli
+                // satırlar ANINDA açılır (expandVisible — asgari 3 adım,
+                // bütçe kadar; ağ beklemesi YOK). Sunucudaki sayfa tükendi-
+                // yse (next kalmadı VE kalan<=2) daha fazlası arka planda
+                // çekilir; buton bu kez kalan sayacı gösterir.
                 const expanded = expandVisible({
                   visibleCount,
                   totalCount: replies.length,
@@ -1547,6 +1616,23 @@ function CommentThread({
               }}
             >
               <Text style={s.ttSeeReplies}>{`Diğer yanıtları gör (${replies.length - visibleCount}) ⌄`}</Text>
+            </Pressable>
+          )}
+          {/* V92 (kullanıcı isteği: 'yorumlar kısmında en sonda yanıtları
+              gizle gelsin Instagram'daki gibi'): tüm fetch edilen yanıtlar
+              görünürken thread sonunda gizleme düğmesi — basınca thread
+              kapanır (açılıştaki özet görünüme döner). Instagram'daki
+              'yorumları gizle' davranışının yanıtlar karşılığı. */}
+          {open && visibleCount >= replies.length && replies.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Yanıtları gizle"
+              onPress={() => {
+                setVisibleCount(0);
+                setOpen(false);
+              }}
+            >
+              <Text style={s.ttSeeReplies}>Yanıtları gizle ⌃</Text>
             </Pressable>
           )}
           {busy && next !== null && (

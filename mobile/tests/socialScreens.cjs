@@ -535,7 +535,10 @@ test('native comments hide replies on closed or unpublished threads and use ten-
  assert.ok(toggle);
  await toggle.props.onPress();
  await tick();
- assert.equal(h.requests[0][4],10,'native reply paging must match the web limit');
+ // V92: yanıt sayfası 10→30 (REPLY_PAGE_LIMIT) — kullanıcının
+// 'diğer yanıtı göster geç açılıyor' şikâyeti: küçük sayfa + basış
+// başına fetch gecikmesiydi.
+assert.equal(h.requests[0][4],30,'native reply paging must match REPLY_PAGE_LIMIT (30)');
 });
 
 // V76: TikTok birebir yorumlar paneli sözleşmesi — kullanıcı SS'indeki düzen:
