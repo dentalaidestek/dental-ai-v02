@@ -97,6 +97,36 @@ def test_retrieval_and_routing_make_no_provider_calls(fixture_pack, monkeypatch)
     routing.route_question("kanal tedavisi seans sayısı")
 
 
+def test_literadent_disease_name_routes_to_surgical_disease(tmp_path, monkeypatch):
+    """Disease-name -> PMID -> specialty index is deterministic and provider-free."""
+    from app.specialists import routing
+
+    pack = tmp_path / "disease_pack"
+    disease_dir = pack / "literadent_references"
+    refs_dir = pack / "specialties" / "surgical_disease"
+    disease_dir.mkdir(parents=True)
+    refs_dir.mkdir(parents=True)
+    (disease_dir / "hastalik_dizini.jsonl").write_text(
+        json.dumps({"kayit": "Ameloblastoma", "kaynaklar": [{"pmid": 123456}]}) + "\n",
+        encoding="utf-8",
+    )
+    (refs_dir / "units_references.jsonl").write_text(
+        json.dumps({"subtopic": "PMID123456", "statement": "Ameloblastoma"}) + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SPECIALIST_PACK_ROOT", str(pack))
+    knowledge_pack._CACHE.reset()
+    routing.reset_disease_name_cache()
+    try:
+        scores = routing._disease_name_scores("Ameloblastoma tedavisinde yaklaşım")
+        assert "surgical_disease" in scores
+        decision = routing.route_question("Ameloblastoma tedavisinde yaklaşım")
+        assert "surgical_disease" in {target.specialty for target in decision.targets}
+    finally:
+        routing.reset_disease_name_cache()
+        knowledge_pack._CACHE.reset()
+
+
 def test_evidence_tiers_hydrated(fixture_pack):
     items = knowledge_pack.notes_units("endodontics")
     def tier_of(fragment):
