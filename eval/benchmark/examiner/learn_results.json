@@ -1,0 +1,117 @@
+{
+ "cycles": [
+  {
+   "id": "S094194",
+   "specialty": "surgical_disease",
+   "question": "PMID29254695 hakkinda bilgi verin hocam?",
+   "before": {
+    "golden_src": false,
+    "recall": 0.0
+   },
+   "gap_status_open": "open",
+   "gap_status_taught": "teaching",
+   "taught_units": [
+    {
+     "statement": "PMID 29254695, klinik pratiğe yönelik olarak hazırlanmış ve güncel kanıtlara dayalı bir rehberdir.",
+     "topic": "📘 Hastalığa özgü kaynaklar — tam künye > PMID 29254695 — ACC/AATS/AHA/ASE/EACTS/",
+     "status": "draft"
+    },
+    {
+     "statement": "Kılavuz, hem cerrahi hem de transcatheter aort kapak değişimi (TAVI) için klinik senaryoları değerlendirir.",
+     "topic": "📘 Hastalığa özgü kaynaklar — tam künye > PMID 29254695 — ACC/AATS/AHA/ASE/EACTS/",
+     "status": "draft"
+    },
+    {
+     "statement": "Bu kılavuz, aort stenozlu hastalarda cerrahi ve invaziv tedavi seçeneklerinin uygun kullanımını sınıflandırmak için 5 kategoriden oluşan bir sistem kullanır.",
+     "topic": "📘 Hastalığa özgü kaynaklar — tam künye > PMID 29254695 — ACC/AATS/AHA/ASE/EACTS/",
+     "status": "draft"
+    },
+    {
+     "statement": "PMID 29254695, ağır aort stenozlu hastaların tedavisi için uygun kullanım kriterlerini belirleyen çok merkezli bir kılavuz yayınıdır.",
+     "topic": "📘 Hastalığa özgü kaynaklar — tam künye > PMID 29254695 — ACC/AATS/AHA/ASE/EACTS/",
+     "status": "draft"
+    }
+   ],
+   "retest_verdict": "wrong",
+   "retest_answer": "Ağır aort stenozlu hastalarda TAVI (Transkütan Aort Kapağı İmplantasyonu) tedavisinin 'uygun' olarak sınıflandırılmasına rağmen, kılavuzda istisnai olarak 'uygun olmayan' olarak değerlendirilmesi gereken durum, hastanın eşzamanlı olarak akut koroner sendrom (AKS) ile olmasıdır. Bu istisnai durumun gerekçesi, akut koroner sendromun hem TAVI prosedürünün kendisi hem de hastanın genel durum açısından",
+   "gap_status_after_retest": "open",
+   "runtime_unit_now_retrievable": true,
+   "runtime_hit_statements": [
+    "PMID 29254695, ağır aort stenozlu hastaların tedavisi için uygun kullanım kriterlerini belirleyen çok merkezli bir kılav",
+    "PMID 29254695, klinik pratiğe yönelik olarak hazırlanmış ve güncel kanıtlara dayalı bir rehberdir.",
+    "Bu kılavuz, aort stenozlu hastalarda cerrahi ve invaziv tedavi seçeneklerinin uygun kullanımını sınıflandırmak için 5 ka"
+   ],
+   "seconds": 31.6
+  },
+  {
+   "id": "S067513",
+   "specialty": "prosthodontics",
+   "question": "Hocam ANATOMİK ÖLÇÜ TEKNİĞİ ile ilgili maddeleri sıralayın yani",
+   "before": {
+    "golden_src": false,
+    "recall": 0.0968
+   },
+   "gap_status_open": "open",
+   "gap_status_taught": "teaching",
+   "taught_units": [
+    {
+     "statement": "Anatomik ölçüyle elde edilen protezde, protez kaidesi istirahat durumundaki dişsiz alanlar üzerine yerleşir.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    },
+    {
+     "statement": "Anatomik ölçü için irreversibl hidrokolloid (alginat) materyaller uygundur.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    },
+    {
+     "statement": "Anatomik ölçü, mukostatik, basınçsız, minimal basınçlı veya negatif basınçlı ölçü olarak da adlandırılır.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    },
+    {
+     "statement": "Anatomik ölçü için alginat ve sentetik kauçuk esaslı materyaller kullanılır.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    },
+    {
+     "statement": "Anatomik ölçüde standart kaşıklar kullanılır ve dişler ile doku arasında 4-5 mm ölçü kalınlığına izin verilir.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    },
+    {
+     "statement": "Anatomik ölçü tekniği, diş destekli vakalarda veya mukoza reziliensinin olmadığı vakalarda kullanılır.",
+     "topic": "ANATOMİK ÖLÇÜ TEKNİĞİ",
+     "status": "draft"
+    }
+   ],
+   "retest_verdict": "correct",
+   "retest_answer": "Anatomik ölçü tekniği kullanılarak hazırlanan hareketli bölümlü protezlerde, çiğneme yükü uygulandığında Kennedy 3 (diş destekli) ve serbest sonlu protezlerde farklı sonuçlar ortaya çıkar:\n\n**Kennedy 3 (Diş Destekli) Protezlerde:**\nAnatomik ölçü, diş destekli vakalarda kullanılır. Bu protezlerde çiğneme yükü uygulandığında, protez kaidesi üzerinde oluşan basınç primarily destek dişlerden karşılanı",
+   "gap_status_after_retest": "closed",
+   "runtime_unit_now_retrievable": true,
+   "runtime_hit_statements": [
+    "Anatomik ölçü için alginat ve sentetik kauçuk esaslı materyaller kullanılır.",
+    "Anatomik ölçü tekniği, diş destekli vakalarda veya mukoza reziliensinin olmadığı vakalarda kullanılır.",
+    "Anatomik ölçü, mukostatik, basınçsız, minimal basınçlı veya negatif basınçlı ölçü olarak da adlandırılır."
+   ],
+   "seconds": 32.3
+  },
+  {
+   "id": "S014072",
+   "specialty": "oral_diagnosis_radiology",
+   "question": " Atom cekirdeginde “proton” adi kavramini tanimlayin ya?",
+   "before": {
+    "golden_src": false,
+    "recall": 0.1463
+   },
+   "gap_status_open": "open",
+   "teach_error": "SpecialistUnavailable: model did not return JSON"
+  }
+ ],
+ "summary": {
+  "cycles": 3,
+  "taught": 2,
+  "gap_closed_or_retest": 1,
+  "taught_unit_now_retrievable": 2
+ }
+}
