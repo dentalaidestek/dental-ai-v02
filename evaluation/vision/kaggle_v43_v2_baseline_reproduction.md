@@ -50,3 +50,19 @@ TP=14 FN=1 TN=8 FP=7 tested=30.
   `kaggle_v43_v2_artifacts_sha256.json`).
 - The single ACCEPT target remains INTRAORAL_PHOTO:VISIBLE_CARIES with the historical
   metric above; localization_rate 0.0 unchanged.
+
+
+## Correction (2026-12-27T23:00Z, independent re-audit — Team 10 monitor)
+
+The "byte-for-byte identical" claim above is TRUE for the decision table and per-target metrics
+only. The underlying locked pool is NOT hash-identical to the filed lock
+(`evaluation/vision/locked_holdout_hashes_564.txt`): 558/564 hashes are shared; 6 DENTEX
+PANORAMIC DEEP_CARIES positives were substituted because the v2 relaunch mounted a different
+dentex dataset variant (`quadrant` / `quadrant-enumeration-disease` files instead of the V4.2
+`quadrant_enumeration` / `unlabelled` files). Case counts are preserved (570 cases / 564 unique).
+Leakage direction: NONE — none of the 6 filed-lock hashes appears anywhere in the v2 output and
+the run produced no train material (`after_training=false`). Consequence: pixel-level cross-run
+comparison is invalid for those 6 cases only; dataset version pinning and a re-lock decision are
+required before the next run. Full case detail:
+`kaggle_v43_v2_pool_identity_audit.json`; ordered tool audit:
+`kaggle_v43_v2_leakage_audit.json`.

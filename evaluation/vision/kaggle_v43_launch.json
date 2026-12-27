@@ -1,7 +1,7 @@
 {
- "schema": 7,
- "record_type": "V4.3 COMPLETE (baseline reproduction verified) + specialists v2 running pipeline state",
- "updated_utc": "2026-12-27T22:40:00Z",
+ "schema": 8,
+ "record_type": "V4.3 COMPLETE + CORRECTION: metric/table reproduction identical, but pool IDENTITY drifts 6/564 (dentex substitution) — recorded with case detail; ordered leakage audit: no train material in output",
+ "updated_utc": "2026-12-27T23:00:01Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -10,10 +10,27 @@
   "run_created_utc": "2026-12-27T22:29:44Z",
   "output_files": 17,
   "artifacts_sha256_file": "evaluation/vision/kaggle_v43_v2_artifacts_sha256.json",
-  "reproduction_verdict": "IDENTICAL to V4.2 historical artifact: 80 targets, 17 strict_ready, decisions 1/1/62/16, locked pool 570/564, per-target metrics 17/17 equal, zero drift",
+  "reproduction_verdict": "METRICS/TABLE identical to V4.2 historical artifact (80 targets, 17 strict_ready, decisions 1/1/62/16, per-target metrics 17/17 equal) — HOWEVER the underlying locked pool is NOT hash-identical: 558/564 hashes shared, 6 substituted (see pool_identity_drift). 'Zero drift' holds ONLY for the decision table and metrics, not for pool identity.",
   "sources_accessible": "19/20 (alpha_dent failed)",
   "training_leakage_audit": "UNKNOWN_NO_TRAIN_MANIFEST (baseline never trains; run's own audit: manifest_files=[], known_train_hashes=0, locked_overlap_count=0)",
-  "analysis_file": "evaluation/vision/kaggle_v43_v2_baseline_reproduction.md"
+  "analysis_file": "evaluation/vision/kaggle_v43_v2_baseline_reproduction.md",
+  "pool_identity_drift": {
+   "shared_hashes": 558,
+   "filed_lock_count": 564,
+   "identity_ratio": 0.9894,
+   "substituted": "6 DENTEX PANORAMIC DEEP_CARIES positives — v2 mounted dentex variant quadrant/quadrant-enumeration-disease instead of V4.2 quadrant_enumeration/unlabelled files",
+   "leakage_direction": "NONE: none of the 6 filed-lock hashes appears anywhere in the v2 output; run produced no train material (after_training=false)",
+   "consequence": "pixel-level cross-run comparison invalid for those 6 cases only; dataset version pinning + re-lock decision required before the next run",
+   "detail_file": "evaluation/vision/kaggle_v43_v2_pool_identity_audit.json"
+  },
+  "ordered_leakage_audit": {
+   "tool": "scripts/manifest_leakage_audit.py",
+   "train_material_found_in_output": false,
+   "train_material_verdict": "NOT_APPLICABLE_NO_TRAIN_MATERIAL_IN_OUTPUT",
+   "unknown_no_train_manifest": "STAYS OPEN",
+   "pool_identity_reference_audit_raw": "tool verdict LEAKAGE_DETECTED/overlap=558 on the normalized POOL manifest — expected (pool shares hashes with the filed lock BY DESIGN), NOT train leakage",
+   "detail_file": "evaluation/vision/kaggle_v43_v2_leakage_audit.json"
+  }
  },
  "specialists_v1": {
   "kernel_ref": "cihanakak47/dentalai-vision48-specialists-v1",
@@ -32,5 +49,11 @@
   "completion_claim": "NONE until verified COMPLETE via authenticated API + artifacts hashed"
  },
  "unknown_no_train_manifest": "OPEN — closes only when a real TRAIN manifest from the specialists kernel passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE (564 locked hashes). No metric publication before that.",
- "release_gates": "no main merge; no production/Modal/migration/feature-flag change; PR #290 DRAFT"
+ "release_gates": "no main merge; no production/Modal/migration/feature-flag change; PR #290 DRAFT",
+ "history": [
+  {
+   "stage": "schema 8 (this record, commit follow-up to a80770b3)",
+   "fact": "Independent re-audit of the fetched v2 output: pool identity 558/564 (6 dentex DEEP_CARIES positives substituted by dataset variant drift), none of the 6 filed-lock hashes anywhere in the output, no train material at all; ordered tool audit recorded; metrics/table 'zero drift' claim preserved but scoped to table+metrics only. Evidence: kaggle_v43_v2_pool_identity_audit.json, kaggle_v43_v2_leakage_audit.json, kaggle_v43_v2_artifacts_sha256.json."
+  }
+ ]
 }
