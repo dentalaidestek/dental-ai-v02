@@ -161,14 +161,14 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(facts[0].verification, FactVerification.MODEL_GENERATED)
 
     def test_schema_1_1_round_trips_risk_speaker_temporality_and_fdi(self):
-        from ai_motor.contracts import DataState, EntryKind, SpeakerKind
+        from ai_motor.contracts import DataState, EntryKind, SpeakerKind, UncertaintyLevel
 
         bundle = self._bundle([
             _team30_entry(entry_id="e:risk", field="allergies",
                           entry_kind=EntryKind.RISK_FLAG,
                           quote="Penisilin alerjisi riski bildirildi",
                           source_reference="voice_exam.extraction",
-                          uncertainty_level=__import__("ai_motor.contracts", fromlist=["UncertaintyLevel"]).UncertaintyLevel.HIGH,
+                          uncertainty_level=UncertaintyLevel.HIGH,
                           uncertainty_note="Hekim teyidi gerekli"),
             _team30_entry(entry_id="e:family", field="family_history",
                           speaker=SpeakerKind.FAMILY,
