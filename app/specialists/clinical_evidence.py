@@ -35,6 +35,7 @@ from __future__ import annotations
 import hashlib
 from enum import Enum
 from typing import Any
+import re
 
 from app.specialists import grading
 
@@ -185,18 +186,42 @@ _BUNDLE_FIELDS = (
 )
 
 
+_CLAIM_TURKISH_FOLD = str.maketrans("çğıöşü", "cgiosu")
+_CLAIM_WORD_RE = re.compile(r"[a-z0-9]+")
+_CLAIM_STOPWORDS = frozenset({
+    "olan", "olarak", "gerekir", "gerekli", "olabilir", "edilir",
+    "edilmesi", "olması", "sonra", "önce", "için", "with", "from",
+})
+
+
+def _claim_tokens(text: str) -> set[str]:
+    folded = (text or "").casefold().translate(_CLAIM_TURKISH_FOLD)
+    return {token for token in _CLAIM_WORD_RE.findall(folded)
+            if len(token) > 3 and token not in _CLAIM_STOPWORDS}
+
+
 def _claim_support(claim: str, sources: list[dict]) -> str:
-    """İddianın destek durumunu deterministik ölçer (sourced/unverified/unsupported)."""
+    """Yalnız retrieval bilgi metniyle iddia ankrajı arar; dosya/bölüm adı kanıt değildir.
+
+    knowledge_excerpt, KnowledgeItem.statement/details alanlarından gelir;
+    orijinal yayından birebir alıntı olduğu iddia edilmez. Bu kontrol anlamsal
+    doğrulama değildir; yetersiz metin eşleşmesi fail-closed olarak unverified kalır.
+    """
     if not sources:
         return "unsupported"
-    claim_tokens = {t for t in "".join(c if c.isalnum() else " " for c in
-                                       (claim or "").casefold()).split() if len(t) > 3}
-    haystack = " ".join(f"{s.get('file', '')} {s.get('section', '')} {s.get('topic', '')}"
-                        for s in sources).casefold()
-    hits = sum(1 for t in claim_tokens if t and t in haystack)
-    if claim_tokens and hits >= max(1, len(claim_tokens) // 3):
-        return "sourced"
-    return "unverified"
+    claim_tokens = _claim_tokens(claim)
+    if len(claim_tokens) < 2:
+        return "unverified"
+    source_tokens: set[str] = set()
+    for source in sources:
+        excerpt = source.get("knowledge_excerpt")
+        if isinstance(excerpt, str) and excerpt.strip():
+            source_tokens.update(_claim_tokens(excerpt))
+    if not source_tokens:
+        return "unverified"
+    hits = len(claim_tokens & source_tokens)
+    coverage = hits / len(claim_tokens)
+    return "sourced" if hits >= 2 and coverage >= 0.60 else "unverified"
 
 
 def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) -> dict[str, Any]:
@@ -225,8 +250,9 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
     unit_tier_map = grading.source_file_tier_map()
     for draft in drafts:
         for source in draft.get("sources") or []:
+            knowledge_excerpt = str(source.get("knowledge_excerpt") or "")[:900]
             key = (source.get("file"), source.get("section"), source.get("page"),
-                   source.get("origin"))
+                   source.get("origin"), knowledge_excerpt)
             if key in seen_units:
                 continue
             seen_units.add(key)
@@ -237,6 +263,7 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
                 "page": source.get("page"),
                 "origin": source.get("origin") or "notes",
                 "origin_rank": _ORIGIN_RANK.get(source.get("origin") or "notes", 0),
+                "knowledge_excerpt": knowledge_excerpt,
                 "evidence_tier": unit_tier,
                 "evidence_tier_label": grading.TIER_LABELS.get(unit_tier, "bilinmiyor"),
             })
@@ -250,8 +277,8 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
         for point in draft.get("key_points") or []:
             support = _claim_support(point, draft_sources)
             critical = any(hint in (point or "").casefold() for hint in _CRITICAL_CLAIM_HINTS)
-            if critical and support == "unsupported":
-                critical_unsupported.append(f"kaynaksız kritik iddia: {point}")
+            if critical and support != "sourced":
+                critical_unsupported.append(f"kaynak metniyle doğrulanmamış kritik iddia: {point} ({support})")
             claims.append({
                 "specialty": draft.get("specialty"),
                 "claim": point,
