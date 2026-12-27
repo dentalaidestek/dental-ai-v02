@@ -140,6 +140,33 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(any("Risk flag" in item for item in result.engine_result.warnings))
         self.assertIn("Warfarin dozu nedir?", result.engine_result.clarifying_questions)
 
+    def test_llm_prompt_preserves_voice_temporality_speaker_and_provenance(self):
+        from app.clinical_evidence_bundle import (
+            ClinicalDataState, ClinicalEntryKind, ClinicalUncertaintyLevel,
+            ClinicalVerificationStatus, Speaker, SpeakerAttribution,
+        )
+        fact = ClinicalFact(
+            id="voice-family-36", field="family_history",
+            value="Ailemde diyabet öyküsü var", quote="Ailemde diyabet öyküsü var",
+            speaker=Speaker.FAMILY, speaker_attribution=SpeakerAttribution.MODEL_INFERRED,
+            data_state=ClinicalDataState.HISTORICAL, entry_kind=ClinicalEntryKind.FACT,
+            fdi_tooth="36", timestamp="turn:17", source_reference="voice-source-36",
+            provenance_note="transkript kaynaklı aile öyküsü",
+            verification=FactVerification.MODEL_GENERATED,
+            verification_status=ClinicalVerificationStatus.QUOTE_ANCHORED,
+            uncertainty_level=ClinicalUncertaintyLevel.HIGH,
+            uncertainty_note="konuşmacı bağımsız doğrulanmadı",
+        )
+        agent = LLMSpecialistAgent("endodontics", lambda prompt, schema: {})
+        prompt = agent._build_prompt([fact], [], [])
+        for expected in (
+            "speaker=family", "speaker_attribution=MODEL_INFERRED",
+            "data_state=HISTORICAL", "entry_kind=FACT", "FDI=36",
+            "timestamp=turn:17", "source_reference=voice-source-36",
+            "uncertainty_level=HIGH", "konuşmacı bağımsız doğrulanmadı",
+        ):
+            self.assertIn(expected, prompt)
+
     def test_orchestration_support_with_valid_evidence(self):
         engine = UnifiedClinicalEngine(
             retrieve_fn=lambda query: {"references": []},
