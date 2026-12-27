@@ -169,5 +169,11 @@
   "güven tavanı level_1 = 0.85",
   "güven tavanı reference = 0.75",
   "güven tavanı course_notes = 0.65"
- ]
+ ],
+ "snapshot_scope": "18,762-unit baseline before the 72 verified treatment references were added",
+ "baseline_total": 18762,
+ "active_pack_total": 18834,
+ "verified_treatment_reference_units": 72,
+ "partial_or_unverified_treatment_references_excluded": 37,
+ "knowledge_unit_status_verified": 0
 }
