@@ -94,9 +94,9 @@ Kanıt dosyası: `artifacts/unified_engine/case-shadow01.shadow-report.json`. Ka
 | Ekip | Branch | Durum | Entegrasyon kararı |
 | --- | --- | --- | --- |
 | 10 — Kaggle Vision | `ai-motor/10-kaggle-vision-20261227` @ `918234e` (2 commit) | **Push edildi; cherry-pick ile entegre edildi** (`0173351`, `918234e`) | `evaluation/vision/` kanıtları + `vision_service/clinical_evidence_bundle.py` (vision-side PROPOSAL v1) alındı; çakışan test yolu `tests/test_vision_clinical_evidence_bundle_v1.py` olarak yeniden adlandırıldı (içerik birebir; hiçbir test silinmedi) |
-| 20 — Specialist/Academic | `ai-motor/20-specialist-academic-20261227` | **Branch hâlâ mevcut değil** — başlamamış/push edilmemiş | `SpecialistAgent` protokolü (§4) belgeli entegrasyon noktası olarak bekliyor |
+| 20 — Specialist/Academic | `ai-motor/20-specialist-academic-20261227` @ `ad84f8d` (2 commit, PR #291 TASLAK) | **Push edildi; KONTROLLÜ MERGE ile entegre edildi** (`155c9f6`, merge-base `adcfe06`, 0 dosya çakışması, 135 dosya +150.660 satır) | `app/specialists/` 11 modül + `specialists_api` + `specialists_knowledge` paketi + `eval/benchmark` alındı. Merge incelemesinde 2 gerçek entegrasyon hatası bulundu ve `f2309c4`'te düzeltildi: (1) `work_jobs.enqueue` kind whitelist'i `SPECIALIST_LEARNING_SLICE`/`SPECIALIST_PACK_IMPORT`'ı tanımıyordu → admin uçları kuyruğa iş atamıyordu; (2) `source_identity` `SPECIALIST` resource_type'ını bilmiyordu → `RESOURCE_DELETED`. SPECIALTY_KEYS birleşme kararı: kanonik küme 13→23 anahtar (9 Ekip-20 uzmanlığı + public_health alias çifti); adaptör kalıcı KANONİK modda |
 | 30 — Voice Clinical | `ai-motor/30-voice-clinical-20261227` @ `2a019e3` (3 commit) | **Push edildi; cherry-pick ile entegre edildi** (`ab8d4f1`, `8ddf5de`, `2a019e3`) | `ai_motor/` paketi (contracts v1.0-draft, shadow runner, 116 sentetik senaryo, 69 test) + `.gitignore` runs/ girdisi alındı; çakışma yok |
-| 00 — Koordinasyon | `ai-motor/00-integration-coordinator-20261227` | Sözleşme+adaptör+orkestratör+harness+testler+köprüler tamam | — |
+| 00 — Koordinasyon | `ai-motor/00-integration-coordinator-20261227` @ `f2309c4` | Sözleşme+adaptör+orkestratör+harness+testler+köprüler+üç ekibin entegrasyonu tamam | — |
 
 **Üç sözleşme katmanı (koordinatör kararı):** master = `app/clinical_evidence_bundle.py` (şema 1.0.0); ekip 10 vision-side = `vision_service/clinical_evidence_bundle.py`; ekip 30 voice-side draft = `ai_motor/contracts.py`. Ekip modülleri DEĞİŞTİRİLMEDİ; `app/unified_engine_bridges.py` köprüleri master'a bağlar:
 - `vision_evidence_from_team10_bundle`: canonical_finding_code→finding_code, prediction_score→score (0–1 clamp), model.release_tag→model_version, checkpoint_sha256→source_motor, verification_status→review_state; kodsuz/FDI-dışı girişler `unmapped` raporunda atılmaz.
@@ -109,6 +109,13 @@ Kanıt dosyası: `artifacts/unified_engine/case-shadow01.shadow-report.json`. Ka
 - Modal canlı gecikme: soğuk 18.35 sn / ılık medyan 3.48 sn (ölçüm kanıtı `evaluation/vision/modal_latency_measurements.json`).
 
 **Ekip 30 shadow altyapısı:** `ai_motor/shadow_runner.py` flag kapalı (`ShadowNotEnabled`), 116 sentetik draft senaryo, karşılaştırma/raporlama modülleri, örnek koşu raporu `evaluation/ai_motor_shadow/sample_run_report.json`. `.gitignore`'a `evaluation/ai_motor_shadow/runs/` (lokal koşu çıktıları) eklendi.
+
+**Ekip 20 gerçeği (merge incelemesi, 2026-12-28):**
+- Ölçülmüş yönlendirme iyileştirmesi (kapalı sınav, anahtar repo dışı): top1 0,210→0,731; top3 0,264→0,897; e2e_hit@12 0,150→0,614; strict_hit@12 0,839 (değişmedi); gerileyen uzmanlık 0. Eski değerler bağımsız yeniden üretildi (0,8629/0,1259 birebir).
+- Bilgi tabanı dürüst muhasebesi: 218 ham dosya; 9.367 tekil konu; 18.762 birim satırı; verified=0 (dürüst sayaç); "104.459 soru" şablon üretimidir — başarı sayılmaz.
+- Tüm uçlar auth-gated; learning/pack admin-gated; `SPECIALIST_AGENTS_ENABLED=0` → 503. `render.yaml` 5 env hepsi KAPALI/bütçeli; `migrate.py` 9 additive tablo (advisory lock 71048246) — production migration ÇALIŞTIRILMADI.
+- Canlı uçtan uca kalite (n=17, GLM-4-Plus) kayıtlı: pass 0 / partial 0,353 — bu ortamda sağlayıcı anahtarı yok, yenilenmedi; üretime önkoşul DEĞİLDİR.
+- Merge incelemesinde 2 entegrasyon hatası bulundu (bkz. §6 tablo) ve düzeltildi; Ekip 20'nin kendi 71 testi bunları yakalayamamıştı (smoke yalnız 401/503 kontrol ediyordu).
 
 ## 7. Doğruluk ve klinik risk matrisi (kanıta dayalı, uydurmasız)
 
@@ -151,28 +158,59 @@ $ python3 -m pytest -q tests/test_voice*.py            # CI voice-regression kol
 $ env DATABASE_URL=sqlite:///<tmp>.db python3 -m pytest -q tests/test_ai_image_policy.py \
       tests/test_approved_anamnesis_migration.py tests/test_mobile_voice_workflow.py
 31 passed, 52 warnings in 6.23s   # (push öncesi taban ağaçta koşuldu)
+
+# — Ekip 20 merge'inden SONRA (2026-12-28, bu bölümün kanıtları) —
+$ python3 -m pytest -q tests/test_specialists_core.py tests/test_specialists_learning.py \
+      tests/test_specialist_backbone.py tests/test_examiner_integrity.py \
+      tests/test_benchmark_integrity.py tests/test_clinical_evidence.py
+71 passed in 5.89s                # Ekip 20'nin iddiası merge ağacında doğrulandı
+
+$ python3 -m pytest -q tests/test_clinical_evidence_bundle.py tests/test_unified_clinical_engine.py \
+      tests/test_unified_engine_adapters.py tests/test_unified_engine_bridges.py \
+      tests/test_unified_engine_shadow.py tests/test_vision_clinical_evidence_bundle_v1.py
+79 passed in 0.56s                # 00 paketi SPECIALTY_KEYS genişletmesiyle (26 sözleşme, +2 yeni)
+
+$ python3 -m pytest -q tests/test_ai_motor_adapters.py tests/test_ai_motor_bundle_adapter.py \
+      tests/test_ai_motor_comparison.py tests/test_ai_motor_contracts.py \
+      tests/test_ai_motor_reporting.py tests/test_ai_motor_safety.py \
+      tests/test_ai_motor_shadow_runner.py tests/test_ai_motor_synthetic_cases.py
+69 passed in 0.73s                # Ekip 30 köprüleri merge sonrası da yeşil
+
+$ python3 -m pytest -q tests/test_approved_anamnesis_migration.py \
+      tests/test_approved_anamnesis_postgres_concurrency.py
+14 passed, 1 skipped in 2.36s     # migration sözleşmeleri bozulmadı
+
+$ python3 -m pytest -q tests/test_ci_concurrency_contract.py \
+      tests/test_mobile_clinical_workflow.py tests/test_mobile_academic_workflow.py
+27 passed in 6.32s                # kuyruk izolasyonu + mobil klinik/akademik akışları bozulmadı
+
+$ env SPECIALIST_AGENTS_ENABLED=0 python3 -m <app bootstrap smoke>
+POST /specialists/ask (anonim, gövdeli): 503 "Uzmanlık ajanları bu dağıtımda kapalı."
+GET  /specialists/status (anonim): 401 · POST /specialists/learning/run: 401 · POST /specialists/pack/import: 401
+# GUARD: PASS — flag kapalı + auth-gated (testclient'in gövdesiz isteği önce 422 FastAPI doğrulaması verdi; gövdeyle 503 doğru)
 ```
 
 ## 10. Eksik kalan işler ve nedenleri
 
 1. **Kaggle model sonucu (ekip 10):** V4.3 80x80 koşusu asenkron başlatıldı, tamamlanmadı (`kaggle_v43_launch.json`: LAUNCHED != COMPLETED). 62/80 hedef TEST_DATA_INSUFFICIENT. Sonuç alınıp kilitli sette yeniden doğrulanmadan model üretime/analize AÇILMAZ; yeni motor sürümü `MODEL_ASSETS`'e eklenmez.
-2. **Specialist ajan canlı performansı (ekip 20):** branch hâlâ push edilmedi; `LLMSpecialistAgent` stub ile test edildi. Ekip 20 branch açıp `SpecialistAgent` protokolüne uyduğunda gerçek retrieval/LLM kalibrasyonu yapılacak.
+2. **Specialist ajan canlı performansı (ekip 20):** offline yönlendirme/retrieval ölçümleri merge ağacında doğrulandı (71/71), ancak canlı sağlayıcılı uçtan uca kalite bu ortamda yenilenemedi (sağlayıcı anahtarı yok; kayıtlı n=17: pass 0 / partial 0,353). `surgical_disease` yönlendirme 0,05 zayıf; 9 dosya OCR başarısız + 1 SharePoint klasörü (403) eksik kaynak olarak duruyor. Production migration (`python -m app.migrate`) sahibin kararı — ÇALIŞTIRILMADI.
 3. **Voice shadow saha koşusu (ekip 30):** altyapı ve 116 sentetik senaryo hazır; canlı koşular `evaluation/ai_motor_shadow/runs/` altında lokal çalıştırılır (gitignore). Canlı sağlayıcı çağrısı bu raporda bilinçli yapılmadı (production bütçesi + canlı sağlayıcı yasağı sınırı).
 4. **Şema 1.1.0 beklentisi:** ekip 30'nun `DataState` (PLANNED/HISTORICAL), zengin konuşmacı taksonomisi (FAMILY/OTHER), `fdi_tooth` ve `EntryKind` (RISK_FLAG vb.) master şemada karşılıksız — köprü bunları `unmapped` raporluyor; şema 1.1.0'da master'a alınması kararı ekiplerle #287'de netleşecek.
 5. **Gerçek yük testi:** yapılmadı; 60–69 bin kullanıcı gibi kapasite iddiaları yazılmadı.
 
 ## 11. Teslimat listesi
 
-- [x] Entegrasyon branch'i: `ai-motor/00-integration-coordinator-20261227` (taban `adcfe06`; ekip 10 + 30 commitleri cherry-pick ile birleştirildi)
-- [x] `ClinicalEvidenceBundle` şeması (Pydantic v2 + JSON Schema): `app/clinical_evidence_bundle.py`
-- [x] Adaptörler: `app/unified_engine_adapters.py` + ekip köprüleri: `app/unified_engine_bridges.py`
+- [x] Entegrasyon branch'i: `ai-motor/00-integration-coordinator-20261227` @ `f2309c4` (taban `adcfe06`; ekip 10 + 30 cherry-pick, ekip 20 kontrollü merge `155c9f6`)
+- [x] `ClinicalEvidenceBundle` şeması (Pydantic v2 + JSON Schema): `app/clinical_evidence_bundle.py` — SPECIALTY_KEYS 23 anahtara genişletildi (Ekip 20 birleşme kararı)
+- [x] Adaptörler: `app/unified_engine_adapters.py` + ekip köprüleri: `app/unified_engine_bridges.py` + Ekip 20 `SpecialistAgentAdapter` (kanonik mod)
 - [x] Orkestratör (flag kapalı): `app/unified_clinical_engine.py`
 - [x] Bağımsız shadow harness: `scripts/unified_engine_shadow.py` + `tests/fixtures/unified_engine_case.json` (+ ekip 30 `ai_motor/shadow_runner.py`, 116 senaryo)
 - [x] Kaggle entegrasyon raporu: `evaluation/vision/*` (ekip 10; 62/80 veri yetersiz, 1 ACCEPT, V4.3 asenkron)
+- [x] Specialist/Academic entegrasyon raporu: ekip 20 `docs/specialist-agents/*` + `eval/benchmark/*` (PR #291); merge inceleme notları bu dosyada §6
 - [x] Voice entegrasyon raporu: `evaluation/ai_motor_shadow/*` + `docs/ai-motor-shadow-20261227.md` (ekip 30)
 - [x] Karşılaştırma kanıtı (offline, sentetik): `artifacts/unified_engine/case-shadow01.shadow-report.json`
 - [x] Doğruluk/klinik risk matrisi + maliyet izi modeli (§7, §8)
-- [x] Regresyon/güvenlik testleri: entegre ağaçta 170 + 727 + 31 passed
+- [x] Regresyon/güvenlik testleri: merge sonrası gerçek çıktılar 71+79+69+14+27 passed + guard smoke (§9)
 - [x] Ekip durum raporu: bu doküman §6 + issue #287
 - [x] Eksik işler ve nedenleri (§10)
-- [x] Taslak entegrasyon PR'ı: `ai-motor/00-integration-coordinator-20261227` → `main` (DRAFT; merge yok)
+- [x] Taslak entegrasyon PR'ı: PR #290 (`ai-motor/00-integration-coordinator-20261227` → `main`, DRAFT; merge yok)
