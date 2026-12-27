@@ -51,7 +51,8 @@ def load_key(path: str) -> dict[str, dict]:
 # ----------------------------- OFFLINE FAZI ----------------------------------
 
 def phase_offline(questions: list[dict], key: dict[str, dict], sample: int,
-                  seed: int, out: str) -> None:
+                  seed: int, out: str, metrics_only: bool = False,
+                  results_out: str = "") -> None:
     from app.specialists import knowledge_pack
     from app.specialists.routing import route_question
 
@@ -133,9 +134,18 @@ def phase_offline(questions: list[dict], key: dict[str, dict], sample: int,
                 "routed": round(sum(1 for r in rows if r["golden_spec_in_routed"]) / len(rows), 4),
             }
     with open(out, "w", encoding="utf-8") as fh:
-        json.dump({"metrics": metrics, "results": results}, fh, ensure_ascii=False)
+        if metrics_only or results_out:
+            # Büyük tam-set koşularında satır bazlı dosya repoya girmez;
+            # yalnızca --results-out ile istenirse ayrı yola yazılır.
+            json.dump({"metrics": metrics}, fh, ensure_ascii=False)
+            if results_out:
+                with open(results_out, "w", encoding="utf-8") as rfh:
+                    json.dump({"metrics": metrics, "results": results}, rfh,
+                              ensure_ascii=False)
+        else:
+            json.dump({"metrics": metrics, "results": results}, fh, ensure_ascii=False)
     print(json.dumps(metrics, ensure_ascii=False, indent=1)[:2500])
-    print(f"yaz: {out}")
+    print(f"yaz: {out}" + (f" | satır sonuçları: {results_out}" if results_out else ""))
 
 
 # ------------------------------- ORTAK ---------------------------------------
@@ -149,6 +159,10 @@ def main() -> None:
     ap.add_argument("--live-n", type=int, default=24)
     ap.add_argument("--seed", type=int, default=2027)
     ap.add_argument("--out", default="")
+    ap.add_argument("--metrics-only", action="store_true",
+                    help="satır bazlı sonuçları yazma (tam 104k koşusu için; repo boyut koruması)")
+    ap.add_argument("--results-out", default="",
+                    help="satır bazlı sonuçları ayrı dosyaya yaz (repo DIŞI yol önerilir)")
     args = ap.parse_args()
 
     questions = load_questions(args.questions)
@@ -157,7 +171,8 @@ def main() -> None:
                                    f"{args.phase}_results.json")
 
     if args.phase == "offline":
-        phase_offline(questions, key, args.sample, args.seed, out)
+        phase_offline(questions, key, args.sample, args.seed, out,
+                      metrics_only=args.metrics_only, results_out=args.results_out)
     elif args.phase == "live":
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from run_examiner_live import run_live  # scripts/eval içinde
