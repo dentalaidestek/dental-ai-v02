@@ -180,7 +180,7 @@ _BUNDLE_FIELDS = (
     "bundle_version", "question", "relevant_specialists", "specialty_justifications",
     "sourced_knowledge_units", "clinical_claims", "uncertainties", "missing_information",
     "inter_specialist_contradictions", "source_quality", "overall_confidence",
-    "evidence_grading", "source_priority_note", "backbone",
+    "evidence_grading", "bibliography_only", "source_priority_note", "backbone",
 )
 
 
@@ -313,9 +313,10 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
             "confidence_cap": grading.confidence_cap(bundle_source_tier),
             "rules": grading.grading_rules(),
         },
+        "bibliography_only": record.get("bibliography_only") or [],
         "overall_confidence": overall_confidence,
         "source_priority_note": (
-            "Ders notları eğitim/sınav amaçlıdır; gerçek hasta kararlarında güncel "
+            "Ders notları eğitim/sınav amaçlıdır; bibliyografik-only kayıtlar tam metin değildir ve klinik iddiayı desteklemez; gerçek hasta kararlarında güncel "
             "resmi kılavuz ve sistematik incelemeler daha üst önceliklidir. Çelişkilerde "
             "iki görüş de bundle içinde korunur."),
         "backbone": record.get("backbone") or {},
@@ -529,7 +530,8 @@ class SpecialistAgentAdapter:
             return _abstain(f"Sağlayıcı zinciri yanıt veremedi ({exc}); değerlendirme üretilemedi.")
 
         evidence: list[EvidenceUnit] = []
-        for item in items[:_MAX_EVIDENCE_UNITS]:
+        clinical_items = [item for item in items if item.clinical_use][:_MAX_EVIDENCE_UNITS]
+        for item in clinical_items:
             source_id = _pack_unit_source_id(item.specialty, item.source_file,
                                              item.source_section, item.source_page)
             item_tier = item.evidence_tier or grading.tier_for_unit(
