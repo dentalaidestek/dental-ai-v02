@@ -217,6 +217,17 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(current.schema_version, "1.1.0")
         self.assertEqual(legacy.schema_version, "1.0.0")
 
+    def test_unverified_diarization_is_blocked_not_promoted(self):
+        from ai_motor.contracts import SpeakerAttribution
+
+        bundle = self._bundle([_team30_entry(
+            speaker_attribution=SpeakerAttribution.DIARIZATION_VERIFIED,
+        )])
+        facts, _, unmapped = facts_from_team30_bundle(bundle)
+        self.assertEqual(facts, [])
+        self.assertEqual(len(unmapped), 1)
+        self.assertIn("speaker_attribution", unmapped[0])
+
     def test_quote_missing_downgrades_to_model_generated(self):
         # Ekip 30 sözleşmesi alıntısız ses girişini üretimde reddeder (ayrıca pydantic
         # bundle'a yerleştirirken yeniden doğrular). Bu test köprünün savunma
