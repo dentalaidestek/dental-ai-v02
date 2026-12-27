@@ -19,7 +19,7 @@
    },
    "dental_materials": {
     "n": 138,
-    "hit12": 1.0,
+    "hit12": 1,
     "routed": 0.2029
    },
    "emergency_first_aid": {
@@ -109,5 +109,9 @@
    }
   },
   "build": "18.762 birim — TAM 104.459 soru koşusu, hibrit retrieval w=1.6 + routing v2 (hastalık-adı sinyali + tanim filtresi), seed=2027, 2026-12-28; süre ~37 dk tek düzlem, 0 sağlayıcı çağrısı; önceki koşumla retrieval metrikleri birebir (0.8773)"
- }
+ },
+ "dataset_scope": "historical 18,762-unit / 104,459-question baseline before 72 verified treatment references were added",
+ "current_active_pack_units": 18834,
+ "verified_treatment_reference_units_added_after_snapshot": 72,
+ "current_active_pack_coverage": false
 }
