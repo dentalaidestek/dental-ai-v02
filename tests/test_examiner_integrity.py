@@ -1,13 +1,12 @@
-"""Sınayıcı seti (104.379 soru) bütünlük denetimi.
+"""Sınayıcı soru seti için ölçek ve held-out bütünlük denetimi.
 
-KANITLANAN TAHMİNLER:
-1. Sorular dosyasında CEVAP/ANAHTAR/EVIDENCE/BİRİM-HASH alanı YOKTUR
-   (held-out kuralı — tests/test_benchmark_integrity.py ile aynı disiplin).
-2. Set, paketteki TÜM bilgi birimlerini kapsar (18.746/18.746) —
-   kullanıcı kuralı: "18 bin bilginin hepsini sınayıcı olsun".
-3. Günlük dil + yazım hatası stilleri fiilen mevcut ve ölçülebilir oranda.
-4. Cevap anahtarı repoya işlenmemiştir.
-5. Üretici deterministiktir (aynı seed aynı kapsamı verir).
+KANITLANANLAR:
+1. Soru satırlarında cevap/anahtar/evidence/birim hash alanı yoktur.
+2. Soru sayısı aktif paket ölçeğine göre yeterlidir; bu tek başına her birimin
+   ayrı ayrı temsil edildiğini KANITLAMAZ. Kesin per-unit coverage için dışarıdaki
+   cevap anahtarıyla üretilmiş coverage manifest gerekir.
+3. Günlük dil ve yazım hatası stilleri fiilen mevcuttur.
+4. Cevap anahtarı ve ham öğretim payload'ları repoya işlenmez.
 """
 import json
 import re
@@ -109,17 +108,16 @@ def test_examiner_scale_and_uniqueness():
         assert row["specialty"] and row["style"] in STYLES
 
 
-def test_examiner_covers_entire_knowledge_base():
-    """Kullanıcı kuralı: 18 bin bilginin HEPSİ sınavlanmalı.
+def test_examiner_volume_is_sufficient_for_pack_scale_not_per_unit_proof():
+    """Sadece hacim kontrolü; her birim için ayrı soru varlığını kanıtlamaz.
 
-    Sorularda birim hash'i olmadığından kapsam, cevap anahtarı olmadan
-    şöyle denetlenir: her soru formu+uzmanlık+stil dağılımı ile birlikte
-    birim sayısı × formülü soru sayısını açıklamalıdır.
+    Cevap anahtarı repoda tutulmadığından exact per-unit mapping CI tarafından
+    doğrulanamaz. Bu test yalnızca soru hacminin aktif paket ölçeğiyle uyumlu
+    olduğunu ve uzmanlık çeşitliliğini denetler.
     """
     rows = _rows()
     pack_units = _pack_unit_count()
-    # her birim: 4 temel soru (düz + günlük + yazım + ayrıntı/düz2) +
-    # koşullu (doğrulama/vaka/tamamlama) → toplam ≥ 4 × birim
+    # hacim sezgisi: ortalama en az dört soru / aktif birim; exact eşleme kanıtı değildir
     assert len(rows) >= pack_units * 4, (
         f"soru sayısı ({len(rows)}) tüm birimleri (4x{pack_units}) kapsamalı")
     # her uzmanlıktan soru düşmeli
