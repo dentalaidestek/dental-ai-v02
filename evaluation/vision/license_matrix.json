@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_utc": "2026-12-27T19:04:28Z",
+ "generated_utc": "2026-12-27T20:33:01Z",
  "team": "AI-MOTOR/10 Kaggle Vision",
  "order_reference": "#287 2026-12-27 koordinasyon müdahalesi, Ekip 10 madde 4",
  "policy": {
@@ -9,11 +9,11 @@
   "no_silent_growth": "New automatic sources require an explicit allowlist decision in tests/test_training_sources.py; growth is tested, not assumed."
  },
  "counts": {
-  "total_sources": 43,
+  "total_sources": 62,
   "automatic_transport": 8,
   "commercial_pool": 6,
   "research_test_track": 2,
-  "non_automatic": 35
+  "non_automatic": 54
  },
  "sources": [
   {
@@ -422,6 +422,215 @@
    "license_lane": "commercial_ok",
    "pool": "non_automatic",
    "locator": "sizlingdhairya1/oral-infection"
+  },
+  {
+   "key": "pano1667_figshare",
+   "access": "public_figshare",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.6084/m9.figshare.32846093.v1"
+  },
+  {
+   "key": "md_opg_peds",
+   "access": "public_zenodo",
+   "acquisition_layer": "unattended_downloadable_pending_file_check",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://zenodo.org/records/17786082"
+  },
+  {
+   "key": "gingivitisseg_961",
+   "access": "public_zenodo",
+   "acquisition_layer": "unattended_downloadable_pending_file_check",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.5281/zenodo.21098897"
+  },
+  {
+   "key": "opg_seg_numbering",
+   "access": "public_zenodo",
+   "acquisition_layer": "unattended_downloadable_pending_file_check",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://zenodo.org/records/10538750"
+  },
+  {
+   "key": "dentex_zenodo_2023",
+   "access": "public_zenodo",
+   "acquisition_layer": "unattended_downloadable_pending_file_check",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0 (Zenodo) vs CC BY-NC-SA 4.0 (HF mirror) — conflict",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://zenodo.org/records/7812323"
+  },
+  {
+   "key": "dentalopg_sixclass_232",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY-NC 4.0",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/c4hhrkxytw/4"
+  },
+  {
+   "key": "periapical_929_jordan",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PERIAPICAL",
+   "automatic_transport": false,
+   "license_observed": "CC BY-NC 4.0",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.1016/j.dib.2024.110539"
+  },
+  {
+   "key": "exan_mtm",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY-NC 4.0",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/t8k59p35p6/1"
+  },
+  {
+   "key": "panoradent_1295",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "license not machine-readable; manual check",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/2w8ppb94s4"
+  },
+  {
+   "key": "airc_labden_plaque",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "license not machine-readable; manual check",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.17632/g8yhdvgjy2.3"
+  },
+  {
+   "key": "varying_views_teeth_9562",
+   "access": "public_mendeley",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "CC (version unspecified)",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/6zsnhrds9t/1"
+  },
+  {
+   "key": "multicenter_pan_6580",
+   "access": "publication_only_no_verified_download",
+   "acquisition_layer": "publication_only_no_verified_download",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "owner-requested non-commercial (Baidu README)",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://github.com/qinxin99/qinxini"
+  },
+  {
+   "key": "tufts_tdd_pan",
+   "access": "gated_manual_approval",
+   "acquisition_layer": "gated_manual_approval",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "https://tdd.ece.tufts.edu/"
+  },
+  {
+   "key": "dolchid_cbct",
+   "access": "public_figshare",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.6084/m9.figshare.30156622"
+  },
+  {
+   "key": "biofilm_prostheses",
+   "access": "public_zenodo",
+   "acquisition_layer": "unattended_downloadable_pending_file_check",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.5281/zenodo.22813487"
+  },
+  {
+   "key": "mmoral_opg_bench",
+   "access": "huggingface_rate_limited_probe",
+   "acquisition_layer": "unclassified",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "OralGPT/MMOral-OPG-Bench"
+  },
+  {
+   "key": "emr_pano_clinical",
+   "access": "public_figshare",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "license field empty at figshare",
+   "license_lane": "unknown",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.6084/m9.figshare.32219928"
+  },
+  {
+   "key": "akudental_333",
+   "access": "publication_only_no_verified_download",
+   "acquisition_layer": "publication_only_no_verified_download",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "non-commercial academic research (article terms)",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.1186/s12903-025-07645-0"
+  },
+  {
+   "key": "pulp_exposure_dataset",
+   "access": "public_figshare",
+   "acquisition_layer": "downloadable_after_manual_fetch",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "CC BY-NC (review table)",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://doi.org/10.6084/m9.figshare.23930368.v1"
   },
   {
    "key": "children_pano_80x80",
