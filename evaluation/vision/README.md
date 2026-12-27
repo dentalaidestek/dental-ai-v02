@@ -13,6 +13,9 @@ Branch `ai-motor/10-kaggle-vision-20261227` · base `origin/main` @ `adcfe0601b`
 | `vision_integration_contract_v1.md` | PROPOSAL v1 of the vision-side ClinicalEvidenceBundle (add-only adapter, `is_definitive_diagnosis=false`, verification statuses, unsupported/unresolved surfacing) + open items for Team 00 | Field list from the coordination brief; adapter in `vision_service/clinical_evidence_bundle.py` |
 | `kaggle_v43_launch.json` | **CORRECTED (schema 2):** the V4.3 continuation kernel was prepared but **NOT actually pushed/launched** — the original schema-1 "queued" claim was premature (kernel_id was a copy of the V4.2 id, timestamp was a placeholder). Includes exact re-launch steps and evidence for/against. | Team re-verification pass, 2026-12-27 |
 | `consolidated_report_20261228.md` | **Consolidated cross-team report:** V4.3 launch correction, Team 00 bridge mismatch found+fixed (findings alias + review_state), full briefing checklist status, remaining blockers | Cross-team audit of branches 00/20/30 + issue #287, 2026-12-28 |
+| `license_matrix.json` | **Lisans matrisi** (#287 emri): 43 kaynak edinilebilirlik katmanı + lisans şeridi + havuz kararı; NC/Unknown ticari eğitim havuzuna giremez | source_catalog.py live checks 2026-12-27 + scripts/license_matrix.py 2026-12-28 |
+| `scripts/../scripts/manifest_leakage_audit.py` | **Sızıntı denetim aracı**: eğitim görüntü manifesti ↔ 564 kilitli holdout hash karşılaştırması; LEAKAGE_FREE olmadan UNKNOWN_NO_TRAIN_MANIFEST kapanamaz | #287 ZORUNLU İŞ TAKİBİ emri, 2026-12-28 |
+| `status_response_20261228.md` | **ZORUNLU İŞ TAKİBİ yanıtı** (5 madde formatı) + Ekip 00/20/30 talimatları | #287 24-saat yanıt yükümlülüğü, 2026-12-28 |
 | `missing_data_and_blockers.md` | DATA_INSUFFICIENT target groups, license/commercial blockers (L0), access blockers, process blockers, prioritized next steps | Aggregation of the verified evidence files |
 
 Key code deliverables on this branch (outside this folder):

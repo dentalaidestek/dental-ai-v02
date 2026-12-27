@@ -1,14 +1,49 @@
 import unittest
 
-from training.source_catalog import SOURCES, automatic_sources
+from training.source_catalog import (
+    SOURCES,
+    automatic_sources,
+    commercial_training_sources,
+    license_lane_is_valid,
+    research_test_sources,
+)
 from training.vision48_specialists import NAMES31, NAMES_Z
 from vision_service.motors.catalog import FINDING_CATALOG
 
 
 class TrainingSourceTests(unittest.TestCase):
     def test_automatic_training_sources_exist(self):
+        # Transport layer: unattended-downloadable sources. Fixed allowlist of the
+        # two original specialist tracks plus the verified 80x80 continuation
+        # inputs — new entries require an explicit decision, not silent growth.
         keys = {s.key for s in automatic_sources()}
-        self.assertEqual(keys, {"kaggle31", "zenodo14"})
+        self.assertEqual(keys, {
+            "kaggle31", "zenodo14",
+            "children_pano_80x80", "periapical_extra_80x80", "dental_xray_seg64_80x80",
+            "oral_cancer_photo_80x80", "mouth_oral_diseases_80x80", "oral_lesion_malignancy_80x80",
+        })
+
+    def test_commercial_pool_excludes_nc_and_unknown_licenses(self):
+        # License-classified pools: every automatic source has a valid lane and
+        # NC/unknown sources can never enter the commercial training pool.
+        automatic = automatic_sources()
+        for s in automatic:
+            self.assertTrue(license_lane_is_valid(s.license_lane), s.key)
+        commercial = {s.key for s in commercial_training_sources()}
+        research = {s.key for s in research_test_sources()}
+        # Partition: every automatic source lands in exactly one pool.
+        self.assertEqual(commercial | research, {s.key for s in automatic})
+        self.assertFalse(commercial & research)
+        # Observed non-commercial / unknown licenses must be excluded from commercial.
+        self.assertNotIn("dental_xray_seg64_80x80", commercial)  # CC BY-NC-SA 4.0
+        self.assertIn("dental_xray_seg64_80x80", research)
+        self.assertNotIn("mouth_oral_diseases_80x80", commercial)  # license Unknown
+        self.assertIn("mouth_oral_diseases_80x80", research)
+        # Permissive lanes stay commercial-eligible.
+        for key in ("kaggle31", "zenodo14", "children_pano_80x80",
+                    "periapical_extra_80x80", "oral_cancer_photo_80x80",
+                    "oral_lesion_malignancy_80x80"):
+            self.assertIn(key, commercial)
 
     def test_specialist_tracks_do_not_retrain_existing_nine_as_outputs(self):
         pinned = {
