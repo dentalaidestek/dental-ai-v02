@@ -96,12 +96,12 @@ test('V100: Tedavi butonu formu tam kendi üstüne kilitler (measureInWindow hed
   assert.ok(profile.includes('Math.max(0,'),'kaydırma hedefi asla negatif olamaz');
 });
 
-test('Sürüm damgası V101: app.json 101 / 0.2.24 ve package.json 0.2.24',()=>{
+test('Sürüm damgası V102: app.json 102 / 0.2.25 ve package.json 0.2.25',()=>{
   const appJson=JSON.parse(read('app.json'));
-  assert.equal(appJson.expo.android.versionCode,101,'versionCode 101 (artifact dental-ai-beta-V101)');
-  assert.equal(appJson.expo.version,'0.2.24');
+  assert.equal(appJson.expo.android.versionCode,102,'versionCode 102 (artifact dental-ai-beta-V102)');
+  assert.equal(appJson.expo.version,'0.2.25');
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'0.2.24');
+  assert.equal(pkg.version,'0.2.25');
   // Bildirim zinciri guard'ı derlemeye gömülü kalmalı (kullanıcı koşulu).
   assert.equal(pkg.scripts.postinstall,'node tests/notificationGuard.cjs','notificationGuard postinstall\'da kalmalı');
   assert.ok(pkg.scripts['test:beta'].includes('tests/v100clinicFiltersAndTreatmentFocus.cjs'),'V100 sözleşmeleri beta paketinde koşmalı');

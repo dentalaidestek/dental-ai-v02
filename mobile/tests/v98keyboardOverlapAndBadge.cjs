@@ -107,10 +107,10 @@ test('Bildirim sistemi koruması: guard testi + prebuild guard + postinstall + s
   assert.ok(!fs.existsSync(path.join(root,'scripts/apply-v98-patch.js')),'V98 yama yükleyici kaldırıldı (kaynaklar mainde)');
 });
 
-test('Sürüm damgası V101: app.json 101 / 0.2.24 ve package.json 0.2.24',()=>{
+test('Sürüm damgası V102: app.json 102 / 0.2.25 ve package.json 0.2.25',()=>{
   const appJson=JSON.parse(read('app.json'));
-  assert.equal(appJson.expo.android.versionCode,101);
-  assert.equal(appJson.expo.version,'0.2.24');
+  assert.equal(appJson.expo.android.versionCode,102);
+  assert.equal(appJson.expo.version,'0.2.25');
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'0.2.24');
+  assert.equal(pkg.version,'0.2.25');
 });

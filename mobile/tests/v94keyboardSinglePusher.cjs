@@ -58,8 +58,8 @@ test('Danışmanlıklar ~6 satır görünür; metin biraz büyük (V94)',()=>{
   assert.ok(!modern.includes('height:38,width:38,borderRadius:19'),'eski 38px avatar kalmadı');
 });
 
-test('app.json versionCode ≥94 (V101: mevcut sürüm damgası 101/0.2.24)',()=>{
+test('app.json versionCode ≥94 (V102: mevcut sürüm damgası 102/0.2.25)',()=>{
   const conf=JSON.parse(fs.readFileSync(path.join(__dirname,'../app.json'),'utf8'));
-  assert.ok(conf.expo.android.versionCode>=94,'versionCode en az 94 olmalı (V94 artifact dental-ai-beta-V94; V101=101)');
-  assert.ok(['0.2.17','0.2.18','0.2.19','0.2.20','0.2.21','0.2.22','0.2.23','0.2.24'].includes(conf.expo.version),'sürüm etiketi 0.2.17 (V94) … 0.2.24 (V101)');
+  assert.ok(conf.expo.android.versionCode>=94,'versionCode en az 94 olmalı (V94 artifact dental-ai-beta-V94; V102=102)');
+  assert.ok(['0.2.17','0.2.18','0.2.19','0.2.20','0.2.21','0.2.22','0.2.23','0.2.24','0.2.25'].includes(conf.expo.version),'sürüm etiketi 0.2.17 (V94) … 0.2.25 (V102)');
 });
