@@ -31,22 +31,25 @@ _DRAFT_CONTRACT = (
 )
 
 
-def _build_context(specialty_key: str, queries, runtime_session) -> tuple[str, list[dict], list]:
-    """queries: tek soru metni veya sorgu listesi (her biri ayrı aranır, birleşir).
+def _build_context(specialty_key: str, queries, runtime_session,
+                   *, retrieved_items: list | None = None) -> tuple[str, list[dict], list]:
+    """Sorguları ayrı arar; önceden getirilmiş birim verilirse ikinci retrieval yapmaz.
 
     Üçüncü dönüş değeri retrieval'in döndürdüğü KnowledgeItem listesidir; bilgi
     düzeyi çelişki tespiti (madde ③) ve kaynak seviyesi (madde ⑦) bunları kullanır.
     """
-    items = knowledge_pack.retrieve_multi(specialty_key, queries, top_k=12,
-                                           include_shared=True,
-                                           runtime_session=runtime_session)
+    items = retrieved_items if retrieved_items is not None else knowledge_pack.retrieve_multi(
+        specialty_key, queries, top_k=12, include_shared=True,
+        runtime_session=runtime_session
+    )
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
     return context, [item.citation() for item in items], items
 
 
 def specialist_draft(specialty_key: str, question: str, runtime_session=None,
-                     *, retrieval_queries: list[str] | None = None) -> dict:
+                     *, retrieval_queries: list[str] | None = None,
+                     retrieved_items: list | None = None) -> dict:
     """Bir uzman ajanın bağımsız değerlendirmesi.
 
     question: kullanıcıya gösterilen asıl soru (taslak promptuna aynen girer).
@@ -55,8 +58,10 @@ def specialist_draft(specialty_key: str, question: str, runtime_session=None,
     buraya gelir — soru metnini kirletmez, erişimi besler.
     """
     spec = specialty(specialty_key)
-    context, citations, _items = _build_context(specialty_key,
-                                                 retrieval_queries or [question], runtime_session)
+    context, citations, _items = _build_context(
+        specialty_key, retrieval_queries or [question], runtime_session,
+        retrieved_items=retrieved_items,
+    )
     return _draft_from_context(specialty_key, question, context, citations)
 
 

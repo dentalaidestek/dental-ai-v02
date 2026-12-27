@@ -335,3 +335,36 @@ def test_non_canonical_specialty_still_produces_assessment(monkeypatch):
     assert assessment.specialty == "forensic_dentistry"
     for field in ("status", "summary", "evidence", "uncertainties"):
         assert hasattr(assessment, field)
+
+
+def test_agent_adapter_reuses_retrieved_items_without_second_search(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    calls = {"retrieve": 0, "retrieve_multi": 0}
+    item = knowledge_pack.KnowledgeItem(
+        specialty="endodontics",
+        topic="Pulpa",
+        subtopic="Irreversible pulpitis",
+        unit_kind="definition",
+        statement="Irreversible pulpitis geri dönüşsüz pulpa iltihabıdır.",
+        details="Sentetik test birimi.",
+        source_file="endodontics/test.pdf",
+        source_section="Pulpa hastalıkları",
+        source_page=3,
+        origin="notes",
+    )
+
+    def retrieve(*args, **kwargs):
+        calls["retrieve"] += 1
+        return [item]
+
+    def retrieve_multi(*args, **kwargs):
+        calls["retrieve_multi"] += 1
+        raise AssertionError("aynı uzman değerlendirmesinde ikinci retrieval yapılmamalı")
+
+    monkeypatch.setattr(knowledge_pack, "retrieve", retrieve)
+    monkeypatch.setattr(knowledge_pack, "retrieve_multi", retrieve_multi)
+    monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (_DRAFT_OK, "stub:endo"))
+
+    assessment = SpecialistAgentAdapter("endodontics").assess([], [], [])
+    assert assessment.evidence
+    assert calls == {"retrieve": 1, "retrieve_multi": 0}

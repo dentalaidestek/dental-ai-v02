@@ -497,7 +497,8 @@ class SpecialistAgentAdapter:
                             "kaynaksız iddia üretilmez.")
         try:
             draft = specialist_draft(self.specialty, prompt,
-                                     retrieval_queries=[prompt])
+                                     retrieval_queries=[prompt],
+                                     retrieved_items=items)
         except SpecialistUnavailable as exc:
             return _abstain(f"Sağlayıcı zinciri yanıt veremedi ({exc}); değerlendirme üretilemedi.")
 
