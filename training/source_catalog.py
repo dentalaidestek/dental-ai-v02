@@ -11,6 +11,18 @@ class TrainingSource:
     modality: str
     target_signals: tuple[str, ...]
     note: str
+    # License lane observed at the primary artifact (live API/HTTP check, 2026-12-27).
+    # "commercial_ok"  : permissive license observed (CC0/Apache-2.0/CC-BY-4.0) — may enter
+    #                    the commercial candidate training pool.
+    # "research_only"  : NC/share-alike or otherwise non-commercial terms observed —
+    #                    research/test track only, must never silently back a commercial
+    #                    production motor.
+    # "unknown"        : license not confirmable at the artifact — research/test track only
+    #                    until a written license or permission exists.
+    license_lane: str = "unknown"
+
+
+_LICENSE_LANES = ("commercial_ok", "research_only", "unknown")
 
 
 SOURCES = {
@@ -26,6 +38,7 @@ SOURCES = {
             "BONE_DEFECT_HELPER",
         ),
         note="31-class public panoramic source. Existing pinned nine findings are excluded from retraining.",
+        license_lane="commercial_ok",  # Apache 2.0 (live check 2026-12-27)
     ),
     "zenodo14": TrainingSource(
         key="zenodo14",
@@ -37,6 +50,7 @@ SOURCES = {
             "APICAL_SURGERY", "ROOT_RESORPTION_GENERIC", "ORTHODONTIC_APPLIANCE",
         ),
         note="Open 14-class panoramic source used as a specialist track.",
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-27)
     ),
     "roboflow_rvg18": TrainingSource(
         key="roboflow_rvg18",
@@ -61,6 +75,7 @@ SOURCES = {
         ),
         note="3k-image, 87-label instance-segmentation source; exact labels include SHORTENED RCT, ROOT CANAL BEYOND APEX, Unerupted, Calculus and VERTICAL BONE LOSS.",
     ),
+
     "roboflow_apex_resorption": TrainingSource(
         key="roboflow_apex_resorption",
         access="hosted_model_or_export_required",
@@ -364,6 +379,7 @@ SOURCES = {
             "CARIES", "FILLING", "CROWN", "MISSING_TOOTH", "ROOT_CANAL_TREATED",
         ),
         note="Children's panoramic dataset, 2,212,146,628 bytes, CC0 Public Domain (2026-12-27 API check). Pediatric cohort: never mix with adult holdout statistics; exact-class mapping only (PAN_EXACT line of the 80x80 continuation).",
+        license_lane="commercial_ok",  # CC0 (live check 2026-12-27)
     ),
     "periapical_extra_80x80": TrainingSource(
         key="periapical_extra_80x80",
@@ -372,6 +388,7 @@ SOURCES = {
         modality="PERIAPICAL",
         target_signals=("APICAL_PERIODONTITIS_PAI",),
         note="Dental periapical X-rays, 83,473,574 bytes, Apache 2.0 (2026-12-27 API check). Exact labels 'apical periodontitis'/'periapical lesion' map to APICAL_PERIODONTITIS_PAI only.",
+        license_lane="commercial_ok",  # Apache 2.0 (live check 2026-12-27)
     ),
     "dental_xray_seg64_80x80": TrainingSource(
         key="dental_xray_seg64_80x80",
@@ -380,6 +397,7 @@ SOURCES = {
         modality="PANORAMIC",
         target_signals=("TOOTH_SEGMENTATION_HELPER", "FDI_HELPER"),
         note="Semantic segmentation/object detection dataset, 59,915,086 bytes, CC BY-NC-SA 4.0 (2026-12-27 API check). NON-COMMERCIAL: research/test-track only; must never silently back a commercial production motor.",
+        license_lane="research_only",  # CC BY-NC-SA 4.0 — NC: commercial training pool forbidden
     ),
     "oral_cancer_photo_80x80": TrainingSource(
         key="oral_cancer_photo_80x80",
@@ -388,6 +406,7 @@ SOURCES = {
         modality="INTRAORAL_PHOTO",
         target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
         note="Oral cancer classification photos, 212,576,712 bytes, Apache 2.0 (2026-12-27 API check). Image-level classification only; never used as localization GT. Output is a lesion CANDIDATE signal, never an oral-cancer diagnosis.",
+        license_lane="commercial_ok",  # Apache 2.0 (live check 2026-12-27)
     ),
     "mouth_oral_diseases_80x80": TrainingSource(
         key="mouth_oral_diseases_80x80",
@@ -399,6 +418,7 @@ SOURCES = {
             "TOOTH_DISCOLORATION", "HYPODONTIA_CANDIDATE",
         ),
         note="Mouth and oral diseases photos, 3,997,185 bytes, license listed as Unknown (2026-12-27 API check). Research/test-track only until the license is confirmed.",
+        license_lane="unknown",  # license not confirmable — research/test track only
     ),
     "oral_lesion_malignancy_80x80": TrainingSource(
         key="oral_lesion_malignancy_80x80",
@@ -407,9 +427,40 @@ SOURCES = {
         modality="INTRAORAL_PHOTO",
         target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
         note="Oral lesions malignancy color images, 90,698,249 bytes, Apache 2.0 (2026-12-27 API check). malignant/benign folders map to ORAL_MUCOSAL_LESION_CANDIDATE only; never a definitive malignancy claim.",
+        license_lane="commercial_ok",  # Apache 2.0 (live check 2026-12-27)
     ),
 }
 
 
 def automatic_sources() -> list[TrainingSource]:
+    """Sources whose artifact can be fetched unattended (automatic_* access).
+
+    This is a TRANSPORT property only: it says the bytes are downloadable,
+    not that the license allows commercial training use. Pool selection
+    must go through commercial_training_sources() / research_test_sources().
+    """
     return [s for s in SOURCES.values() if s.access.startswith("automatic_")]
+
+
+def commercial_training_sources() -> list[TrainingSource]:
+    """Automatic sources whose observed license allows commercial use.
+
+    Only 'commercial_ok' lanes (CC0 / Apache-2.0 / CC-BY-4.0 observed at the
+    primary artifact) may back the commercial candidate training pool.
+    NC/share-alike and unknown-license sources are structurally excluded.
+    """
+    return [s for s in automatic_sources() if s.license_lane == "commercial_ok"]
+
+
+def research_test_sources() -> list[TrainingSource]:
+    """Automatic sources restricted to the research/test track.
+
+    Non-commercial (e.g. CC BY-NC-SA) or unverifiable licenses. These may be
+    used for internal research evaluation only and must never silently back
+    a commercial production motor.
+    """
+    return [s for s in automatic_sources() if s.license_lane in ("research_only", "unknown")]
+
+
+def license_lane_is_valid(lane: str) -> bool:
+    return lane in _LICENSE_LANES
