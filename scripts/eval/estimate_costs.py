@@ -29,7 +29,6 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CALLS_LOG = os.path.join(REPO, "eval", "benchmark", "live_results", "calls.log")
-LIVE_RESULTS = os.path.join(REPO, "eval", "benchmark", "live_results.json")
 OUT = os.path.join(REPO, "eval", "benchmark", "live_results", "cost_model.json")
 
 ENVELOPE = {
@@ -176,6 +175,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--price-in", type=float, default=None, help="USD / 1M girdi token")
     parser.add_argument("--price-out", type=float, default=None, help="USD / 1M çıktı token")
+    parser.add_argument("--cases", type=int, default=None, help="calls.log ile aynı koşuya ait vaka sayısı; run linkage doğrulanmış olmalı")
     parser.add_argument("--out", default=OUT)
     args = parser.parse_args()
     if (args.price_in is None) != (args.price_out is None):
@@ -187,18 +187,15 @@ def main() -> int:
     if not rows:
         print("calls.log boş/eksik:", CALLS_LOG, file=sys.stderr)
         return 1
-    case_count = None
-    try:
-        with open(LIVE_RESULTS, encoding="utf-8") as handle:
-            live = json.load(handle)
-        case_count = len(live.get("results") or [])
-    except (OSError, ValueError, TypeError):
-        pass
+    # calls.log currently has no run_id/case_id. Never infer its case count
+    # from a separate live_results.json (the tracked n=24 run is not linked).
+    case_count = args.cases
 
     measured = summarize_calls(rows)
     model = {
         "envelope": ENVELOPE,
         "measured_cases": case_count,
+        "calls_log_case_linkage_verified": case_count is not None,
         "measured_calls": measured,
         "cost": cost_table(measured, case_count, args.price_in, args.price_out),
         "offline_layers": {
