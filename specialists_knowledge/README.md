@@ -53,3 +53,10 @@ asla silinmez.
   alt başlıkların tamamı `verified` olmadan kendisini %100 kapsamda göstermez.
 - DB'ye aktarım: admin `POST /specialists/learning/import` (PACK_IMPORT işi) envanter
   satırlarını + her iki birim katmanını idempotent biçimde işler.
+
+
+## LiteraDent Tedavi Yöntemleri kaynakçası (2026-12-28)
+
+Kullanıcının sağladığı ekran görüntülerindeki 109 bibliyografik kayıt PubMed E-utilities, Crossref ve hedefli kaynak kontrolüyle sınıflandırıldı. **Yalnız 72 künyesi doğrulanan kayıt** `specialties/*/units_tedavi_referansi.jsonl` dosyalarında aktif bilgi paketine alınır. 17 kısmen doğrulanan ve 20 doğrulanamayan kayıt yalnızca `literadent_references/tedavi_referans_dogrulama.json` denetim dosyasında tutulur; knowledge-pack loader bunları retrieval'a yüklemez.
+
+Bu doğrulama bibliyografik künye kontrolüdür; tek başına tedavi önerisinin klinik olarak doğrulandığı anlamına gelmez. Kaynaklar `reference` kanıt seviyesindedir ve hekim değerlendirmesinin yerini almaz.

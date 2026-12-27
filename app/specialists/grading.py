@@ -72,7 +72,7 @@ def tier_for_unit(*, unit_kind: str = "", source_file: str = "", details: str = 
     Kurallar (belgelenmiş sıra):
     1. unit_kind == "official_statement" → resmi (units_official.jsonl katmanı;
        CDC/TİTCK gibi kurumsal bildiriler).
-    2. LiteraDENT kaynakçası (source_file "literadent.com" ile başlar):
+    2. LiteraDENT kaynakçası (source_file "literadent.com" veya "literadent.app" ile başlar):
        yayın tipinde kılavuz/uzlaşı → official; sistematik derleme →
        systematic; meta-analiz → level_1;其余 → reference.
     3. Paylaşılan dental_rag katmanı (origin == "shared") → reference
@@ -81,7 +81,7 @@ def tier_for_unit(*, unit_kind: str = "", source_file: str = "", details: str = 
     """
     if (unit_kind or "").strip().lower() == "official_statement":
         return "official"
-    if (source_file or "").startswith("literadent.com"):
+    if (source_file or "").startswith(("literadent.com", "literadent.app")):
         pub = publication_type(details or "")
         if pub:
             for needles, tier in _PUB_TYPE_RULES:

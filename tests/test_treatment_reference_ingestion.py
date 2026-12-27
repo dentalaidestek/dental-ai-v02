@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPECIALTIES = ROOT / "specialists_knowledge" / "specialties"
+AUDIT = ROOT / "specialists_knowledge" / "literadent_references" / "tedavi_referans_dogrulama.json"
+
+
+def test_only_fully_verified_treatment_references_enter_knowledge_pack():
+    paths = sorted(SPECIALTIES.glob("*/units_tedavi_referansi.jsonl"))
+    rows = [json.loads(line) for path in paths for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) == 72
+    assert all((row.get("source_section") or "").endswith("(DOGRULANDI)") for row in rows)
+    assert all(row.get("unit_kind") == "reference" for row in rows)
+
+
+def test_unverified_and_partial_references_remain_audit_only():
+    audit = json.loads(AUDIT.read_text(encoding="utf-8"))
+    counts = {}
+    for row in audit["referanslar"]:
+        status = row["durum"]
+        counts[status] = counts.get(status, 0) + 1
+    assert counts == {
+        "DOGRULANDI": 72,
+        "KISMEN_DOGRULANDI": 17,
+        "DOGRULANAMADI": 20,
+    }
+    active_ids = {
+        json.loads(line)["subtopic"].split(" · ", 1)[0]
+        for path in SPECIALTIES.glob("*/units_tedavi_referansi.jsonl")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    }
+    audit_ids = {row["id"] for row in audit["referanslar"]}
+    assert active_ids <= audit_ids
+
+
+def test_literadent_app_treatment_references_use_reference_evidence_tier():
+    from app.specialists.grading import tier_for_unit
+
+    assert tier_for_unit(
+        unit_kind="reference",
+        source_file="literadent.app — Tedavi Yöntemleri modülü referans listesi",
+        details="",
+        origin="notes",
+    ) == "reference"
