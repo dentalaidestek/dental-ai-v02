@@ -65,7 +65,7 @@ SPECIALTY_KEYS = frozenset(
 )
 
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 # ---------------------------------------------------------------------------
 # PII guard: bundle içinden doğrudan tanımlayıcı taşıyan metinleri reddet.
@@ -127,7 +127,31 @@ class FactSource(str, Enum):
 class Speaker(str, Enum):
     PATIENT = "patient"
     CLINICIAN = "clinician"
+    FAMILY = "family"
+    OTHER_PERSON = "other_person"
+    UNKNOWN = "unknown"
     SYSTEM = "system"
+
+
+class ClinicalDataState(str, Enum):
+    CURRENT = "CURRENT"
+    HISTORICAL = "HISTORICAL"
+    PLANNED = "PLANNED"
+    NEGATED = "NEGATED"
+    UNKNOWN = "UNKNOWN"
+
+
+class ClinicalEntryKind(str, Enum):
+    FACT = "FACT"
+    CONTRADICTION = "CONTRADICTION"
+    CLARIFICATION_QUESTION = "CLARIFICATION_QUESTION"
+    MISSING_INFORMATION = "MISSING_INFORMATION"
+    RISK_FLAG = "RISK_FLAG"
+
+
+class SpeakerAttribution(str, Enum):
+    MODEL_INFERRED = "MODEL_INFERRED"
+    DIARIZATION_VERIFIED = "DIARIZATION_VERIFIED"
 
 
 class EvidenceLevel(str, Enum):
@@ -206,10 +230,27 @@ class ClinicalFact(BaseModel):
     negated: bool = False
     speaker: Speaker = Speaker.PATIENT
     source: FactSource = FactSource.TRANSCRIPT
-    quote: str | None = Field(default=None, max_length=600, description="Kaynak metinden birebir kısa alıntı.")
+    quote: str | None = Field(default=None, max_length=2000, description="Kaynak metinden birebir kısa alıntı.")
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     verification: FactVerification = FactVerification.MODEL_GENERATED
     captured_at: datetime | None = None
+    # Schema 1.1.0 additive voice semantics. Defaults preserve 1.0.0 payloads.
+    data_state: ClinicalDataState = ClinicalDataState.CURRENT
+    entry_kind: ClinicalEntryKind = ClinicalEntryKind.FACT
+    speaker_attribution: SpeakerAttribution = SpeakerAttribution.MODEL_INFERRED
+    fdi_tooth: str | None = Field(default=None, pattern=r"^(?:[1-4][1-8]|[5-8][1-5])$")
+    timestamp: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _schema_11_invariants(self) -> "ClinicalFact":
+        # Keep the legacy negated boolean and the richer temporal enum coherent.
+        if self.negated and self.data_state == ClinicalDataState.CURRENT:
+            self.data_state = ClinicalDataState.NEGATED
+        elif self.data_state == ClinicalDataState.NEGATED:
+            self.negated = True
+        if self.speaker_attribution == SpeakerAttribution.DIARIZATION_VERIFIED:
+            raise ValueError("Bu akışta diarization doğrulaması yok; MODEL_INFERRED kullan.")
+        return self
 
     @model_validator(mode="after")
     def _quote_anchors_verification(self) -> "ClinicalFact":
