@@ -1,4 +1,4 @@
-# Sınayıcı Seti — 104.459 Soru (mevcut dalda izlenen baseline)
+# Sınayıcı Seti — 105.004 Soru (v3 tarihsel korpus; aktif paket kabul metriği değil)
 
 Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
 
@@ -9,7 +9,7 @@ Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=
 > soru seti 104.754 → **105.004**, birim 18.821 → **18.871** olacak biçimde yeniden üretildi.
 > Aşağıdaki canlı/öğrenme koşuları (2026-12-27/28) v2 setine aittir — tarihsel kanıt olarak korunur.
 
-> **Bütünlük düzeltmesi (28.12.2026):** Bu dalda izlenen `questions_100k.jsonl` dosyası fiilen **104.459 satırdır**. PR #285'teki 105.004 / 18.871 kapsamlı v3 dosyası bu dala taşınmadı; 37 kısmi/doğrulanamayan atıf aktif retrieval dışında tutulduğu için eski v3 korpusu aktif paketle birebir eşleşmiyor. Bu nedenle 104.459 soru, 18.762 birimlik tarihsel benchmark olarak etiketlenir; 18.834 aktif birimin her birine soru düştüğü iddia edilmez. Per-unit coverage kanıtı için güncel aktif paketle yeniden üretim ve dışarıda tutulan cevap anahtarı gerekir.
+> **Bütünlük düzeltmesi (28.12.2026):** `questions_100k.jsonl` dosyası doğrudan parse edilerek **105.004 geçerli JSON satırı**, 105.004 benzersiz ID (S000001–S105004) doğrulandı. 104.459, önceki v2 baseline sayısıdır; mevcut dosyanın satır sayısı değildir. v3 benchmark 109 tedavi referanslı tarihsel korpusu içerir (72 doğrulandı / 17 kısmen / 20 doğrulanamadı). Güncel aktif paket yalnız 72 doğrulanmış referansı içerir: **18.834 aktif birim** (18.762 taban + 72). Bu nedenle v3 offline skorları aktif paketin kabul metriği değildir; 18.834 birimin her birinin testte temsil edildiği de iddia edilmez. Aktif paketle yeniden üretilmiş soru/cevap anahtarı ve coverage raporu beklenir.
 
 ## Amaç
 
@@ -21,8 +21,8 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **104.459** (ID: S000001–S104459; deterministik, seed=2026) |
-| Kanıtlanmış üretim tabanı | **18.762 birim**; aktif bilgi paketi **18.834 birim** (18.762 taban + 72 doğrulanmış tedavi referansı). Bu dosyanın 72 yeni referansı tek tek kapsadığı kanıtlanmış değildir. |
+| Soru | **105.004** (ID: S000001–S105004; deterministik, seed=2026; v3 tarihsel korpus) |
+| Benchmark / aktif paket | **18.871 benchmark birimi** (109 referanslı v3); **18.834 aktif bilgi paketi** (18.762 taban + 72 doğrulanmış referans). Bu dosyanın 72 yeni referansı tek tek kapsadığı kanıtlanmış değildir. |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
 | Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |
