@@ -9,7 +9,6 @@ from app.clinical_evidence_bundle import (
 from app.unified_engine_adapters import (
     from_claude_review,
     from_legacy_analysis,
-    from_team30_bundle,
     from_voice_exam,
     from_vision_payload,
     literature_from_references,
