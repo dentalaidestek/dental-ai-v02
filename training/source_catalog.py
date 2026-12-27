@@ -329,6 +329,85 @@ SOURCES = {
         ),
         note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks.",
     ),
+
+    # --- 80x80 continuation line: mounted Kaggle inputs (verified live 2026-12-27) ---
+    "oral_diseases_attached": TrainingSource(
+        key="oral_diseases_attached",
+        access="attached_kaggle_input",
+        locator="salmansajid05/oral-diseases",
+        modality="INTRAORAL_PHOTO",
+        target_signals=(
+            "VISIBLE_CARIES", "CALCULUS", "GINGIVAL_INFLAMMATION", "ORAL_ULCER_CANDIDATE",
+            "TOOTH_DISCOLORATION", "HYPODONTIA_CANDIDATE",
+        ),
+        note="Mounted Kaggle source, 246,595,393 bytes, license listed as Unknown (2026-12-27 API check). Condition-folder positives only; other folders are NOT treated as exhaustive negatives. Research/test-track only until a written commercial-use permission exists.",
+    ),
+    "oral_infection_attached": TrainingSource(
+        key="oral_infection_attached",
+        access="attached_kaggle_input",
+        locator="sizlingdhairya1/oral-infection",
+        modality="INTRAORAL_PHOTO",
+        target_signals=(
+            "VISIBLE_CARIES", "CALCULUS", "GINGIVAL_INFLAMMATION", "ORAL_ULCER_CANDIDATE",
+            "TOOTH_DISCOLORATION", "HYPODONTIA_CANDIDATE",
+        ),
+        note="Mounted Kaggle source, 143,333,774 bytes, CC0 Public Domain (2026-12-27 API check). Folder semantics are consumed only when exact class labels are present; no cross-class negatives are invented.",
+    ),
+
+    # --- 80x80 V4.2 continuation: six additional acquisition candidates (verified live 2026-12-27) ---
+    "children_pano_80x80": TrainingSource(
+        key="children_pano_80x80",
+        access="automatic_kagglehub",
+        locator="truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+        modality="PANORAMIC",
+        target_signals=(
+            "CARIES", "FILLING", "CROWN", "MISSING_TOOTH", "ROOT_CANAL_TREATED",
+        ),
+        note="Children's panoramic dataset, 2,212,146,628 bytes, CC0 Public Domain (2026-12-27 API check). Pediatric cohort: never mix with adult holdout statistics; exact-class mapping only (PAN_EXACT line of the 80x80 continuation).",
+    ),
+    "periapical_extra_80x80": TrainingSource(
+        key="periapical_extra_80x80",
+        access="automatic_kagglehub",
+        locator="nadaaglan/dental-periapical-x-rays",
+        modality="PERIAPICAL",
+        target_signals=("APICAL_PERIODONTITIS_PAI",),
+        note="Dental periapical X-rays, 83,473,574 bytes, Apache 2.0 (2026-12-27 API check). Exact labels 'apical periodontitis'/'periapical lesion' map to APICAL_PERIODONTITIS_PAI only.",
+    ),
+    "dental_xray_seg64_80x80": TrainingSource(
+        key="dental_xray_seg64_80x80",
+        access="automatic_kagglehub",
+        locator="killa92/dental-x-ray-images-dataset",
+        modality="PANORAMIC",
+        target_signals=("TOOTH_SEGMENTATION_HELPER", "FDI_HELPER"),
+        note="Semantic segmentation/object detection dataset, 59,915,086 bytes, CC BY-NC-SA 4.0 (2026-12-27 API check). NON-COMMERCIAL: research/test-track only; must never silently back a commercial production motor.",
+    ),
+    "oral_cancer_photo_80x80": TrainingSource(
+        key="oral_cancer_photo_80x80",
+        access="automatic_kagglehub",
+        locator="muhammadatef/oral-cancer-images-for-classification",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
+        note="Oral cancer classification photos, 212,576,712 bytes, Apache 2.0 (2026-12-27 API check). Image-level classification only; never used as localization GT. Output is a lesion CANDIDATE signal, never an oral-cancer diagnosis.",
+    ),
+    "mouth_oral_diseases_80x80": TrainingSource(
+        key="mouth_oral_diseases_80x80",
+        access="automatic_kagglehub",
+        locator="javedrashid/mouth-and-oral-diseases-mod",
+        modality="INTRAORAL_PHOTO",
+        target_signals=(
+            "VISIBLE_CARIES", "CALCULUS", "GINGIVAL_INFLAMMATION", "ORAL_ULCER_CANDIDATE",
+            "TOOTH_DISCOLORATION", "HYPODONTIA_CANDIDATE",
+        ),
+        note="Mouth and oral diseases photos, 3,997,185 bytes, license listed as Unknown (2026-12-27 API check). Research/test-track only until the license is confirmed.",
+    ),
+    "oral_lesion_malignancy_80x80": TrainingSource(
+        key="oral_lesion_malignancy_80x80",
+        access="automatic_kagglehub",
+        locator="mohamedgobara/oral-lesions-malignancy-detection-dataset",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
+        note="Oral lesions malignancy color images, 90,698,249 bytes, Apache 2.0 (2026-12-27 API check). malignant/benign folders map to ORAL_MUCOSAL_LESION_CANDIDATE only; never a definitive malignancy claim.",
+    ),
 }
 
 

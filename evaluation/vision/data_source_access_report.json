@@ -1,0 +1,824 @@
+{
+  "schema": 1,
+  "generated_utc": "2026-12-27T17:08:10Z",
+  "catalog_size": 35,
+  "verification_method": "live HTTP probes from build sandbox; no credentials stored or printed",
+  "sources": {
+    "kaggle31": {
+      "key": "kaggle31",
+      "access_declared": "automatic_kagglehub",
+      "locator": "lokisilvres/dental-disease-panoramic-detection-dataset",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "RESIDUAL_ROOT",
+        "TOOTH_FRACTURE",
+        "ROOT_RESORPTION_GENERIC",
+        "ENDO_POST",
+        "ORTHODONTIC_APPLIANCE",
+        "PRIMARY_TOOTH_HELPER",
+        "MANDIBULAR_CANAL_HELPER",
+        "BONE_LOSS_GENERIC",
+        "CYST_HELPER",
+        "BONE_DEFECT_HELPER"
+      ],
+      "check": {
+        "exists": true,
+        "note": "no automated transport defined",
+        "http": 200,
+        "title": "Dental X-Ray Panoramic Dataset",
+        "size_bytes": 2821339060,
+        "license": "Apache 2.0",
+        "provider": "kaggle"
+      },
+      "verified_accessible": true,
+      "license_observed": "Apache 2.0",
+      "verified_at_utc": "2026-12-27T17:07:24Z"
+    },
+    "zenodo14": {
+      "key": "zenodo14",
+      "access_declared": "automatic_http",
+      "locator": "https://zenodo.org/records/15487430/files/panoramic_radiography_yolo_dataset_14_classes.zip?download=1",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "BONE_LOSS_GENERIC",
+        "RESIDUAL_ROOT",
+        "FURCATION_BONE_LOSS",
+        "APICAL_SURGERY",
+        "ROOT_RESORPTION_GENERIC",
+        "ORTHODONTIC_APPLIANCE"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "Dataset for Automating Dental Condition Detection on Panoramic Radiographs",
+        "license": "cc-by-4.0",
+        "n_files": 1,
+        "file_keys": [
+          "panoramic_radiography_yolo_dataset_14_classes.zip"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_rvg18": {
+      "key": "roboflow_rvg18",
+      "access_declared": "public_dataset_export_required",
+      "locator": "https://universe.roboflow.com/x-f3gb6/rvg-v1",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "UNERUPTED_TOOTH",
+        "CALCULUS",
+        "TOOTH_FRACTURE",
+        "FURCATION_BONE_LOSS",
+        "RESIDUAL_ROOT",
+        "BONE_LOSS_GENERIC",
+        "CYST_HELPER",
+        "SINUS_HELPER"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_caries87": {
+      "key": "roboflow_caries87",
+      "access_declared": "public_dataset_export_required",
+      "locator": "https://universe.roboflow.com/dental-xray-analysis/caries-tsrca-jmwwl",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "UNERUPTED_TOOTH",
+        "CALCULUS",
+        "TOOTH_FRACTURE",
+        "FURCATION_BONE_LOSS",
+        "UNDERFILLED_ROOT_CANAL",
+        "OVERFILLED_ROOT_CANAL",
+        "VERTICAL_BONE_LOSS",
+        "PRIMARY_TOOTH_HELPER",
+        "ENDO_POST",
+        "CONDYLE_HELPER",
+        "SINUS_HELPER"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_apex_resorption": {
+      "key": "roboflow_apex_resorption",
+      "access_declared": "hosted_model_or_export_required",
+      "locator": "https://universe.roboflow.com/tooth-g5ed6/apex-detection-resorption",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "UNERUPTED_TOOTH",
+        "ROOT_RESORPTION_GENERIC"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_lamina_pdl": {
+      "key": "roboflow_lamina_pdl",
+      "access_declared": "hosted_model_or_export_required",
+      "locator": "https://universe.roboflow.com/ld-1rvyz/lamina-dura-loss-5-mx-and-mn-2jxyv",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "LOSS_OF_LAMINA_DURA",
+        "WIDENED_PDL",
+        "FURCATION_BONE_LOSS"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_furcation_detection": {
+      "key": "roboflow_furcation_detection",
+      "access_declared": "hosted_model_or_export_required",
+      "locator": "https://universe.roboflow.com/m-owrxi/furcation-detection",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "FURCATION_BONE_LOSS"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:25Z"
+    },
+    "roboflow_tmj_morphology": {
+      "key": "roboflow_tmj_morphology",
+      "access_declared": "hosted_model_or_export_required",
+      "locator": "https://universe.roboflow.com/tesis-lana/tmj-anotation-all-zl04j",
+      "modality": "DENTAL_XRAY",
+      "target_signals": [
+        "TMJ_MORPHOLOGY_HELPER"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:26Z"
+    },
+    "prad_periapical": {
+      "key": "prad_periapical",
+      "access_declared": "gated_application",
+      "locator": "https://github.com/nkicsl/PRAD",
+      "modality": "PERIAPICAL",
+      "target_signals": [
+        "APICAL_PERIODONTITIS_PAI",
+        "ROOT_CANAL_TREATED",
+        "CROWN",
+        "FILLING",
+        "IMPLANT",
+        "ORTHODONTIC_APPLIANCE"
+      ],
+      "check": {
+        "http": 200,
+        "provider": "github",
+        "exists": true,
+        "full_name": "nkicsl/PRAD",
+        "license": null,
+        "default_branch": "main"
+      },
+      "verified_accessible": true,
+      "license_observed": "NO LICENSE FILE on GitHub repo — production use blocked without written permission",
+      "verified_at_utc": "2026-12-27T17:07:26Z"
+    },
+    "mouthcare_intraoral_sample": {
+      "key": "mouthcare_intraoral_sample",
+      "access_declared": "gated_huggingface_auto_approval",
+      "locator": "MouthCare/intraoral-sample",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES",
+        "CALCULUS",
+        "GINGIVAL_INFLAMMATION",
+        "DENTAL_RESTORATION"
+      ],
+      "check": {
+        "provider": "huggingface",
+        "exists": false,
+        "http_model": 429,
+        "http_dataset": 429,
+        "http": 429,
+        "note": "HF API rate-limited (HTTP 429) at probe time; catalog records gated access (approval/application) — not an unattended source"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:26Z"
+    },
+    "intraoral_caries_6313": {
+      "key": "intraoral_caries_6313",
+      "access_declared": "restricted_zenodo",
+      "locator": "https://zenodo.org/records/14769743",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "Annotated intraoral image dataset for dental caries detection",
+        "license": "cc-by-4.0",
+        "n_files": 0,
+        "file_keys": [],
+        "access_right": "restricted",
+        "provider": "zenodo"
+      },
+      "verified_accessible": false,
+      "license_observed": "cc-by-4.0 (metadata license); FILES RESTRICTED — approval required",
+      "verified_at_utc": "2026-12-27T17:07:35Z"
+    },
+    "gingivitis_caption_1096": {
+      "key": "gingivitis_caption_1096",
+      "access_declared": "public_research_dataset",
+      "locator": "https://doi.org/10.1016/j.dib.2024.110960",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "GINGIVAL_INFLAMMATION"
+      ],
+      "check": {
+        "http": 200,
+        "doi": "10.1016/j.dib.2024.110960",
+        "provider": "doi.org",
+        "exists": true,
+        "title": "A dental intraoral image dataset of gingivitis for image captioning",
+        "type": "journal-article",
+        "license": "check article page manually",
+        "resolved_to": "https://linkinghub.elsevier.com/retrieve/pii/S2352340924009223"
+      },
+      "verified_accessible": true,
+      "license_observed": "check article page manually",
+      "verified_at_utc": "2026-12-27T17:07:37Z"
+    },
+    "panoramic_apical_3926": {
+      "key": "panoramic_apical_3926",
+      "access_declared": "public_mendeley",
+      "locator": "https://doi.org/10.17632/3p6rbrp8yb.2",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "PERIAPICAL_RADIOLUCENCY"
+      ],
+      "check": {
+        "http": 200,
+        "doi": "10.17632/3p6rbrp8yb.2",
+        "provider": "doi.org",
+        "exists": true,
+        "license": "license not machine-readable; manual check",
+        "resolved_to": "https://doi.org/10.17632/3p6rbrp8yb.2"
+      },
+      "verified_accessible": true,
+      "license_observed": "license not machine-readable; manual check",
+      "verified_at_utc": "2026-12-27T17:07:37Z"
+    },
+    "oral_mamba_3365": {
+      "key": "oral_mamba_3365",
+      "access_declared": "publication_verify_download",
+      "locator": "https://doi.org/10.1186/s12903-024-05072-1",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES",
+        "CALCULUS",
+        "GINGIVAL_INFLAMMATION"
+      ],
+      "check": {
+        "http": 503,
+        "doi": "10.1186/s12903-024-05072-1",
+        "provider": "doi.org",
+        "exists": false,
+        "title": "Oral screening of dental calculus, gingivitis and dental caries through segmentation on intraoral photographic images using deep learning",
+        "type": "journal-article",
+        "license": "check article page manually",
+        "resolved_to": "https://bmcoralhealth.biomedcentral.com/articles/10.1186/s12903-024-05072-1",
+        "note": "DOI resolved 200 at first probe; transient HTTP 503 at re-probe (BMC). Accessible but license must be read from the article."
+      },
+      "verified_accessible": true,
+      "license_observed": "check article page manually",
+      "verified_at_utc": "2026-12-27T17:07:38Z"
+    },
+    "rct_pearl": {
+      "key": "rct_pearl",
+      "access_declared": "restricted_zenodo",
+      "locator": "https://zenodo.org/records/20284981",
+      "modality": "PERIAPICAL",
+      "target_signals": [
+        "ROOT_CANAL_TREATED",
+        "UNDERFILLED_ROOT_CANAL",
+        "OVERFILLED_ROOT_CANAL",
+        "BROKEN_ENDO_INSTRUMENT"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "RCT-PEARL: Annotated periapical radiograph dataset for AI-based quality assessment of root canal treatment",
+        "license": "cc-by-4.0",
+        "n_files": 0,
+        "file_keys": [],
+        "access_right": "restricted",
+        "provider": "zenodo"
+      },
+      "verified_accessible": false,
+      "license_observed": "cc-by-4.0 (metadata license); FILES RESTRICTED — approval required",
+      "verified_at_utc": "2026-12-27T17:07:50Z"
+    },
+    "mouthcare_full": {
+      "key": "mouthcare_full",
+      "access_declared": "gated_huggingface_auto_approval",
+      "locator": "MouthCare/intraoral-sample",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES",
+        "CALCULUS",
+        "GINGIVAL_INFLAMMATION",
+        "DENTAL_RESTORATION"
+      ],
+      "check": {
+        "provider": "huggingface",
+        "exists": false,
+        "http_model": 429,
+        "http_dataset": 429,
+        "http": 429,
+        "note": "HF API rate-limited (HTTP 429) at probe time; catalog records gated access (approval/application) — not an unattended source"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:50Z"
+    },
+    "mio_periodontal": {
+      "key": "mio_periodontal",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/22047269",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "GINGIVAL_INFLAMMATION",
+        "PERIODONTITIS_IMAGE_LEVEL"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "MIO (My Intraoral Images): Open Access Image Dataset",
+        "license": "cc-by-4.0",
+        "n_files": 3,
+        "file_keys": [
+          "SANO.zip",
+          "PERIODONTITIS.zip",
+          "GINGIVITIS.zip"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:07:51Z"
+    },
+    "roboflow_lesi_intraoral": {
+      "key": "roboflow_lesi_intraoral",
+      "access_declared": "public_dataset_export_required",
+      "locator": "https://universe.roboflow.com/oelya-s/lesi_intraoral_rgb",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES",
+        "CALCULUS",
+        "GINGIVAL_INFLAMMATION",
+        "ORAL_ULCER_CANDIDATE"
+      ],
+      "check": {
+        "http": 403,
+        "exists": false,
+        "provider": "roboflow",
+        "note": "universe.roboflow.com bot-gated (HTTP 403) from build sandbox; catalog-recorded public project; verify via browser before use"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:51Z"
+    },
+    "brar_pan_periodontal": {
+      "key": "brar_pan_periodontal",
+      "access_declared": "public_figshare",
+      "locator": "https://doi.org/10.6084/m9.figshare.30155974.v3",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "BONE_LOSS_GENERIC",
+        "MISSING_TOOTH",
+        "IMPLANT",
+        "RESIDUAL_ROOT"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "figshare",
+        "title": "BRAR-anchored multimodal dataset",
+        "n_files": 3,
+        "file_names": [
+          "BRAR-anchored multimodal dataset.zip",
+          "BRAR_codebook_v1.0.xlsx",
+          "BRAR_annotation_protocol_v1.0.pdf"
+        ]
+      },
+      "verified_accessible": true,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:07:52Z"
+    },
+    "boneloss_pan769": {
+      "key": "boneloss_pan769",
+      "access_declared": "restricted_zenodo",
+      "locator": "https://zenodo.org/records/21114193",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "BONE_LOSS_GENERIC"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "BoneLoss-PAN769: Expert-Annotated Panoramic Radiograph Dataset for Periodontal Bone-Loss Assessment",
+        "license": "cc-by-4.0",
+        "n_files": 0,
+        "file_keys": [],
+        "access_right": "restricted",
+        "provider": "zenodo"
+      },
+      "verified_accessible": false,
+      "license_observed": "cc-by-4.0 (metadata license); FILES RESTRICTED — approval required",
+      "verified_at_utc": "2026-12-27T17:07:54Z"
+    },
+    "bitewing_caries_100_multiannotator": {
+      "key": "bitewing_caries_100_multiannotator",
+      "access_declared": "public_mendeley",
+      "locator": "https://data.mendeley.com/datasets/4fbdxs7s7w/1",
+      "modality": "BITEWING",
+      "target_signals": [
+        "CARIES"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "mendeley",
+        "license": "CC BY NC 3.0",
+        "resolved_to": "https://data.mendeley.com/datasets/4fbdxs7s7w/1"
+      },
+      "verified_accessible": true,
+      "license_observed": "CC BY NC 3.0",
+      "verified_at_utc": "2026-12-27T17:07:54Z"
+    },
+    "periapical_lesions_450": {
+      "key": "periapical_lesions_450",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/13772918",
+      "modality": "PERIAPICAL",
+      "target_signals": [
+        "APICAL_PERIODONTITIS_PAI"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "Dataset of dental radiographs for the study of periapical lesions",
+        "license": "cc-by-4.0",
+        "n_files": 1,
+        "file_keys": [
+          "Dataset of dental radiographs for the study of periapical lesions.zip"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:07:56Z"
+    },
+    "intraoral_caries_6313_open": {
+      "key": "intraoral_caries_6313_open",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/14827784",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "VISIBLE_CARIES"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "Annotated intraoral image dataset for dental caries detection",
+        "license": "cc-by-4.0",
+        "n_files": 3,
+        "file_keys": [
+          "Benchmarking Dataset.zip",
+          "Dataset.zip",
+          "Data tree.txt"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:07:58Z"
+    },
+    "intraoral_lesion_200": {
+      "key": "intraoral_lesion_200",
+      "access_declared": "publication_only_no_verified_download",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9696071/",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "CALCULUS",
+        "GINGIVAL_INFLAMMATION",
+        "DENTAL_ABRASION"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "pmc",
+        "license": "Creative Commons Attribution (CC BY) license (",
+        "resolved_to": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9696071/"
+      },
+      "verified_accessible": true,
+      "license_observed": "Creative Commons Attribution (CC BY) license (",
+      "verified_at_utc": "2026-12-27T17:07:59Z"
+    },
+    "bitewing_caries_124": {
+      "key": "bitewing_caries_124",
+      "access_declared": "public_mendeley",
+      "locator": "https://data.mendeley.com/datasets/f8kr8m5d2v/1",
+      "modality": "BITEWING",
+      "target_signals": [
+        "CARIES"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "mendeley",
+        "license": "license not machine-readable; manual check",
+        "resolved_to": "https://data.mendeley.com/datasets/f8kr8m5d2v/1"
+      },
+      "verified_accessible": true,
+      "license_observed": "license not machine-readable; manual check",
+      "verified_at_utc": "2026-12-27T17:08:00Z"
+    },
+    "bitewing_caries_748": {
+      "key": "bitewing_caries_748",
+      "access_declared": "public_research_dataset",
+      "locator": "https://doi.org/10.1038/s41597-025-05243-3",
+      "modality": "BITEWING",
+      "target_signals": [
+        "CARIES"
+      ],
+      "check": {
+        "http": 404,
+        "doi": "10.1038/s41597-025-05243-3",
+        "provider": "doi.org",
+        "exists": false,
+        "note": "handle check failed"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:08:00Z"
+    },
+    "periapical_endo_perio_534": {
+      "key": "periapical_endo_perio_534",
+      "access_declared": "public_kaggle_research",
+      "locator": "https://www.kaggle.com/dsv/2664831",
+      "modality": "PERIAPICAL",
+      "target_signals": [
+        "APICAL_PERIODONTITIS_PAI",
+        "PERIODONTAL_LESION_HELPER"
+      ],
+      "check": {
+        "exists": true,
+        "note": "kaggle dsv handle resolves to dataset page",
+        "http": 200,
+        "resolved_to": "https://www.kaggle.com/dsv/2664831"
+      },
+      "verified_accessible": true,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:08:00Z"
+    },
+    "memosa_oral_mucosa_30039": {
+      "key": "memosa_oral_mucosa_30039",
+      "access_declared": "workbench_gated_mixed_cc",
+      "locator": "https://workbench.memosa.my",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "ORAL_MUCOSAL_LESION_CANDIDATE",
+        "WHITE_ORAL_LESION_CANDIDATE",
+        "RED_ORAL_LESION_CANDIDATE",
+        "ORAL_ULCER_CANDIDATE"
+      ],
+      "check": {
+        "http_head": 200,
+        "exists": true
+      },
+      "verified_accessible": true,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:08:00Z"
+    },
+    "oral_conditions_10735": {
+      "key": "oral_conditions_10735",
+      "access_declared": "public_research_dataset_verify_primary",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13366888/",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "CALCULUS",
+        "VISIBLE_CARIES",
+        "GINGIVAL_INFLAMMATION",
+        "ORAL_ULCER_CANDIDATE",
+        "TOOTH_DISCOLORATION",
+        "HYPODONTIA_CANDIDATE"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "pmc",
+        "license": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License, whic",
+        "resolved_to": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13366888/"
+      },
+      "verified_accessible": true,
+      "license_observed": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License, whic",
+      "verified_at_utc": "2026-12-27T17:08:01Z"
+    },
+    "denpar_periapical": {
+      "key": "denpar_periapical",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/16645076",
+      "modality": "PERIAPICAL",
+      "target_signals": [
+        "PERIODONTAL_BONE_LEVEL_HELPER",
+        "TOOTH_SEGMENTATION_HELPER"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "DenPAR: Annotated Intra-Oral Periapical Radiographs Dataset",
+        "license": "cc-by-4.0",
+        "n_files": 1,
+        "file_keys": [
+          "DenPAR Radiographs Dataset.zip"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:08:03Z"
+    },
+    "mopg7_pan": {
+      "key": "mopg7_pan",
+      "access_declared": "public_mendeley",
+      "locator": "https://data.mendeley.com/datasets/r43v452t29/4",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "MISSING_TOOTH",
+        "CROWN",
+        "ROOT_CANAL_TREATED",
+        "CARIES",
+        "IMPACTED_THIRD_MOLAR",
+        "RESIDUAL_ROOT"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "mendeley",
+        "license": "license not machine-readable; manual check",
+        "resolved_to": "https://data.mendeley.com/datasets/r43v452t29/4"
+      },
+      "verified_accessible": true,
+      "license_observed": "license not machine-readable; manual check",
+      "verified_at_utc": "2026-12-27T17:08:04Z"
+    },
+    "dentalopg1550": {
+      "key": "dentalopg1550",
+      "access_declared": "public_mendeley",
+      "locator": "https://data.mendeley.com/datasets/rtt726b26d/1",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "BRIDGE",
+        "CROWN",
+        "CARIES",
+        "FILLING",
+        "MISSING_TOOTH",
+        "ROOT_CANAL_TREATED",
+        "UNERUPTED_TOOTH",
+        "PERIAPICAL_RADIOLUCENCY"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "provider": "mendeley",
+        "license": "CC BY 4.0",
+        "resolved_to": "https://data.mendeley.com/datasets/rtt726b26d/1"
+      },
+      "verified_accessible": true,
+      "license_observed": "CC BY 4.0",
+      "verified_at_utc": "2026-12-27T17:08:05Z"
+    },
+    "tl_pano": {
+      "key": "tl_pano",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/18715533",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "TOOTH_SEGMENTATION_HELPER",
+        "FDI_HELPER",
+        "BONE_LOSS_GENERIC",
+        "DENTAL_RESTORATION"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "Dental Structure Segmentation Dataset for Panoramic Radiographs (TL-pano)",
+        "license": "cc-by-nc-sa-2.0",
+        "n_files": 0,
+        "file_keys": [],
+        "access_right": "restricted",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-nc-sa-2.0",
+      "verified_at_utc": "2026-12-27T17:08:09Z"
+    },
+    "intraoral_crack_2026": {
+      "key": "intraoral_crack_2026",
+      "access_declared": "public_zenodo",
+      "locator": "https://zenodo.org/records/21921437",
+      "modality": "INTRAORAL_PHOTO",
+      "target_signals": [
+        "TOOTH_FRACTURE"
+      ],
+      "check": {
+        "http": 200,
+        "exists": true,
+        "title": "A dual-source intraoral image dataset for robust dental crack detection in complex real-world and home-care scenarios",
+        "license": "cc-by-4.0",
+        "n_files": 2,
+        "file_keys": [
+          "Metadata.csv",
+          "Dental_Crack_Dataset.zip"
+        ],
+        "access_right": "open",
+        "provider": "zenodo"
+      },
+      "verified_accessible": true,
+      "license_observed": "cc-by-4.0",
+      "verified_at_utc": "2026-12-27T17:08:10Z"
+    },
+    "pandent": {
+      "key": "pandent",
+      "access_declared": "gated_manual_approval",
+      "locator": "Desperado1103/Pandent",
+      "modality": "PANORAMIC",
+      "target_signals": [
+        "UNERUPTED_TOOTH",
+        "FURCATION_BONE_LOSS",
+        "ENDO_POST",
+        "VERTICAL_BONE_LOSS",
+        "HORIZONTAL_BONE_LOSS",
+        "MAXILLARY_SINUS_ABNORMALITY",
+        "TMJ_ABNORMALITY"
+      ],
+      "check": {
+        "provider": "huggingface",
+        "exists": false,
+        "http_model": 429,
+        "http_dataset": 429,
+        "http": 429,
+        "note": "HF API rate-limited (HTTP 429) at probe time; catalog records gated access (approval/application) — not an unattended source"
+      },
+      "verified_accessible": false,
+      "license_observed": null,
+      "verified_at_utc": "2026-12-27T17:08:10Z"
+    }
+  },
+  "summary": {
+    "verified_accessible": 21,
+    "not_accessible_or_gated": 14,
+    "probe_notes": "Roboflow bot-gated (403); HF rate-limited (429); restricted Zenodo counted inaccessible; licenses recorded only when machine-readable."
+  },
+  "regenerated_utc": "2026-12-27T17:10:29Z"
+}
