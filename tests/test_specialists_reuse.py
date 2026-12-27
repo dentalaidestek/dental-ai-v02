@@ -59,6 +59,8 @@ def test_extract_notes_has_no_second_ocr_pipeline():
     assert "pytesseract" not in source
     assert '"tesseract"' not in source and "'tesseract'" not in source
     assert "TESSDATA" not in source
+    assert "/home/z/my-project" not in source
+    assert "--raw-dir" in source and "--out-dir" in source
     # OCR motoru tek yerden gelir:
     assert hasattr(module, "ocr_pdf_page") and hasattr(module, "ocr_image_file")
     assert "study_local_ocr" in source
