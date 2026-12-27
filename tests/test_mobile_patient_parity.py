@@ -1115,8 +1115,8 @@ def test_native_tooth_chart_blocks_all_clinical_writes_until_treatment_intent_re
     assert "gate.treatmentIntentReady !== true" in presentation
     assert "gate.hasPendingTreatment === true" in presentation
     assert component.count("if(result.patient.id!==patientId)") == 2
-    # Includes the explicit 409 conflict-snapshot read in addition to the four mutation responses.
-    assert component.count("if(updated.patient.id!==patientId)") == 5
+    # Includes the explicit 409 conflict-snapshot read in addition to the three mutation responses (V101).
+    assert component.count("if(updated.patient.id!==patientId)") == 4
 
 
 def test_mobile_patient_detail_exposes_surface_updated_at_for_history_parity(chat):
