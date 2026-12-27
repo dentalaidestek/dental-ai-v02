@@ -2,8 +2,12 @@
 import unittest
 
 from app.clinical_evidence_bundle import (
+    ClinicalDataState,
+    ClinicalEntryKind,
+    EncounterContext,
     FactSource,
     FactVerification,
+    Speaker,
     VisionReviewState,
 )
 from app.unified_engine_bridges import (
@@ -125,6 +129,7 @@ class Team30BridgeTests(unittest.TestCase):
         bundle = self._bundle([_team30_entry(data_state=DataState.NEGATED, quote="penisilin alerjim yok")])
         facts, _, unmapped = facts_from_team30_bundle(bundle)
         self.assertTrue(facts[0].negated)
+        self.assertEqual(facts[0].data_state, ClinicalDataState.NEGATED)
         self.assertEqual(unmapped, [])
 
     def test_clinician_quote_anchored_maps_to_clinician_verified(self):
@@ -153,31 +158,42 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(facts[0].source, FactSource.RAG)
         self.assertEqual(facts[0].verification, FactVerification.MODEL_GENERATED)
 
-    def test_unmappable_entries_are_reported_not_lossy(self):
-        from ai_motor.contracts import (
-            DataState,
-            EntryKind,
-            EvidenceSourceKind,
-            SpeakerKind,
-        )
+    def test_schema_1_1_round_trips_risk_speaker_temporality_and_fdi(self):
+        from ai_motor.contracts import DataState, EntryKind, SpeakerKind
 
-        # Not: Ekip 30 sözleşmesi PATIENT+plan+PLANNED'i kendisi reddeder; PLANNED durumu
-        # burada CLINICIAN konuşmacıyla üretilir (sözleşmeye uygun senaryo).
         bundle = self._bundle([
-            _team30_entry(entry_id="e:risk", entry_kind=EntryKind.RISK_FLAG),
-            _team30_entry(entry_id="e:family", speaker=SpeakerKind.FAMILY),
-            _team30_entry(entry_id="e:planned", speaker=SpeakerKind.CLINICIAN,
-                         data_state=DataState.PLANNED, field="plan", quote="mikonazol jeli planlandı"),
-            _team30_entry(entry_id="e:fdi", quote="36 numaralı dişim ağrıyor", fdi_tooth="36",
-                          field="chief_complaint"),
+            _team30_entry(entry_id="e:risk", field="allergies",
+                          entry_kind=EntryKind.RISK_FLAG,
+                          quote="Penisilin alerjisi riski bildirildi"),
+            _team30_entry(entry_id="e:family", field="family_history",
+                          speaker=SpeakerKind.FAMILY,
+                          quote="Ailemde diyabet öyküsü var"),
+            _team30_entry(entry_id="e:planned", field="plan",
+                          speaker=SpeakerKind.CLINICIAN,
+                          data_state=DataState.PLANNED,
+                          quote="Gelecek hafta kanal tedavisi planlandı",
+                          timestamp="00:01:23"),
+            _team30_entry(entry_id="e:fdi", field="clinical_findings",
+                          fdi_tooth="36", quote="36 numaralı dişim ağrıyor"),
+            _team30_entry(entry_id="e:history", field="dental_history",
+                          data_state=DataState.HISTORICAL,
+                          quote="Daha önce 46 numaralı dişe kanal yapıldı"),
         ])
         facts, _, unmapped = facts_from_team30_bundle(bundle)
-        self.assertEqual(len(facts), 0, "Kayıpsız eşlenemeyen girişler master'a zorla sokulmaz")
-        self.assertEqual(len(unmapped), 4)
-        self.assertTrue(any("entry_kind" in item for item in unmapped))
-        self.assertTrue(any("konuşmacı" in item for item in unmapped))
-        self.assertTrue(any("data_state" in item for item in unmapped))
-        self.assertTrue(any("fdi_tooth" in item for item in unmapped))
+        self.assertEqual(unmapped, [])
+        by_id = {fact.id: fact for fact in facts}
+        self.assertEqual(by_id["e:risk"].entry_kind, ClinicalEntryKind.RISK_FLAG)
+        self.assertEqual(by_id["e:family"].speaker, Speaker.FAMILY)
+        self.assertEqual(by_id["e:planned"].data_state, ClinicalDataState.PLANNED)
+        self.assertEqual(by_id["e:planned"].timestamp, "00:01:23")
+        self.assertEqual(by_id["e:fdi"].fdi_tooth, "36")
+        self.assertEqual(by_id["e:history"].data_state, ClinicalDataState.HISTORICAL)
+
+    def test_master_schema_1_1_is_additive_and_reads_legacy_1_0(self):
+        current = EncounterContext(case_ref="case-current")
+        legacy = EncounterContext(case_ref="case-legacy", schema_version="1.0.0")
+        self.assertEqual(current.schema_version, "1.1.0")
+        self.assertEqual(legacy.schema_version, "1.0.0")
 
     def test_quote_missing_downgrades_to_model_generated(self):
         # Ekip 30 sözleşmesi alıntısız ses girişini üretimde reddeder (ayrıca pydantic
