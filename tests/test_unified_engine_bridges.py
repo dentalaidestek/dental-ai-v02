@@ -132,12 +132,15 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(facts[0].data_state, ClinicalDataState.NEGATED)
         self.assertEqual(unmapped, [])
 
-    def test_clinician_quote_anchored_maps_to_clinician_verified(self):
-        from ai_motor.contracts import SpeakerKind
+    def test_clinician_role_label_does_not_claim_clinician_verification(self):
+        from ai_motor.contracts import SpeakerKind, SpeakerAttribution
 
         bundle = self._bundle([_team30_entry(speaker=SpeakerKind.CLINICIAN, field="plan", quote="mikonazol jeli planlandı")])
-        facts, _, _ = facts_from_team30_bundle(bundle)
-        self.assertEqual(facts[0].verification, FactVerification.CLINICIAN_VERIFIED)
+        facts, _, unmapped = facts_from_team30_bundle(bundle)
+        self.assertEqual(unmapped, [])
+        self.assertEqual(facts[0].speaker, Speaker.CLINICIAN)
+        self.assertEqual(facts[0].speaker_attribution, SpeakerAttribution.MODEL_INFERRED)
+        self.assertEqual(facts[0].verification, FactVerification.MODEL_GENERATED)
 
     def test_unverified_maps_to_model_generated(self):
         from ai_motor.contracts import VerificationStatus
@@ -168,13 +171,26 @@ class Team30BridgeTests(unittest.TestCase):
             _team30_entry(entry_id="e:family", field="family_history",
                           speaker=SpeakerKind.FAMILY,
                           quote="Ailemde diyabet öyküsü var"),
+            _team30_entry(entry_id="e:other", field="family_history",
+                          speaker=SpeakerKind.OTHER_PERSON,
+                          quote="Asistan ek bilgi verdi"),
+            _team30_entry(entry_id="e:contradiction", field="clinical_findings",
+                          entry_kind=EntryKind.CONTRADICTION,
+                          quote="Önceki beyanla çelişiyor"),
+            _team30_entry(entry_id="e:question", field="missing_information",
+                          entry_kind=EntryKind.CLARIFICATION_QUESTION,
+                          quote="Son INR değeri nedir?"),
+            _team30_entry(entry_id="e:missing", field="missing_information",
+                          entry_kind=EntryKind.MISSING_INFORMATION,
+                          quote="Alerji reaksiyonu belirtilmedi"),
             _team30_entry(entry_id="e:planned", field="plan",
                           speaker=SpeakerKind.CLINICIAN,
                           data_state=DataState.PLANNED,
                           quote="Gelecek hafta kanal tedavisi planlandı",
                           timestamp="00:01:23"),
             _team30_entry(entry_id="e:fdi", field="clinical_findings",
-                          fdi_tooth="36", quote="36 numaralı dişim ağrıyor"),
+                          fdi_tooth="36", quote="36 numaralı dişim ağrıyor",
+                          source_reference="voice-source-36", provenance_note="FDI ilişkili klinik bulgu"),
             _team30_entry(entry_id="e:history", field="dental_history",
                           data_state=DataState.HISTORICAL,
                           quote="Daha önce 46 numaralı dişe kanal yapıldı"),
@@ -184,9 +200,15 @@ class Team30BridgeTests(unittest.TestCase):
         by_id = {fact.id: fact for fact in facts}
         self.assertEqual(by_id["e:risk"].entry_kind, ClinicalEntryKind.RISK_FLAG)
         self.assertEqual(by_id["e:family"].speaker, Speaker.FAMILY)
+        self.assertEqual(by_id["e:other"].speaker, Speaker.OTHER_PERSON)
+        self.assertEqual(by_id["e:contradiction"].entry_kind, ClinicalEntryKind.CONTRADICTION)
+        self.assertEqual(by_id["e:question"].entry_kind, ClinicalEntryKind.CLARIFICATION_QUESTION)
+        self.assertEqual(by_id["e:missing"].entry_kind, ClinicalEntryKind.MISSING_INFORMATION)
         self.assertEqual(by_id["e:planned"].data_state, ClinicalDataState.PLANNED)
         self.assertEqual(by_id["e:planned"].timestamp, "00:01:23")
         self.assertEqual(by_id["e:fdi"].fdi_tooth, "36")
+        self.assertEqual(by_id["e:fdi"].source_reference, "voice-source-36")
+        self.assertEqual(by_id["e:fdi"].provenance_note, "FDI ilişkili klinik bulgu")
         self.assertEqual(by_id["e:history"].data_state, ClinicalDataState.HISTORICAL)
 
     def test_master_schema_1_1_is_additive_and_reads_legacy_1_0(self):
