@@ -31,22 +31,25 @@
   "tokens_total": 698909
  },
  "cost": {
-  "price_in_per_1m_usd": 0.0,
-  "price_out_per_1m_usd": 0.0,
+  "price_in_per_1m_usd": 0,
+  "price_out_per_1m_usd": 0,
   "measured_per_call": {
    "input_tokens": 2573.2,
    "output_tokens": 560.9,
-   "cost_usd": 0.0
+   "cost_usd": 0
   },
   "projected_per_question_worst_case": {
    "calls": 5,
-   "input_tokens": 12866.0,
+   "input_tokens": 12866,
    "output_tokens": 2804.5,
-   "cost_usd": 0.0
+   "cost_usd": 0
   },
-  "projected_per_1000_questions_worst_case_usd": 0.0,
-  "measured_live_run_cost_usd": 0.0,
-  "note": "fiyat parametreleri çağıran tarafından sağlanmalı; varsayılan 0 = yalnızca token envanteri"
+  "projected_per_1000_questions_worst_case_usd": 0,
+  "measured_live_run_cost_usd": 0,
+  "note": "fiyat parametreleri çağıran tarafından sağlanmalı; varsayılan 0 = yalnızca token envanteri",
+  "price_inputs_set": false,
+  "actual_usd_cost_available": false,
+  "zero_price_is_not_free_usage": true
  },
  "offline_layers": {
   "routing_provider_calls": 0,
