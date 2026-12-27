@@ -44,7 +44,10 @@ def _build_context(specialty_key: str, queries, runtime_session,
     )
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
-    return context, [item.citation() for item in items], items
+    # Bibliographic-only records remain visible as related references, but
+    # cannot support clinical claims or enter the evidence citation allowlist.
+    citations = [item.citation() for item in items if item.clinical_use]
+    return context, citations, items
 
 
 def specialist_draft(specialty_key: str, question: str, runtime_session=None,
@@ -76,7 +79,7 @@ def _draft_from_context(specialty_key: str, question: str,
     spec = specialty(specialty_key)
     system_prompt = spec.instructions
     prompt = (
-        f"SORU: {question}\n\nBİLGİ TABANI (kaynak önceliği: ders notu > paylaşılan kanıt):\n"
+        f"SORU: {question}\n\nBİLGİ TABANI (klinik güven hiyerarşisi: official > systematic > level_1 > reference > course_notes; bibliographic-only kayıtlar klinik kanıt değildir):\n"
         f"{context}\n\n{_DRAFT_CONTRACT}"
     )
     raw, model = generate_text(system_prompt=system_prompt, prompt=prompt,
@@ -89,11 +92,14 @@ def _draft_from_context(specialty_key: str, question: str,
     sources = citations[:10]
     extra_sources = data.get("sources")
     if isinstance(extra_sources, list):
+        # Modelin uydurduğu/bağlam dışı kaynakları kabul etme; yalnız retrieval
+        # allowlist'indeki tam dosya-bölüm-sayfa üçlüsü kullanılabilir.
+        allowed = {(s.get("file"), s.get("section"), s.get("page")) for s in citations}
         seen = {(s.get("file"), s.get("section"), s.get("page")) for s in sources}
         for row in extra_sources:
             if isinstance(row, dict) and row.get("file"):
                 key = (row.get("file"), row.get("section"), row.get("page"))
-                if key not in seen:
+                if key in allowed and key not in seen:
                     sources.append(row)
                     seen.add(key)
     try:
@@ -284,6 +290,9 @@ def answer_question(session, owner_user_id: int, question: str,
         "drafts": drafts,
         "contradictions": contradictions,
         "knowledge_contradictions": knowledge_contradictions,
+        "bibliography_only": [
+            item.citation() for item in retrieved_items if item.is_bibliographic_only
+        ][:20],
         "final_answer": final_answer,
         "specialties": [d["specialty"] for d in drafts],
         "errors": errors,
