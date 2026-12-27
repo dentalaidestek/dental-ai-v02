@@ -2,7 +2,7 @@
 
 Prompt madde ⑦: **resmi kılavuz > sistematik derleme > düzey-1 kanıt > eski ders
 notu** hiyerarşisi mekanik olarak uygulanır. Modül: `app/specialists/grading.py`
-(18.762 birim tek tek seviyelendi: `eval/benchmark/grading_stats.json`).
+(18.762 çekirdek klinik bilgi birimi tek tek seviyelendi; aktif pakette ayrıca 72 bibliyografik-only referans bulunur (toplam 18.834): `eval/benchmark/grading_stats.json`).
 
 ## Seviyeler ve kural tablosu
 
