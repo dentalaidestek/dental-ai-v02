@@ -10,15 +10,42 @@ dalda yeni yazılan deterministik maliyet modeli
 
 | Ölçüm | Değer |
 |---|---|
-| Toplam çağrı | **333** (223 başarılı · 110 başarısız — hepsi `429 rate limited`) |
-| Girdi token | **573.828** (çağrı başına ort. **2.573**, maks 11.430) |
-| Çıktı token | **125.081** (çağrı başına ort. **561**, maks 4.095) |
+| Toplam çağrı | **333** (223 başarılı · 110 başarısız \`429 rate limited\`; hata oranı %33,0) |
+| Girdi token | **573.828** (başarılı çağrı başına ort. **2.573**, maks 11.430) |
+| Çıktı token | **125.081** (başarılı çağrı başına ort. **561**, maks 4.095) |
 | Toplam token | **698.909** |
 | Çağrı gecikmesi | ort. **5,8 sn** · p90 11,0 sn · maks 38,3 sn |
-| Canlı koşu sonucu (n=17, kayıtlı) | yanıt 17/17 · altın kaynak taslaklarda %64,7 · kaynak gösterme %70,6 · içerik-F1 0,07 · erim %38,1 · uçuş gecikmesi p50 43 sn |
+| Vaka örneklemi | **17**; 333/17 = **19,6 çağrı/vaka**; vaka başına başarılı çağrılardan 33.755 girdi + 7.358 çıktı token (log'da case_id yok; ortalama tahmini) |
+| Canlı koşu kalite kaydı (n=17) | yanıt 17/17 · altın kaynak taslaklarda %64,7 · kaynak gösterme %70,6 · içerik-F1 0,07 · recall %38,1 · uçtan uca gecikme p50 43 sn |
 
-Bu ortamda sağlayıcı anahtarı olmadığından **yeni canlı koşu yapılmadı**;
-yukarıdaki kayıt geçerlidir.
+Bu kayıt 2026-12-26 GLM köprüsü örneklemidir; yeni canlı koşu yapılmadı.
+110 adet 429 hatasının RPM/TPM/plan kotası ayrımı log'da yoktur; yalnızca
+"günlük bütçe doldu" diye yorumlanamaz.
+
+## 2) Çağrı zarfı ve örnek projeksiyonlar (USD fiyatı verilmedi)
+
+**5 çağrı/soru** (3 uzman taslağı + 2 backbone) yalnızca nominal tasarım
+yoludur; hard cap değildir. Gerçek bütçe muhafızı **24 çağrı/run** ve
+**en fazla 8 soru/run**: tam batch'te ortalama 3 çağrı/soru tavanı; tek
+soruluk run'da 24 çağrıya kadar çıkabilir. Ölçülmüş örneklemde 19,6 çağrı/vaka
+görülmesi, 5 çağrı varsayımının gerçek kullanım için üst sınır olmadığını
+gösterir. \`calls.log\` case_id taşımadığından retry/çoklu-agent ayrımı henüz
+kanıtlanamıyor.
+
+| Senaryo | Girdi token / soru | Çıktı token / soru | 1.000 soru token zarfı |
+|---|---:|---:|---:|
+| Nominal tasarım (5 çağrı) | 12.866 | 2.805 | 12,87M girdi · 2,80M çıktı |
+| 8 soruluk batch bütçesi (3 çağrı/soru) | 7.720 | 1.683 | 7,72M girdi · 1,68M çıktı |
+| Tek soruluk run hard cap (24 çağrı) | 61.757 | 13.462 | 61,76M girdi · 13,46M çıktı |
+| Gözlenen 17-vaka örneklem ortalaması | 33.755 | 7.358 | 33,75M girdi · 7,36M çıktı (yalnız kaba ölçek göstergesi) |
+
+**USD maliyeti bilinmiyor.** Sağlayıcı fiyatı verilmediği için
+\`cost_model.json\` içindeki USD alanları \`null\`; 0 USD olarak raporlanmaz.
+Fiyat girilirse \`python scripts/eval/estimate_costs.py --price-in <USD>
+--price-out <USD>\` parametrik hesap yapar. 104.459 soruluk offline sınav
+provider çağırmadığı için yalnız offline fazın provider maliyeti 0 token'dır;
+aynı hacmin canlı provider maliyeti bu küçük örneklemden güvenilir biçimde
+tahmin edilemez.
 
 ## 2) Offline katmanların maliyeti: SIFIR sağlayıcı çağrısı
 
@@ -60,8 +87,9 @@ zarfı (soru başına ≤5 çağrı: 3 uzman taslağı + 2 backbone) ile:
 
 ## 5) Dürüst sınırlar
 
-- 110 başarısız çağrı kaydı `429 rate limited` — koşu günü günlük bütçe
-  doldu; bu bir **kapasite bulgusu** değil, bilinçli bütçe davranışıdır.
+- 110 başarısız çağrı kaydı `429 rate limited`; log'da yanıt başlığı yoktur,
+  dolayısıyla RPM/TPM/plan kotası ayrımı yapılamaz. Bu oran (%33) kapasite ve
+  retry davranışı için inceleme gerektirir.
 - Fiyat tablosu parametriktir; sahibin sağlayıcı fiyat listesi olmadan
   dolar rakamı yazmak **uydurma** olur, yazılmadı.
 - 60-69 bin eşzamanlı kullanıcı gibi kapasite iddiaları bu raporun kapsamı
