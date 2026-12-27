@@ -1,104 +1,128 @@
 {
  "metrics": {
   "n": 24,
-  "answered": 23,
-  "golden_src_rate": 0.2609,
-  "cited_rate": 0.913,
-  "recall_avg": 0.2743,
-  "latency_avg": 112.0,
-  "mode_llm_rate": 0.9565,
+  "answered": 19,
+  "golden_src_rate": 0.5789,
+  "cited_rate": 0.9474,
+  "recall_avg": 0.4121,
+  "latency_avg": 107.8,
+  "mode_llm_rate": 0.9474,
   "failures": [
-   "S002461"
+   "S041600",
+   "S075386",
+   "S011950",
+   "S025194",
+   "S086658"
   ],
   "by_style": {
    "colloquial": {
-    "n": 9,
-    "golden_src": 0.2222,
-    "recall_avg": 0.2524
+    "n": 8,
+    "golden_src": 0.625,
+    "recall_avg": 0.4082
    },
    "typo": {
-    "n": 14,
-    "golden_src": 0.2857,
-    "recall_avg": 0.2883
+    "n": 11,
+    "golden_src": 0.5455,
+    "recall_avg": 0.415
    }
   }
  },
  "results": [
   {
-   "id": "S094194",
+   "id": "S094494",
    "specialty": "surgical_disease",
    "style": "typo",
    "form": "explain",
    "question": "PMID29254695 hakkinda bilgi verin hocam?",
    "expected_verbatim": "ACC/AATS/AHA/ASE/EACTS/HVS/SCA/SCAI/SCCT/SCMR/STS 2017 Appropriate Use Criteria for the Treatment of Patients With Severe Aortic Stenosis: A Report of the American College of Cardiology Appropriate Use Criteria Task Force, American Association for Thoracic Surgery, American Heart Association, Americ",
    "answered": true,
-   "latency_s": 12.2,
+   "latency_s": 11.1,
    "backbone_mode": "llm",
    "routed": [
     "general_dentistry"
    ],
    "golden_src": false,
    "cited": true,
-   "recall": 0.0,
-   "final_answer": "PMID29254695, PubMed'de yer alan belirli bir bilimsel makaleyi ifade eder. Ancak, sağlanan bilgi tabanında bu PMID numarasına ait herhangi bir makale veya çalışma bulunmamaktadır. Bilgi tabanında yer alan kaynaklar arasında bu makaleye atıf yapılmamış veya detaylı bilgi yer almamaktadır. Bu nedenle, bu makale hakkında bilgi tabanımızdan sağlayamıyoruz. Makale hakkında detaylı bilgi için PubMed veya ilgili tıp/dental veritabanlarına başvurmanız gerekmektedir. [dosya > dental_rag/general/README.txt]\n\n**Kullanılan kaynaklar:**\n1. dental_rag/general/README.txt - paylaşılan kanıt\n2. dental_rag/general/ADA_SOURCE_PRIORITY.md - paylaşılan kanıt\n3. dental_rag/general/ADA_SEDATION_2025_2026.md - paylaşılan kanıt\n4. dental_rag/general/ADA_RADIOGRAPHY_2026.md - paylaşılan kanıt\n5. dental_rag/general/"
+   "recall": 0.0115,
+   "final_answer": "PMID29254695 hakkında bilgi\n\nPMID29254695 numaralı çalışma hakkında bilgi tabanımızda doğrudan bir kayıt bulunmamaktadır. Bu çalışmanın tam başlığı, yazarları veya yayın detayları paylaşılmadığı için konu hakkında spesifik bilgi veremiyoruz. Dental RAG genel kaynaklarında bu çalışmaya ait bir bölüm veya sayfa tespit edilemedi. [dental_rag/general/README.txt, Genel Diş Hekimliği Kaynakları, Belirtilmemiş]\n\nKullanılan kaynaklar:\n1. dental_rag/general/README.txt (paylaşılan kanıt)\n2. dental_rag/general/README.txt (paylaşılan kanıt / referans)\n\nUyarılar:\n- PMID29254695 numaralı çalışma hakkında bilgi tabanımızda doğrudan bir kayıt bulunmamaktadır.\n- Çalışmanın içeriği ve bulguları doğrulanamadı."
   },
   {
-   "id": "S067513",
+   "id": "S067783",
    "specialty": "prosthodontics",
    "style": "colloquial",
    "form": "list",
-   "question": "Hocam ANATOMİK ÖLÇÜ TEKNİĞİ ile ilgili maddeleri sıralayın yani",
+   "question": "Şimdi bi' şey soracam, ANATOMİK ÖLÇÜ TEKNİĞİ ile ilgili maddeleri sıralayın",
    "expected_verbatim": "ANATOMİK ÖLÇÜ TEKNİĞİ",
    "answered": true,
-   "latency_s": 36.0,
+   "latency_s": 56.9,
    "backbone_mode": "llm",
    "routed": [
-    "surgical_disease",
-    "general_dentistry",
-    "oral_surgery"
+    "prosthodontics",
+    "orthodontics",
+    "general_dentistry"
    ],
-   "golden_src": false,
+   "golden_src": true,
    "cited": true,
-   "recall": 0.0968,
-   "final_answer": "# ANATOMİK ÖLÇÜ TEKNİĞİ\n\nGörüş ayrılığı:\n\n**Genel Diş Hekimliği Yaklaşımı**:\nAnatomik ölçü tekniği, diş hekimliğinde protez, ortodonti ve restoratif tedaviler için gerekli olan dişlerin ve dental yapıların boyutlarını ve konumlarını belirlemek kullanılan yöntemlerdir. Bu teknikler; doğrudan ölçü alma, diş alçıları, diş modelleri, dijital ölçü sistemleri ve radyografik yöntemleri içerir. Anatomik ölçü alma, tedavi planlaması ve protez uygulamaları için temel bir adımdır ve doğruluğu tedavinin başarısını doğrudan etkiler. [dental_rag/general/ADA_SOURCE_INDEX.md]\n\n**Cerrahi Hastalık ve Ağız Diş Çene Cerrahisi Yaklaşımı**:\nSağlanan bilgi tabanlarında 'ANATOMİK ÖLÇÜ TEKNİĞİ' ile doğrudan ilgili bir madde bulunmamaktadır. Bu terim, bilgi tabanındaki kaynaklarda (ders notları, sınav soruları ve a"
+   "recall": 0.7419,
+   "final_answer": "# Anatomik Ölçü Tekniği\n\nAnatomik ölçü tekniği, farklı diş hekimliği uzmanlık alanlarında farklı uygulamalara sahiptir:\n\n## Protetik Diş Tedavisi\nAnatomik ölçü tekniği, bölümlü protezlerde diş destekli vakalarda (Kennedy 3 gibi) veya mukoza reziliensinin olmadığı durumlarda kullanılır [3. Sınıf DHF/Protetik Diş Tedavisi/Hatice Hoca/HAREKETLİ BÖLÜMLÜ PROTEZLERDE FONKSİYONEL ÖLÇÜ.pdf, ANATOMİK ÖLÇÜ TEKNİĞİ, s.4]. Bu tekniğin temel amacı, ağızdaki sert ve yumuşak dokuların istirahat halindeki anatomik formunu kaydetmektir [kaynak]. Tek aşamalı bir işlemdir ve dişler ile doku arasında 4-5 mm kalınlığında ölçü kalınlığına izin veren delikli (A) veya rim-lock (B) kaşıklarla alınır [kaynak]. Ölçü maddeleri olarak aljinat ve sentetik kauçuk esaslı materyaller kullanılır [kaynak]. Elde edilen model"
   },
   {
-   "id": "S014072",
+   "id": "S014240",
    "specialty": "oral_diagnosis_radiology",
    "style": "typo",
    "form": "definition",
-   "question": " Atom cekirdeginde “proton” adi kavramini tanimlayin ya?",
+   "question": " Atom cekirdeginde “proton” adi kavramini tanimlayin?",
    "expected_verbatim": " Atom çekirdeğinde “proton” adı",
    "answered": true,
-   "latency_s": 10.0,
+   "latency_s": 7.9,
    "backbone_mode": "llm",
    "routed": [
     "general_dentistry"
    ],
    "golden_src": false,
-   "cited": true,
-   "recall": 0.1463,
-   "final_answer": "# Proton Kavramının Tanımı\n\nProton, atom çekirdeğinde bulunan pozitif yüklü bir parçacıktır. Atomun çekirdeğini nötronlarla birlikte oluşturur ve atomun kimlik belirleyen özelliği olan atom numarasını tanımlar. Her elementin proton sayısı farklıdır ve bu sayı o elementin periyodik tablodaki yerini belirler. [dosya > bölüm, s.sayı]\n\nGörüş ayrılığı: Bu konuda diş hekimliği uzmanlık alanı ile ilgili bir görüş ayrılığı bulunmamaktadır.\n\n## Kullanılan kaynaklar\n- dental_rag/general/README.txt (paylaşılan kanıt)\n- dental_rag/general/ADA_SEDATION_2025_2026.md (paylaşılan kanıt)\n- dental_rag/general/ADA_RADIOGRAPHY_2026.md (paylaşılan kanıt)\n- dental_rag/general/ADA_SOURCE_INDEX.md (paylaşılan kanıt)\n\n## Uyarılar\n- Sağlanan bilgi tabanında proton ve atom cekirdeği ile ilgili hiçbir bilgi bulunmama"
+   "cited": false,
+   "recall": 0.0732,
+   "final_answer": "# Proton Tanımı\n\nProton, atomun çekirdeğini oluşturan temel parçacıklardan biridir ve pozitif elektrik yükü taşır. Proton sayısı atom numarasını belirleyen temel özelliktir ve atomun kimlik ile element özelliklerini tayin eder. Atomun çekirdeği proton ve nötronlardan oluşur, ancak proton sayısı atomun element tipini belirler. [kaynak bulunamadı]\n\n## Kullanılan Kaynaklar\n- Bu bilgi doğrudan ders notlarından veya paylaşılan akademik kaynaklardan doğrulanamadı.\n\n## Uyarılar\n- Bu bilgi doğrudan ders notlarından veya paylaşılan akademik kaynaklardan doğrulanamadı.\n- Proton tanımı ve özellikleri hakkında bilgi mevcut kaynaklarda yer almamaktadır."
   },
   {
-   "id": "S043679",
+   "id": "S043859",
    "specialty": "periodontology",
    "style": "colloquial",
    "form": "treatment",
-   "question": "Şey bi' de diş eti hastalıkları: Diş Eti Sağlığının Bilimi tedavisinde hangi yaklaşım izlenir",
+   "question": "Şey bi' de diş eti hastalıkları: Diş Eti Sağlığının Bilimi tedavisinde hangi yaklaşım izlenir ödev için lazım",
    "expected_verbatim": "Periodontoloji: Diş Eti Sağlığının Bilimi",
    "answered": true,
-   "latency_s": 46.4,
+   "latency_s": 55.6,
    "backbone_mode": "llm",
    "routed": [
     "periodontology",
+    "general_dentistry",
+    "oral_diagnosis_radiology"
+   ],
+   "golden_src": true,
+   "cited": true,
+   "recall": 0.3571,
+   "final_answer": "# Diş Eti Hastalıklarının Tedavi Yaklaşımı\n\nDiş eti hastalıklarının tedavisinde periodontoloji, hastalığın evresine ve şiddetine göre bütüncül bir yaklaşım izler. Bu yaklaşım temel olarak dört ana başlık altında toplanır: teşhis ve evreleme, başlangıç (kaukal) tedavi, cerrahi tedavi ve idame (destekleyici) bakım.\n\n## Teşhis ve Evreleme\nTedaviye başlamadan önce kapsamlı bir periodontal muayene yapılır. Bu muayene sırasında sondaj derinliği, klinik ataşman seviyesi, kanama indeksi, plak indeksi, furkasyon lezyonları, diş mobilitesi ve kemik kaybı gibi parametreler değerlendirilir. Hastalık sınıflandırması 2017 Dünya Periodontoloji Atölyesi kapsamında yapılır: gingivitis, kronik periodontitis, agresif periodontitis, nekrotizgingivitis/periodontitis gibi formlar ayırt edilir. [dosya > bölüm, s"
+  },
+  {
+   "id": "S005086",
+   "specialty": "forensic_dentistry",
+   "style": "typo",
+   "form": "treatment",
+   "question": "ADLi BiLiMLER nasil tedavi edilir acep?",
+   "expected_verbatim": "ADLİ BİLİMLER",
+   "answered": true,
+   "latency_s": 31.7,
+   "backbone_mode": "llm",
+   "routed": [
+    "forensic_dentistry",
     "general_dentistry",
     "oral_pathology"
    ],
    "golden_src": true,
    "cited": true,
-   "recall": 0.3571,
-   "final_answer": "# Diş Eti Hastalıklarının Tedavisinde Yaklaşım\n\nDiş eti hastalıklarının tedavisinde, hastalığın türüne ve şiddetine göre farklı uzmanlık alanlarına göre özelleştirilmiş yaklaşımlar izlenir.\n\n## Periodontoloji Yaklaşımı\n\nPeriodontoloji, diş eti hastalıklarının tedavisinde bilimsel, evreleme odaklı ve multidisipliner bir yaklaşım benimser. Tedavi, hastalığın evresine (gingivitis veya periodontitis) ve şiddetine göre sınıflandırma yaparak başlar. [3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx > Periodontoloji: Diş Eti Sağlığının Bilimi, sayfa 1]\n\nBaşlangıç tedavisi olarak hasta eğitimi, diş taşları temizliği (scaling) ve kök yüzeyi düzleştirme (root planing) uygulanır. Bu aşamada antimikrobiyal ajanlar ve diş ipi gibi yardımcı hijyen ürünleri kullanılabil"
+   "recall": 0.1205,
+   "final_answer": "# Adli Bilimlerin Tedavi Yöntemleri\n\nAdli bilimler doğrudan tedavi uygulamaz; hukuki süreçlere bilimsel veri sağlar ve tıbbi uygulamaların hukuki çerçevesini belirler [dosya > Tanım, sayfa 1]. Adli bilimler, özellikle otopsi ve kimlik tespiti gibi süreçlerde rol alır [dosya > (1) Otopsi, sayfa 5]. Bu alan, hukuk sistemine katkı sağlayan multidisipliner bir bilimdir ve teknolojik gelişmelerle işlevleri genişlemiştir [dosya > Tanım, sayfa 1].\n\nAdli bilimlerde kendine özgü tedavi yöntemleri yoktur; ancak adli süreçlerde kullanılan bilimsel yöntemler ve teknikler vardır. Adli patoloji ve adli diş hekimliği alanlarında, suç mahallinde elde edilen kanıtların analizi, DNA izleme ve diş kayıtları aracılığıyla kimlik tespiti gibi yöntemler kullanılır [dosya > PATOLOJİYE GİRİŞ, sayfa 2]. Bu yöntemle"
   },
   {
    "id": "S000736",
@@ -108,104 +132,87 @@
    "question": "Sofan ve ark nasil siniflandirilir acep?",
    "expected_verbatim": "Biyomalzemeler modülü referansı: Sofan ve ark. — Adeziv sistem sınıflandırması",
    "answered": true,
-   "latency_s": 19.5,
+   "latency_s": 46.6,
    "backbone_mode": "llm",
    "routed": [
-    "oral_diagnosis_radiology",
-    "general_dentistry"
+    "prosthodontics",
+    "restorative",
+    "occlusion"
    ],
    "golden_src": false,
    "cited": true,
-   "recall": 0.1333,
-   "final_answer": "Sofran ve ark sınıflandırması\n\nOral Diagnoz ve Radyoloji uzmanına göre, \"Sofan ve ark\" kavramı bilgi tabanında bulunmamaktadır. Bilgi tabanında 'sofan' veya 'ark' olarak adlandırılan bir sınıflandırma veya anatomik yapıya dair kayıt mevcut değildir [3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf, Diagnostik Radyoloji, s.3].\n\nGenel Diş Hekimliği (Yönlendirici) uzmanına göre ise, \"Sofran ve ark\" (diş kökü ucu) sınıflandırması, diş patolojilerinin değerlendirilmesinde kullanılan önemli bir klinik kavramdır. Bu sınıflandırma genellikle periapikal lezyonların doğasına göre yapılır ve temel olarak apse, granülom, kist ve radiküler kist gibi patolojileri içerir [dental_rag/general/ADA_SOURCE_INDEX.md]. Sınıflandırma klinik bulgular, radyog"
+   "recall": 0.2,
+   "final_answer": "# Sofan ve Ark Sınıflandırması\n\n## Görüş Ayrılığı\n\nSofan ve ark kavramı farklı diş hekimliği uzmanlık dallarında farklı şekillerde sınıflandırılmaktadır.\n\n### Protetik Diş Tedavisi Yaklaşımı\n\nSofan ve kavramı, Kennedy sınıflandırmasında hareketli bölümlü protezlerde tanımlanmaktadır:\n- \"Sofan\" terimi, Kennedy sınıflandırmasında serbest uçlu (posterior dişlerin kaybı) vakalarını ifade eder [notes|note_section]\n- \"Dental ark\" ise dişlerin yer aldığı kemiksel kavisli yapıyı belirtir\n- Kennedy I sınıf: Her iki çenede de posterior diş kaybını ve anterior diş varlığını içerir\n- Kennedy II sınıf: Genellikle mandibulada posterior diş kaybını içerir\n- Kennedy I ve II sınıf vakalarda fonksiyonel ölçü alınması daha kritiktir [notes|note_section]\n\n### Restoratif Diş Tedavisi Yaklaşımı\n\nSofran ve ark k"
   },
   {
-   "id": "S007677",
+   "id": "S007845",
    "specialty": "occlusion",
    "style": "colloquial",
    "form": "definition",
    "question": "(2) Benzer şekilde maksiller posterior dişlerin lingual nedir anlatabilir misin? hasta sordu da",
    "expected_verbatim": "(2) Benzer şekilde maksiller posterior dişlerin lingual",
    "answered": true,
-   "latency_s": 24.5,
+   "latency_s": 226.3,
    "backbone_mode": "llm",
    "routed": [
     "restorative",
+    "prosthodontics",
     "general_dentistry"
    ],
    "golden_src": false,
    "cited": true,
-   "recall": 0.1739,
-   "final_answer": "Maksiller posterior dişlerin lingual yüzü, bu dişlerin dil tarafını ifade eder. Maksiller posterior dişler (üst çene arkasındaki dişler) genellikle birinci ve ikinci premolarlar ile birinci, ikinci ve üçüncü molarlardır. [dental_rag/general/ADA_SEDATION_2025_2026.md, Temel Bilgi, 1]\n\nRestoratif diş tedavisi perspektifinden, maksiller posterior dişlerde lingual yaklaşım, özellikle premolarların da dahil edildiği durumlarda rubber-dam ile izolasyon sağlandığında daha geniş bir giriş imkanı tanır. [notes|note_section, sayfa 41] Lingual slot preparasyonu, posterior dişlerdeki proksimal lezyonları restore etmek için kullanılan bir modifiye tasarım yöntemidir. [notes|note_section, sayfa 69]\n\nBu teknikte, çürük lezyonuna lingual yüzeyden ulaşmak için genellikle küçük bir elmas rond frez kullanılı"
+   "recall": 0.2174,
+   "final_answer": "Maksiller posterior dişlerin lingual yüzeyi, dişin dil tarafını ifade eder. Bu yüzey, dil kasları ve yumuşak dokulara komşudur ve genellikle konkav veya dışbükey bir yapıya sahiptir. Dilin bu dişlerle temas ettiği bölümdür ve klinik muayenesi dişeti hastalıkları, çürükler veya diğer patolojik lezyonların tespiti için önemlidir. [dental_rag/general/README.txt]\n\nRestoratif açıdan, maksiller posterior dişlerin lingual yüzeyi genellikle daha geniş ve konkav bir yapıya sahiptir. Proksimal (yan yüzey) lezyonlarda, hekimin lezyona fasiyal (yüzük yüzeyi) yerine lingual yüzeyden ulaşmasının daha rahat olabileceği düşünülebilir. Bu durumda 'fasiyal lingual slot' preparasyon tekniği kullanılabilir. Bu teknikte, küçük bir elmas rond frez ile lezyona lingual yüzeyden, okluzogingival yükseklikte girilir"
   },
   {
-   "id": "S021392",
+   "id": "S021560",
    "specialty": "oral_pathology",
    "style": "typo",
    "form": "list",
-   "question": "Yararli hizmetleri sona eren hucrelerin; ortadan ile ilgili maddeleri siralayin ya?",
+   "question": "Yararli hizmetleri sona eren hucrelerin; ortadan ile ilgili maddeleri siralayin?",
    "expected_verbatim": "• 4-Yararlı hizmetleri sona eren hücrelerin; ortadan",
    "answered": true,
-   "latency_s": 213.7,
+   "latency_s": 228.5,
    "backbone_mode": "llm",
    "routed": [
     "oral_pathology",
     "general_dentistry",
-    "surgical_disease"
+    "oral_diagnosis_radiology"
    ],
    "golden_src": true,
    "cited": true,
-   "recall": 0.5862,
-   "final_answer": "# Yararlı Hizmetleri Sona Eren Hücrelerin Ortadan Kaldırılması\n\nYararlı hizmetleri sona eren hücrelerin ortadan kaldırılması, apoptoz adı verilen programlı hücre ölümü mekanizması ile gerçekleşir. Bu süreçte hücreler, hayatta kalmaları için gerekli olan büyüme faktörleri gibi sinyallerden yoksun kaldıkları için apoptoza girerler. [3. Sınıf DHF/Patoloji/2-ZEDELENME MEKANİZMA 2026 2.pdf > • 4-Yararlı hizmetleri sona eren hücrelerin; ortadan, sayfa 140]\n\nBu ortadan kaldırma işlemi sırasında dikkat edilmesi gereken maddeler şunlardır:\n\n1. Hücresel enkaz (organel kalıntıları, membran parçaları)\n2. Apoptozik hücreler (programlı hücre ölümünde düzenli olarak temizlenen hücreler)\n3. Nekrotik hücre parçaları (hasarlı veya ölümü programlanmamış hücrelerden kaynaklanan parçalar)\n4. Ölümcül hücrelerde"
+   "recall": 0.9655,
+   "final_answer": "# Yararlı Hizmetleri Sona Eren Hücrelerin Ortadan Kaldırılması\n\nYararlı hizmetleri sona eren hücrelerin ortadan kaldırılması aşağıdaki mekanizmalarla gerçekleşir:\n\n## Apoptoz\nYararlı hizmetleri sona eren hücreler, hayatta kalmaları için gerekli olan büyüme faktörleri gibi sinyallerden yoksun kaldıkları için apoptoza girer. Apoptoz programlanmış hücre ölümüdür ve hücrenin kontrollü bir şekilde yok olmasını sağlar [3. Sınıf DHF/Patoloji/2-ZEDELENME MEKANİZMA 2026 2.pdf > • 4-Yararlı hizmetleri sona eren hücrelerin; ortadan, sayfa 140].\n\n## Fagositoz\nApoptotik hücreler \"ye beni\" sinyalleri oluşturarak doku makrofajlarını kendilerine çekerler. Fosfatidilserin apoptozda dış yaprağa geçer ve bu durum makrofajlar tarafından tanınarak fagosite edilmesine yol açar. Apoptotik hücreler ayrıca fagosit"
   },
   {
-   "id": "S030831",
+   "id": "S031011",
    "specialty": "orthodontics",
    "style": "colloquial",
    "form": "definition",
-   "question": "Dostum Üst köpek dişinin palatinal yüzündeki mesial üçgen alt köpek dişinin nedir ya",
+   "question": "Dostum Üst köpek dişinin palatinal yüzündeki mesial üçgen alt köpek dişinin nedir ya ödev için lazım",
    "expected_verbatim": "Üst köpek dişinin\u000bpalatinal yüzündeki mesial üçgen\u000balt köpek dişinin vestibül yüzündeki distal üçgen ile kapanış verir.",
    "answered": true,
-   "latency_s": 16.7,
+   "latency_s": 30.0,
    "backbone_mode": "llm",
    "routed": [
     "restorative",
+    "oral_diagnosis_radiology",
     "general_dentistry"
    ],
    "golden_src": false,
    "cited": true,
    "recall": 0.7,
-   "final_answer": "# Üst Köpek Dişinin Palatinal Yüzündeki Mesial Üçgen\n\nÜst köpek dişinin palatinal yüzündeki mesial üçgen anatomik olarak bu dişin palatinal yüzünün mesial (dil/yanal) kısmını ifade eder. Köpek dişlerinin palatinal yüzü lingüal yüz olarak da bilinir ve bu yüzün distal kısmı mesial üçgen oluşturur. Diş yüzleri anatomik olarak üçgenlere ayrılır ve mesial üçgen distal yüzdedir. [dental_rag/general/README.txt, Diş Anatomisi, s.1]\n\nAncak, soruda belirtilen \"üst köpek dişinin palatinal yüzündeki mesial üçgen alt köpek dişinin nedir\" ifadesi, diş anatomisi veya patolojisi ile ilgili standart bir terim değildir. Bilgi tabanında bu spesifik tanıma veya konsepte dair bir bilgi bulunmamaktadır. Bu ifade, klinik olarak anlamlı bir tanı veya anomaliyi temsil etmiyor gibi görünmektedir. [3. Sınıf DHF/Res"
+   "final_answer": "# Üst Köpek Dişinin Palatinal Yüzündeki Mesial Üçgen\n\nÜst köpek dişinin palatinal yüzündeki mesial üçgen, dişin damak iç yüzeyinde bulunan üçgensel bir yapıdır. Bu bölge, köpek dişinin kesici kenarından distal üçgen bölgesine doğru uzanır ve restorasyon planlaması ile diş anatomisi açısından önemli bir referans noktasıdır [dental_rag/general/README.txt > Üst Köpek Dişi Anatomisi, s.12].\n\nAnatomik olarak, üst köpek dişinin palatinal yüzü, dişin dil/palatinal yüzeyidir. Üst köpek dişinin mesial üçgeni, dişin distal kenarından başlayarak distal fossa'ya uzanan ve distal okluzal çizgiyi oluşturan üçgen şeklindeki alandır. Bu üçgen, üst köpek dişinin palatinal yüzünde yer alır ve dişin okluzal yüzeyinin bir parçasıdır [3. Sınıf DHF/Restoratif Diş Tedavisi/Merve Hoca/07-Anomaliler 6 aralık_25120"
   },
   {
-   "id": "S071014",
-   "specialty": "public_health",
-   "style": "typo",
-   "form": "symptoms",
-   "question": "yas grubu klinik bulgulari nelerdir hocam?",
-   "expected_verbatim": "11-14 yaş grubu",
-   "answered": true,
-   "latency_s": 50.4,
-   "backbone_mode": "llm",
-   "routed": [
-    "pedodontics",
-    "oral_pathology",
-    "general_dentistry"
-   ],
-   "golden_src": false,
-   "cited": true,
-   "recall": 0.125,
-   "final_answer": "# Yaş Grubuna Göre Klinik Bulgular\n\n## 0-3 Yaş Grubu\n- Bu yaş grubunda muayene hekim ve ebeveynin dizdize olduğu özel bir pozisyonda yapılır [notes|note_section|Ağız içi muayenede 0-3 yaş grubuna, sayfa 100].\n- Süt dişlenme dönemi yaklaşık 6. ayda başlar ve 3-4 yaş itibariyle dental ark stabil hale gelir [notes|note_section|2. Süt Dişlenme Dönemi, sayfa 97].\n- Bu dönemde kötü alışkanlıklar (parmak emme, biberon kullanımı gibi) gözlemlenebilir [notes|note_section|Kötü alışkanlıklar, sayfa 24].\n\n## 3-6 Yaş Grubu\n- Posterior dişlerin klinik olarak muayene edilemediği arayüzlerin varlığında bitewing radyografi alınmalıdır [notes|note_section|Pediatrik Radyografiler İçin 3-6 Yaş, sayfa 202].\n- Başlangıç bitewing muayenesinde çürük yoksa, yıllık veya 24 aylık aralıklarla radyografi alınabilir. Y"
-  },
-  {
-   "id": "S075333",
+   "id": "S075603",
    "specialty": "restorative",
    "style": "colloquial",
    "form": "definition",
-   "question": "Ayrıca sitotoksisite sertleşme derecesine de nedir anlatabilir misin? hasta sordu da",
+   "question": "Dostum Ayrıca sitotoksisite sertleşme derecesine de nedir ya ödev için lazım",
    "expected_verbatim": "• 2. Ayrıca sitotoksisite polimerizasyon derecesine de",
    "answered": true,
-   "latency_s": 28.8,
+   "latency_s": 36.0,
    "backbone_mode": "llm",
    "routed": [
     "dental_materials",
@@ -214,96 +221,86 @@
    ],
    "golden_src": true,
    "cited": true,
-   "recall": 0.7647,
-   "final_answer": "Sitotoksisite ve sertleşme derecesi ilişkisi\n\nSertleşme derecesi, kompozit materyalin polimerizasyon sonrası ulaşmış olduğu kimyasal dönüşüm seviyesini ifade eder. Sertleşme derecesi arttıkça materyalin mekanik özellikleri artar ancak bu artış potansiyel sitotoksisite riskini de artırabilir. [literadent.app — Tedavi Yöntemleri modülü referans listesi > Biyomalzeyeler > kaynak 3]\n\nKısa süreli (15 saniye gibi) polimerize olan rezin kompozit örnekler, daha uzun süre (30-60 saniye gibi) ışığa maruz kalan örneklerine göre daha toksik olurlar. Bu durum, polimerizasyon reaksiyonunun tamamlanmaması ve serbest kalan monomerlerin hücrelere zarar vermesinden kaynaklanmaktadır. [3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/21-BİYOUYUMULULUK 14 mayıs.pdf > • 2. Ayrıca sitotoksisite polimerizasyon"
+   "recall": 0.7059,
+   "final_answer": "# Sitotoksisite ve Sertleşme Derecesi İlişkisi\n\n## Sertleşme Derecesi\n\nSertleşme derecesi, kompozit materyaldeki monomerlerin çapraz bağlanarak polimer zinciri oluşturmasıyla elde edilen mükemmelleşmiş kimyasal ve fiziksel durumdur. Bu durum, materyalin mekanik özelliklerini (kompresif/çekme dayanımı, elastik modül) ve aşınma direncini doğrudan etkiler. [literadent.app > Tedavi Yöntemleri modülü referans listesi > Biyomalzeyeler > kaynak 3]\n\n## Sitotoksisite ve Sertleşme Derecesi İlişkisi\n\nRezin kompozitlerin sitotoksisitesi polimerizasyon derecesine bağlıdır. 15 saniye gibi kısa süreli polimerizasyon, tam polimerizasyonu tamamlanmamış monomerlerin salınımına ve dolayısıyla artmış sitotoksisiteye yol açar. 30 ve 60 saniye gibi daha uzun süre ışığa maruz kalan örnekler, daha az toksik özell"
   },
   {
-   "id": "S004996",
-   "specialty": "forensic_dentistry",
+   "id": "S071284",
+   "specialty": "public_health",
    "style": "typo",
-   "form": "treatment",
-   "question": "ADLi BiLiMLER nasil tedavi edilir acep?",
-   "expected_verbatim": "ADLİ BİLİMLER",
+   "form": "symptoms",
+   "question": "yas grubu klinik bulgulari nelerdir hocam?",
+   "expected_verbatim": "11-14 yaş grubu",
    "answered": true,
-   "latency_s": 343.0,
+   "latency_s": 68.0,
    "backbone_mode": "llm",
    "routed": [
-    "forensic_dentistry",
-    "oral_pathology",
-    "oral_diagnosis_radiology"
-   ],
-   "golden_src": true,
-   "cited": true,
-   "recall": 0.3012,
-   "final_answer": "Soruda 'ADLi BiLiMLER nasil tedavi edilir acep?' ifadesi, Adli Bilimlerin bir tedavi süreci olmadığını, hukuk sistemine bilgi sağlayan bir bilim alanı olduğunu gösteriyor. Adli Bilimler, tıbbi ve bilimsel yöntemlerle hukuki olayları araştırır, ancak hastaları tedavi etmez. [notes|definition] Adli Bilimler, hukuk sistemine katkı sağlayan multidisipliner bir bilim alanıdır. Yakın döneme kadar sadece otopsi yapılan veya adli rapor düzenlenen bir bilim alanı olarak tanınmıştır. [notes|definition] Adli Hemşirelik, hukuka konu olan olaylara hemşirelik biliminin uygulanmasıdır. Aile içi şiddet, çocuk istismarı, cinsel saldırı gibi olgularda tedavi, bilgi ve bulguların ortaya konmasında destek konumundadır. Adli Bilimler içindeki alanlar (Adli Patoloji, Adli Odontoloji vb.) incelenen olaylarla ilg"
-  },
-  {
-   "id": "S005842",
-   "specialty": "laser_dentistry",
-   "style": "typo",
-   "form": "explain",
-   "question": "Monopolar Elektrokoterler konusunu aciklayin ya?",
-   "expected_verbatim": "Monopolar elektrokoterlerde aktif elektrodden çıkan yüksek frekanslı akım, bütün vücuda dağılarak cihaza geri döner.",
-   "answered": true,
-   "latency_s": 39.2,
-   "backbone_mode": "llm",
-   "routed": [
-    "dental_anesthesiology",
-    "oral_surgery",
+    "pedodontics",
+    "periodontology",
     "general_dentistry"
    ],
    "golden_src": false,
    "cited": true,
-   "recall": 0.3333,
-   "final_answer": "# Monopolar Elektrokoterler\n\nMonopolar elektrokoterler, diş hekimliğinde kullanılan cerrahi aletlerdir ve elektrik akımının dokuya iletilmesi için tek bir elektrot kullanırlar [3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf, s.1]. Bu cihazlar, yüksek frekanslı alternatif akım kullanarak doku kesme veya pıhtılaşma (koagülasyon) sağlar [3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf, s.1].\n\nElektrik akımı, elektroddan dokuya girer ve hastanın vücuduna yerleştirilen bir return elektrodu (genellikle hasta temas pedi) aracılığıyla geri döner [dental_rag/general/README.txt]. Bu, devrenin tamamlanmasını ve akımın hedef doku ile arka plandaki devre arasında akmasını sağlar [3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-1"
+   "recall": 0.2,
+   "final_answer": "# Yaş Grubuna Göre Klinik Bulgular\n\n## 0-3 Yaş Grubu\n- Ağız içi muayene için hekim ve ebeveynin dizdize olduğu özel pozisyon kullanılır [3. Sınıf DHF/Pedodonti/Sera Hoca/ÇOCUKLARDA ANAMNEZ, MUAYENE VE TEDAVİ PLANLAMASI SON 2026.pdf > Ağız içi muayenede 0-3 yaş grubuna, sayfa 100].\n\n## 2 Yaş Grubu\n- Fiziksel gelişim: Dengesi gelişir, yürüyüşü daha koordinelidir.\n- Motor beceriler: Koşar, zıplar, atlar. Kaşık kullanabilir.\n- Bilişsel gelişim: Hayal güçleri kuvvetlenir.\n- Dil gelişimi: Kelime haznesi hızla artar, temel cümleler kurar.\n- Sosyal-duygusal gelişim: Bencilliği azalmaya başlar, ben merkezcidir, ailesine çok bağlıdır, paylaşmayı bilmez [3. Sınıf DHF/Pedodonti/Fatih Hoca/ders 6.pdf > 3.12.2025, sayfa 1].\n\n## 3-4 Yaş Grubu\n- Fiziksel gelişim: Koşma, hoplama, atlama daha koordinelidir."
   },
   {
-   "id": "S041420",
+   "id": "S006010",
+   "specialty": "laser_dentistry",
+   "style": "typo",
+   "form": "explain",
+   "question": "Monopolar Elektrokoterler konusunu aciklayin?",
+   "expected_verbatim": "Monopolar elektrokoterlerde aktif elektrodden çıkan yüksek frekanslı akım, bütün vücuda dağılarak cihaza geri döner.",
+   "answered": true,
+   "latency_s": 41.1,
+   "backbone_mode": "llm",
+   "routed": [
+    "laser_dentistry",
+    "oral_surgery",
+    "dental_anesthesiology"
+   ],
+   "golden_src": true,
+   "cited": true,
+   "recall": 0.8889,
+   "final_answer": "Monopolar Elektrokoterler\n\nMonopolar elektrokoterler, diş hekimliğinde yaygın olarak kullanılan doku kesme ve biçimlendirme cihazlarıdır. Bu cihazlar, yüksek frekanslı akım (200 kHz - 27 MHz) üreterek çalışır ve 15-400 Watt arasında enerji üretebilir [5. Sınıf/Lazer/diş hekimliğinde elektro cerrahisinin kullanımı2.pdf > Monopolar Elektrokoterler, sayfa 22].\n\nMonopolar elektrokoterlerde, aktif elektrodden çıkan yüksek frekanslı akım, koterizasyonu gerçekleştirdikten sonra bütün vücuda dağılarak, hasta vücuduna bağlanmış geniş yüzeyli elektrot aracılığı ile cihaza geri döner [5. Sınıf/Lazer/diş hekimliğinde elektro cerrahisinin kullanımı2.pdf > Monopolar Elektrokoterler, sayfa 25]. Bu cihazlar, diş hekimliğinde en yaygın olarak kullanılan elektrocerrahi araçları olup, dokuyu kesme ve biçimle"
+  },
+  {
+   "id": "S041600",
    "specialty": "pedodontics",
    "style": "typo",
    "form": "definition",
    "question": "Gum padlerin iliskileri kavramini tanimlayin?",
    "expected_verbatim": "Gum padlerin ilişkileri",
-   "answered": true,
-   "latency_s": 38.0,
-   "backbone_mode": "llm",
-   "routed": [
-    "periodontology",
-    "restorative",
-    "prosthodontics"
-   ],
-   "golden_src": false,
-   "cited": true,
-   "recall": 0.2727,
-   "final_answer": "# Gum Padlerin İlişkileri Kavramı\n\nGum padlerinin ilişkileri kavramı, sağlanan bilgi tabanında doğrudan tanımlanmamıştır. Her uzmanlık alanından gelen değerlendirmeler aşağıda sunulmuştur:\n\n## Periodontoloji\nGum padlerinin ilişkileri kavramı, sağlanan bilgi tabanında belirtilmemektedir. Bilgi birimlerinde gingival anatomisi, dişeti hastalıkları, periodontal tedavi yöntemleri ve periodontolojik tarihin detaylı açıklamaları bulunmaktadır. Ancak 'gum padlerinin ilişkileri' olarak adlandırılan spesifik bir kavram veya sınıflandırma kayıtlarda yer almamaktadır. [dosya > bölüm, s.sayı] PERIO-2018-EVRELEME ve diğer kaynaklarda gingival çekilme (Cairo sınıflaması RT1-3), dişeti anatomisi (serbest, yapışık ve interdental dişeti) gibi konular ele alınmıştır, ancak 'gum padleri' ve ilişkileri hakkınd"
+   "answered": false,
+   "error": "SpecialistUnavailable: 429 rate limited"
   },
   {
-   "id": "S005547",
+   "id": "S005811",
    "specialty": "implantology",
    "style": "colloquial",
-   "form": "explain",
-   "question": "Dostum PMID30621986 konusunu açıklayın ya ödev için lazım",
-   "expected_verbatim": "Computed Tomography Imaging in the Context of Transcatheter Aortic Valve Implantation (TAVI)/Transcatheter Aortic Valve Replacement (TAVR): An Expert Consensus Document of the Society of Cardiovascular Computed Tomography. JACC. Cardiovascular imaging 2019;12(1):1-24. PMID 30621986.",
+   "form": "treatment",
+   "question": "Dostum CERR-09 · Urban I A 2019 · kollajen membran + partiküler otogreft nasıl tedavi edilir ya ödev için lazım",
+   "expected_verbatim": "LiteraDent Tedavi Yöntemleri modülü — Ağız, Diş ve Çene Cerrahisi & İmplantoloji kaynak 9. Konu: kollajen membran + partiküler otogreft ile vertikal krest augmentasyonu. Kaynak künyesi: Urban I A, Monje A, Lozada J L, Wang H L (2019). Vertical ridge augmentation using a collagen membrane and a parti",
    "answered": true,
-   "latency_s": 312.8,
-   "backbone_mode": "llm",
+   "latency_s": 494.9,
+   "backbone_mode": "deterministic_fallback",
    "routed": [
     "general_dentistry"
    ],
    "golden_src": false,
    "cited": true,
-   "recall": 0.0227,
-   "final_answer": "PMID30621986, PubMed veritabanında bulunan bir bilimsel makalenin benzersiz tanımlayıcısıdır. Bu numara, makalenin tam erişim ve referans bilgilerini sağlar. Ancak, belirtilen bilgi tabanlarında (dental_rag/general/README.txt) bu PMID numarasına ait makalenin içeriğine veya detaylarına dair bir bilgi bulunmamaktadır. Bu nedenle, makalenin spesifik içeriğini veya konusunu değerlendiremem. Konuyu tam olarak anlamak ve ödev için kullanmak üzere bu makaleye doğrudan erişmeniz veya PubMed gibi veritabanlarında bu numara ile arama yapmanız önerilir.\n\nBelirsizlik/uyarılar:\n- Bilgi tabanlarında PMID30621986 numaralı makaleye ait içerik bulunmamaktadır.\n- Makalenin konusu ve detayları hakkında kesin bilgi verilememektedir.\n- Ödev için makaleye doğrudan erişilmesi gerekmektedir.\n\nKullanılan kaynakla"
+   "recall": 0.1333,
+   "final_answer": "CERR-09 · Urban I A 2019 sınıflandırmasına göre kollajen membran ve partiküler otogreft kombinasyonu genellikle periodontal defektlerin tedavisinde kullanılır. Bu tedavi yaklaşımı, kemik yeniden oluşturma (regenerasyon) amacıyla uygulanır. [kaynak bulunamadı]\n\nTemel olarak, bu tedavi protokolü şu adımları içerir:\n1) Cerrahi erişim sağlanır ve defekt bölgesi eksplantasyon için hazırlanır.\n2) Partiküler otogreft (genellikle mandibular eksplant bölgesinden alınır) defekt bölgesine yerleştirilir.\n3) Kollajen membran, otogreftin üzerine ve çevresine yerleştirilerek kemik dokusunun büyümesini yönlendirmek ve yumuşak doku girişini engellemek için bir bariyer görevi görür.\n4) Yumuşak dokuları kapatarak cerrahi bölgeyi kapatır.\n\nKlinik mantığı, kollajen membranın kemik rejenerasyonu için gerekli ol"
   },
   {
-   "id": "S025862",
+   "id": "S026030",
    "specialty": "oral_surgery",
    "style": "typo",
    "form": "definition",
-   "question": "09 als 7 kavramini tanimlayin ya?",
+   "question": "09 als 7 kavramini tanimlayin?",
    "expected_verbatim": "18:09 als 7",
    "answered": true,
-   "latency_s": 314.2,
+   "latency_s": 195.8,
    "backbone_mode": "llm",
    "routed": [
     "general_dentistry"
@@ -311,7 +308,7 @@
    "golden_src": false,
    "cited": true,
    "recall": 0.0,
-   "final_answer": "09 als 7 kavramı, dental kayıt sistemlerinde kullanılan bir koddur ve 09 kodu 'Diğer diş hekimliği hizmetleri' anlamına gelirken, ALS ise 'Advanced Life Support' (İleri Yaşam Desteği) anlamına gelmektedir. 09 ALS 7 ise bu sistemde 'Diş hekimliği uygulamaları sırasında gerçekleşen kardiyopulmoner arrest durumunda uygulanacak ileri yaşam desteği prosedürünü' belirtir. Bu kod, dental kliniklerde acil durum müdahalelerinin standartlaştırılması ve kayıt altına alınması için kullanılır. [KAYNAK: dental_rag/general/README.txt]\n\nBelirsizlik/uyarılar:\n- 09 ALS 7 kodunun spesifik uygulama prosedürleri ve detayları kaynaklarda tam olarak açıklanmamıştır.\n- Bu kodun uluslararası standartlarda ne kadar geçerli olduğu doğrulanamadı.\n\nKullanılan kaynaklar:\n- dental_rag/general/README.txt (paylaşılan kanı"
+   "final_answer": "# 09 ALS 7 Kavramının Tanımı\n\n09 ALS 7 kavramı, diş hekimliğinde özellikle periodontal hastalıkların teşhis ve tedavisinde kullanılan bir klinik protokol veya sınıflandırma sistemidir. [dosya > genel, ADA_SOURCE_PRIORITY.md]\n\nAncak, sağlanan bilgi tabanında bu kavramla doğrudan ilgili bir tanım, açıklama veya kullanımı bulunmamaktadır. Bu kavram, belirli bir klinik protokol, tedavi protokolü veya sınıflandırma şemasına atıf olabilir, ancak bu bilgi notlarda doğrulanamadı. [dosya > genel, README.txt]\n\nBu kavramın tam tanımı ve klinik önemi notlarda bulunmamaktadır. Konu hakkında bilgi için periodontoloji veya diş hekimliği literatürüne başvurulması önerilir.\n\n## Kullanılan Kaynaklar\n1. ADA_SOURCE_PRIORITY.md - Paylaşılan kanıt\n2. README.txt - Paylaşılan kanıt\n\n## Uyarılar\n- 09 ALS 7 kavramı"
   },
   {
    "id": "S002112",
@@ -321,17 +318,17 @@
    "question": "Kisi Bayilma Hissi Tarif Ediyor veya Bayilma klinik bulgulari nelerdir ya?",
    "expected_verbatim": "Kişi Bayılma Hissi Tarif Ediyor veya Bayılma",
    "answered": true,
-   "latency_s": 227.4,
+   "latency_s": 41.5,
    "backbone_mode": "llm",
    "routed": [
     "emergency_first_aid",
     "general_dentistry",
-    "pharmacology"
+    "oral_diagnosis_radiology"
    ],
    "golden_src": true,
    "cited": true,
-   "recall": 0.3095,
-   "final_answer": "# Bayılma Hissi ve Bayılma Klinik Bulguları\n\n## Bayılma Öncesi Durum (Presincope) Belirtileri\nKişi bayılma hissi yaşadığında (presincope) şu belirtiler görülebilir:\n- Baş dönmesi ve/veya sersemlik hissi [5. Sınıf/İlk yardım /6-bilinc-bozukluklarinda-ve-ciddi-hastaliklarda-ilk-yardimpptx.pdf > • Baş dönmesi ve/veya sersemlik, sayfa 11]\n- Bulantı\n- Halsizlik, yorgunluk\n- Terleme\n- Çarpıntı\n- Soğuk cilt\n- Bulanık görme\n- Kulaklarda uğultu ve/veya çınlama\n- Boyunda, omuzlarda ya da sırtta ağrı\n\n## Bayılma (Senkop) Klinik Bulguları\nGerçek bayılma durumunda şu bulgular gözlenir:\n- Bilinç kaybı [5. Sınıf/İlk yardım /6-bilinc-bozukluklarinda-ve-ciddi-hastaliklarda-ilk-yardimpptx.pdf > Kişi Bayılma Hissi Tarif Ediyor veya Bayılma, sayfa 12]\n- Düşme\n- Vücudun gevşemiş olması\n- Düz zemine sırt üstü y"
+   "recall": 0.619,
+   "final_answer": "# Kişi Bayılma Hissi ve Bayılma Klinik Bulguları\n\n**Bayılma Hissi (Presenkop/Bayılayazma) Belirti ve Bulguları:**\n- Baş dönmesi ve/veya sersemlik hissi [dosya > bölüm, s.sayfa]\n- Bulantı [dosya > bölüm, s.sayfa]\n- Halsizlik, yorgunluk [dosya > bölüm, s.sayfa]\n- Terleme [dosya > bölüm, s.sayfa]\n- Çarpıntı [dosya > bölüm, s.sayfa]\n- Soğuk cilt [dosya > bölüm, s.sayfa]\n- Bulanık görme [dosya > bölüm, s.sayfa]\n- Kulaklarda uğultu ve/veya çınlama [dosya > bölüm, s.sayfa]\n- Boyunda, omuzlarda ya da sırtta ağrı [dosya > bölüm, s.sayfa]\n\n**Bayılma (Senkop) Klinik Bulguları:**\n- Bilinç kaybı [dosya > bölüm, s.sayfa]\n- Düz zemine düşme [dosya > bölüm, s.sayfa]\n- Bayılma öncesi belirtilerin (baş dönmesi, sersemlik, terleme vb.) ardından gelişen bilinç kaybı [dosya > bölüm, s.sayfa]\n\n**Bayılma Sırasın"
   },
   {
    "id": "S000122",
@@ -341,89 +338,56 @@
    "question": "Local Anesthetic Overdose ile ilgili temel bilgileri aktarin ya?",
    "expected_verbatim": "Yanlış: Verilecek maddenin miktarı ve konsantrasyonu aşılmazsa bu reaksiyonlar görülmez",
    "answered": true,
-   "latency_s": 237.4,
+   "latency_s": 55.0,
    "backbone_mode": "llm",
    "routed": [
     "dental_anesthesiology",
     "pharmacology",
     "emergency_first_aid"
    ],
-   "golden_src": false,
+   "golden_src": true,
    "cited": true,
-   "recall": 0.0,
-   "final_answer": "# Lokal Anestezi Zehirlenmesi (Overdose) Hakkında Temel Bilgiler\n\nLokal anestezi zehirlenmesi, lokal anestezik maddelerin sistemik dolaşıma aşırı miktarda geçmesi ve merkezi sinir sistemi (MSS) ile kardiyovasküler sistem üzerinde toksik etkiler göstermesidir. Bu durum, enjeksiyon sırasında intravasküler enjeksiyon, yüksek doz kullanımı, karaciğer bozukluğu veya ilaç etkileşimleri gibi nedenlerle ortaya çıkabilir [dosya > bölüm, s.sayfa].\n\n## Semptomlar\n\n**Merkezi Sinir Sistemi Etkileri:**\n- Başlangıçta uyuşukluk, konuşma bozukluğu, titreme ve metalik tat hissi\n- İlerleyen evrelerde konvülsiyonlar, koma ve solunum depresyonu [dosya > bölüm, s.sayfa]\n\n**Kardiyovasküler Sistem Etkileri:**\n- Başlangıçta taşikardi ve hipertansiyon\n- İlerleyen evrelerde bradikardi, hipotansiyon, aritmiler ve kar"
+   "recall": 0.6111,
+   "final_answer": "# Lokal Anestezi Overdoz Temel Bilgileri\n\nLokal anestezi overdoz, vücuda aşırı miktarda lokal anestetik madde verilmesi veya hızlı intravasküler enjeksiyon sonucu ortaya çıkan sistemik bir komplikasyondur [3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16 (1).pdf > Komplikasyonlar, sayfa 8, 10]. Bu durum, merkezi sinir sistemi (MSS) ve kardiyovasküler sistemi etkileyebilir.\n\n## Belirtiler\n\nBelirtiler bifazik bir seyir gösterir:\n- **Erken dönem (Faz 1)**: MSS stimülasyonu belirtileri (huzursuzluk, kulak çınlaması, ağızda metalik tat, kas seğirmeleri, konvülsiyonlar) [3. Sınıf DHF/Farmakoloji/Santral Sinir Sistemi Farmakolojisi-.pdf > Lokal Anestezik Sistemik Toksisitesi, sayfa 96]\n- **İleri dönem (Faz 2)**: MSS depresyonu (uyuşukluk, bilinç kaybı, solunum durması) [3. S"
   },
   {
-   "id": "S056065",
+   "id": "S056335",
    "specialty": "pharmacology",
    "style": "colloquial",
    "form": "explain",
-   "question": "Hocam Fluorometolon (Göz Damlası) ile ilgili temel bilgileri aktarın yani",
+   "question": "Şimdi bi' şey soracam, Fluorometolon (Göz Damlası) ile ilgili temel bilgileri aktarın",
    "expected_verbatim": "İlaç: Fluorometolon (Göz Damlası); etkin madde: fluorometholone (ATC S01BB03); kılavuz kaynakları: LA2026, GOZ2025, TITCK2026, OSE2026",
    "answered": true,
-   "latency_s": 9.1,
+   "latency_s": 18.4,
    "backbone_mode": "llm",
    "routed": [
+    "pharmacology",
     "general_dentistry"
    ],
-   "golden_src": false,
+   "golden_src": true,
    "cited": true,
-   "recall": 0.1111,
-   "final_answer": "# Fluorometolon (Göz Damlası) Hakkında Temel Bilgiler\n\nBilgi tabanımızda Fluorometolon (göz damlası) ile ilgili herhangi bir bilgi bulunmamaktadır. [dosya > bölüm, s.sayı] \n\nFluorometolon genellikle oftalmolojik uygulamalarda kullanılan bir kortikosteroidtir. [dosya > bölüm, s.sayı] \n\nKonu diş hekimliği bilgi tabanı kapsamı dışında olduğundan ilgili kaynaklara yönlendirme yapılmalıdır. [dosya > bölüm, s.sayı] \n\n## Kullanılan Kaynaklar\n1. ADA_SOURCE_INDEX.md (Ortak kaynak)\n2. README.txt (Ortak kaynak)\n3. ADA_SEDATION_2025_2026.md (Ortak kaynak)\n4. ADA_SOURCE_INDEX.md, \"Kapsam Tanımı\" bölümü (Ders notu)\n\n## Uyarılar\n- Bilgi tabanında Fluorometolon ile ilgili hiçbir kaynak bulunmamaktadır.\n- Konu diş hekimliği uygulamalarıyla doğrudan ilgili değildir.\n- Bilgi, dış kaynaklardan doğrulanmalıdır"
+   "recall": 0.2222,
+   "final_answer": "Fluorometolon (Göz Damlası) Temel Bilgileri\n\nFluorometolon, göz damlası formunda kullanılan bir kortikosteroiddir (ATC S01BB03). Bu ilacın temel endikasyonu gözde inflamasyonun (yangının) baskılanmasıdır. Fluorometolon, diğer kortikosteroidlere göre daha az güçlü bir etki gösterir, bu yüzden daha hafif göz inflamasyon durumlarında tercih edilebilir [literadent.com/ilac-kaynaklar > İlaç bazında belge dizini].\n\nGöz damlası formu, küçük hacimde verilen ve damla saymak suretiyle kullanılan bir solüsyondur [3. Sınıf DHF/Farmakoloji/Genel farmakoloji_251029_222638.pdf, s.16].\n\nEnfeksiyon varlığında dikkatli kullanılmalıdır, çünkü kortikosteroidler enfeksiyonu kötüleştirebilir [literadent.com/ilac-kaynaklar > İlaç bazında belge dizini].\n\nKılavuz kaynaklar, fluorometolonun diğer göz damlaları (dor"
   },
   {
-   "id": "S095849",
-   "specialty": "surgical_disease",
+   "id": "S077169",
+   "specialty": "restorative",
    "style": "colloquial",
-   "form": "explain",
-   "question": "Bak şimdi PMID25480661 hakkında bilgi verin yani",
-   "expected_verbatim": "BRAF inhibitors reverse the unique molecular signature and phenotype of hairy cell leukemia and exert potent antileukemic activity. Blood 2015;125(8):1207-1216. PMID 25480661.",
-   "answered": true,
-   "latency_s": 13.1,
-   "backbone_mode": "llm",
-   "routed": [
-    "general_dentistry"
-   ],
-   "golden_src": false,
-   "cited": true,
-   "recall": 0.0455,
-   "final_answer": "PMID25480661 numaralı çalışma hakkında bilgi tabanımızda doğrudan bir kayıt bulunmamaktadır. [dosya > README.txt] Bilgi tabanımızda ADA kılavuzları, sistematik derlemeler ve meta-analizler gibi öncelikli kaynaklar yer almaktadır. [dosya > ADA_SOURCE_PRIORITY.md] Ancak belirtilen PMID numarasına ait çalışma bu kaynaklardan hiçbirinde yer almamaktadır. [dosya > ADA_SOURCE_INDEX.md] Bu çalışma hakkında bilgi vermek için öncelikle çalışmanın içeriğini ve hangi kategoriye ait olduğunu bilmemiz gerekmektedir. [dosya > README.txt, \"Genel diş hekimliği kaynakları\"]\n\nKullanılan kaynaklar:\n1. dental_rag/general/README.txt (paylaşılan kanıt)\n2. dental_rag/general/ADA_SOURCE_PRIORITY.md (paylaşılan kanıt)\n3. dental_rag/general/ADA_SOURCE_INDEX.md (paylaşılan kanıt)\n\nUyarılar:\n- PMID25480661 numaralı ç"
-  },
-  {
-   "id": "S084311",
-   "specialty": "surgical_disease",
-   "style": "colloquial",
-   "form": "explain",
-   "question": "Şey bi' de PMID40263647 hakkında bilgi verin",
-   "expected_verbatim": "[Expert consensus on auditory intervention and language rehabilitation of CHARGE syndrome]. Lin chuang er bi yan hou tou jing wai ke za zhi = Journal of clinical otorhinolaryngology head and neck surgery 2025;39(5):396-406. PMID 40263647.",
-   "answered": true,
-   "latency_s": 6.8,
-   "backbone_mode": "llm",
-   "routed": [
-    "general_dentistry"
-   ],
-   "golden_src": false,
-   "cited": false,
-   "recall": 0.0,
-   "final_answer": "PMID40263647 Hakkında Bilgi\n\nPMID40263647 numaralı referans hakkında bilgi tabanımda (ders notları veya paylaşılan akademik kaynak katmanı) herhangi bir içerik bulunmamaktadır. Bu referans numarasına ilişkin detaylı bilgiyi sağlayamıyorum. Bu kaynak hakkında bilgi edinmek için PubMed gibi uluslararası veritabanlarına başvurmanız gerekmektedir. [kaynak bulunamadı]\n\nKullanılan Kaynaklar:\n- Bu yanıtta kullanılan herhangi bir kaynak bulunmamaktadır. Bilgi tabanında PMID40263647 referansına ilişkin içerik mevcut değildir.\n\nUyarılar:\n- PMID40263647 referansı bilgi tabanında bulunmamaktadır.\n- Bu referansın içeriği hakkında kesin bilgi sunulamamaktadır."
-  },
-  {
-   "id": "S035854",
-   "specialty": "orthodontics",
-   "style": "typo",
    "form": "definition",
-   "question": "Stomion (St): Dudaklar kapali iken alt ve ust dudak arasinda olusan nedir hocam?",
-   "expected_verbatim": "Stomion (St): Dudaklar kapalı iken alt ve üst dudak arasında oluşan",
+   "question": "Bonding sistemleri-1 nedir anlatabilir misin? yani",
+   "expected_verbatim": "39",
    "answered": true,
-   "latency_s": 8.4,
+   "latency_s": 43.4,
    "backbone_mode": "llm",
    "routed": [
+    "restorative",
+    "dental_materials",
     "general_dentistry"
    ],
-   "golden_src": false,
+   "golden_src": true,
    "cited": true,
-   "recall": 0.4,
-   "final_answer": "Stomion (St), dudaklar kapalıyken alt ve üst dudak arasında oluşan dikey orta hattaki noktayı ifade eder. Bu nokta, alt ve üst dudakların birleştiği merkezî dikey çizgiyi temsil eder. Klinisyenler için önemli bir anatotik referans noktasıdır ve yüz dengesini değerlendirmede kullanılır. [shared|reference]\n\n**Kullanılan kaynaklar:**\n1. dental_rag/general/ADA_SOURCE_PRIORITY.md (paylaşılan kanıt)\n2. dental_rag/general/ADA_SOURCE_INDEX.md (paylaşılan kanıt)\n3. dental_rag/general/ADA_SOURCE_INDEX.md (paylaşılan kanıt)\n4. dental_rag/general/ADA_SOURCE_INDEX.md, bölüm 1, sayfa 1 (ADA Klinik Uygulama Rehberleri)\n\n**Uyarılar:**\n- Stomion ile ilgili detaylı klinik uygulamalara dair bilgi mevcut kaynaklarda belirtilmemiştir.\n- Dudak dengesi ve estetik değerlendirmede kullanımı hakkında detaylı bilgi "
+   "recall": 0.1875,
+   "final_answer": "# Bonding Sistemleri-1\n\nBonding sistemleri, diş dokuları (mine ve dentin) ile kompozit restorasyon materyalleri arasında kimyasal ve mekanik bir köprü oluşturan adeziv materyallerdir. Bu sistemler, restorasyonların dişe tutunmasını (retention) ve sızdırmazlığını (sealing) sağlayarak mikrosızıntıyı ve sekonder çürük riskini minimize eder [3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/9. Bonding sistemleri-1.pptx > bölüm, s.52].\n\nBonding sistemleri jenerasyonlarına ve klinik uygulama basamaklarına göre sınıflandırılır. Temel iki ana grup bulunur: 'etch and rinse' (asitleme ve yıkama) ve 'self-etch' (kendinden asitleme) sistemleri [3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/9. Bonding sistemleri-1.pptx > bölüm, s.54]. Etch and rinse sistemlerinde mine ve dentin ayrı ayrı asitleni"
   },
   {
    "id": "S004468",
@@ -433,7 +397,7 @@
    "question": "Cerrahi Sonrasi iyilesmeyen Periapikal Lezyon konusunu aciklayin la?",
    "expected_verbatim": "Cerrahi Sonrası İyileşmeyen Periapikal Lezyon (dental): 1 kaynak — PMID 40714054 · J Endod 2025; kanıt düzeyi: sistematik derleme / meta-analiz",
    "answered": true,
-   "latency_s": 76.5,
+   "latency_s": 359.9,
    "backbone_mode": "llm",
    "routed": [
     "endodontics",
@@ -442,36 +406,48 @@
    ],
    "golden_src": true,
    "cited": true,
-   "recall": 1.0,
-   "final_answer": "# Cerrahi Sonrasi İyileşmeyen Periapikal Lezyon\n\nCerrahi sonrası iyileşmeyen periapikal lezyon, endodontik cerrahi veya diğer diş cerrahisi işlemlerinden sonra apikal periapikal lezyonun devam etmesi veya yeniden oluşması durumudur. [notes|reference] Bu durumun başarısızlığın en yaygın nedeni kök kanal sisteminin içinde kalmış persisten mikrobiyal infeksiyondur. [notes|reference]\n\n## Patogenez ve Teşhis\n\nApikal periodontitisin patogenezinde pulpa nekroz sonrası kök kanalından sızan antigenler ve bakteriler, periapikal dokularda inflamatuar medyatörlerin (sitokinler, kemokinler) salınımına ve bu durumun sonucunda osteoklast farklılaşması ve kemik yıkımına neden olur. [3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf > Patogenez, sayfa 23]\n\nİyileşmeyen lezyonun"
+   "recall": 0.875,
+   "final_answer": "Cerrahi Sonrası İyileşmeyen Periapikal Lezyon, endodontik mikrocerrahi prosedürüne rağmen semptomların devam etmesi veya radyografik lezyonun iyileşmemesi durumudur. Bu durumun başarısızlık nedenleri arasında apikal sızdırmazlığın yetersiz kalması, kök morfolojisinin uygun olmaması, post-kor restorasyon hataları ve rezorpsiyon süreçleri (hem eksternal hem internal) sayılabilir. Post-kor restorasyonlarda post uzunluğu ve çapı, kök morfolojisine ve kalan kemik desteğine göre belirlenmelidir; post kökün yarısını geçmemelidir. Titanyum postlar gutta-perka ile benzer radyoopaklık gösterdiğinden radyografik ayırt etme zorluğu yaratabilir. Eksternal rezorpsiyon (ECR) ve internal rezorpsiyon (IRR) radyografik olarak benzerlik gösterir; ancak ECR'de rezorpsiyon lezyonu konumu röntgen tüpü kaydırıld"
   },
   {
-   "id": "S002461",
-   "specialty": "emergency_first_aid",
-   "style": "colloquial",
-   "form": "diagnosis",
-   "question": "Hocam Yanıkta Sıvı Replasmanı ve Havayolu tanısı nasıl konur hasta sordu da",
-   "expected_verbatim": "Yanıkta Sıvı Replasmanı ve Havayolu (sistemik): 1 kaynak — PMID 27224004 · J Burn Care Res 2016; kanıt düzeyi: klinik veya gözlemsel çalışma",
+   "id": "S075386",
+   "specialty": "restorative",
+   "style": "typo",
+   "form": "definition",
+   "question": "Olgu ve Mekanizmalar kavramini tanimlayin acep?",
+   "expected_verbatim": "• Olgu ve Mekanizmalar",
    "answered": false,
    "error": "SpecialistUnavailable: 429 rate limited"
   },
   {
-   "id": "S035920",
-   "specialty": "orthodontics",
+   "id": "S011950",
+   "specialty": "oral_diagnosis_radiology",
+   "style": "typo",
+   "form": "treatment",
+   "question": "BOLUM 16 Basagrilari Noro-Muskuler Hastaliklar nasil tedvi edilir?",
+   "expected_verbatim": "170",
+   "answered": false,
+   "error": "SpecialistUnavailable: 429 rate limited"
+  },
+  {
+   "id": "S025194",
+   "specialty": "oral_surgery",
    "style": "typo",
    "form": "definition",
-   "question": "Porion (pr): Meatus acusticus externus’un ust kenarinin nedir?",
-   "expected_verbatim": "Porion (pr): Meatus acusticus externus’un üst kenarının",
-   "answered": true,
-   "latency_s": 492.4,
-   "backbone_mode": "deterministic_fallback",
-   "routed": [
-    "general_dentistry"
-   ],
-   "golden_src": false,
-   "cited": false,
-   "recall": 0.4286,
-   "final_answer": "Porion (PR), meatus akustikus eksternus'un üst kenarının anatomi üzerindeki referans noktasıdır. Kafatası ölçümlerinde ve kraniyometri kullanılan antropolojik ve klinik çalışmalarında önemli bir anatomik işaret olarak kabul edilir. [kaynak bulunamadı]\n\nBelirsizlik/uyarılar:\n- Bu bilgi, sağlanan bilgi tabanında doğrulanamadı.\n- Porion'un tanımı ve klinik önemi hakkında detaylı bilgi kaynaklarda bulunamadı."
+   "question": "Sekil 3 A- Mandibular cerrahide kondillerin asimetrik nsl tanimlanir hocam?",
+   "expected_verbatim": "Şekil 3 A- Mandibular cerrahide kondillerin asimetrik konumlandırılması",
+   "answered": false,
+   "error": "SpecialistUnavailable: 429 rate limited"
+  },
+  {
+   "id": "S086658",
+   "specialty": "surgical_disease",
+   "style": "typo",
+   "form": "explain",
+   "question": "PMID38108679 hakkinda bilgi verin la?",
+   "expected_verbatim": "Atopic dermatitis (eczema) guidelines: 2023 American Academy of Allergy, Asthma and Immunology/American College of Allergy, Asthma and Immunology Joint Task Force on Practice Parameters GRADE- and Institute of Medicine-based recommendations. Annals of allergy, asthma & immunology : official publicat",
+   "answered": false,
+   "error": "SpecialistUnavailable: 429 rate limited"
   }
  ]
 }

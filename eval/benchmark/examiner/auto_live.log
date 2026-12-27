@@ -36,3 +36,69 @@ ModuleNotFoundError: No module named 'sqlmodel'
 16:01:09 canlı faz bitti — öğrenme fazı başlıyor
 canlı sonuç yok — önce --phase live koşun
 16:01:10 öğrenme fazı bitti
+20:45:32 otomatik koşucu başladı
+20:45:32 sağlayıcı TEMİZ — canlı faz başlıyor
+canlı örneklem: 24 soru (Counter({'typo': 16, 'colloquial': 8}))
+  1/24 — yanıt 1
+  2/24 — yanıt 2
+  3/24 — yanıt 3
+  4/24 — yanıt 4
+  5/24 — yanıt 5
+  6/24 — yanıt 6
+  7/24 — yanıt 7
+  8/24 — yanıt 8
+  9/24 — yanıt 9
+  10/24 — yanıt 10
+  11/24 — yanıt 11
+  12/24 — yanıt 12
+  13/24 — yanıt 12
+  14/24 — yanıt 13
+  15/24 — yanıt 14
+  16/24 — yanıt 15
+  17/24 — yanıt 16
+  18/24 — yanıt 17
+  19/24 — yanıt 18
+  20/24 — yanıt 19
+  21/24 — yanıt 19
+  22/24 — yanıt 19
+  23/24 — yanıt 19
+  24/24 — yanıt 19
+{
+ "n": 24,
+ "answered": 19,
+ "golden_src_rate": 0.5789,
+ "cited_rate": 0.9474,
+ "recall_avg": 0.4121,
+ "latency_avg": 107.8,
+ "mode_llm_rate": 0.9474,
+ "failures": [
+  "S041600",
+  "S075386",
+  "S011950",
+  "S025194",
+  "S086658"
+ ],
+ "by_style": {
+  "colloquial": {
+   "n": 8,
+   "golden_src": 0.625,
+   "recall_avg": 0.4082
+  },
+  "typo": {
+   "n": 11,
+   "golden_src": 0.5455,
+   "recall_avg": 0.415
+  }
+ }
+}
+yaz: /home/z/my-project/repo_clone/eval/benchmark/examiner/live_results.json
+21:28:15 canlı faz bitti — öğrenme fazı başlıyor
+öğrenme döngüsüne alınacak yanlışlar: 11
+{
+ "cycles": 3,
+ "taught": 0,
+ "gap_closed_or_retest": 0,
+ "taught_unit_now_retrievable": 0
+}
+yaz: /home/z/my-project/repo_clone/eval/benchmark/examiner/learn_results.json
+21:43:32 öğrenme fazı bitti

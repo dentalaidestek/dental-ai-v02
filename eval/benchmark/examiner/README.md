@@ -7,7 +7,8 @@ Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=
 > ve Restoratif (5) modülü referansları** doğrulandı ve pakete işlendi — tedavi referans
 > katmanı 59 → **109 atıf** (72 DOĞRULANDI / 17 KISMEN / 20 DOĞRULANAMADI);
 > soru seti 104.754 → **105.004**, birim 18.821 → **18.871** olacak biçimde yeniden üretildi.
-> Aşağıdaki canlı/öğrenme koşuları (2026-12-27/28) v2 setine aittir — tarihsel kanıt olarak korunur.
+> v3 canlı koşusu 2026-12-27/28 gecesi tamamlandı (aşağıda); v2 koşu sonuçları git geçmişinde
+> (`57e6a4c`) tarihsel kanıt olarak korunur.
 
 ## Amaç
 
@@ -88,27 +89,27 @@ Bu klasördeki dosyalar:
 | `questions_100k.jsonl` | 105.004 soru (cevap YOK; PAT'li push ile girer) |
 | `offline_metrics.json` | offline denetim metrikleri (n=4.200 örneklem, v3 yapı) |
 | `offline_results.json` | offline denetim satır bazlı sonuçlar (n=4.202, 2026-12-28 v3) |
-| `live_results.json` | canlı faz sonuçları (koşulduğunda) |
-| `learn_results.json` | öğrenme döngüsü doğrulaması (koşulduğunda) |
+| `live_results.json` | canlı faz sonuçları — v3 koşusu (2026-12-28) |
+| `learn_results.json` | öğrenme döngüsü doğrulaması — v3 denemesi (sağlayıcı 429; v2 kanıtı git geçmişinde) |
 
-## Canlı faz (gerçek uzman hattı, 24 soru — 2026-12-28)
+## Canlı faz (gerçek uzman hattı, 24 soru — v3 koşusu 2026-12-28)
 
 Örneklem ağırlığı: günlük konuşma dili + yazım hatası (kullanıcı vurgusu).
 Köprü: `z-ai` CLI → `generate_text` monkeypatch (üretim hattı değişmedi).
 
-| Ölçüm | Değer |
-|---|---|
-| Yanıt üretildi | 23/24 (1 çağrı 429 — yeniden denenebilir) |
-| LLM modu | %95.7 |
-| Yanıt kaynak gösteriyor | %91.3 |
-| Altın kaynak taslaklarda | %26.1 |
-| Altın metin terim erimi | %27.4 |
-| Ortalama gecikme | 112.0 sn |
+| Ölçüm | v3 (2026-12-28) | v2 (tarihsel) |
+|---|---|---|
+| Yanıt üretildi | 19/24 (5 çağrı 429 — yeniden denenebilir) | 23/24 |
+| LLM modu | %94.7 | %95.7 |
+| Yanıt kaynak gösteriyor | **%94.7** | %91.3 |
+| Altın kaynak taslaklarda | **%57.9** | %26.1 |
+| Altın metin terim erimi | **%41.2** | %27.4 |
+| Ortalama gecikme | 107.8 sn | 112.0 sn |
 
-Yorum: cevabın kendisi çoğunlukla doğru üretilse de **arama→taslak halkası** zayıf:
-altın birim yalnızca %26 taslağa giriyor (offline
-top-12 erişimi %86 iken) ve LLM yanıtı verbatim terimleri %27 düzeyinde taşıyor.
-Sonraki adım: sorgu zenginleştirme + daha derin taslak kesmesi.
+Yorum: v3 örnekleminde arama→taslak halkası v2 koşusuna göre belirgin iyi
+(altın kaynak %26 → %58; örneklem farklı olduğundan doğrudan karşılaştırma değildir).
+Kalıcı yönlendirme düzeltmesi PR #291 dalındadır (routed top3 %13 → %51); bu dal
+o iyileştirmeyi içermez. Kalan hedef: sorgu zenginleştirme + daha derin taslak kesmesi.
 
 ## Öğrenme döngüsü fazı (yanlışlardan sürekli öğrenme — 2026-12-28)
 
@@ -120,7 +121,7 @@ atladığında birimler SESSİZCE atılıyor, öğretilen bilgi hafızaya yazıl
 (ilk koşuda 0/3 kalıcı). Kök neden giderildi (geri dönüş + açık şema istemi) ve
 2 regresyon testi eklendi (`tests/test_examiner_integrity.py`).
 
-| Ölçüm | Değer |
+| Ölçüm | Değer (v2 kanıt koşusu) |
 |---|---|
 | Yanlıştan öğrenme döngüsüne alınan | 17 (canlı faz başarısızları) |
 | Döngü koşulan | 3 (derinlemesine) |
@@ -131,3 +132,8 @@ atladığında birimler SESSİZCE atılıyor, öğretilen bilgi hafızaya yazıl
 Kalıcılık: 10 `SpecialistKnowledgeUnit` (origin=runtime) sandbox belleğine yazıldı
 ve sonraki erişimde runtime katmanından ÇIKTI — ajan bir sonraki seferde bu bilgiyi
 kullanabilir. 1 teach çağrısı "model did not return JSON" (yeniden denenebilir).
+
+**v3 denemesi (2026-12-28, dürüst kayıt):** canlı fazın 11 yanlışı döngüye alındı;
+3 döngü denemesinin tamamı sağlayıcı 429 (rate limit) penceresine takıldı — öğretilen 0.
+Döngünün ÇALIŞTIĞI kanıt yukarıdaki v2 koşusudur; v3 öğrenme turu sağlayıcı penceresi
+temizken yeniden koşulacaktır (auto runner `scripts/auto_examiner_live.sh` bunu otomatik yapar).
