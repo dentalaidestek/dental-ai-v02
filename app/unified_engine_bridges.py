@@ -218,7 +218,10 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
                 continue
 
         source_kind = _entry_value(entry, "source", "")
-        fact_source = _TEAM30_SOURCE.get(source_kind, FactSource.TRANSCRIPT)
+        if source_kind not in _TEAM30_SOURCE:
+            unmapped.append(f"{entry_id}: tanınmayan source={source_kind!r}; taşınmadı")
+            continue
+        fact_source = _TEAM30_SOURCE[source_kind]
         verification_status_raw = _entry_value(entry, "verification_status", "UNVERIFIED")
         try:
             verification_status = ClinicalVerificationStatus(verification_status_raw)
