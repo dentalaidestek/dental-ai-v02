@@ -81,9 +81,20 @@ class KnowledgeItem:
                 + (f" — {self.details}" if self.details else "")
                 + f" (KAYNAK: {self.source_file}{section}{page})")
 
-    def citation(self) -> dict:
-        return {"file": self.source_file, "section": self.source_section,
-                "page": self.source_page, "origin": self.origin}
+    def citation(self, *, include_text: bool = False) -> dict:
+        """Kaynak konumunu döndür; istenirse sınırlı bilgi-birimi metnini ekle.
+
+        knowledge_excerpt orijinal yayından birebir alıntı iddiası değildir;
+        retrieval paketindeki statement/details metnidir ve yalnızca iddia
+        desteği için denetlenebilir metin ankrajı sağlar.
+        """
+        result = {"file": self.source_file, "section": self.source_section,
+                  "page": self.source_page, "origin": self.origin}
+        if include_text:
+            excerpt = " ".join(part.strip() for part in (self.statement, self.details) if part and part.strip())
+            if excerpt:
+                result["knowledge_excerpt"] = excerpt[:900]
+        return result
 
 
 def item_text(item: KnowledgeItem) -> str:
