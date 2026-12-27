@@ -29,7 +29,7 @@ Taban `adcfe06` (V102). Birleşme noktaları:
 
 ## 2. Ortak veri sözleşmesi — ClinicalEvidenceBundle
 
-**Dosya:** `app/clinical_evidence_bundle.py` · şema sürümü `1.0.0` · `bundle_json_schema()` ile JSON Schema üretimi.
+**Dosya:** `app/clinical_evidence_bundle.py` · şema sürümü `1.1.0` · `bundle_json_schema()` ile JSON Schema üretimi.
 
 | Kavram | Model | Zorunlu ayrımlar |
 | --- | --- | --- |
@@ -98,9 +98,9 @@ Kanıt dosyası: `artifacts/unified_engine/case-shadow01.shadow-report.json`. Ka
 | 30 — Voice Clinical | `ai-motor/30-voice-clinical-20261227` @ `2a019e3` (3 commit) | **Push edildi; cherry-pick ile entegre edildi** (`ab8d4f1`, `8ddf5de`, `2a019e3`) | `ai_motor/` paketi (contracts v1.0-draft, shadow runner, 116 sentetik senaryo, 69 test) + `.gitignore` runs/ girdisi alındı; çakışma yok |
 | 00 — Koordinasyon | `ai-motor/00-integration-coordinator-20261227` @ `f2309c4` | Sözleşme+adaptör+orkestratör+harness+testler+köprüler+üç ekibin entegrasyonu tamam | — |
 
-**Üç sözleşme katmanı (koordinatör kararı):** master = `app/clinical_evidence_bundle.py` (şema 1.0.0); ekip 10 vision-side = `vision_service/clinical_evidence_bundle.py`; ekip 30 voice-side draft = `ai_motor/contracts.py`. Ekip modülleri DEĞİŞTİRİLMEDİ; `app/unified_engine_bridges.py` köprüleri master'a bağlar:
+**Üç sözleşme katmanı (koordinatör kararı):** master = `app/clinical_evidence_bundle.py` (şema 1.1.0); ekip 10 vision-side = `vision_service/clinical_evidence_bundle.py`; ekip 30 voice-side draft = `ai_motor/contracts.py`. Ekip modülleri DEĞİŞTİRİLMEDİ; `app/unified_engine_bridges.py` köprüleri master'a bağlar:
 - `vision_evidence_from_team10_bundle`: canonical_finding_code→finding_code, prediction_score→score (0–1 clamp), model.release_tag→model_version, checkpoint_sha256→source_motor, verification_status→review_state; kodsuz/FDI-dışı girişler `unmapped` raporunda atılmaz.
-- `facts_from_team30_bundle`: yalnız kayıpsız eşlenen girişler taşınır (FACT + PATIENT/CLINICIAN + CURRENT/NEGATED); QUOTE_ANCHORED+PATIENT→patient_stated, CLINICIAN→clinician_verified, UNVERIFIED→model_generated, SOURCE_GROUNDED→RAG+model_generated; DataState.NEGATED→negated. PLANNED/HISTORICAL, FAMILY/OTHER konuşmacı, fdi_tooth ve FACT dışı girişler **unmapped** listesine gider — sessiz kayıp yok; bunlar şema 1.1.0 beklentisidir.
+- `facts_from_team30_bundle`: master şema **1.1.0**'a `FACT/CONTRADICTION/CLARIFICATION_QUESTION/MISSING_INFORMATION/RISK_FLAG`, `CURRENT/HISTORICAL/PLANNED/NEGATED/UNKNOWN`, PATIENT/CLINICIAN/FAMILY/OTHER_PERSON/UNKNOWN speaker, `speaker_attribution`, FDI tooth ve session-relative timestamp taşır. QUOTE_ANCHORED+PATIENT→patient_stated, CLINICIAN→clinician_verified, UNVERIFIED→model_generated, SOURCE_GROUNDED→RAG+model_generated; NEGATED hem `data_state` hem legacy `negated` alanında korunur. 1.0.0 payload'ları varsayılan alanlarla okunmaya devam eder; bilinmeyen enum veya geçersiz FDI sessizce çevrilmez, `unmapped` raporlanır.
 
 **Kaggle model gerçeği (ekip 10 kanıtı, kabul/red kritik):**
 - Kilitli 570 vaka / 564 hash; 80 hedefin **62'si TEST_DATA_INSUFFICIENT**; 17 hedefte gerçek 30-vaka sonucu; yalnız **1 ACCEPT** (TOOTH_DISCOLORATION, intraoral), 16 hedef TRAIN aşamasında.
@@ -195,13 +195,13 @@ GET  /specialists/status (anonim): 401 · POST /specialists/learning/run: 401 ·
 1. **Kaggle model sonucu (ekip 10):** V4.3 80x80 koşusu asenkron başlatıldı, tamamlanmadı (`kaggle_v43_launch.json`: LAUNCHED != COMPLETED). 62/80 hedef TEST_DATA_INSUFFICIENT. Sonuç alınıp kilitli sette yeniden doğrulanmadan model üretime/analize AÇILMAZ; yeni motor sürümü `MODEL_ASSETS`'e eklenmez.
 2. **Specialist ajan canlı performansı (ekip 20):** offline yönlendirme/retrieval ölçümleri merge ağacında doğrulandı (71/71), ancak canlı sağlayıcılı uçtan uca kalite bu ortamda yenilenemedi (sağlayıcı anahtarı yok; kayıtlı n=17: pass 0 / partial 0,353). `surgical_disease` yönlendirme 0,05 zayıf; 9 dosya OCR başarısız + 1 SharePoint klasörü (403) eksik kaynak olarak duruyor. Production migration (`python -m app.migrate`) sahibin kararı — ÇALIŞTIRILMADI.
 3. **Voice shadow saha koşusu (ekip 30):** altyapı ve 116 sentetik senaryo hazır; canlı koşular `evaluation/ai_motor_shadow/runs/` altında lokal çalıştırılır (gitignore). Canlı sağlayıcı çağrısı bu raporda bilinçli yapılmadı (production bütçesi + canlı sağlayıcı yasağı sınırı).
-4. **Şema 1.1.0 beklentisi:** ekip 30'nun `DataState` (PLANNED/HISTORICAL), zengin konuşmacı taksonomisi (FAMILY/OTHER), `fdi_tooth` ve `EntryKind` (RISK_FLAG vb.) master şemada karşılıksız — köprü bunları `unmapped` raporluyor; şema 1.1.0'da master'a alınması kararı ekiplerle #287'de netleşecek.
+4. **Şema 1.1.0 — KODLANDI, test bekliyor:** `app/clinical_evidence_bundle.py` master sözleşmesine additive `ClinicalDataState`, `ClinicalEntryKind`, genişletilmiş `Speaker`, `SpeakerAttribution`, `fdi_tooth` ve `timestamp` eklendi. `app/unified_engine_bridges.py` tüm tanımlı voice değerlerini kayıpsız eşler; geçersiz enum/FDI için açık `unmapped` üretir. `tests/test_unified_engine_bridges.py` negation, HISTORICAL/PLANNED, FAMILY, FDI, RISK_FLAG, timestamp ve 1.0.0 geriye uyumluluk testlerini içerir. Bu yeni testlerin GitHub CI sonucu henüz alınmadı.
 5. **Gerçek yük testi:** yapılmadı; 60–69 bin kullanıcı gibi kapasite iddiaları yazılmadı.
 
 ## 11. Teslimat listesi
 
 - [x] Entegrasyon branch'i: `ai-motor/00-integration-coordinator-20261227` @ `f2309c4` (taban `adcfe06`; ekip 10 + 30 cherry-pick, ekip 20 kontrollü merge `155c9f6`)
-- [x] `ClinicalEvidenceBundle` şeması (Pydantic v2 + JSON Schema): `app/clinical_evidence_bundle.py` — SPECIALTY_KEYS 23 anahtara genişletildi (Ekip 20 birleşme kararı)
+- [x] `ClinicalEvidenceBundle` şeması (Pydantic v2 + JSON Schema): `app/clinical_evidence_bundle.py` — şema 1.1.0, SPECIALTY_KEYS genişletmesi ve geriye uyumlu voice alanları
 - [x] Adaptörler: `app/unified_engine_adapters.py` + ekip köprüleri: `app/unified_engine_bridges.py` + Ekip 20 `SpecialistAgentAdapter` (kanonik mod)
 - [x] Orkestratör (flag kapalı): `app/unified_clinical_engine.py`
 - [x] Bağımsız shadow harness: `scripts/unified_engine_shadow.py` + `tests/fixtures/unified_engine_case.json` (+ ekip 30 `ai_motor/shadow_runner.py`, 116 senaryo)
@@ -210,7 +210,8 @@ GET  /specialists/status (anonim): 401 · POST /specialists/learning/run: 401 ·
 - [x] Voice entegrasyon raporu: `evaluation/ai_motor_shadow/*` + `docs/ai-motor-shadow-20261227.md` (ekip 30)
 - [x] Karşılaştırma kanıtı (offline, sentetik): `artifacts/unified_engine/case-shadow01.shadow-report.json`
 - [x] Doğruluk/klinik risk matrisi + maliyet izi modeli (§7, §8)
-- [x] Regresyon/güvenlik testleri: merge sonrası gerçek çıktılar 71+79+69+14+27 passed + guard smoke (§9)
+- [x] Önceki regresyon/güvenlik testleri: merge sonrası gerçek çıktılar 71+79+69+14+27 passed + guard smoke (§9)
+- [ ] Yeni schema 1.1 voice round-trip testleri ve güncel HEAD full CI doğrulaması
 - [x] Ekip durum raporu: bu doküman §6 + issue #287
 - [x] Eksik işler ve nedenleri (§10)
 - [x] Taslak entegrasyon PR'ı: PR #290 (`ai-motor/00-integration-coordinator-20261227` → `main`, DRAFT; merge yok)
