@@ -93,3 +93,12 @@ SharePoint sınıfı tümüyle eksik kalır, verified=0'dır.
   anlamına gelmez. `SpecialistKnowledgeUnit.status=verified` hâlâ **0**.
 - 104.459 soruluk baseline ve 105.004 soruluk v3 seti güncel aktif paketin
   coverage kanıtı değildir; aktif paket benchmark'ı yeniden üretilmelidir.
+
+
+## Hastalık adı yönlendirme kapsamı — fail-closed
+
+`hastalik_dizini.jsonl` içindeki 2.114 satırın 1.903'ü tam kapsam (`kapsama=✅`),
+167'si kısmi (`🟡`), 33'ü turuncu/eksik (`🟠`), 11'i işaretsizdir. Routing
+sinyali yalnızca **1.903 tam kapsam** satırını kullanır; kısmi/eksik/işaretsiz
+211 satır yönlendirme ağırlığına alınmaz. Bu bir uzmanlık yönlendirme sinyalidir,
+klinik doğrulama veya tanı kanıtı değildir.
