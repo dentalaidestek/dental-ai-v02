@@ -221,10 +221,11 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
         if verification_status == "SOURCE_GROUNDED":
             verification = FactVerification.MODEL_GENERATED
             fact_source = FactSource.RAG
-        elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.CLINICIAN:
-            verification = FactVerification.CLINICIAN_VERIFIED
         elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.PATIENT:
             verification = FactVerification.PATIENT_STATED
+        # A transcript role label is model-inferred, not independent clinical
+        # sign-off. Preserve clinician speaker + attribution separately; never
+        # promote a clinician utterance to CLINICIAN_VERIFIED on role text alone.
         else:
             verification = FactVerification.MODEL_GENERATED
 
@@ -249,6 +250,9 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
                 speaker_attribution=attribution,
                 fdi_tooth=fdi_tooth,
                 timestamp=(str(timestamp)[:64] if timestamp is not None else None),
+                source_reference=(str(_entry_field(entry, "source_reference"))[:200]
+                                  if _entry_field(entry, "source_reference") else None),
+                provenance_note=str(_entry_field(entry, "provenance_note", "") or "")[:1000],
             ))
         except (TypeError, ValueError) as exc:
             unmapped.append(f"{entry_id}: master schema 1.1.0 doğrulaması başarısız ({type(exc).__name__}); taşınmadı")
