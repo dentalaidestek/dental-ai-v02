@@ -106,21 +106,32 @@ def test_literadent_disease_name_routes_to_surgical_disease(tmp_path, monkeypatc
     refs_dir = pack / "specialties" / "surgical_disease"
     disease_dir.mkdir(parents=True)
     refs_dir.mkdir(parents=True)
+    disease_rows = [
+        {"kayit": "Ameloblastoma", "kapsama": "🟡 açık: tanı ölçütleri",
+         "kaynaklar": [{"pmid": 123456}]},
+        {"kayit": "Odontoma", "kapsama": "✅",
+         "kaynaklar": [{"pmid": 654321}]},
+    ]
     (disease_dir / "hastalik_dizini.jsonl").write_text(
-        json.dumps({"kayit": "Ameloblastoma", "kaynaklar": [{"pmid": 123456}]}) + "\n",
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in disease_rows),
         encoding="utf-8",
     )
+    reference_rows = [
+        {"subtopic": "PMID123456", "statement": "Ameloblastoma"},
+        {"subtopic": "PMID654321", "statement": "Odontoma"},
+    ]
     (refs_dir / "units_references.jsonl").write_text(
-        json.dumps({"subtopic": "PMID123456", "statement": "Ameloblastoma"}) + "\n",
-        encoding="utf-8",
+        "".join(json.dumps(row) + "\n" for row in reference_rows), encoding="utf-8"
     )
     monkeypatch.setenv("SPECIALIST_PACK_ROOT", str(pack))
     knowledge_pack._CACHE.reset()
     routing.reset_disease_name_cache()
     try:
-        scores = routing._disease_name_scores("Ameloblastoma tedavisinde yaklaşım")
-        assert "surgical_disease" in scores
-        decision = routing.route_question("Ameloblastoma tedavisinde yaklaşım")
+        partial_scores = routing._disease_name_scores("Ameloblastoma tedavisinde yaklaşım")
+        assert "surgical_disease" not in partial_scores
+        verified_scores = routing._disease_name_scores("Odontoma tedavisinde yaklaşım")
+        assert "surgical_disease" in verified_scores
+        decision = routing.route_question("Odontoma tedavisinde yaklaşım")
         assert "surgical_disease" in {target.specialty for target in decision.targets}
     finally:
         routing.reset_disease_name_cache()
