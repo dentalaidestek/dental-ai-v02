@@ -283,6 +283,16 @@ def answer_question(session, owner_user_id: int, question: str,
         # Sentetik yanıt kaynak bölümünü taşımıyorsa sözleşme gereği eklenir.
         final_answer = _append_sources_section(final_answer, sources)
 
+    bibliography_only = []
+    seen_bibliography = set()
+    for item in retrieved_items:
+        if not item.is_bibliographic_only:
+            continue
+        key = (item.source_file, item.source_section, item.source_page)
+        if key not in seen_bibliography:
+            seen_bibliography.add(key)
+            bibliography_only.append(item.citation())
+
     record = {
         "question": question,
         "routed": [{"specialty": t.specialty, "score": t.score, "reasons": t.reasons}
@@ -290,9 +300,7 @@ def answer_question(session, owner_user_id: int, question: str,
         "drafts": drafts,
         "contradictions": contradictions,
         "knowledge_contradictions": knowledge_contradictions,
-        "bibliography_only": [
-            item.citation() for item in retrieved_items if item.is_bibliographic_only
-        ][:20],
+        "bibliography_only": bibliography_only[:20],
         "final_answer": final_answer,
         "specialties": [d["specialty"] for d in drafts],
         "errors": errors,
