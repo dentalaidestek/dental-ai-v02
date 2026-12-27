@@ -27,6 +27,8 @@ from app.clinical_evidence_bundle import (
     PatientContext,
     Speaker,
     SpeakerAttribution,
+    ClinicalVerificationStatus,
+    ClinicalUncertaintyLevel,
     VisionEvidence,
     VisionReviewState,
     is_fdi,
@@ -217,13 +219,24 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
 
         source_kind = _entry_value(entry, "source", "")
         fact_source = _TEAM30_SOURCE.get(source_kind, FactSource.TRANSCRIPT)
-        verification_status = _entry_value(entry, "verification_status", "UNVERIFIED")
-        if verification_status == "SOURCE_GROUNDED":
+        verification_status_raw = _entry_value(entry, "verification_status", "UNVERIFIED")
+        try:
+            verification_status = ClinicalVerificationStatus(verification_status_raw)
+        except ValueError:
+            unmapped.append(f"{entry_id}: tanınmayan verification_status={verification_status_raw}; taşınmadı")
+            continue
+        uncertainty_raw = _entry_value(entry, "uncertainty_level", "UNKNOWN")
+        try:
+            uncertainty_level = ClinicalUncertaintyLevel(uncertainty_raw)
+        except ValueError:
+            unmapped.append(f"{entry_id}: tanınmayan uncertainty_level={uncertainty_raw}; taşınmadı")
+            continue
+        if verification_status == ClinicalVerificationStatus.SOURCE_GROUNDED:
             verification = FactVerification.MODEL_GENERATED
             fact_source = FactSource.RAG
-        elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.CLINICIAN:
+        elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.CLINICIAN:
             verification = FactVerification.CLINICIAN_VERIFIED
-        elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.PATIENT:
+        elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.PATIENT:
             verification = FactVerification.PATIENT_STATED
         else:
             verification = FactVerification.MODEL_GENERATED
@@ -249,6 +262,11 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
                 speaker_attribution=attribution,
                 fdi_tooth=fdi_tooth,
                 timestamp=(str(timestamp)[:64] if timestamp is not None else None),
+                source_reference=_entry_field(entry, "source_reference"),
+                verification_status=verification_status,
+                uncertainty_level=uncertainty_level,
+                uncertainty_note=_entry_field(entry, "uncertainty_note"),
+                provenance_note=str(_entry_field(entry, "provenance_note", "") or "")[:1000] or None,
             ))
         except (TypeError, ValueError) as exc:
             unmapped.append(f"{entry_id}: master schema 1.1.0 doğrulaması başarısız ({type(exc).__name__}); taşınmadı")
