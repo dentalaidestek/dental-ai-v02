@@ -1,0 +1,113 @@
+{
+ "metrics": {
+  "n": 104459,
+  "golden_in_top12_golden_spec": 0.8773,
+  "golden_specialty_in_routed_top3": 0.5426,
+  "by_style": {
+   "case": 0.8894,
+   "colloquial": 0.7388,
+   "detail": 0.9882,
+   "plain": 0.8634,
+   "typo": 0.8471,
+   "verify": 0.9981
+  },
+  "by_specialty": {
+   "dental_anesthesiology": {
+    "n": 643,
+    "hit12": 0.9487,
+    "routed": 0.4463
+   },
+   "dental_materials": {
+    "n": 138,
+    "hit12": 1.0,
+    "routed": 0.2029
+   },
+   "emergency_first_aid": {
+    "n": 1594,
+    "hit12": 0.9536,
+    "routed": 0.7949
+   },
+   "endodontics": {
+    "n": 2210,
+    "hit12": 0.9258,
+    "routed": 0.6448
+   },
+   "forensic_dentistry": {
+    "n": 696,
+    "hit12": 0.9353,
+    "routed": 0.4511
+   },
+   "implantology": {
+    "n": 300,
+    "hit12": 0.9967,
+    "routed": 0.2433
+   },
+   "laser_dentistry": {
+    "n": 486,
+    "hit12": 0.9877,
+    "routed": 0.537
+   },
+   "occlusion": {
+    "n": 2552,
+    "hit12": 0.9894,
+    "routed": 0.7571
+   },
+   "oral_diagnosis_radiology": {
+    "n": 11372,
+    "hit12": 0.9163,
+    "routed": 0.7985
+   },
+   "oral_pathology": {
+    "n": 3812,
+    "hit12": 0.9549,
+    "routed": 0.702
+   },
+   "oral_surgery": {
+    "n": 3584,
+    "hit12": 0.9275,
+    "routed": 0.5307
+   },
+   "orthodontics": {
+    "n": 11872,
+    "hit12": 0.9763,
+    "routed": 0.8517
+   },
+   "pedodontics": {
+    "n": 3712,
+    "hit12": 0.9515,
+    "routed": 0.6713
+   },
+   "periodontology": {
+    "n": 4316,
+    "hit12": 0.9108,
+    "routed": 0.8179
+   },
+   "pharmacology": {
+    "n": 18220,
+    "hit12": 0.8308,
+    "routed": 0.3744
+   },
+   "prosthodontics": {
+    "n": 4730,
+    "hit12": 0.8383,
+    "routed": 0.6841
+   },
+   "public_health": {
+    "n": 870,
+    "hit12": 0.9989,
+    "routed": 0.5172
+   },
+   "restorative": {
+    "n": 6164,
+    "hit12": 0.9289,
+    "routed": 0.8366
+   },
+   "surgical_disease": {
+    "n": 27188,
+    "hit12": 0.7811,
+    "routed": 0.2074
+   }
+  },
+  "build": "18.762 birim — TAM 104.459 soru koşusu, hibrit retrieval w=1.6 + routing v2 (hastalık-adı sinyali + tanim filtresi), seed=2027, 2026-12-28; süre ~37 dk tek düzlem, 0 sağlayıcı çağrısı; önceki koşumla retrieval metrikleri birebir (0.8773)"
+ }
+}
