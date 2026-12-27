@@ -229,6 +229,13 @@ class EncounterContext(BaseModel):
     encounter_at: datetime | None = None
     specialty_context: list[str] = Field(default_factory=list)
 
+    @field_validator("schema_version")
+    @classmethod
+    def _supported_schema_version(cls, value: str) -> str:
+        if value not in {"1.0.0", "1.1.0"}:
+            raise ValueError("ClinicalEvidenceBundle yalnız 1.0.0 ve 1.1.0 sürümlerini kabul eder.")
+        return value
+
     @field_validator("case_ref")
     @classmethod
     def _case_ref_opaque(cls, value: str) -> str:
@@ -277,6 +284,13 @@ class ClinicalFact(BaseModel):
             self.negated = True
         if self.speaker_attribution == SpeakerAttribution.DIARIZATION_VERIFIED:
             raise ValueError("Bu akışta diarization doğrulaması yok; MODEL_INFERRED kullan.")
+        if self.speaker in {Speaker.FAMILY, Speaker.OTHER_PERSON, Speaker.UNKNOWN} and self.verification in VERIFIED_VERIFICATIONS:
+            raise ValueError("Aile/diğer/bilinmeyen konuşmacı patient_stated veya clinician_verified sayılamaz.")
+        if self.verification_status == ClinicalVerificationStatus.SOURCE_GROUNDED:
+            if self.verification != FactVerification.MODEL_GENERATED:
+                raise ValueError("Kaynak-temelli çıkarım hasta/hekim doğrulaması sayılamaz.")
+            if not (self.source_reference or "").strip():
+                raise ValueError("SOURCE_GROUNDED olgu source_reference taşımak zorundadır.")
         # Legacy 1.0 payloads may omit verification_status. Derive only when
         # a verbatim quote exists; approved anamnesis may legitimately have no quote.
         if self.verification_status == ClinicalVerificationStatus.UNVERIFIED and self.quote and self.verification in VERIFIED_VERIFICATIONS:
