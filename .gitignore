@@ -61,3 +61,6 @@ vision_service/__pycache__/
 mobile/node_modules/
 mobile/dist/
 mobile/.expo/
+
+# AI-motor shadow run artifacts (local only; never patient data)
+evaluation/ai_motor_shadow/runs/
