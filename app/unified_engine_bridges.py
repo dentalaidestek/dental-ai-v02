@@ -237,10 +237,12 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
         if verification_status == ClinicalVerificationStatus.SOURCE_GROUNDED:
             verification = FactVerification.MODEL_GENERATED
             fact_source = FactSource.RAG
-        elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.CLINICIAN:
-            verification = FactVerification.CLINICIAN_VERIFIED
         elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.PATIENT:
             verification = FactVerification.PATIENT_STATED
+        # QUOTE_ANCHORED proves only that the words exist in the transcript.
+        # A model-inferred "CLINICIAN" speaker label is not clinician sign-off.
+        # Team 30 has no explicit clinician-approval bit in this entry schema;
+        # therefore clinician utterances remain MODEL_GENERATED until separately approved.
         else:
             verification = FactVerification.MODEL_GENERATED
 
