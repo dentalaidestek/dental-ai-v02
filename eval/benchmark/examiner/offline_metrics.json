@@ -1,0 +1,36 @@
+{
+ "metrics": {
+  "n": 4201,
+  "golden_in_top12_golden_spec": 0.8612,
+  "golden_specialty_in_routed_top3": 0.125,
+  "by_style": {
+   "case": 0.8,
+   "colloquial": 0.6927,
+   "detail": 0.9895,
+   "plain": 0.8637,
+   "typo": 0.7979,
+   "verify": 1.0
+  },
+  "by_specialty": {
+   "dental_anesthesiology": {"n": 26, "hit12": 0.9231, "routed": 0.4615},
+   "dental_materials": {"n": 6, "hit12": 1.0, "routed": 0.0},
+   "emergency_first_aid": {"n": 64, "hit12": 1.0, "routed": 0.25},
+   "endodontics": {"n": 89, "hit12": 0.9438, "routed": 0.2135},
+   "forensic_dentistry": {"n": 28, "hit12": 0.9286, "routed": 0.2143},
+   "implantology": {"n": 12, "hit12": 1.0, "routed": 0.0833},
+   "laser_dentistry": {"n": 20, "hit12": 0.9, "routed": 0.1},
+   "occlusion": {"n": 103, "hit12": 0.9806, "routed": 0.1359},
+   "oral_diagnosis_radiology": {"n": 458, "hit12": 0.9039, "routed": 0.1485},
+   "oral_pathology": {"n": 153, "hit12": 0.9804, "routed": 0.1895},
+   "oral_surgery": {"n": 144, "hit12": 0.9028, "routed": 0.1597},
+   "orthodontics": {"n": 478, "hit12": 0.9582, "routed": 0.1213},
+   "pedodontics": {"n": 149, "hit12": 0.953, "routed": 0.1275},
+   "periodontology": {"n": 174, "hit12": 0.8966, "routed": 0.3448},
+   "pharmacology": {"n": 733, "hit12": 0.8063, "routed": 0.0573},
+   "prosthodontics": {"n": 190, "hit12": 0.8737, "routed": 0.2684},
+   "public_health": {"n": 35, "hit12": 1.0, "routed": 0.1429},
+   "restorative": {"n": 248, "hit12": 0.8952, "routed": 0.3185},
+   "surgical_disease": {"n": 1091, "hit12": 0.7507, "routed": 0.0192}
+  }
+ }
+}
