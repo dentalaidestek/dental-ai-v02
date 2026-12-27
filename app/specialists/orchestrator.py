@@ -44,7 +44,7 @@ def _build_context(specialty_key: str, queries, runtime_session,
     )
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
-    return context, [item.citation() for item in items], items
+    return context, [item.citation(include_text=True) for item in items], items
 
 
 def specialist_draft(specialty_key: str, question: str, runtime_session=None,
