@@ -68,11 +68,13 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
     from app.specialists.knowledge_pack import KnowledgeItem
 
     paths = sorted(SPECIALTIES.glob("*/units_tedavi_referansi.jsonl"))
-    rows = [json.loads(line) for file in paths
-            for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
-    for row in rows:
-        item = KnowledgeItem(
-            specialty=row["specialty"],
+    for file in paths:
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            item = KnowledgeItem(
+            specialty=file.parent.name,
             unit_kind=row["unit_kind"],
             source_file=row["source_file"],
             source_section=row["source_section"],
