@@ -1,4 +1,4 @@
-# Sınayıcı Seti — 104.379 Soru (Tüm Bilgi Tabanının Sınavı)
+# Sınayıcı Seti — 104.459 Soru (Tüm Bilgi Tabanının Sınavı)
 
 Tarih: 2026-12-27 · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
 
@@ -12,11 +12,11 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **104.379** (ID: S000001–S104379) |
-| Kapsanan bilgi birimi | **18.746/18.746** — paketteki her birim (10.467 ders notu + 8.279 kaynak) en az 4 soru alır |
+| Soru | **104.459** (ID: S000001–S104459; deterministik, seed=2026) |
+| Kapsanan bilgi birimi | **18.762/18.762** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem) en az 4 soru alır |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
-| Stiller | düz 33.3% · günlük konuşma 18.0% · **yazım hatası 18.0%** · doğrulama 14.3% · ayrıntı 15.9% · vaka 0.7% |
+| Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |
 | Günlük dil | konuşma zarfları ("Hocam iyice anlat ya…", "Abi … la?"), hasta-dili eş anlamlıları |
 | Yazım hataları | Türkçe karakter kaybı ("tedavi"→"tedvi", "ağız"→"agiz"), sohbet kısaltmaları ("nedir"→"ne", "nasıl"→"nsl", "değil"→"deil") |
 
@@ -30,7 +30,7 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 ## Soru dosyasının yeniden üretimi
 
 `questions_100k.jsonl` (~20MB) deterministiktir; repoya PAT'li `git push` ile girer.
-Dosya yoksa testler açık bir skip mesajı verir. Yeniden üretim (~45 sn):
+Dosya yokken dosya-bağımlı testler açık bir skip mesajı verir. Yeniden üretim (~45 sn):
 
 ```bash
 python scripts/eval/build_examiner_100k.py --key-out /repo-dışı/answer_key_100k.jsonl
@@ -54,29 +54,29 @@ python scripts/eval/run_examiner_100k.py --phase learn \
 
 ## Sonuçlar
 
-### Offline erişim denetimi (n=4.201, 2026-12-27)
+### Offline erişim denetimi (n=4.201, 2026-12-27, 18.762 birimlik yapı)
 
 | Ölçüm | Değer |
 |---|---|
-| Altın birim top-12'de (altın uzmanlıkta) | **%86,1** |
-| Düz soru | %86,4 |
+| Altın birim top-12'de (altın uzmanlıkta) | **%86,3** |
+| Düz soru | %86,5 |
 | Doğrulama sorusu | %100,0 |
-| Ayrıntı sorusu | %99,0 |
-| Yazım hatalı soru | %79,8 |
-| Günlük konuşma dili sorusu | **%69,3** |
-| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %12,5 |
+| Ayrıntı sorusu | %98,9 |
+| Yazım hatalı soru | %78,9 |
+| Günlük konuşma dili sorusu | **%71,3** |
+| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %12,6 |
 
 Yorum: bilgi PAKETİNDE cevap var ve erişim katmanı onu büyük oranda buluyor;
 zayıf halka (1) günlük dilde terim örtüşmesi kaybı, (2) deterministik yönlendirme.
 LLM backbone'un zenginleştirilmiş arama sorguları tam (1)'i hedefler; canlı faz
-bu etkisini ölçer. En zayıf paketler: surgical_disease (%75,1) ve
-pharmacology (%80,6) — birim yoğunluğu en yüksek iki uzmanlık.
+bu etkisini ölçer. En zayıf paketler: surgical_disease (%75,7) ve
+pharmacology (%80,5) — birim yoğunluğu en yüksek iki uzmanlık.
 
 Bu klasördeki dosyalar:
 | Dosya | İçerik |
 |---|---|
-| `questions_100k.jsonl` | 104.379 soru (cevap YOK) |
-| `offline_metrics.json` | offline denetim metrikleri |
+| `questions_100k.jsonl` | 104.459 soru (cevap YOK; PAT'li push ile girer) |
+| `offline_metrics.json` | offline denetim metrikleri (18.762 birimlik yapı) |
 | `offline_results.json` | offline denetim satır bazlı sonuçlar (koşulduğunda) |
 | `live_results.json` | canlı faz sonuçları (koşulduğunda) |
 | `learn_results.json` | öğrenme döngüsü doğrulaması (koşulduğunda) |
