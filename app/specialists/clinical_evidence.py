@@ -36,6 +36,8 @@ import hashlib
 from enum import Enum
 from typing import Any
 
+from app.specialists import grading
+
 from app.specialists.registry import SPECIALTIES
 
 BUNDLE_VERSION = "1.0"
@@ -179,7 +181,7 @@ _BUNDLE_FIELDS = (
     "bundle_version", "question", "relevant_specialists", "specialty_justifications",
     "sourced_knowledge_units", "clinical_claims", "uncertainties", "missing_information",
     "inter_specialist_contradictions", "source_quality", "overall_confidence",
-    "source_priority_note", "backbone",
+    "evidence_grading", "source_priority_note", "backbone",
 )
 
 
@@ -220,6 +222,7 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
 
     sourced_units: list[dict] = []
     seen_units: set[tuple] = set()
+    unit_tier_map = grading.source_file_tier_map()
     for draft in drafts:
         for source in draft.get("sources") or []:
             key = (source.get("file"), source.get("section"), source.get("page"),
@@ -227,12 +230,15 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
             if key in seen_units:
                 continue
             seen_units.add(key)
+            unit_tier = unit_tier_map.get(source.get("file") or "", "course_notes")
             sourced_units.append({
                 "file": source.get("file") or "",
                 "section": source.get("section") or "",
                 "page": source.get("page"),
                 "origin": source.get("origin") or "notes",
                 "origin_rank": _ORIGIN_RANK.get(source.get("origin") or "notes", 0),
+                "evidence_tier": unit_tier,
+                "evidence_tier_label": grading.TIER_LABELS.get(unit_tier, "bilinmiyor"),
             })
     sourced_units.sort(key=lambda u: -u["origin_rank"])
 
@@ -264,8 +270,15 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
     best_confidence = max((d.get("confidence") or 0.0 for d in drafts), default=0.0)
     if critical_unsupported or not sourced_units:
         overall_confidence = 0.0
+        bundle_source_tier = "course_notes"
     else:
-        overall_confidence = round(best_confidence, 3)
+        # Madde ⑦ — klinik güven seviyesi tavanı: yalnızca ders notu seviyesindeki
+        # kaynaklarla desteklenen klinik değerlendirme en fazla 0.65 güven
+        # taşıyabilir; resmi kılavuz desteği 0.95'e kadar serbesttir.
+        source_tier, _rank = grading.resolve_tier_precedence(
+            [str(u.get("file") or "") for u in sourced_units])
+        bundle_source_tier = source_tier
+        overall_confidence = round(min(best_confidence, grading.confidence_cap(source_tier)), 3)
 
     bundle: dict[str, Any] = {
         "bundle_version": BUNDLE_VERSION,
@@ -279,14 +292,31 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
         "inter_specialist_contradictions": [
             {"between": c.get("specialties") or [],
              "left": c.get("left"), "right": c.get("right"),
+             "level": "draft",
              "resolution": c.get("resolution") or ""}
-            for c in contradictions],
+            for c in contradictions]
+        + [
+            {"between": c.get("between") or [],
+             "left": c.get("left"), "right": c.get("right"),
+             "level": c.get("level", "knowledge"),
+             "kind": c.get("kind", ""),
+             "shared_terms": c.get("shared_terms") or [],
+             "note": c.get("note") or "",
+             "resolution": ""}  # bilgi düzeyi çelişkilerde otomatik çözüm YOK
+            for c in record.get("knowledge_contradictions") or ()],
         "source_quality": [{
             "file": u["file"], "origin": u["origin"],
             "tier": {3: "ders_notu", 2: "ogrenme_hafizasi", 1: "paylasilan_kanit"}.get(
                 u["origin_rank"], "bilinmiyor"),
+            "evidence_tier": u.get("evidence_tier", "course_notes"),
             "publication_date_known": False,
         } for u in sourced_units],
+        "evidence_grading": {
+            "best_tier": bundle_source_tier,
+            "best_tier_label": grading.TIER_LABELS.get(bundle_source_tier, "bilinmiyor"),
+            "confidence_cap": grading.confidence_cap(bundle_source_tier),
+            "rules": grading.grading_rules(),
+        },
         "overall_confidence": overall_confidence,
         "source_priority_note": (
             "Ders notları eğitim/sınav amaçlıdır; gerçek hasta kararlarında güncel "
