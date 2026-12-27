@@ -91,17 +91,21 @@ RESTRICTED → approval required before use).
 ## 5. Immediately actionable next steps (priority order)
 
 1. Team 00 publishes the authoritative bundle schema → adapt adapter (single file + tests).
-2. **V4.3 continuation: v1 FAILED on the locked-pool guard (~19:48Z, 17/525 cases preserved —
-   only 5/19 datasets were attached); team 10 relaunched v2 at 20:04Z with all 19 datasets
-   attached** (API-proven; `kaggle_v43_launch.json` schema 4, `kaggle_v43_failure_analysis_v1.md`).
-   On completion: fetch `kernels/output`, record artifact SHA-256, extract the new 80-target
-   decision table, and audit any train material against the filed 564-hash set. QUEUED/RUNNING
-   is not COMPLETED; no metric may be claimed before that. Owner actions still open:
-   GITHUB_MODEL_TOKEN account secret (repo clone inside the kernel) and alpha-dent competition
-   rules acceptance (optional 20th source).
-3. Run `vision48_specialists.py` on Kaggle GPU with a persistent workspace; export
-   best.pt + SHA-256 + mAP50/mAP50-95 + train-hash manifest; re-run the SAME locked pool and
-   use `compare_reports` for the old-vs-new comparison.
+2. **V4.3 v2 COMPLETED 2026-12-27T22:29:44Z (complete probe 22:30:55Z, authenticated API) —
+   baseline REPRODUCTION VERIFIED:** identical to the V4.2 historical artifact (80 targets,
+   17 strict-ready, decisions 1 ACCEPT / 1 HISTORICAL / 62 TEST_DATA_INSUFFICIENT / 16 TRAIN,
+   locked pool 570/564, 17/17 per-target metrics equal — `kaggle_v43_v2_baseline_reproduction.md`,
+   artifacts SHA-256 in `kaggle_v43_v2_artifacts_sha256.json`). Sources 19/20 OK (only
+   `alpha_dent` failed: Kaggle competition-rules acceptance needed — owner UI action, still open).
+   GITHUB_MODEL_TOKEN account secret still missing (repo-clone motor tests in-kernel degraded) —
+   owner action, unchanged.
+3. **Specialist training RUNNING on Kaggle GPU** (`cihanakak47/dentalai-vision48-specialists-v1`
+   v2, running since 22:54:08Z): leakage-safe (`DENTALAI_KAGGLE31_INPUT_DIR` attached-input
+   override + 564-hash fail-closed exclusion + per-track train manifest + inline audit).
+   On completion: export best.pt + SHA-256 + mAP50/mAP50-95 + train manifests audited against
+   the 564 locked hashes (`LEAKAGE_FREE_MANIFEST_COMPLETE` required to close
+   UNKNOWN_NO_TRAIN_MANIFEST); then re-run the SAME locked pool and use `compare_reports` for
+   the old-vs-new comparison. QUEUED/RUNNING is NOT completed; no metric claimed yet.
 4. Secure approvals for the 3 restricted/gated high-value sources (PRAD, RCT-PEARL,
    boneloss_pan769, MouthCare) — they unblock 3 of the biggest DATA_INSUFFICIENT groups.
 
