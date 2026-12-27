@@ -240,6 +240,8 @@ class ClinicalFact(BaseModel):
     speaker_attribution: SpeakerAttribution = SpeakerAttribution.MODEL_INFERRED
     fdi_tooth: str | None = Field(default=None, pattern=r"^(?:[1-4][1-8]|[5-8][1-5])$")
     timestamp: str | None = Field(default=None, max_length=64)
+    source_reference: str | None = Field(default=None, max_length=200)
+    provenance_note: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
     def _schema_11_invariants(self) -> "ClinicalFact":
