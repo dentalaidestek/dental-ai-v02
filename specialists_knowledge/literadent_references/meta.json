@@ -37,7 +37,8 @@
   "tedavi_modulu_referanslari": 27,
   "yontem_birimleri": 16,
   "yontem_hastalik": 15,
-  "yontem_ilac": 1
+  "yontem_ilac": 1,
+  "tedavi_referans_birimleri": 59
  },
  "counts": {
   "ilac_kaynaklar.jsonl": 61,
@@ -80,5 +81,28 @@
   "arac": "scripts/literadent/ingest_yontem_katmani.py",
   "tarih": "2026-12-27",
   "not": "Kullanıcının bildirdiği unutulan başlık: hastalik_yontem.json ve ilac_yontem.json erişim katmanına units_yontem.jsonl olarak işlendi."
+ },
+ "tedavi_referans_katmani": {
+  "tanim": "LiteraDent Tedavi Yöntemleri modülü — bölüm referanslarının dergi/kitap linki katmanı (units_tedavi_referansi.jsonl)",
+  "arac": "scripts/literadent/ingest_tedavi_referanslari.py",
+  "dogrulama": "PubMed E-utilities + Crossref API + hedefli web araması (scripts/literadent/verify_referans_*.py)",
+  "tarih": "2026-12-28",
+  "kaynak_sayisi": 59,
+  "durum_dagilimi": {
+   "DOGRULANAMADI": 7,
+   "DOGRULANDI": 50,
+   "KISMEN_DOGRULANDI": 2
+  },
+  "birim_dagilimi": {
+   "dental_materials": 15,
+   "implantology": 1,
+   "oral_diagnosis_radiology": 10,
+   "orthodontics": 14,
+   "pedodontics": 13,
+   "periodontology": 1,
+   "prosthodontics": 2,
+   "surgical_disease": 3
+  },
+  "not": "Kullanıcının 13 ekran görüntüsündeki (Biyomalzeyeler/Ortodonti/Pedodonti/Restoratif-geçiş/Radyoloji-AI/Gerodonti) tüm atıflar işlendi; 6 künye hiçbir birincil kayıtla eşleşmedi, kanonik künye/uyumsuzluk/yakın kaynak alanlarıyla belgelendi."
  }
 }
