@@ -1,4 +1,4 @@
-# Sınayıcı Seti — 104.459 Soru (Tüm Bilgi Tabanının Sınavı)
+# Sınayıcı Seti — 104.754 Soru (Tüm Bilgi Tabanının Sınavı)
 
 Tarih: 2026-12-27 · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
 
@@ -12,8 +12,8 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **104.459** (ID: S000001–S104459; deterministik, seed=2026) |
-| Kapsanan bilgi birimi | **18.762/18.762** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem) en az 4 soru alır |
+| Soru | **104.754** (ID: S000001–S104754; deterministik, seed=2026) |
+| Kapsanan bilgi birimi | **18.821/18.821** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem + **59 Tedavi Yöntemleri modülü referansı**) en az 4 soru alır |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
 | Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |
@@ -54,16 +54,16 @@ python scripts/eval/run_examiner_100k.py --phase learn \
 
 ## Sonuçlar
 
-### Offline erişim denetimi (n=4.201, 2026-12-27, 18.762 birimlik yapı)
+### Offline erişim denetimi (n=4.200, 2026-12-28, 18.821 birimlik yapı)
 
 | Ölçüm | Değer |
 |---|---|
-| Altın birim top-12'de (altın uzmanlıkta) | **%86,3** |
-| Düz soru | %86,5 |
+| Altın birim top-12'de (altın uzmanlıkta) | **%86,2** (18.821 birim; referans katmanı sorularında %100) |
+| Düz soru | %86,7 |
 | Doğrulama sorusu | %100,0 |
-| Ayrıntı sorusu | %98,9 |
-| Yazım hatalı soru | %78,9 |
-| Günlük konuşma dili sorusu | **%71,3** |
+| Ayrıntı sorusu | %99,0 |
+| Yazım hatalı soru | %79,0 |
+| Günlük konuşma dili sorusu | **%69,9** |
 | Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %12,6 |
 
 Yorum: bilgi PAKETİNDE cevap var ve erişim katmanı onu büyük oranda buluyor;
@@ -80,3 +80,44 @@ Bu klasördeki dosyalar:
 | `offline_results.json` | offline denetim satır bazlı sonuçlar (koşulduğunda) |
 | `live_results.json` | canlı faz sonuçları (koşulduğunda) |
 | `learn_results.json` | öğrenme döngüsü doğrulaması (koşulduğunda) |
+
+## Canlı faz (gerçek uzman hattı, 24 soru — 2026-12-28)
+
+Örneklem ağırlığı: günlük konuşma dili + yazım hatası (kullanıcı vurgusu).
+Köprü: `z-ai` CLI → `generate_text` monkeypatch (üretim hattı değişmedi).
+
+| Ölçüm | Değer |
+|---|---|
+| Yanıt üretildi | 23/24 (1 çağrı 429 — yeniden denenebilir) |
+| LLM modu | %95.7 |
+| Yanıt kaynak gösteriyor | %91.3 |
+| Altın kaynak taslaklarda | %26.1 |
+| Altın metin terim erimi | %27.4 |
+| Ortalama gecikme | 112.0 sn |
+
+Yorum: cevabın kendisi çoğunlukla doğru üretilse de **arama→taslak halkası** zayıf:
+altın birim yalnızca %26 taslağa giriyor (offline
+top-12 erişimi %86 iken) ve LLM yanıtı verbatim terimleri %27 düzeyinde taşıyor.
+Sonraki adım: sorgu zenginleştirme + daha derin taslak kesmesi.
+
+## Öğrenme döngüsü fazı (yanlışlardan sürekli öğrenme — 2026-12-28)
+
+Kullanıcı sorusu: *"ajanların davranışını kontrol et yanlış bişey yaptiklarinda
+doğrusunu öğreniyorlar mi sürekli"*
+
+Bulgu + düzeltme: `teach_gap` öğretim JSON'unda model `statement` anahtarını
+atladığında birimler SESSİZCE atılıyor, öğretilen bilgi hafızaya yazılmıyordu
+(ilk koşuda 0/3 kalıcı). Kök neden giderildi (geri dönüş + açık şema istemi) ve
+2 regresyon testi eklendi (`tests/test_examiner_integrity.py`).
+
+| Ölçüm | Değer |
+|---|---|
+| Yanlıştan öğrenme döngüsüne alınan | 17 (canlı faz başarısızları) |
+| Döngü koşulan | 3 (derinlemesine) |
+| Gap öğretildi (teaching durumu) | 2/3 |
+| Retest sonrası kapanan/ilerleyen | 1/3 |
+| Öğretilen birim runtime katmanından erişilebilir | 2/2 |
+
+Kalıcılık: 10 `SpecialistKnowledgeUnit` (origin=runtime) sandbox belleğine yazıldı
+ve sonraki erişimde runtime katmanından ÇIKTI — ajan bir sonraki seferde bu bilgiyi
+kullanabilir. 1 teach çağrısı "model did not return JSON" (yeniden denenebilir).

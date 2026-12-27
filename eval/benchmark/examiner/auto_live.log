@@ -7,3 +7,32 @@
 15:26:06 deneme 6: hala sınırlı
 15:28:36 deneme 7: hala sınırlı
 15:31:06 deneme 8: hala sınırlı
+15:33:36 deneme 9: hala sınırlı
+15:36:06 deneme 10: hala sınırlı
+15:38:36 deneme 11: hala sınırlı
+15:41:07 deneme 12: hala sınırlı
+15:43:37 deneme 13: hala sınırlı
+15:46:07 deneme 14: hala sınırlı
+15:48:37 deneme 15: hala sınırlı
+15:51:07 deneme 16: hala sınırlı
+15:53:37 deneme 17: hala sınırlı
+15:56:07 deneme 18: hala sınırlı
+15:58:37 deneme 19: hala sınırlı
+16:01:07 sağlayıcı TEMİZ — canlı faz başlıyor
+Traceback (most recent call last):
+  File "/home/z/my-project/repo_clone/scripts/eval/run_examiner_100k.py", line 172, in <module>
+    main()
+  File "/home/z/my-project/repo_clone/scripts/eval/run_examiner_100k.py", line 164, in main
+    run_live(questions, key, args.live_n, args.seed, out)
+  File "/home/z/my-project/repo_clone/scripts/eval/run_examiner_live.py", line 182, in run_live
+    install_bridge()
+  File "/home/z/my-project/repo_clone/scripts/eval/run_examiner_live.py", line 107, in install_bridge
+    import app.specialists.examiner as ex
+  File "/home/z/my-project/repo_clone/app/specialists/examiner.py", line 20, in <module>
+    from app.specialists.memory import (SpecialistExamAnswer, SpecialistExamQuestion, SpecialistGap,
+  File "/home/z/my-project/repo_clone/app/specialists/memory.py", line 14, in <module>
+    from sqlmodel import Field, SQLModel
+ModuleNotFoundError: No module named 'sqlmodel'
+16:01:09 canlı faz bitti — öğrenme fazı başlıyor
+canlı sonuç yok — önce --phase live koşun
+16:01:10 öğrenme fazı bitti
