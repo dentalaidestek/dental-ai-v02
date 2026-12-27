@@ -234,10 +234,11 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
         if verification_status == ClinicalVerificationStatus.SOURCE_GROUNDED:
             verification = FactVerification.MODEL_GENERATED
             fact_source = FactSource.RAG
-        elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.CLINICIAN:
-            verification = FactVerification.CLINICIAN_VERIFIED
         elif verification_status == ClinicalVerificationStatus.QUOTE_ANCHORED and speaker == Speaker.PATIENT:
             verification = FactVerification.PATIENT_STATED
+        # A transcript role label is model-inferred, not independent clinical
+        # sign-off. Preserve the clinician speaker and attribution separately;
+        # never promote a role label alone to CLINICIAN_VERIFIED.
         else:
             verification = FactVerification.MODEL_GENERATED
 
