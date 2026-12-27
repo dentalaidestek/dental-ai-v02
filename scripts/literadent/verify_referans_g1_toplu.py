@@ -4,12 +4,13 @@
 Ekran goruntulerinden cikarilan 59 atif icin:
 - dergi makaleleri -> PubMed E-utilities (PMID, DOI, dergi, yil, cilt/sayfa)
 - kitaplar -> Crossref (yayinevi, ISBN/DOI)
-Cikti: /home/z/my-project/data/referans_links.json
+Çıktı: evaluation/literadent/referans_links.json (repo-relative)
 """
 from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 import time
 import urllib.parse
 import urllib.request
@@ -324,8 +325,9 @@ def main() -> None:
         row = {**ref, **res}
         out.append(row)
         print(f"    -> {res.get('durum')} | PMID={res.get('pmid','')} | DOI={res.get('doi','')[:45]}")
-    with open("/home/z/my-project/data/referans_links.json", "w", encoding="utf-8") as fh:
-        json.dump(out, fh, ensure_ascii=False, indent=1)
+    output = Path(__file__).resolve().parents[2] / "evaluation" / "literadent" / "referans_links.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     ok = sum(1 for r in out if r.get("durum") == "DOGRULANDI")
     print(f"\nTOPLAM: {len(out)} | DOGRULANDI: {ok} | DIGER: {len(out) - ok}")
 

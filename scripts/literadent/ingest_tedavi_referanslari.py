@@ -2,7 +2,7 @@
 """LiteraDent Tedavi Yöntemleri modülü referanslarını bilgi paketine işle.
 
 Kaynak: specialists_knowledge/literadent_references/tedavi_referans_dogrulama.json
-(59 atıf — kanonik künye/DOI/PMID doğrulaması PubMed+Crossref+web ile yapıldı)
+(109 atıf; yalnız DOGRULANDI durumundaki 72 kayıt aktif units*.jsonl dosyalarına alınır; kısmi/doğrulanamayan 37 kayıt audit-only)
 
 Çıktılar (idempotent, additive):
 1) specialists_knowledge/specialties/<spec>/units_tedavi_referansi.jsonl  (uzmanlık başına)
@@ -128,11 +128,13 @@ def build_unit(ref: dict) -> dict:
 def main() -> None:
     data = json.load(open(REF_PATH, encoding="utf-8"))
     refs = data["referanslar"]
-    print(f"Kaynak sayısı: {len(refs)}")
+    active_count = sum(1 for ref in refs if ref.get("durum") == "DOGRULANDI")
+    print(f"Audit kaynak sayısı: {len(refs)} | Aktif, doğrulanmış referans: {active_count}")
 
     # 1) uzmanlık bazlı units_tedavi_referansi.jsonl
     by_spec = defaultdict(list)
-    for ref in refs:
+    active_refs = [ref for ref in refs if ref.get("durum") == "DOGRULANDI"]
+    for ref in active_refs:
         by_spec[ref["specialty"]].append(build_unit(ref))
     toplam = 0
     for spec, units in sorted(by_spec.items()):

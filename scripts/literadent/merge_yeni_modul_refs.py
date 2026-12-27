@@ -7,12 +7,11 @@ her karar yukaridaki aday raporlarina dayanir (g6/g6b/g6c + web).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 
-REPO = "/home/z/my-project/repo_clone"
-REF_PATH = os.path.join(REPO, "specialists_knowledge", "literadent_references", "tedavi_referans_dogrulama.json")
-SRC = "/home/z/my-project/data/literadent/yeni_modul_refs.json"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # id -> (durum, doi, pmid, uyusmazlik, yakin_kaynak)
 KARAR = {
@@ -122,8 +121,13 @@ KARAR = {
 
 
 def main() -> None:
-    yeni = json.load(open(SRC, encoding="utf-8"))
-    data = json.load(open(REF_PATH, encoding="utf-8"))
+    parser = argparse.ArgumentParser(description="Doğrulama kararlarını referans audit JSON'una idempotent biçimde ekle.")
+    parser.add_argument("--input", required=True, help="g6 aday girdisi yeni_modul_refs.json")
+    parser.add_argument("--repo-root", default=REPO, help="Repo kökü (varsayılan: bu scriptin repo kökü)")
+    args = parser.parse_args()
+    ref_path = os.path.join(args.repo_root, "specialists_knowledge", "literadent_references", "tedavi_referans_dogrulama.json")
+    yeni = json.load(open(args.input, encoding="utf-8"))
+    data = json.load(open(ref_path, encoding="utf-8"))
     mevcut_idler = {r["id"] for r in data["referanslar"]}
 
     eklenecek = []
@@ -164,7 +168,7 @@ def main() -> None:
                       "Ağız-Diş-Çene Cerrahisi & İmplantoloji, Restoratif modülleri)")
     from collections import Counter
     data["durum_dagilimi"] = dict(Counter(r["durum"] for r in data["referanslar"]))
-    with open(REF_PATH, "w", encoding="utf-8") as fh:
+    with open(ref_path, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
 
     print(f"EKLENEN: {len(eklenecek)} | TOPLAM: {len(data['referanslar'])}")

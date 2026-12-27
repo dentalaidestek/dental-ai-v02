@@ -13,8 +13,10 @@ kurator tarafindan aday raporu okunarak verilir — onceki 5 gecisle ayni disipl
 """
 from __future__ import annotations
 
+import argparse
 import difflib
 import json
+from pathlib import Path
 import re
 import time
 import urllib.parse
@@ -129,12 +131,14 @@ def pubmed_best(ref: dict):
     return out[:2]
 
 
-REFS = json.load(open("/home/z/my-project/data/literadent/yeni_modul_refs.json", encoding="utf-8"))
-
-
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Yeni LiteraDent modül atıflarını PubMed/Crossref ile aday olarak doğrula.")
+    parser.add_argument("--input", type=Path, required=True, help="yeni_modul_refs.json dosyası")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "evaluation" / "literadent" / "yeni_modul_adaylar.json")
+    args = parser.parse_args()
+    refs = json.loads(args.input.read_text(encoding="utf-8"))
     report = []
-    for ref in REFS:
+    for ref in refs:
         print(f"\n=== {ref['id']} | {ref['yazarlar'][:34]} ({ref['yil']})")
         cr = crossref_best(ref)
         pm = pubmed_best(ref)
@@ -145,9 +149,9 @@ def main() -> None:
         report.append({"ref": {k: ref[k] for k in ("id", "modul", "yazarlar", "yil", "baslik", "yayin", "cilt_sayfa")},
                        "crossref": cr, "pubmed": pm})
         time.sleep(0.4)
-    with open("/home/z/my-project/data/literadent/yeni_modul_adaylar.json", "w", encoding="utf-8") as fh:
-        json.dump(report, fh, ensure_ascii=False, indent=1)
-    print("\nRAPOR: data/literadent/yeni_modul_adaylar.json")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\nRAPOR: {args.output}")
 
 
 if __name__ == "__main__":
