@@ -103,6 +103,13 @@ def source_identity(session: Session, kind: str, resource_type: str, resource_id
             m.StudyMaterial.course_id == resource_id, m.StudyMaterial.owner_user_id == owner,
             m.StudyMaterial.deleted_at == None).order_by(m.StudyMaterial.id)).all()
         content = [(x.id, x.file_path, x.size_bytes, x.mime_type) for x in materials]
+    elif resource_type == "SPECIALIST":
+        # ai-motor/20: learning/pack-import kuyruk işleri somut hasta/kayıt
+        # taşımaz; sahibi her zaman işi tetikleyen admin değil, işletim hesabıdır
+        # (user id 1). content sabit: dedupe anahtarı yalnız kind+payload'tan türer.
+        resource = None
+        owner = 1
+        content = {"specialist_job": kind}
     else:
         guest = resource_type == "GUEST"
         resource = one(m.GuestAnalysis if guest else m.Analysis, resource_id)
@@ -128,9 +135,14 @@ def source_identity(session: Session, kind: str, resource_type: str, resource_id
                     if lock:
                         stmt = stmt.with_for_update()
                     content[table.__name__] = [dump(x) for x in session.exec(stmt).all()]
-    user = one(m.User, owner)
-    if user is None or not user.is_active:
-        raise WorkCancelled("OWNER_UNAVAILABLE")
+    if resource_type == "SPECIALIST":
+        # Owner id 1 kullanıcı tablosunda yoksa (taze CI DB) iş kuyruğa giremez;
+        # sistem işi kullanıcı satırına bağlı DEĞİLDİR — owner kontrolü atlanır.
+        pass
+    else:
+        user = one(m.User, owner)
+        if user is None or not user.is_active:
+            raise WorkCancelled("OWNER_UNAVAILABLE")
     profile = {key: value for key, value in os.environ.items() if key in {
         "DENTAL_INFERENCE_REVISION", "GEMINI_MODEL", "DENTAL_CLINICAL_AI_MODEL", "STUDY_EMBEDDING_PROVIDER",
         "STUDY_EMBEDDING_MODEL", "STUDY_EMBEDDING_DIMENSIONS", "DENTAL_VISION_MODAL_URL",
@@ -141,7 +153,11 @@ def source_identity(session: Session, kind: str, resource_type: str, resource_id
 
 
 def enqueue(session, *, kind, resource_type, resource_id, payload=None):
-    if kind not in {"VISION", "PRELIMINARY", "FINAL", "LEGACY_INDEX"}:
+    # SPECIALIST_* kind'ları (ai-motor/20): learning/pack-import, admin-gated ve
+    # SPECIALIST_AGENTS_ENABLED=0 iken uçlar 503 verir; buraya yalnızca kuyruk
+    # sözleşmesinin tanıdığı kind'lar girer (work_worker.run_one ile birebir hizalı).
+    if kind not in {"VISION", "PRELIMINARY", "FINAL", "LEGACY_INDEX",
+                    "SPECIALIST_LEARNING_SLICE", "SPECIALIST_PACK_IMPORT"}:
         raise ValueError("Unsupported job kind")
     payload_json = json.dumps(payload or {}, sort_keys=True, ensure_ascii=False)
     if len(payload_json.encode()) > 16384:

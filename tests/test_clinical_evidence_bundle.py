@@ -234,6 +234,36 @@ class BundleContractTests(unittest.TestCase):
         assessment = SpecialistAssessment(specialty="oral_medicine", summary="ok")
         self.assertEqual(assessment.status, AssessmentStatus.UNCERTAIN)
 
+    def test_specialty_registry_extension_ai_motor_20(self):
+        """[AI-MOTOR 00 kararı] Ekip 20 registry'sinin 20 anahtarının TAMAMI kanonik.
+
+        Kanonik küme 13 dental_rag anahtarından 23'e genişletildi (9 ek uzmanlık
+        + public_health/dental_public_health alias çifti). Adaptörün alan-uyumlu
+        yedek-fallback'i artık tetiklenmemelidir.
+        """
+        from app.clinical_evidence_bundle import SPECIALTY_KEYS as keys
+        from app.specialists.registry import SPECIALTIES as registry_20
+        self.assertTrue(set(registry_20).issubset(keys),
+                        f"Registry eksik kaldı: {sorted(set(registry_20) - keys)}")
+        for specialty in ("implantology", "laser_dentistry", "forensic_dentistry",
+                          "general_dentistry", "public_health", "surgical_disease"):
+            assessment = SpecialistAssessment(specialty=specialty, summary="kanonik")
+            self.assertEqual(assessment.specialty, specialty)
+        # dental_rag 13 kaynak anahtarın hiçbiri düşürüldü mı?
+        for specialty in ("dental_anesthesiology", "oral_medicine", "orofacial_pain",
+                          "dental_public_health", "endodontics", "oral_diagnosis_radiology",
+                          "oral_pathology", "oral_surgery", "orthodontics", "pedodontics",
+                          "periodontology", "prosthodontics", "restorative"):
+            self.assertIn(specialty, keys)
+
+    def test_specialty_adaptor_canonical_mode_no_fallback(self):
+        """Ekip 20 adaptörü KANONİK modda; yedek shim'e düşmez."""
+        from app.specialists import clinical_evidence as ce
+        from app.specialists.clinical_evidence import canonical_specialty_key
+        self.assertTrue(ce.CANONICAL_CONTRACT)
+        self.assertEqual(canonical_specialty_key("public_health"), "dental_public_health")
+        self.assertEqual(canonical_specialty_key("endodontics"), "endodontics")
+
     def test_specialist_evidence_must_reference_literature(self):
         with self.assertRaises(Exception):
             _base_bundle(specialists=[{

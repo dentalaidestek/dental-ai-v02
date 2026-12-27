@@ -31,6 +31,39 @@ except Exception:  # pragma: no cover
     SPECIALTIES = {}
     SPECIALTY_KEYS = frozenset()
 
+# [AI-MOTOR 00 kararı — uzmanlık anahtarı birleştirme, 2026-12-27]
+# Ekip 20 (ai-motor/20) registry'si 20 anahtar taşır; kanonik kaynak (dental_rag)
+# 13 anahtardır. 00 koordinatörü olarak kanonik kümeyi GENİŞLETTİM: dental_rag
+# 13'ü birincil kanonik kaynak olarak kalır, Ekip 20'nin bilgi tabanı/paketleri
+# bu 9 ek anahtarla KURULMUŞ durumda (bu anahtarlar olmadan paketler boş kalır),
+# bu yüzden sözleşme bunları tanımak ZORUNDADIR. 'public_health' != 'dental_public_health'
+# alias'ı birebir eşlenir. İkinci uzmanlık kaynağı/kuralları YOKTUR: tek küme, tek validator.
+# Ekip 20'nin adaptöründeki alan-uyumlu yedek-fallback bundan sonra gereksizleşir
+# (ama zararsız kalır: kanonik küme artık tüm registry anahtarlarını kapsar).
+_SPECIALIST_REGISTRY_EXTENSION = frozenset({
+    "dental_materials",       # Ekip 20 paketi yalnız LiteratDENT referans birimi taşır
+    "emergency_first_aid",    # Ekip 20 paketi
+    "forensic_dentistry",     # Ekip 20 paketi
+    "general_dentistry",      # Ekip 20 yönlendirici ajan (bilinçli paketsiz)
+    "implantology",          # Ekip 20 paketi yalnız referans birimi taşır
+    "laser_dentistry",        # Ekip 20 paketi
+    "occlusion",             # Ekip 20 paketi
+    "pharmacology",           # Ekip 20 paketi
+    "surgical_disease",       # Ekip 20 paketi (routing zayıf: 0.05 — dürüst sınırlar)
+})
+_SPECIALTY_ALIASES = {"public_health": "dental_public_health"}
+# Alias'ın kendisi de kümede KALIR: Ekip 20 registry'si 'public_health' anahtarıyla
+# kurulmuştur; adaptör bu anahtarı 'dental_public_health'e map'ler, ham hâlinin de
+# doğrudan kabul edilmesi istenir. Tek küme, tek validator; ikinci liste yok.
+SPECIALTY_KEYS = frozenset(
+    set(SPECIALTY_KEYS)
+    | set(_SPECIALIST_REGISTRY_EXTENSION)
+    | set(_SPECIALTY_ALIASES)          # ham alias anahtarları ('public_health')
+    | set(_SPECIALTY_ALIASES.values())  # eşlendikleri kanonik anahtar ('dental_public_health')
+) if SPECIALTY_KEYS else frozenset(
+    set(_SPECIALIST_REGISTRY_EXTENSION) | set(_SPECIALTY_ALIASES)
+)
+
 
 SCHEMA_VERSION = "1.0.0"
 
