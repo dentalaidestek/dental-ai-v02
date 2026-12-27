@@ -12,7 +12,7 @@ m = res["metrics"]
 # --- offline_metrics.json ---
 metrics_out = {
     "n": m["n"],
-    "build": "18.871 birim (yontem + 72 doğrulanmış tedavi referansı dahil) — 105.004 soru",
+    "build": "18.834 aktif paket birimi (18.762 taban + 72 doğrulanmış referans); 18.871/105.004 v3 benchmark tarihsel, 37 kısmi/doğrulanamayan referans içerdiğinden yeniden üretilmeli",
     "golden_in_top12_golden_spec": m["golden_in_top12_golden_spec"],
     "golden_specialty_in_routed_top3": m["golden_specialty_in_routed_top3"],
     "by_style": m["by_style"],
@@ -25,19 +25,19 @@ metrics_out = {
 # --- README.md ---
 readme = (EX / "README.md").read_text(encoding="utf-8")
 readme = readme.replace("# Sınayıcı Seti — 104.459 Soru (Tüm Bilgi Tabanının Sınavı)",
-                        "# Sınayıcı Seti — 104.754 Soru (Tüm Bilgi Tabanının Sınavı)")
+                        "# Sınayıcı Seti — 105.004 Soru (Tüm Bilgi Tabanının Sınavı)")
 readme = readme.replace(
     "| Soru | **104.459** (ID: S000001–S104459; deterministik, seed=2026) |",
-    "| Soru | **104.754** (ID: S000001–S104754; deterministik, seed=2026) |")
+    "| Soru | **105.004** (ID: S000001–S105004; deterministik, seed=2026) |")
 readme = readme.replace(
-    "| Kapsanan bilgi birimi | **18.762/18.762** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem) en az 4 soru alır |",
-    "| Kapsanan bilgi birimi | **18.821/18.821** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem + **59 Tedavi Yöntemleri modülü referansı**) en az 4 soru alır |")
+    "| Kapsanan bilgi birimi | **18.834 aktif birim** (18.762 taban + 72 doğrulanmış referans); v3 benchmark 18.871 birim/109 referans tarihsel kapsamdır |",
+    "| Kapsanan bilgi birimi | **18.834 aktif birim** (18.762 taban + 72 doğrulanmış referans); v3 benchmark 18.871 birim/109 referans tarihsel kapsamdır |")
 
 eski_of = "| Altın birim top-12'de (altın uzmanlıkta) | **%86,3** |"
 yeni_of = "| Altın birim top-12'de (altın uzmanlıkta) | **%86,2** (18.821 birim; referans katmanı sorularında %100) |"
 readme = readme.replace(eski_of, yeni_of)
 readme = readme.replace("### Offline erişim denetimi (n=4.201, 2026-12-27, 18.762 birimlik yapı)",
-                         "### Offline erişim denetimi (n=4.200, 2026-12-28, 18.821 birimlik yapı)")
+                         "### Offline erişim denetimi (n=4.202, 2026-12-28 v3 — TARİHSEL; 18.871 benchmark / 18.834 aktif paket)")
 for eski, yeni in [
     ("| Düz soru | %86,5 |", "| Düz soru | %86,7 |"),
     ("| Ayrıntı sorusu | %98,9 |", "| Ayrıntı sorusu | %99,0 |"),
