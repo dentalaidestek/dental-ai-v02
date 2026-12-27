@@ -433,4 +433,5 @@ def detect_unit_contradictions(items) -> list[dict]:
     uygulanmaz — adaylar bundle'a taşınır, karar hekimindir.
     """
     from app.specialists.contradictions import detect_unit_contradictions as _detect
-    return _detect(items)
+    clinical_items = [item for item in items if item.clinical_use]
+    return _detect(clinical_items)
