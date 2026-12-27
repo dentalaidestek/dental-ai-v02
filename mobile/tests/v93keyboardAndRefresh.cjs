@@ -24,7 +24,11 @@ test('Klavye örtüşmesi paylaşılan kancada ölçülür; sohbetler kendisi it
   assert.ok(/export function useKeyboardOverlap/.test(hook),'paylaşılan kanca dosyası var');
   assert.ok(hook.includes('endCoordinates'),'kanca klavye eventının kendi verisini kullanır (tahmin yok)');
   assert.ok(/Platform\.OS\s*!==\s*'android'/.test(hook),'iOS KAV zaten itiyor; kanca yalnızca Android dinler');
-  assert.ok(!hook.includes('Dimensions.get')&&!hook.includes('Dimensions.addEventListener'),'kancada pencere ölçümü yok');
+  assert.ok(!hook.includes('Dimensions.addEventListener'),'kancada resize tahmini dinleyicisi yok (V93 tahmin kalktı)');
+  // V99 güvenlik ağı: Dimensions YALNIZCA pencere-küçülme algısı için okunur
+  // (edge-to-edge ekranda ölçüm eksik kalırsa kanıtlanmış tam klavye formülüne
+  // düşmek için); itme gücü ölçümden (measureInWindow) gelir, pencereden değil.
+  assert.ok(/function windowHeight\(\)[\s\S]{0,500}Dimensions\.get\('window'\)/.test(hook),'V99: pencere yüksekliği yalnız algı amacıyla okunur (güvenlik ağı)');
   assert.ok(hook.includes('screenY'),'V98: kanca klavyenin screenY değerini okur (örtüşme ölçümü — kör itme değil)');
   assert.ok(hook.includes('measureInWindow')&&hook.includes('rootRef'),'V99: kanca kökün MUTLAK konumunu measureInWindow ile ölçer (ref ile bağlanır)');
   const modern=read('ModernScreens.tsx'),clinic=read('ClinicScreens.tsx'),academic=read('NativeAcademic.tsx'),composer=read('NativeAcademicComposer.tsx'),app=fs.readFileSync(require.resolve('../App.tsx'),'utf8');

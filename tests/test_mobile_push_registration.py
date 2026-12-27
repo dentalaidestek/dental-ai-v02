@@ -502,3 +502,195 @@ def test_claim_requires_a_valid_uuid4_and_hex_proof(monkeypatch, tmp_path):
     assert bad_device.status_code == 422
     assert bad_proof.status_code == 422
     engine.dispose()
+
+
+@pytest.mark.skipif(TestClient is None, reason="Starlette TestClient unavailable")
+def test_v99_reregistration_without_raw_token_preserves_fcm_token(monkeypatch, tmp_path):
+    """V99 (kullanıcı: 'V97'de çalışan bildirim V98'de cihaza gelmedi').
+
+    Yeniden kayıt ham FCM anahtarı GETİREMEDİĞİNDE önceki anahtar
+    SİLİNMEMELİDİR: cihazın FCM anahtarı uygulama güncellemeleri boyunca
+    geçerliliğini korur; anahtarsız yeniden kayıt kayıtlı anahtarı silip
+    Android'i Expo taşıyıcısına (Expo→FCM kimlik bilgisi olmadığı için ölü)
+    düşürür ve bildirim zinciri kopar. Anahtar yalnız AYNI kurulumdan taşınır;
+    başka kurulumun anahtarı asla devralınmaz.
+    """
+    monkeypatch.delenv("MOBILE_PUSH_ENABLED", raising=False)
+    engine, owner_id, _, owner_token, _ = _client_db(monkeypatch, tmp_path)
+    device_id = str(uuid.uuid4())
+    other_device_id = str(uuid.uuid4())
+    headers = {"Authorization": "Bearer " + owner_token}
+    raw_fcm_token = "f" + "a1" * 60  # 121-char raw Android FCM registration key
+    fresh_fcm_token = "b" + "c2" * 60
+
+    with TestClient(main.app) as client:
+        first = client.post(
+            "/api/mobile/v1/push/devices",
+            headers=headers,
+            json={
+                "device_id": device_id,
+                "expo_push_token": "ExpoPushToken[abcdefgh12345678]",
+                "platform": "android",
+                "device_push_token": raw_fcm_token,
+            },
+        )
+        assert first.status_code == 200, first.text
+
+        # Anahtarsız yeniden kayıt (geçici Firebase hatası senaryosu): önceki
+        # ham anahtar KORUNMALI (V99 carry-over) — yoksa bildirim ölür.
+        without_raw = client.post(
+            "/api/mobile/v1/push/devices",
+            headers=headers,
+            json={
+                "device_id": device_id,
+                "expo_push_token": "ExpoPushToken[zzzzzzzz12345678]",
+                "platform": "android",
+            },
+        )
+        assert without_raw.status_code == 200, without_raw.text
+
+        # Farklı kurulum anahtarsız kaydolursa: devralma OLMAMALI (None kalmalı).
+        other_install = client.post(
+            "/api/mobile/v1/push/devices",
+            headers=headers,
+            json={
+                "device_id": other_device_id,
+                "expo_push_token": "ExpoPushToken[yyyyyyyy12345678]",
+                "platform": "android",
+            },
+        )
+        assert other_install.status_code == 200, other_install.text
+
+        # Taze anahtar geldiğinde: yeni değer kazanır (bayat anahtar asil olamaz).
+        refreshed = client.post(
+            "/api/mobile/v1/push/devices",
+            headers=headers,
+            json={
+                "device_id": device_id,
+                "expo_push_token": "ExpoPushToken[wwwwwwww12345678]",
+                "platform": "android",
+                "device_push_token": fresh_fcm_token,
+            },
+        )
+        assert refreshed.status_code == 200, refreshed.text
+
+    with Session(engine) as session:
+        rows = {
+            row.device_id: row
+            for row in session.exec(select(main.MobilePushDevice).where(
+                main.MobilePushDevice.user_id == owner_id,
+            )).all()
+        }
+        assert rows[device_id].fcm_device_token == fresh_fcm_token
+        assert rows[other_device_id].fcm_device_token is None
+    engine.dispose()
+
+
+@pytest.mark.skipif(TestClient is None, reason="Starlette TestClient unavailable")
+def test_v99_admin_push_diagnostics_panel_and_end_to_end_test(monkeypatch, tmp_path):
+    """V99: Bildirim Zinciri panosu + uçtan uca test butonu.
+
+    Pano zincirin her halkasını gösterir; test butonu gerçek üretim yoluyla
+    (rezervasyon → taşıyıcı → teslim defteri) adminin kendi cihazlarına
+    bildirim gönderip sonucu panoda gösterir.
+    """
+    engine = create_engine(
+        "sqlite:///" + str(tmp_path / "push-diagnostics.db"),
+        connect_args={"check_same_thread": False},
+    )
+    SQLModel.metadata.create_all(engine)
+    monkeypatch.setattr(main, "engine", engine)
+    now = main._utcnow_naive()
+    with Session(engine, expire_on_commit=False) as session:
+        admin = main.User(
+            email_verified_at=main._utcnow_naive(), username="push-admin", role="ADMIN",
+            display_name="Yönetici", email=main.ADMIN_FIXED_EMAIL,
+        )
+        session.add(admin)
+        session.commit()
+        admin_token = "push-admin-session"
+        session.add(main.SessionToken(
+            token_hash=main.hash_session_token(admin_token), user_id=admin.id,
+            expires_at=now + main.timedelta(days=1),
+        ))
+        session.add(main.AdminVerifiedSession(
+            token_hash=main.hash_session_token(admin_token), user_id=admin.id,
+        ))
+        session.commit()
+        admin_id = admin.id
+
+    async def capture_publish(event):
+        return None
+
+    monkeypatch.setattr(main, "_publish_realtime_event", capture_publish)
+    sent_batches = []
+
+    def fake_send_reserved(reserved, *, title, body, data):
+        sent_batches.append({"reserved": reserved, "title": title, "body": body})
+        return {"enabled": True, "sent": len(reserved), "tickets": [], "errors": []}
+
+    monkeypatch.setattr(main, "_send_reserved_mobile_pushes", fake_send_reserved)
+    admin_cookie = {main.SESSION_COOKIE: admin_token}
+
+    with TestClient(main.app) as client:
+        # Cihaz kaydı yokken test anlaşılır hata verir.
+        no_devices = client.post(
+            f"{main.ADMIN_CENTER_PATH}/push-test", cookies=admin_cookie,
+        )
+        assert no_devices.status_code == 409
+        assert "cihaz kaydı yok" in no_devices.json()["error"]
+
+        # Pano zincir durumu ve cihaz listesini gösterir.
+        panel = client.get(
+            f"{main.ADMIN_CENTER_PATH}?section=notifications", cookies=admin_cookie,
+        )
+        assert panel.status_code == 200
+        body_html = panel.text
+        assert "Bildirim Zinciri" in body_html
+        assert "Kayıtlı Cihazlar" in body_html
+        assert "Son Bildirim Teslimleri" in body_html
+        assert "FCM_SERVICE_ACCOUNT_JSON" in body_html
+
+        # Cihaz kaydıyla uçtan uca test: gerçek rezervasyon + teslim defteri.
+        with Session(engine, expire_on_commit=False) as session:
+            session.add(main.MobilePushDevice(
+                user_id=admin_id,
+                device_id=str(uuid.uuid4()),
+                expo_push_token="ExpoPushToken[diagtest12345678]",
+                fcm_device_token=None,
+                platform="android",
+                enabled=True,
+            ))
+            session.commit()
+        tested = client.post(
+            f"{main.ADMIN_CENTER_PATH}/push-test", cookies=admin_cookie,
+            follow_redirects=False,
+        )
+        assert tested.status_code == 303, tested.text
+        redirect = tested.headers["location"]
+        assert "section=notifications" in redirect and "push_test=" in redirect
+
+        event_id = int(redirect.split("push_test=")[1].split("&")[0])
+        with Session(engine) as session:
+            deliveries = session.exec(select(main.MobilePushDelivery).where(
+                main.MobilePushDelivery.event_id == event_id,
+            )).all()
+            notice = session.exec(select(main.AdminNotice).where(
+                main.AdminNotice.user_id == admin_id,
+            )).all()
+        assert len(deliveries) == 1
+        assert deliveries[0].transport == "expo"  # test ortamında SA yok → Expo kolu
+        assert notice and "zinciri testi" in notice[0].message
+        assert sent_batches and sent_batches[-1]["body"].startswith("Bildirim zinciri testi")
+
+        # Sonuç parametreli pano görünümleri test satırlarını basar.
+        result_page = client.get(redirect, cookies=admin_cookie)
+        assert result_page.status_code == 200
+        assert "Test Sonucu" in result_page.text
+        assert deliveries[0].transport.upper() in result_page.text
+
+        # Admin olmayan oturum panele giremez.
+        stranger = client.get(f"{main.ADMIN_CENTER_PATH}?section=notifications")
+        assert stranger.status_code == 200
+        assert "Yönetici" not in stranger.text[:200] or "giriş" in stranger.text.lower()
+    engine.dispose()

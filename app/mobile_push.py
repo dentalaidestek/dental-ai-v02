@@ -88,6 +88,8 @@ SAFE_PUSH_BODIES = frozenset({
     "Danışmanlık talebiniz kabul edildi.",
     "Danışmanlık talebiniz reddedildi.",
     "Takip ettiğiniz uzman artık yeni danışmanlık kabul ediyor.",
+    # V99: yönetim panelindeki uçtan uca zincir testi (Bildirim Zinciri paneli)
+    "Bildirim zinciri testi — cihazınızda gördüyseniz sistem çalışıyor.",
 })
 
 

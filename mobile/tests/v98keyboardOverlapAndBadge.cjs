@@ -34,7 +34,11 @@ test('Klavye örtüşmesi tek koordinat uzayında ölçülür (measureInWindow �
   assert.ok(hook.includes('rootRef'),'kök View ref ile bağlanır (KAV onLayout yutma sorunu yok)');
   assert.ok(!/rootHeight\s*-\s*kb\.screenY/.test(hook),'V98 koordinat-karışıklığı formülü (iç onLayout yüksekliği − mutlak screenY) kalmadı');
   assert.ok(/Platform\.OS\s*!==\s*'android'/.test(hook),'iOS KAV padding ile iter; kanca Android dışında uyur');
-  assert.ok(/setTimeout\(measure,\s*160\)/.test(hook),'adjustResize geç oturmasına karşı gecikmeli ikinci ölçüm (V83 kanıtı)');
+  assert.ok(/setTimeout\(measure,\s*160\)|setTimeout\(\(\)=>\{[\s\S]{0,500}measure\(\);[\s\S]{0,120}\},\s*160\)/.test(hook),'adjustResize geç oturmasına karşı gecikmeli ikinci ölçüm (V83 kanıtı)');
+  // V99 GÜVENLİK AĞI: ölçüm eksik kalırsa kanıtlanmış yorum-paneli formülü
+  assert.ok(hook.includes('windowShrunk')&&hook.includes('overlap<kb.height-24'),
+    'pencere klavyeyle küçülmediyse ve ölçülen örtüşme klavye yüksekliğinden azsa TAM klavye yüksekliğine düşer (SS 10:12 yorum paneli formülü — V98 az-itme hatası tekrar edemez)');
+  assert.ok(hook.includes('Dimensions')&&hook.includes('windowHeight()'),'pencere küçülmesi Dimensions ile algılanır (adjustResize çift itme korunur)');
 });
 
 test('Üç problem alanı da ölçülmüş örtüşme + nav inset ile iter (Danışmanlık + Klinik + Akademik)',()=>{

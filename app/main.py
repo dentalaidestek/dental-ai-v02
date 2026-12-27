@@ -13996,7 +13996,7 @@ def legacy_admin_hidden(request: Request):
     return HTMLResponse("Sayfa bulunamadı.", status_code=404)
 
 
-ADMIN_SECTIONS = {"home":"Ana Sayfa","users":"Kullanıcılar","experts":"Uzmanlar","approvals":"Onay Bekleyenler","bans":"Ban İşlemleri","search":"Kullanıcı Ara","complaints":"Şikayet / Sorun Bildirimleri","support":"Destek Talepleri","broadcast":"Toplu Bildirim Gönder","notice":"Kullanıcıya Özel Bildirim","email":"E-posta Yönetimi","homepage":"Ana Sayfa İçerikleri","texts":"Başlıklar ve Metinler","announcements":"Duyurular","faq":"SSS Yönetimi","legal":"Yasal Sayfalar","maintenance":"Bakım Modu","stats":"Site İstatistikleri","reports":"Kullanım Raporları","revenue":"Gelir / Ödemeler","logs":"Sistem Logları","settings":"Genel Ayarlar","security":"Güvenlik","admins":"Admin Hesapları","backup":"Yedekleme"}
+ADMIN_SECTIONS = {"home":"Ana Sayfa","users":"Kullanıcılar","experts":"Uzmanlar","approvals":"Onay Bekleyenler","bans":"Ban İşlemleri","search":"Kullanıcı Ara","complaints":"Şikayet / Sorun Bildirimleri","support":"Destek Talepleri","broadcast":"Toplu Bildirim Gönder","notice":"Kullanıcıya Özel Bildirim","notifications":"Bildirim Zinciri (cihaz push)","email":"E-posta Yönetimi","homepage":"Ana Sayfa İçerikleri","texts":"Başlıklar ve Metinler","announcements":"Duyurular","faq":"SSS Yönetimi","legal":"Yasal Sayfalar","maintenance":"Bakım Modu","stats":"Site İstatistikleri","reports":"Kullanım Raporları","revenue":"Gelir / Ödemeler","logs":"Sistem Logları","settings":"Genel Ayarlar","security":"Güvenlik","admins":"Admin Hesapları","backup":"Yedekleme"}
 
 def _set_site_setting(session: Session, key: str, value: str, admin_id: int):
     from app.settings_cache import invalidate
@@ -14140,13 +14140,14 @@ def admin_first_setup(request: Request, token: str = Form(...), password: str = 
 
 
 @app.get(ADMIN_CENTER_PATH, response_class=HTMLResponse)
-def admin_center(request: Request, q: str = "", section: str = "home", cursor: Optional[int] = None, support_status: str = "ALL"):
+def admin_center(request: Request, q: str = "", section: str = "home", cursor: Optional[int] = None, support_status: str = "ALL", push_test: Optional[int] = None):
     user=_admin_only(request)
     if not user:return templates.TemplateResponse(request=request,name="admin_gate.html",context={"error":None})
     section=section if section in ADMIN_SECTIONS else "home"
     page_size=25;has_more=False;next_cursor=None
     # Admin is section-scoped: opening one screen must not hydrate every other screen.
     users=[];pending_rows=[];notices=[];audits=[];expert_profiles=[];expert_users={};expert_metas={};title_changes=[];cases=[];payments=[];tickets=[];ticket_rows=[];reports=[];report_rows=[];disputes=[];storage_by_user={};admins=[];settings={};report_ticket_by_report={}
+    push_chain={};push_devices=[];push_device_users={};push_deliveries=[];push_delivery_users={};push_test_result=None
     patients_count=0;analyses_count=0;cases_count=0;gross_revenue=0;platform_revenue=0;support_counts={};support_status="ALL" if support_status not in {"ALL","OPEN","WAITING","IN_PROGRESS","ANSWERED","CLOSED"} else support_status
     with Session(engine,expire_on_commit=False) as s:
         # Small navigation/home counters use COUNT, never full-table materialization.
@@ -14253,6 +14254,40 @@ def admin_center(request: Request, q: str = "", section: str = "home", cursor: O
             if cursor is not None:aq=aq.where(AdminAuditLog.id < cursor)
             audits=s.exec(aq.order_by(AdminAuditLog.id.desc()).limit(page_size+1)).all();has_more=len(audits)>page_size;audits=audits[:page_size];next_cursor=audits[-1].id if has_more and audits else None
         if section=="admins":admins=s.exec(select(User).where(User.role=="ADMIN").order_by(User.created_at.desc())).all()
+        if section=="notifications":
+            # V99 (kullanıcı: 'bildirim sistemim çalışmıyor, cihaza bildirimler
+            # gelmiyor — her yeni APK'da bu zincir kontrol edilsin'): zincirin
+            # HER halkası bu panoda görünür — görünmez hata kalmaz. Gizli değer
+            # (servis hesabı anahtarı vb.) asla gösterilmez; yalnız durum.
+            import os as _os
+            from app.mobile_fcm import ENV_NAMES as _FCM_ENV_NAMES, FILE_ENV_NAMES as _FCM_FILE_ENV_NAMES, _load_service_account, is_configured as _fcm_direct_configured
+            from app.mobile_push import is_enabled as _expo_transport_enabled
+            _account=_load_service_account()
+            _fcm_source=""
+            for _name in _FCM_ENV_NAMES:
+                if _os.getenv(_name,"").strip():_fcm_source=_name;break
+            if not _fcm_source:
+                for _name in _FCM_FILE_ENV_NAMES:
+                    if _os.getenv(_name,"").strip():_fcm_source=_name;break
+            push_chain={
+                "fcm_configured":bool(_fcm_direct_configured()),
+                "fcm_source":_fcm_source,
+                "fcm_project":str(_account.get("project_id") or "") if isinstance(_account,dict) else "",
+                "fcm_client_email":str(_account.get("client_email") or "") if isinstance(_account,dict) else "",
+                "fcm_private_key_present":bool(isinstance(_account,dict) and isinstance(_account.get("private_key"),str) and "PRIVATE KEY" in _account["private_key"]),
+                "expo_flag_enabled":bool(_expo_transport_enabled()),
+                "expo_token_present":bool(_os.getenv("EXPO_ACCESS_TOKEN","").strip()),
+            }
+            push_devices=s.exec(select(MobilePushDevice).order_by(MobilePushDevice.id.desc()).limit(12)).all()
+            _dev_uids={d.user_id for d in push_devices}
+            push_device_users={u.id:u for u in s.exec(select(User).where(User.id.in_(_dev_uids))).all()} if _dev_uids else {}
+            push_deliveries=s.exec(select(MobilePushDelivery).order_by(MobilePushDelivery.id.desc()).limit(15)).all()
+            _del_uids={d.user_id for d in push_deliveries}
+            push_delivery_users={u.id:u for u in s.exec(select(User).where(User.id.in_(_del_uids))).all()} if _del_uids else {}
+            if push_test:
+                _rows=s.exec(select(MobilePushDelivery).where(MobilePushDelivery.event_id==int(push_test)).order_by(MobilePushDelivery.id)).all()
+                if _rows:
+                    push_test_result={"event_id":int(push_test),"rows":[{"device_id":row.device_id,"transport":row.transport,"status":row.status,"error_code":row.error_code,"attempts":row.attempts,"updated_at":row.updated_at} for row in _rows]}
         if section in {"settings","homepage","texts","announcements","faq","legal","maintenance","email","security","backup"}:
             settings={row.key:(row.value or "") for row in s.exec(select(SiteSetting)).all()}
     return templates.TemplateResponse(request=request,name="admin_center.html",context={
@@ -14263,12 +14298,57 @@ def admin_center(request: Request, q: str = "", section: str = "home", cursor: O
         "admins":admins,"settings":settings,"gross_revenue":gross_revenue,"platform_revenue":platform_revenue,"report_ticket_by_report":report_ticket_by_report,
         "users_count":users_count,"experts_count":experts_count,"open_support_count":open_support_count,"open_report_count":open_report_count,"social_review_count":social_review_count,
         "page_size":page_size,"has_more":has_more,"next_cursor":next_cursor,"support_counts":support_counts,"support_status":support_status,
+        "push_chain":push_chain,"push_devices":push_devices,"push_device_users":push_device_users,"push_deliveries":push_deliveries,"push_delivery_users":push_delivery_users,"push_test_result":push_test_result,
     })
 
 
+@app.post(ADMIN_CENTER_PATH + "/push-test")
+def admin_push_diagnostics_send(request: Request):
+    """V99 — cihaz bildirim zincirinin UÇTAN UCA canlı testi (kullanıcı talimatı:
+    'her yeni APK derlerken bildirim sistemi kontrol edilsin').
+
+    Gerçek üretim yolunun TAMAMINI kullanır: gerçek cihaz kayıtları, gerçek
+    taşıyıcı seçimi (Android + ham FCM anahtarı + servis hesabı → doğrudan
+    FCM v1; diğerleri → Expo), gerçek teslim defteri (MobilePushDelivery).
+    Test, yöneticinin KENDİ cihazlarına gider; sonuç teslim satırlarıyla panoda
+    gösterilir. Gövde metni SAFE_PUSH_BODIES sözlüğündeki sabit test satırıdır.
+    """
+    user=_admin_only(request)
+    if not user:
+        return JSONResponse({"error":"Yönetici oturumu gerekli."},status_code=403)
+    from app.mobile_push_receipts import complete_mobile_push_deliveries, reserve_mobile_push_deliveries
+    with Session(engine,expire_on_commit=False) as session:
+        devices=session.exec(select(MobilePushDevice).where(
+            MobilePushDevice.user_id==user.id,
+            MobilePushDevice.enabled==True,
+        ).order_by(MobilePushDevice.id).limit(10)).all()
+        if not devices:
+            return JSONResponse({"error":"Hesabınızda etkin cihaz kaydı yok. Uygulamada oturum açın, Profil > Cihaz Bildirimleri ekranından kaydı tamamlayın, sonra bu testi tekrarlayın."},status_code=409)
+        notice=AdminNotice(
+            user_id=user.id,
+            title="Dental AI",
+            message="Bildirim zinciri testi: bu mesajı cihazınızda gördüyseniz bildirim sistemi çalışıyor.",
+            notice_type="SYSTEM",
+            status="ACTIVE",
+        )
+        session.add(notice);session.flush()
+        event=_record_realtime_event(session,user.id,"NOTICE_CREATED","admin_notice",notice.id,{"notice_id":notice.id,"push_test":True})
+        session.commit()
+    reserved=reserve_mobile_push_deliveries(engine,event_id=int(event.id),user_id=int(user.id),devices=devices)
+    if not reserved:
+        return JSONResponse({"error":"Teslim rezervasyonu kurulamadı (olay kaydı eksik). Birkaç saniye sonra tekrar deneyin."},status_code=409)
+    result=_send_reserved_mobile_pushes(
+        reserved,
+        title="Dental AI",
+        body="Bildirim zinciri testi — cihazınızda gördüyseniz sistem çalışıyor.",
+        data={"kind":"notification","notice_id":notice.id},
+    )
+    complete_mobile_push_deliveries(engine,reserved,result)
+    return RedirectResponse(f"{ADMIN_CENTER_PATH}?section=notifications&push_test={event.id}",status_code=303)
+
+
 @app.get(ADMIN_CENTER_PATH + "/login")
-def admin_center_login_get():
-    return RedirectResponse(ADMIN_CENTER_PATH,status_code=303)
+def admin_center_login_get():    return RedirectResponse(ADMIN_CENTER_PATH,status_code=303)
 
 
 @app.post(ADMIN_CENTER_PATH + "/login")

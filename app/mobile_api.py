@@ -1898,6 +1898,24 @@ def register_mobile_push_device(
             session.delete(item)
         session.flush()
 
+        # V99 (kullanıcı: 'V97'de çalışan bildirim V98'de cihaza gelmedi'):
+        # yeniden kayıt ham FCM anahtarı GETİREMEDİYSE (geçici Firebase
+        # başlatma hatası, ilk açılışta yarış vb.) önceki satırın anahtarı
+        # SİLİNMEMELİDİR — cihazın FCM anahtarı uygulama güncellemeleri
+        # boyunca geçerliliğini korur; anahtarsız yeniden kayıt, kayıtlı anahtarı
+        # silip Android'i Expo taşıyıcısına (Expo→FCM kimlik bilgisi olmadığı
+        # için ölü) düşürür ve bildirim zinciri kopar. Anahtar yalnız AYNI
+        # kurulumdan (device_id) taşınır; başka cihazın anahtarı asla devralınmaz.
+        if fcm_device_token is None and platform == "android":
+            for item in previous_by_id.values():
+                if (
+                    item.device_id == device_id
+                    and item.platform == "android"
+                    and item.fcm_device_token
+                ):
+                    fcm_device_token = item.fcm_device_token
+                    break
+
         device_count = int(session.exec(select(func.count(MobilePushDevice.id)).where(
             MobilePushDevice.user_id == user.id,
         )).one() or 0)
