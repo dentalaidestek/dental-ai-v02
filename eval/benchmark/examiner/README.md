@@ -136,3 +136,28 @@ atladığında birimler SESSİZCE atılıyor, öğretilen bilgi hafızaya yazıl
 Kalıcılık: 10 `SpecialistKnowledgeUnit` (origin=runtime) sandbox belleğine yazıldı
 ve sonraki erişimde runtime katmanından ÇIKTI — ajan bir sonraki seferde bu bilgiyi
 kullanabilir. 1 teach çağrısı "model did not return JSON" (yeniden denenebilir).
+
+## AI-MOTOR 20 — 28.12.2026 routing, grading and cost follow-up
+
+### Routing v2 (retrieval/routing only; not clinical answer accuracy)
+
+- Team report: 104.459-question v2 baseline full-set top3 routing **0,5426**, Hit@12 **0,8773**; `surgical_disease` top3 **0,2074** (prior baseline 0,039). 11 specialties had small regressions no greater than 1,1 percentage points.
+- 4.201-case sample: top3 **0,5553**, Hit@12 **0,8773**, `surgical_disease` top3 **0,2242**.
+- Separate 1.000-question closed set: routing top1 **0,731**, top3 **0,897**, e2e Hit@12 **0,614**.
+- These are specialty-routing/retrieval metrics only; they do not measure final clinical answer correctness, treatment safety or external clinical validation.
+- **Reproducibility gap:** the full 104.459-set raw metrics JSON was not found in the integrated branch at this check. The numbers above remain team-reported until the raw run artifact and exact command/HEAD are committed.
+
+### Human review readiness
+
+`cases_expert_review_form.jsonl` contains 100 blank expert-review forms derived from synthetic benchmark cases. It contains no gold answers and **0 cases have expert adjudication**. It is a review worksheet, not a validated clinical benchmark.
+
+### Evidence grading and active knowledge pack
+
+- 18.762 core clinical knowledge units are graded by evidence tier.
+- 72 verified treatment references are bibliographic metadata only (no full text, `clinical_use=false`); active pack total is 18.834 items.
+- Bibliographic-only references may be shown as related reading but are excluded from clinical citations, confidence calculations and contradiction detection.
+- Confidence caps: official 0,95 · systematic 0,90 · level-1 0,85 · reference 0,75 · course notes 0,65.
+
+### Provider cost and capacity
+
+See `docs/specialist-agents/cost-report-20261228.md` and `live_results/cost_model.json`. The recorded 17-case sample made 333 calls (223 success, 110 HTTP 429); 19,6 calls/case observed. Provider USD prices were not supplied, so USD cost remains unknown (`null`), not zero. The nominal 5-call path is not a measured upper bound.
