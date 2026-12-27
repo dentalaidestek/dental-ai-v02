@@ -116,5 +116,24 @@ class HoldoutLeakageGuards(unittest.TestCase):
         self.assertFalse((self.root / "ws" / "prepared_datasets").exists())
 
 
+    # ------------------------------------------------------------------
+    def test_prepare_31_env_override_fails_closed_on_missing_dir(self):
+        import os
+        import training.vision48_specialists as v48
+        env = {"DENTALAI_KAGGLE31_INPUT_DIR": str(self.root / "no_such_input")}
+        old = {k: os.environ.get(k) for k in env}
+        os.environ.update(env)
+        try:
+            with self.assertRaises(RuntimeError):
+                v48.prepare_31(self.root / "data_out", holdout=set(), exclusions=[])
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
 if __name__ == "__main__":
     unittest.main()
+

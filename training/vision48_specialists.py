@@ -21,6 +21,7 @@ Typical GPU execution:
 import argparse
 import hashlib
 import json
+import os
 import random
 import shutil
 import zipfile
@@ -220,8 +221,18 @@ def assert_no_holdout_leak(manifest_rows: list[dict], holdout: set[str], *, labe
 
 
 def prepare_31(data_out: Path, *, holdout: set[str] | None = None, exclusions: list | None = None) -> tuple[Path, dict]:
-    import kagglehub
-    source = Path(kagglehub.dataset_download("lokisilvres/dental-disease-panoramic-detection-dataset"))
+    # Attached-input override for non-interactive kernel sessions: kagglehub
+    # dataset_download cannot ATTACH new datasets there (BackendError,
+    # kernel v1 2026-12-27T22:21Z). Kernels attach the dataset at push time and
+    # point this env var at the mounted /kaggle/input path (fail-closed).
+    env_dir = os.environ.get("DENTALAI_KAGGLE31_INPUT_DIR", "").strip()
+    if env_dir:
+        source = Path(env_dir)
+        if not source.is_dir():
+            raise RuntimeError(f"DENTALAI_KAGGLE31_INPUT_DIR={env_dir} is not a directory")
+    else:
+        import kagglehub
+        source = Path(kagglehub.dataset_download("lokisilvres/dental-disease-panoramic-detection-dataset"))
     root = find_standard_root(source)
     if root is None:
         raise RuntimeError("31-class panoramik dataset yapısı bulunamadı")
