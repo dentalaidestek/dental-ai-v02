@@ -156,9 +156,9 @@ test('backend parite alanları: geri sayım, retention tarihleri ve ödeme satı
  assert.ok(api.includes('"iyzico_enabled"'));
 });
 
-test('versionCode damgası V97 (0.2.20) — V96 sonrası sürüm satırı güncellendi',()=>{
- assert.equal(appJson.expo.android.versionCode,97);
- assert.equal(appJson.expo.version,'0.2.20');
+test('versionCode damgası V99 (0.2.22) — V98 sonrası sürüm satırı güncellendi',()=>{
+ assert.equal(appJson.expo.android.versionCode,99);
+ assert.equal(appJson.expo.version,'0.2.22');
  const pkg=JSON.parse(fs.readFileSync(__dirname+'/../package.json','utf8'));
- assert.equal(pkg.version,'0.2.20');
+ assert.equal(pkg.version,'0.2.22');
 });

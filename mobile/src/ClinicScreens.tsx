@@ -11,7 +11,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import Svg, { Circle, Path } from "react-native-svg";
 import { getPublicExpert } from "./publicationsApi";
-import { useKeyboardInset } from "./useKeyboardInset";
+import { useKeyboardOverlap } from "./useKeyboardOverlap";
 import { clearKeyboardPushOwner, setKeyboardPushOwner } from "./keyboardPushOwnership";
 
 // Sekme pill ikonları (referans ekrandaki outline çizimler; stroke ikonlar).
@@ -1904,25 +1904,24 @@ export function ClinicChat({ token, user, route, navigation }: {
     finally { setMenuBusy(false); }
   };
   const REPORT_REASONS = [["HARASSMENT", "Taciz"], ["PROFANITY", "Küfür"], ["SPAM", "Spam"], ["INAPPROPRIATE", "Uygunsuz içerik"], ["OTHER", "Diğer"]] as const;
-  // V94 (zıplamanın asıl kökü): Android'de pencere klavye için küçülMEZ
-  // (Android 15 edge-to-edge + Expo 54; V82 teşhisi) — içeriği klavyenin
-  // üstüne App.tsx'teki RootKeyboardShim TEK BAŞINA iter (V82 sözleşmesi).
-  // V93'ün ekrana özel klavye yüksekliği padding'i shim'in ÜSTÜNE bindi:
-  // içerik klavye yüksekliğinin 2 katı yukarı fırlıyordu ('zıplama'). Kanca
-  // yalnızca AÇIK/KAPALI sinyalidir: klavye AÇIKKEN pad 0 (shim iter),
-  // KAPALIYKEN pad = nav çubuğu inset'i (V89 sözleşmesi geri geldi).
-  // Dimensions tahmini ve 150ms yarışı V93'ten beri yok; harness'te 0 kalır.
-  const kbPad = useKeyboardInset();
-  // V97: KlinikArkadaşım sohbeti de klavyeyi KENDİ iter (V89 mekanizması —
-  // gerçek yükseklik composer'da). Ekran klavye sahipliğini alır; App.tsx shim'i
-  // bu sohbette ikinci itmeden kendini çeker. V94–V96'nın pad-0 sözleşmesi
-  // kullanıcı cihazında composer'ı klavyenin altında bırakıyordu.
+  // V99 (kullanıcı SS 27.12 10:07 — Danışmanlık sohbetindeki composer klavyenin
+  // altında kalmıştı): itmeyi ölçülmüş örtüşme + nefes payıyla yaparız.
+  // useKeyboardOverlap kökün MUTLAK pencere alt kenarını measureInWindow ile
+  // ölçer (rootBottom − klavye screenY; SafeAreaView üst payı gibi koordinat
+  // uzayı karışması yok) ve klavye açıkken nav bottom inset eklenir (beğenilen
+  // yorum sayfası SS 10:12 formülü: klavye yüksekliği + bottomInset).
+  // Ekran klavye sahipliğini alır (V97 sözleşmesi); App.tsx kök shim'i geri çeker.
+  const { overlap: kbOverlap, open: kbOpen, rootRef: onChatRootRef } = useKeyboardOverlap();
   const chatOwner = "ClinicFriendChat";
   useEffect(() => { setKeyboardPushOwner(chatOwner); return () => clearKeyboardPushOwner(chatOwner); }, [chatOwner]);
   const navBottomInset = (() => { try { const insets = require("react-native-safe-area-context").useSafeAreaInsets?.(); return Math.max(0, Number(insets?.bottom) || 0); } catch { return 0; } })();
-  const composePad = kbPad > 0 ? kbPad : navBottomInset;
+  const composePad = kbOpen ? kbOverlap + navBottomInset : navBottomInset;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+      {/* V98'de KeyboardAvoidingView kullanıcının onLayout'ünü YUTTUĞU için
+          ölçüm iç View'da onLayout'la yapılıyordu; V99'da ölçüm
+          measureInWindow'a taşındı — ref yutulmaz, konum her zaman gerçek. */}
+      <View style={{ flex: 1 }} ref={onChatRootRef}>
       <View style={[s.chatHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
         <Text style={[s.chatHeaderTitle, { flex: 1 }]} numberOfLines={1}>{other || "Konuşma"}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Konuşma işlemleri" onPress={() => setMenuOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
@@ -2012,6 +2011,7 @@ export function ClinicChat({ token, user, route, navigation }: {
           </ScrollView>
         </View>
       </Modal>
+      </View>
     </KeyboardAvoidingView>
   );
 }

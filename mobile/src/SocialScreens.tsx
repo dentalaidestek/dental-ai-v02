@@ -2617,6 +2617,26 @@ function PostCard({
   );
 }
 
+// V99: referans görseldeki ayar (tune) ikonu — üç yatay çizgi, her birinde
+// kaydırma topuzu (üsttekinde sağda, ortadakinde solda, altakinde solda-orta).
+// Saf View'lerle çizilir; ikon fontu bağımlılığı yok.
+function TuneGlyph({ color }: { color?: string }) {
+  const ink = color || C.navy;
+  const track = (knobLeft: number) => (
+    <View style={s.tuneTrack}>
+      <View style={[s.tuneLine, { backgroundColor: ink }]} />
+      <View style={[s.tuneKnob, { left: knobLeft, borderColor: ink }]} />
+    </View>
+  );
+  return (
+    <View style={s.tuneGlyph} accessibilityLabel="Filtreler" accessibilityRole="image">
+      {track(13)}
+      {track(2)}
+      {track(7)}
+    </View>
+  );
+}
+
 export function DentalFlow({
   token,
   user,
@@ -2866,24 +2886,39 @@ export function DentalFlow({
   };
   const header = expertHeader ? <View>{expertHeader}{expertId===user.id&&canCompose&&<Button title="Gönderi Paylaş" onPress={()=>setCompose(true)}/>}<Text style={s.error}>{error||pages.error}</Text>{pages.error&&<Button title="Tekrar dene" onPress={pages.refresh}/>}</View> : (
     <View>
-      <View style={s.header}>
-        <Text style={s.title}>{expertName || "Dental Akış"}</Text>
+      {/* V99 (kullanıcı isteği: 'Dental akış üst barını daraltıp attığım örnek
+          görseldeki ile birebir yap'): başlık TEK satır — solda ← geri oku,
+          'Dental Akış' kalın lacivert, sağda 'Uzmanları keşfet ↗' (önceden
+          AYRI satırdaydı → üst alan ciddi daraldı). Stack başlığı da kapandı
+          (App.tsx: headerShown:false) — kalan TEK başlık bu satır. */}
+      <View style={s.flowTitleRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Geri dön"
+          accessibilityHint="Önceki ekrana döner"
+          hitSlop={10}
+          onPress={() => {
+            try {
+              if (navigation?.canGoBack?.()) navigation.goBack();
+              else navigation.navigate("AppTabs");
+            } catch { try { navigation.goBack(); } catch { /* geri yok */ } }
+          }}
+          style={s.flowBackBtn}
+        >
+          <Text style={s.flowBackArrow}>←</Text>
+        </Pressable>
+        <Text style={s.flowTitle}>{expertName || "Dental Akış"}</Text>
         {expertId === user.id && canCompose && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Gönderi paylaş" onPress={() => setCompose(true)}>
-            <Text style={s.action}>＋ Paylaş</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Gönderi paylaş" onPress={() => setCompose(true)} hitSlop={8}>
+            <Text style={s.flowDiscoverAction}>＋ Paylaş</Text>
+          </Pressable>
+        )}
+        {expertId === undefined && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Uzmanları keşfet" onPress={() => navigation.navigate("ExpertDirectory")} hitSlop={8}>
+            <Text style={s.flowDiscoverAction}>Uzmanları keşfet ↗</Text>
           </Pressable>
         )}
       </View>
-      {expertId === undefined && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Uzmanları keşfet"
-          onPress={() => navigation.navigate("ExpertDirectory")}
-          style={{ alignSelf: "flex-end", marginBottom: 8 }}
-        >
-          <Text style={s.action}>Uzmanları keşfet ↗</Text>
-        </Pressable>
-      )}
       {expertId ? (
         <View style={s.card}>
           <Text style={s.meta}>
@@ -2945,27 +2980,43 @@ export function DentalFlow({
           )}
         </View>
       ) : (
-        <View style={s.row}>
-          {(["discover", "following"] as const).map((m) => (
-            <Pressable
-              key={m}
-              onPress={() => setMode(m)}
-              style={[s.tab, mode === m && { backgroundColor: C.navy }]}
-            >
-              <Text style={{ color: mode === m ? "white" : C.navy }}>
-                {m === "discover" ? "Keşfet" : "Takip Ettiklerim"}
-              </Text>
-            </Pressable>
-          ))}
+        // V99: sekmeler hap DEĞİL — referansta olduğu gibi yarı genişlik düz
+        // metin; aktif olan kalın lacivert + alt kenarında kalın lacivert
+        // çizgi, tüm satırın altında ince ayırıcı.
+        <View style={s.flowTabsRow}>
+          {(["discover", "following"] as const).map((m) => {
+            const active = mode === m;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setMode(m)}
+                style={[s.flowTab, active && s.flowTabActive]}
+              >
+                <Text style={[s.flowTabText, active && s.flowTabTextActive]}>
+                  {m === "discover" ? "Keşfet" : "Takip Ettiklerim"}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       )}
+      {/* V99 (kullanıcı isteği: 'filtreler kısmına o orto tümü falan onları
+          sıkıştırır oraya'): 'Filtreler' artık AYRI BİR GENİŞ satır değil —
+          ayar (tune) ikonu + 'Filtreler' etiketi ve AYNI satırda sıkıştırılmış
+          branş çipleri (referans görseldeki düzen). Çipler yatay kaydırılır. */}
       {expertId === undefined && specialties.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.filterRow}
-          accessibilityLabel="Branşa göre filtrele"
-        >
+        <View style={s.flowFiltersRow}>
+          <TuneGlyph />
+          <Text style={s.flowFiltersLabel}>Filtreler</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.flowFiltersChips}
+            accessibilityLabel="Branşa göre filtrele"
+            style={{ flex: 1 }}
+          >
           <Pressable
             key="all"
             accessibilityRole="button"
@@ -3009,6 +3060,7 @@ export function DentalFlow({
             );
           })}
         </ScrollView>
+        </View>
       )}
       <Text style={s.error}>{error || pages.error}</Text>
       {pages.error && <Button title="Tekrar dene" onPress={pages.refresh} />}
@@ -3467,24 +3519,70 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: { color: "white", fontWeight: "700" },
-  tab: {
-    padding: 12,
-    borderRadius: 16,
+  // V99: Dental Akış referans üst barı — tek satır başlık (← + başlık +
+  // 'Uzmanları keşfet ↗'), düz altı-çizgili sekmeler (hap değil), Filtreler
+  // satırında sıkıştırılmış çipler.
+  flowTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 10,
     backgroundColor: "white",
-    marginBottom: 14,
   },
-  filterRow: { paddingHorizontal: 4, paddingBottom: 10 },
-  filterChip: {
-    paddingHorizontal: 14,
+  flowBackBtn: { width: 36, height: 40, alignItems: "center", justifyContent: "center" },
+  flowBackArrow: { fontSize: 27, lineHeight: 30, fontWeight: "900", color: C.navy },
+  flowTitle: { fontSize: 26, fontWeight: "900", color: C.navy, flex: 1 },
+  flowDiscoverAction: { fontSize: 14, fontWeight: "800", color: C.navy },
+  flowTabsRow: {
+    flexDirection: "row",
+    backgroundColor: "white",
+    borderBottomWidth: 1,
+    borderBottomColor: "#D8DCE4",
+  },
+  flowTab: {
+    flex: 1,
+    alignItems: "center",
     paddingVertical: 9,
-    borderRadius: 18,
+    borderBottomWidth: 3,
+    borderColor: "transparent",
+  },
+  flowTabActive: { borderColor: C.navy },
+  flowTabText: { fontSize: 15, fontWeight: "500", color: "#5A6478" },
+  flowTabTextActive: { fontWeight: "900", color: C.navy },
+  flowFiltersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 14,
+    paddingRight: 8,
+    paddingVertical: 9,
+  },
+  flowFiltersLabel: { fontSize: 15, fontWeight: "900", color: C.navy },
+  flowFiltersChips: { paddingVertical: 2, paddingRight: 4 },
+  tuneGlyph: { gap: 3 },
+  tuneTrack: { width: 19, height: 6, justifyContent: "center" },
+  tuneLine: { position: "absolute", left: 0, right: 0, height: 2, borderRadius: 1 },
+  tuneKnob: {
+    position: "absolute",
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "white",
+    borderWidth: 1.5,
+  },
+  filterChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: C.line,
     backgroundColor: "white",
-    marginRight: 8,
+    marginRight: 6,
   },
   filterChipSelected: { backgroundColor: C.navy, borderColor: C.navy },
-  filterChipText: { fontSize: 12, fontWeight: "700", color: C.navy },
+  filterChipText: { fontSize: 11, fontWeight: "700", color: C.navy },
   filterChipTextSelected: { color: "white" },
   followButton: {
     borderWidth: 1,

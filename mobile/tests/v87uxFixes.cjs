@@ -85,30 +85,31 @@ test('Tedavi hızlı işlem butonu formu açar VE sayfayı tedavi bölümüne ka
  await renderer.act(async()=>tree.unmount());
 });
 
-test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne itilir (V93 paylaşılan kanca)',()=>{
+test('Danışmanlık sohbetinde klavye açılınca composer klavyenin üstüne itilir (V98 ölçülmüş örtüşme)',()=>{
  const modern=fs.readFileSync(require.resolve('../src/ModernScreens.tsx'),'utf8');
- const hook=fs.readFileSync(require.resolve('../src/useKeyboardInset.ts'),'utf8');
- // V93: klavye ölçümü paylaşılan useKeyboardInset kancasında — ekran pencere
- // ölçümü yapmaz (Dimensions tahmini ve 150ms yarışı kaldırıldı).
- assert.ok(modern.includes('useKeyboardInset'),'ModernScreens paylaşılan klavye kancasını kullanmalı');
+ const hook=fs.readFileSync(require.resolve('../src/useKeyboardOverlap.ts'),'utf8');
+ // V98: klavye ölçümü paylaşılan useKeyboardOverlap kancasında — ekran pencere
+ // ölçümü yapmaz (Dimensions tahmini ve 150ms yarışı yok). Kör yükseklik yerine
+ // ÖLÇÜLMÜŞ örtüşme (rootHeight − klavye screenY).
+ assert.ok(modern.includes('useKeyboardOverlap'),'ModernScreens paylaşılan klavye kancasını kullanmalı');
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidShow'"),'kanca keyboardDidShow dinlemeli');
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
- assert.ok(/endCoordinates\.height/.test(hook),'kanca klavye eventının kendi yüksekliğini kullanmalı (tahmin yok)');
+ assert.ok(/endCoordinates/.test(hook),'kanca klavye eventının kendi verisini kullanmalı (tahmin yok)');
  assert.ok(!modern.includes('Dimensions.addEventListener'),'V93: ModernScreens Dimensions tahminini bırakmalı');
- // V89: marginBottom chatPad korunur; V97: klavye açıkken GERÇEK yükseklik iter
+ // V89: marginBottom chatPad korunur; V98: klavye açıkken ÖLÇÜLMÜŞ örtüşme iter
  // (Stack sohbeti klavyenin sahibidir; App.tsx shim'i kendini geri çeker).
  assert.ok(modern.includes('marginBottom:chatPad'),'composer marginBottom eksik (V89 chatPad)');
- assert.ok(modern.includes('chatKbPad>0?chatKbPad:chatNavInset'),'V97: klavye açıkken gerçek yükseklik (sahiplikli itme), değilse nav inset');
+ assert.ok(modern.includes('chatKbOpen?chatKbOverlap+chatNavInset:chatNavInset'),'V98: klavye açıkken ölçülmüş örtüşme (sahiplikli itme), değilse nav inset');
 });
 
 test('KlinikArkadaşım sohbetinde aynı paylaşılan klavye kancası vardır',()=>{
  const clinic=fs.readFileSync(require.resolve('../src/ClinicScreens.tsx'),'utf8');
- const hook=fs.readFileSync(require.resolve('../src/useKeyboardInset.ts'),'utf8');
- assert.ok(clinic.includes('useKeyboardInset'),'ClinicScreens paylaşılan klavye kancasını kullanmalı');
+ const hook=fs.readFileSync(require.resolve('../src/useKeyboardOverlap.ts'),'utf8');
+ assert.ok(clinic.includes('useKeyboardOverlap'),'ClinicScreens paylaşılan klavye kancasını kullanmalı');
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidShow'"),'kanca keyboardDidShow dinlemeli');
  assert.ok(hook.includes("Keyboard.addListener('keyboardDidHide'"),'kanca keyboardDidHide dinlemeli');
  assert.ok(!clinic.includes('Dimensions.addEventListener'),'V93: ClinicScreens Dimensions tahminini bırakmalı');
- // V89: marginBottom composePad korunur; V97: klavye açıkken GERÇEK yükseklik iter
+ // V89: marginBottom composePad korunur; V98: klavye açıkken ÖLÇÜLMÜŞ örtüşme iter
  assert.ok(clinic.includes('marginBottom: composePad'),'composer marginBottom eksik (V89 composePad)');
- assert.ok(clinic.includes('kbPad > 0 ? kbPad : navBottomInset'),'V97: klavye açıkken gerçek yükseklik (sahiplikli itme), değilse nav inset');
+ assert.ok(clinic.includes('kbOpen ? kbOverlap + navBottomInset : navBottomInset'),'V98: klavye açıkken ölçülmüş örtüşme (sahiplikli itme), değilse nav inset');
 });

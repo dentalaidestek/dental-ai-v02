@@ -11,6 +11,10 @@ type Props={
   running?:boolean;
   stopping?:boolean;
   onStop?:()=>void;
+  // V98: ekran (NativeAcademic CourseView) ölçülmüş klavye örtüşmesini footer'a
+  // taşır — klavye açıkken tam örtüşme, kapalıyken nav çubuğu inset'i. Composer
+  // kendisi klavye dinleMEZ (tek doğruluk kaynağı ekran; çift itme imkansız).
+  bottomInset?:number;
 };
 
 // Web (notes_ai.html) paritesi: kaynaklar hazır olmadan gönderim pasiftir ve pasif
@@ -18,15 +22,16 @@ type Props={
 // açık kalır; kullanıcı mesajını hazırlayabilir, gönderim hazır olunca açılır.
 // Çalışma sürerken (ChatGPT gibi) gönder düğmesi yuvarlak bir yükleniyor
 // göstergesine dönüşür; dokunulduğunda devam eden çalışma durdurulur.
-export default function NativeAcademicComposer({value,onChangeText,onSend,disabled=false,blockedNotice='',onBlocked,running=false,stopping=false,onStop}:Props){
+export default function NativeAcademicComposer({value,onChangeText,onSend,disabled=false,blockedNotice='',onBlocked,running=false,stopping=false,onStop,bottomInset=0}:Props){
   const blocked=!disabled&&blockedNotice.length>0;
   const canSend=!disabled&&!blocked&&value.trim().length>0;
-  // V94: klavyeyi yalnızca App.tsx'teki RootKeyboardShim iter (V82 sözleşmesi —
-  // Android 15 edge-to-edge + Expo 54'te pencere küçülmez, kök padding tek itici).
-  // V93'ün bu footer'a klavye yüksekliği eklemesi shim'in ÜSTÜNE ikinci itmeydi
-  // (akademik ekranda yazma alanı yukarı fırlıyordu). Footer yalnızca kendi
-  // 8px paddingBottom'ünü korur (s.footer); klavye mekanizması kökte tek.
-  return <View style={s.footer}>
+  // V98: klavyeyi ekranın ölçtüğü örtüşme iter (NativeAcademic CourseView'daki
+  // ölçüm kancası — kök padding Stack fragment'ine güvenilir ulaşmaz, V89
+  // kanıtı; 'akademik ai kısmında da bu hata devam ediyor' kullanıcı SS'si
+  // böyle kapanır). Footer temel 8px padding'ini korur; klavye açıkken üstüne
+  // ölçülmüş örtüşme eklenir.
+  const footerPad=8+Math.max(0,Math.floor(Number(bottomInset)||0));
+  return <View style={[s.footer,footerPad!==8?{paddingBottom:footerPad}:null]}>
     <View style={s.composer}>
       <TextInput
         accessibilityLabel="Akademik soru"
