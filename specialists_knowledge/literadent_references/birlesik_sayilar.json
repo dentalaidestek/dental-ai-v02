@@ -1,0 +1,861 @@
+{
+ "ilac": [
+  {
+   "bolum": "📚 İlaçlar — Kaynaklar > 📖 Bilgi nereden geliyor",
+   "satirlar": [
+    [
+     "Bilgi",
+     "Kaynağı"
+    ],
+    [
+     "💊 Marka adı, farmasötik form, doz",
+     "TİTCK Ruhsatlı Beşeri Tıbbi Ürünler Listesi (28.08.2026)"
+    ],
+    [
+     "🏷️ ATC sınıfı",
+     "TİTCK listesi; Türkiye'de ruhsatlı ürünü olmayan maddelerde ABD Ulusal Tıp Kütüphanesi verisiyle doğrulanmıştır"
+    ],
+    [
+     "⛔ Kontrendikasyon, uyarı, etkileşim, gebelik",
+     "Maddenin kendi resmî ürün belgesi — Türkiye KÜB, ABD, Avrupa ya da Kanada ürün bilgisi"
+    ],
+    [
+     "🦷 Diş hekimliğine özgü öneriler",
+     "Aşağıdaki kılavuz ve bilimsel çalışmalar"
+    ]
+   ]
+  },
+  {
+   "bolum": "📚 İlaçlar — Kaynaklar > 🏛️ Resmî ürün belgeleri",
+   "satirlar": [
+    [
+     "Kaynak",
+     "Kayıt"
+    ],
+    [
+     "🇹🇷 Türkiye ürün bilgisi (KÜB) — TİTCK",
+     "923"
+    ],
+    [
+     "🇺🇸 ABD ürün etiketi — openFDA",
+     "1029"
+    ],
+    [
+     "🇪🇺 Avrupa ürün bilgisi — EMA",
+     "264"
+    ],
+    [
+     "🇨🇦 Kanada ürün monografisi — Health Canada",
+     "289"
+    ]
+   ]
+  }
+ ],
+ "hastalik": [
+  {
+   "bolum": "📚 LiteraDent — Toplu Kaynakça > 🔢 Birleşik sayılar",
+   "satirlar": [
+    [
+     "Ölçü",
+     "Değer"
+    ],
+    [
+     "Hastalık kaydı",
+     "2.114"
+    ],
+    [
+     "Madde (kayıtlardaki tek tek cümle/satır)",
+     "42.109"
+    ],
+    [
+     "Kaynağı olmayan madde",
+     "0"
+    ],
+    [
+     "Madde düzeyinde dayanağı olan madde",
+     "18.943 (%45)"
+    ],
+    [
+     "Bunların açık erişimli tam metinden doğrulananı",
+     "4.035"
+    ],
+    [
+     "Yalnız konu düzeyinde dayanağı olan madde",
+     "23.166 (%55)"
+    ],
+    [
+     "Hastalık modülünün benzersiz kaynağı",
+     "9.353"
+    ],
+    [
+     "— bilimsel yayın (Europe PMC künyeli)",
+     "9.345"
+    ],
+    [
+     "— Türk mevzuatı maddesi",
+     "7"
+    ],
+    [
+     "— ilaç modülü dayanağı (resmî ürün belgeleri)",
+     "1"
+    ],
+    [
+     "— açık erişimli yayın",
+     "3.285"
+    ],
+    [
+     "İlaç bağı olan hastalık kaydı",
+     "528"
+    ],
+    [
+     "Toplam hastalık ↔ ilaç bağı",
+     "1.785"
+    ],
+    [
+     "Bağlarda anılan benzersiz ilaç",
+     "928"
+    ],
+    [
+     "— son turda yazılan bağ (K1/K2/K3)",
+     "644 / 52 / 732 = 1.428 yazma, 1.421 ayrı bağ"
+    ],
+    [
+     "Bağlarda kullanılan dış otorite",
+     "4 (MeSH, MED-RT, RxNorm, openFDA)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📚 LiteraDent — Toplu Kaynakça > 🗂️ İki kaynakça, iki ayrı soru",
+   "satirlar": [
+    [
+     "Bölüm",
+     "Yanıtladığı soru",
+     "Dayanağı"
+    ],
+    [
+     "A — Hastalık modülü",
+     "\"Bu kayıttaki şu cümleyi nereden buldun?\"",
+     "Europe PMC yayınları, kanonik iddia kütüphanesi, Türk mevzuatı, ilaç modülünün ürün belgeleri"
+    ],
+    [
+     "B — Hastalık ↔ ilaç bağları",
+     "\"Bu hastalıkta bu ilacın yazması neye dayanıyor?\"",
+     "Uygulamanın kendi doğrulanmış metinleri (K1/K2) ve dış otoriteler: MeSH → MED-RT → RxNorm → openFDA (K3)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📚 LiteraDent — Toplu Kaynakça > 🔗 Bu kaynakçanın dayandığı teslim dosyaları",
+   "satirlar": [
+    [
+     "Dosya",
+     "İçerik"
+    ],
+    [
+     "LiteraDent-hastalik-referanslar.json",
+     "Hastalık kimliğiyle anahtarlı, kayıt başına numaralı referans listesi (uygulamanın Referanslar bölümü)"
+    ],
+    [
+     "LiteraDent-hastalik-kaynak-listesi.json",
+     "Tüm kaynakların tek düz listesi (genel kaynakça sayfası)"
+    ],
+    [
+     "LiteraDent-hastalik-madde-kaynak.json",
+     "Madde/cümle düzeyinde kaynak eşlemesi"
+    ],
+    [
+     "LiteraDent-hastalik-kunyeler.json",
+     "PMID → künye sözlüğü"
+    ],
+    [
+     "LiteraDent-hastalik-ilac-bag-arsivi.json",
+     "Yazılan her ilaç bağının öncesi/sonrası, katmanı, kanıtı, MeSH/RxCUI kimlikleri"
+    ],
+    [
+     "LiteraDent-HASTALIK-KAYNAKCA-METODOLOJI.md",
+     "Hastalık kaynakçasının hukukçu/denetçi özeti ve güncelleme kaydı"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 📖 Bilgi nereden geliyor",
+   "satirlar": [
+    [
+     "Bilgi",
+     "Kaynağı"
+    ],
+    [
+     "🩺 Hastalık tanımı",
+     "Kaydın tanım/patogenez kaynağı"
+    ],
+    [
+     "🔎 Belirtiler",
+     "Kaydın klinik bulgu kaynağı"
+    ],
+    [
+     "🧪 Tanı ölçütleri",
+     "Kaydın tanı kaynağı"
+    ],
+    [
+     "🩹 Tedavi seçenekleri",
+     "Kaydın tedavi/yönetim kaynağı"
+    ],
+    [
+     "⛔ Profilaksi, antikoagülan, MRONJ, antibiyotik ve doz kararları",
+     "Kanonik iddia kütüphanesi — kılavuz ve uzlaşı raporları"
+    ],
+    [
+     "💊 Reçete satırındaki doz, uygulama yolu ve süre; tedavi/profilaksi/uyarı alanlarında ilaç adı + doz içeren maddeler",
+     "İlaç modülünün kendi kaynakları — etkin maddenin resmî ürün belgesi (TİTCK KÜB, ABD openFDA, EMA, Health Canada). Yalnız ürün belgesi bulunan ilaçlar için uygulanır; ilaç satırı ve belgesi LiteraDent-ILAC-KAYNAKCA.md dosyasındadır"
+    ],
+    [
+     "💉 Diş hekimliğine özgü doz kararı (akut dental ağrı, profilaksi rejimi)",
+     "Kanonik iddia kütüphanesi — ADA ve AHA kılavuzları"
+    ],
+    [
+     "🦷 Diş hekimliğine özgü uyarılar",
+     "Kaydın kendi kaynağı ve iddia kütüphanesi"
+    ],
+    [
+     "🔬 Tek tek okuma denetiminde düzeltilen alanlar",
+     "Bulguda doğrulanan yayın — düzeltilen alanın maddeleri, o bulguda Europe PMC ile doğrulanmış yayına bağlanır (DENETİM katmanı)"
+    ],
+    [
+     "🧾 Kavram eşlemeli maddeler",
+     "Maddedeki kavramların özetinde geçtiği yayın — madde düzeyinde bağlanır (CÜMLE katmanı); eşleşen kavramlar LiteraDent-hastalik-madde-kaynak.json içinde madde_cumle_kaynak bölümünde yazılıdır"
+    ],
+    [
+     "🔢 Sayı (doz, eşik, süre) içeren maddeler",
+     "Sayının özetinde geçtiği yayın — madde düzeyinde bağlanır (SAYI katmanı); sayı+birim o yayının Europe PMC özetinde birebir geçer"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🧭 Kaynak nasıl seçildi",
+   "satirlar": [
+    [
+     "Kapı",
+     "Ne yapar"
+    ],
+    [
+     "Bitişik ifade",
+     "Kısa terimlerde (≤3 anlamlı kelime) terim, başlıkta bitişik geçmelidir. \"Dental Erozyon\" kaydına \"prenatal D vitamini ve mine defektleri\" bağlanamaz."
+    ],
+    [
+     "Ayırt edici im",
+     "Belirteciyle birlikte aranır: vitamin a , type 1 , MPS VI . \"A Vitamini Eksikliği\" kaydına \"Vitamin D Deficiency\" geçemez."
+    ],
+    [
+     "Bağlam süzgeci",
+     "Anket/farkındalık çalışması, yapay zekâ başarımı, in vitro, hayvan çalışması ve ağız dışı anatomik bölge içeren yayınlar cezalandırılır."
+    ],
+    [
+     "Kapsam ödülü",
+     "Başlığın ne kadarının terimden oluştuğu ölçülür; konuyu bütünüyle ele alan yayın, dar kapsamlı çalışmanın önüne geçer."
+    ],
+    [
+     "Güncellik",
+     "2010 öncesi yayınlara kademeli ceza uygulanır; kalanlar gerekçelendirilir."
+    ],
+    [
+     "Kanıt düzeyi",
+     "Kılavuz > sistematik derleme/meta-analiz > derleme > çalışma > olgu; mektup, editöryel ve geri çekilmiş yayın elenir."
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🔬 Kayıt başına hastalığa özgü kaynak",
+   "satirlar": [
+    [
+     "Kanıt düzeyi",
+     "Kayıt",
+     "Oran"
+    ],
+    [
+     "kılavuz / uzlaşı raporu",
+     "54",
+     "%12.4"
+    ],
+    [
+     "sistematik derleme / meta-analiz",
+     "127",
+     "%29.2"
+    ],
+    [
+     "derleme",
+     "163",
+     "%37.5"
+    ],
+    [
+     "klinik veya gözlemsel çalışma",
+     "77",
+     "%17.7"
+    ],
+    [
+     "olgu serisi / olgu sunumu",
+     "14",
+     "%3.2"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🔬 Kayıt başına hastalığa özgü kaynak",
+   "satirlar": [
+    [
+     "Kanıt düzeyi",
+     "Kayıt",
+     "Oran"
+    ],
+    [
+     "kılavuz / uzlaşı raporu",
+     "696",
+     "%43.9"
+    ],
+    [
+     "sistematik derleme / meta-analiz",
+     "295",
+     "%18.6"
+    ],
+    [
+     "derleme",
+     "466",
+     "%29.4"
+    ],
+    [
+     "klinik veya gözlemsel çalışma",
+     "112",
+     "%7.1"
+    ],
+    [
+     "olgu serisi / olgu sunumu",
+     "16",
+     "%1.0"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🧩 Alan doluluğu ve kapsam sınırı",
+   "satirlar": [
+    [
+     "Alan",
+     "Dental",
+     "Sistemik"
+    ],
+    [
+     "Halk arasındaki adı",
+     "293/522 (%56)",
+     "836/1592 (%53)"
+    ],
+    [
+     "Tanım",
+     "522/522 (%100)",
+     "1592/1592 (%100)"
+    ],
+    [
+     "Belirtiler",
+     "522/522 (%100)",
+     "1592/1592 (%100)"
+    ],
+    [
+     "Tanı ölçütleri",
+     "522/522 (%100)",
+     "1592/1592 (%100)"
+    ],
+    [
+     "Uyarılar",
+     "519/522 (%99)",
+     "1592/1592 (%100)"
+    ],
+    [
+     "Kontrendikasyon notu",
+     "387/522 (%74)",
+     "1590/1592 (%100)"
+    ],
+    [
+     "Konsültasyon notu",
+     "376/522 (%72)",
+     "1497/1592 (%94)"
+    ],
+    [
+     "Tedavi seçenekleri",
+     "522/522 (%100)",
+     "13/1592 (%1)"
+    ],
+    [
+     "Reçete",
+     "49/522 (%9)",
+     "0/1592 (%0)"
+    ],
+    [
+     "Profilaksi notu",
+     "36/522 (%7)",
+     "776/1592 (%49)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🎯 Kaynak, kaydın içeriğini karşılıyor mu",
+   "satirlar": [
+    [
+     "Katman",
+     "Tüm yönleri karşılanan",
+     "Kısmen",
+     "Zayıf",
+     "Özeti olmayan kaynak"
+    ],
+    [
+     "Dental",
+     "434 (%83)",
+     "83 (%16)",
+     "3 (%1)",
+     "2 (%0)"
+    ],
+    [
+     "Sistemik",
+     "1469 (%92)",
+     "84 (%5)",
+     "30 (%2)",
+     "9 (%1)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🔢 Sayısal iddiaların dayanağı",
+   "satirlar": [
+    [
+     "Dayanak",
+     "Madde",
+     "Oran"
+    ],
+    [
+     "Kanonik kılavuz iddiası (doz ve eşikler için en güçlü)",
+     "398",
+     "%36.2"
+    ],
+    [
+     "İlaç modülünün resmî ürün belgesi",
+     "218",
+     "%19.8"
+    ],
+    [
+     "Sayı, madde düzeyinde bağlanan yayının özetinde geçiyor (SAYI katmanı)",
+     "53",
+     "%4.8"
+    ],
+    [
+     "Sayı bir test/yöntem adının parçası (24 saatlik idrar, 6 dakika yürüme testi) — sayısal iddia değil",
+     "27",
+     "%2.5"
+    ],
+    [
+     "Kılavuz / uzlaşı yayını",
+     "171",
+     "%15.5"
+    ],
+    [
+     "Sayı, kaynağın özetinde doğrudan geçiyor",
+     "205",
+     "%18.6"
+    ],
+    [
+     "Sayı kaynağın özetinde geçmiyor",
+     "28",
+     "%2.5"
+    ]
+   ]
+  },
+  {
+   "bolum": "📗 BÖLÜM A — Hastalık Modülü Kaynakçası > 🔍 Bu listeye uygulanan denetimler",
+   "satirlar": [
+    [
+     "Denetim",
+     "Ne arandı",
+     "Sonuç"
+    ],
+    [
+     "Geri çekilme",
+     "Retracted Publication / Expression of Concern",
+     "0 bulgu"
+    ],
+    [
+     "Ön baskı",
+     "preprint kaydı",
+     "0 bulgu"
+    ],
+    [
+     "Künye bütünlüğü",
+     "yıl, dergi, yazar, başlık eksikliği",
+     "35 bulgu (aşağıda gerekçeli)"
+    ],
+    [
+     "Asıl yayın olmayan kayıt",
+     "mektup, editöryel, yorum, düzeltme",
+     "tarandı; bulunanlar özgün yayınla değiştirildi"
+    ],
+    [
+     "Yayın yaşı",
+     "2010 öncesi kaynaklar",
+     "tarandı; yerine yenisi bulunanlar değiştirildi, kalanlar gerekçelendirildi"
+    ],
+    [
+     "Konu uygunluğu",
+     "yayın gerçekten o hastalık hakkında mı",
+     "her kayıt için başlık-terim kapsama kapısı ve bağlam süzgeci"
+    ],
+    [
+     "Kılavuz güncelliği",
+     "daha yeni sürüm çıkmış mı",
+     "İE, MRONJ, periodontit, dental travma, TMD ve akut ağrı kılavuzları tarandı; hepsi yürürlükteki sürüm"
+    ],
+    [
+     "Kayıt metni — kılavuz uyumu",
+     "52 kurallık tarama: profilaksi, antitrombotik, MRONJ, periodontal sınıflama, doz tavanları, gebelik, acil yönetim, bulaş önlemleri",
+     "2034 kaydın tamamı tarandı, 0 açık bulgu"
+    ],
+    [
+     "Kayıt metni — doğrulanmış yanlış alarm",
+     "kuralın tetiklendiği ama metnin zaten doğruyu söylediği yerler",
+     "16 kayıt gerekçesiyle işaretli"
+    ],
+    [
+     "Kayıtlar arası tutarlılık",
+     "aynı klinik eşiğin farklı kayıtlarda farklı sayıyla yazılması",
+     "17 kavram tarandı, çelişki bulunmadı"
+    ],
+    [
+     "Sayısal iddia dayanağı",
+     "doz, eşik, süre ve derişimlerin ne üzerine dayandığı",
+     "1180 madde sınıflandı (yukarıdaki tablo)"
+    ],
+    [
+     "Kayıt metni — tek tek okuma (16. tur)",
+     "her kaydın her alanı insan gözüyle okundu; regex değil",
+     "2034 kaydın tamamı okundu: 271 kritik, 384 orta, 198 biçim bulgu; ayrıntı LiteraDent-HASTALIK-OKUMA-DENETIMI.md — düzeltmeler 03.09.2026 tarihinde uygulandı"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 📊 Durum",
+   "satirlar": [
+    [
+     "",
+     "Önce",
+     "Sonra"
+    ],
+    [
+     "İlaç bağı olan sistemik hastalık",
+     "135",
+     "507"
+    ],
+    [
+     "Toplam bağ",
+     "319",
+     "1.740"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🧭 Üç katman, üç ayrı dayanak",
+   "satirlar": [
+    [
+     "Katman",
+     "Dayanak",
+     "Bağ"
+    ],
+    [
+     "K1 — ilaç → hastalık",
+     "İlaç kaydının kendi endikasyon cümlesi",
+     "644"
+    ],
+    [
+     "K2 — hastalık → ilaç",
+     "Hastalık kaydının metni ilacı hastanın kullandığı ilaç olarak anıyor",
+     "52"
+    ],
+    [
+     "K3 — dış otoriteler",
+     "MeSH → MED-RT → RxCUI → openFDA doğrulaması",
+     "732"
+    ],
+    [
+     "",
+     "Toplam yazma işlemi",
+     "1428 (1421 ayrı bağ)"
+    ]
+   ]
+  },
+  {
+   "bolum": "1️⃣ K1 ve K2 — uygulamanın kendi metinleri > K2 bağlarının cümle düzeyinde kaynak denetimi",
+   "satirlar": [
+    [
+     "Dayanak düzeyi",
+     "Bağ"
+    ],
+    [
+     "Konu düzeyi — kaynak kaydın konusunu ele alıyor",
+     "21"
+    ],
+    [
+     "Cümle düzeyi — kaynağın özeti / MeSH başlıkları okundu",
+     "14"
+    ],
+    [
+     "Cümle düzeyi — kaynağın tam metni okundu",
+     "7"
+    ],
+    [
+     "Kanonik iddia kütüphanesi (kılavuz düzeyi karar)",
+     "6"
+    ],
+    [
+     "Tek tek okuma denetiminde doğrulanmış yayın",
+     "4"
+    ]
+   ]
+  },
+  {
+   "bolum": "1️⃣ K1 ve K2 — uygulamanın kendi metinleri > K2 bağlarının cümle düzeyinde kaynak denetimi",
+   "satirlar": [
+    [
+     "Belge",
+     "İçerik"
+    ],
+    [
+     "LiteraDent-ILAC-REFERANSLAR.md",
+     "2227 ilaç kaydının tamamı: TİTCK KÜB, FDA SPL, EMA ürün bilgisi, Health Canada monografisi, dental kılavuzlar"
+    ],
+    [
+     "LiteraDent-ILAC-KAYNAKCA.md",
+     "Kayıt bazında INN, ATC, eşleşme yöntemi, kendi FDA etiketi"
+    ],
+    [
+     "LiteraDent-HASTALIK-KAYNAKCA.md",
+     "Hastalık kayıtlarının yön bazlı kaynakları"
+    ],
+    [
+     "LiteraDent-hastalik-madde-kaynak.json",
+     "Madde/cümle düzeyinde kaynak eşlemesi"
+    ],
+    [
+     "LiteraDent-HASTALIK-KAYNAKCA-METODOLOJI.md",
+     "Hastalık kaynakçasının kurulma yöntemi"
+    ]
+   ]
+  },
+  {
+   "bolum": "2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 1 — NCBI MeSH (Medical Subject Headings)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Ulusal Tıp Kütüphanesi (U.S. National Library of Medicine, NLM)"
+    ],
+    [
+     "Kullanım amacı",
+     "Hastalık kavramını denetimli tanımlayıcıya (MeSH UI) bağlamak"
+    ],
+    [
+     "Uç",
+     "eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=mesh + esummary.fcgi"
+    ],
+    [
+     "Veritabanı",
+     "355819 kayıt, son güncelleme 2026/09/06 03:21"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "976 terim sorgulandı, 959 tanımlayıcı bulundu (%98)"
+    ]
+   ]
+  },
+  {
+   "bolum": "2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 2 — MED-RT may_treat (RxClass üzerinden)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Tam ad",
+     "Medication Reference Terminology (MED-RT)"
+    ],
+    [
+     "Kurum",
+     "ABD Gazi İşleri Bakanlığı (Department of Veterans Affairs); NLM'nin RxClass servisi üzerinden sunulur"
+    ],
+    [
+     "Kullanım amacı",
+     "Bir hastalığı hangi etkin maddelerin tedavi ettiği"
+    ],
+    [
+     "Uç",
+     "rxnav.nlm.nih.gov/REST/rxclass/classMembers.json?classId= &relaSource=MEDRT&rela=may_treat"
+    ],
+    [
+     "RxNav API sürümü",
+     "3.1.355"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "958 hastalık sorgulandı, 7190 ilaç–hastalık ilişkisi döndü"
+    ]
+   ]
+  },
+  {
+   "bolum": "2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 3 — RxNorm",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Ulusal Tıp Kütüphanesi (NLM)"
+    ],
+    [
+     "Kullanım amacı",
+     "Türkçe ilaç kaydını uluslararası etkin madde kimliğine bağlamak"
+    ],
+    [
+     "Uç",
+     "rxnav.nlm.nih.gov/REST/allconcepts.json?tty=IN ve tty=PIN"
+    ],
+    [
+     "Sürüm",
+     "03-Aug-2026"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "18322 etkin madde kavramı indirildi"
+    ]
+   ]
+  },
+  {
+   "bolum": "2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 4 — openFDA ilaç etiketleri (çift kaynak doğrulaması)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Gıda ve İlaç Dairesi (U.S. Food and Drug Administration)"
+    ],
+    [
+     "Kullanım amacı",
+     "İlacın onaylı etiketinde bu endikasyonun gerçekten yazılı olup olmadığını denetlemek"
+    ],
+    [
+     "Uç",
+     "api.fda.gov/drug/label.json — indications_and_usage bölümü"
+    ],
+    [
+     "Veri son güncelleme",
+     "2026-09-04"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "826 etkin madde sorgulandı, 679'inde etiket metni bulundu"
+    ],
+    [
+     "Lisans / şartlar",
+     "https://open.fda.gov/license/ · https://open.fda.gov/terms/"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🚧 Eleme kapıları",
+   "satirlar": [
+    [
+     "Kapı",
+     "Neyi engelliyor"
+    ],
+    [
+     "Hastanın ilacı / hekimin yazdığı / kaçınılacak ayrımı",
+     "'Amoksisilin 2 g, işlemden 30-60 dk önce' — hekimin profilaksisi"
+    ],
+    [
+     "İlacın hastalığa neden olduğu kalıplar elenir",
+     "Kloramfenikol → Aplastik Anemi"
+    ],
+    [
+     "Ayırt edici im veriden kurulur",
+     "Tip 1 / Tip 2 karışması"
+    ],
+    [
+     "Yanlış organ",
+     "'oküler hipertansiyon' göz damlası ≠ sistemik hipertansiyon"
+    ],
+    [
+     "Gen simgesi eşleşmesi elenir",
+     "ACVR1 → miyelofibrozis ilacı"
+    ],
+    [
+     "Şablon cümle elenir",
+     "Onlarca kayıtta yinelenen genel MRONJ uyarısı"
+    ],
+    [
+     "Parça kayıt birleştirme",
+     "'Amlodipin (2)', '(3)' üç ayrı bağ üretiyordu"
+    ],
+    [
+     "openFDA doğrulaması zorunlu (K3)",
+     "MED-RT'nin desteksiz geniş listeleri"
+    ],
+    [
+     "15 bağdan sonrası elenir (K3)",
+     "MeSH kavramının kayıttan geniş olması"
+    ],
+    [
+     "Yerel yollu ilaç sistemik hastalığa bağlanmaz",
+     "Göz damlası timolol"
+    ],
+    [
+     "Kombinasyonda bütün bileşenler kümede olmalı",
+     "Bimatoprost ve Timolol → Kalp Yetmezliği"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🔁 Tekrar üretilebilirlik",
+   "satirlar": [
+    [
+     "Belge",
+     "İçerik"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG.md",
+     "K1'in 644 bağı, kanıt cümleleriyle"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG-K2-KAYNAK.md",
+     "K2'nin bağları, cümle düzeyi kaynak koduyla"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG-KAYNAKLI.md",
+     "K3'ün 732 bağı, MeSH UI + RxCUI + INN ile"
+    ]
+   ]
+  }
+ ]
+}

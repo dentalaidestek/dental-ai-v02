@@ -15,7 +15,7 @@
    "url": "https://literadent.com/hastalik-kaynaklar",
    "file": "hastalik-kaynaklar.html",
    "bytes": 3214964,
-   "sha256": "36f07afcd7e827d10e3bdbd5934923f1c4496cab3b621086a74f3e26d92a79c7",
+   "sha256": "36f07afcd4e827d10e3bdbd5934923f1c4496cab3b621086a74f3e26d92a79c7",
    "fetched_at": "2026-12-27T12:53:39.703481+00:00"
   }
  ],
@@ -38,6 +38,15 @@
   "yontem_birimleri": 16,
   "yontem_hastalik": 15,
   "yontem_ilac": 1
+ },
+ "counts": {
+  "ilac_kaynaklar.jsonl": 61,
+  "ilac_kurumsal.jsonl": 2,
+  "ilac_esleme.jsonl": 2227,
+  "hastalik_kunyeler.jsonl": 3678,
+  "hastalik_maddeler.jsonl": 154,
+  "hastalik_dizini.jsonl": 2114,
+  "hastalik_denetim_degisikleri.jsonl": 153
  },
  "birim_dagilimi": {
   "dental_anesthesiology": 9,
