@@ -317,20 +317,38 @@ def _is_verified_fact(fact) -> bool:
 
 
 def _fact_lines(facts: list) -> list[str]:
-    """00'ın prompt ayrımını izler: doğrulanmış vs model-üretimi olgu."""
+    """00'ın prompt ayrımını izler; ses semantiği ve provenance alanlarını korur."""
     verified = [f for f in (facts or []) if _is_verified_fact(f)]
     generated = [f for f in (facts or []) if not _is_verified_fact(f)]
-    lines: list[str] = ["DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı):"]
+    def _value(f, name):
+        raw = getattr(f, name, None)
+        return getattr(raw, "value", raw)
+
+    def _metadata(f):
+        parts = []
+        for name in ("speaker", "speaker_attribution", "data_state", "entry_kind",
+                     "verification", "verification_status", "uncertainty_level"):
+            value = _value(f, name)
+            if value is not None:
+                parts.append(f"{name}={value}")
+        for name in ("fdi_tooth", "timestamp", "source_reference", "uncertainty_note", "provenance_note"):
+            value = getattr(f, name, None)
+            if value:
+                parts.append(f"{name}={value}")
+        return " [" + "; ".join(parts) + "]" if parts else ""
+
+    lines: list[str] = ["DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı; speaker attribution ayrıca değerlendirilir):"]
     if verified:
         for f in verified:
             negation = " (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else ""
             quote = f" | alıntı: {f.quote}" if getattr(f, "quote", None) else ""
-            lines.append(f"- {f.field}: {f.value}{negation}{quote}")
+            lines.append(f"- {f.field}: {f.value}{negation}{quote}{_metadata(f)}")
     else:
         lines.append("- (yok)")
     if generated:
         lines.append("MODEL_ÜRETMİ OLGULAR (onaysız — ihtiyatla ele al):")
         lines.extend(f"- {f.field}: {f.value}" + (" (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else "")
+                     + (f" | alıntı: {f.quote}" if getattr(f, "quote", None) else "") + _metadata(f)
                      for f in generated)
     return lines
 
