@@ -317,7 +317,42 @@ def _is_verified_fact(fact) -> bool:
 
 
 def _fact_lines(facts: list) -> list[str]:
-    """00'ın prompt ayrımını izler: doğrulanmış vs model-üretimi olgu."""
+    """Doğrulama yanında zaman, konuşmacı, FDI ve kaynak provenance bilgisini korur."""
+    def _enum_text(fact, name: str, default: str = "") -> str:
+        raw = getattr(fact, name, default)
+        return str(getattr(raw, "value", raw) or default)
+
+    def _context(fact) -> str:
+        parts = []
+        speaker = _enum_text(fact, "speaker", "unknown")
+        state = _enum_text(fact, "data_state", "unknown")
+        attribution = _enum_text(fact, "speaker_attribution", "unknown")
+        verification_status = _enum_text(fact, "verification_status", "unverified")
+        uncertainty = _enum_text(fact, "uncertainty_level", "unknown")
+        if speaker:
+            parts.append(f"konuşmacı={speaker}")
+        if state:
+            parts.append(f"zaman_durumu={state}")
+        if attribution:
+            parts.append(f"konuşmacı_atfı={attribution}")
+        if verification_status:
+            parts.append(f"kanıt_durumu={verification_status}")
+        fdi = getattr(fact, "fdi_tooth", None)
+        if fdi:
+            parts.append(f"FDI={fdi}")
+        timestamp = getattr(fact, "timestamp", None)
+        if timestamp:
+            parts.append(f"zaman={timestamp}")
+        source_reference = getattr(fact, "source_reference", None)
+        if source_reference:
+            parts.append(f"source_ref={source_reference}")
+        if uncertainty and uncertainty != "UNKNOWN":
+            parts.append(f"belirsizlik={uncertainty}")
+        uncertainty_note = getattr(fact, "uncertainty_note", None)
+        if uncertainty_note:
+            parts.append(f"belirsizlik_notu={uncertainty_note}")
+        return " [" + "; ".join(parts) + "]" if parts else ""
+
     verified = [f for f in (facts or []) if _is_verified_fact(f)]
     generated = [f for f in (facts or []) if not _is_verified_fact(f)]
     lines: list[str] = ["DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı):"]
@@ -325,13 +360,17 @@ def _fact_lines(facts: list) -> list[str]:
         for f in verified:
             negation = " (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else ""
             quote = f" | alıntı: {f.quote}" if getattr(f, "quote", None) else ""
-            lines.append(f"- {f.field}: {f.value}{negation}{quote}")
+            lines.append(f"- {f.field}: {f.value}{negation}{quote}{_context(f)}")
     else:
         lines.append("- (yok)")
     if generated:
         lines.append("MODEL_ÜRETMİ OLGULAR (onaysız — ihtiyatla ele al):")
-        lines.extend(f"- {f.field}: {f.value}" + (" (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else "")
-                     for f in generated)
+        lines.extend(
+            f"- {f.field}: {f.value}"
+            + (" (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else "")
+            + _context(f)
+            for f in generated
+        )
     return lines
 
 
