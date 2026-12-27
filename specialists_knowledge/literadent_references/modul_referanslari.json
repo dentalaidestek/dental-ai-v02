@@ -1,0 +1,226 @@
+[
+ {
+  "modul": "Biyomalzemeler",
+  "specialty": "dental_materials",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+   "Screenshot_2026-12-27-01-11-16-126_com.literadent.app.jpg",
+   "Screenshot_2026-12-27-01-11-20-303_com.literadent.app.jpg"
+  ],
+  "referanslar": [
+   {
+    "sira": 1,
+    "yazarlar": "Van Meerbeek ve ark.",
+    "yil": 2020,
+    "konu": "Adeziv sistemler",
+    "dergi": "Dental Materials"
+   },
+   {
+    "sira": 2,
+    "yazarlar": "Skallevold ve ark.",
+    "yil": 2021,
+    "konu": "Diş hekimliğinde biyoaktif cam (derleme)"
+   },
+   {
+    "sira": 3,
+    "yazarlar": "Chesterman ve ark.",
+    "yil": 2017,
+    "konu": "Bulk-fill kompozit rezinler (derleme)",
+    "dergi": "British Dental Journal"
+   },
+   {
+    "sira": 4,
+    "yazarlar": "Olivi & Olivi",
+    "yil": 2019,
+    "konu": "Restoratif diş hekimliğinde lazer: pratik rehber",
+    "yayinevi": "Springer"
+   },
+   {
+    "sira": 5,
+    "yazarlar": "Ferracane",
+    "yil": 2011,
+    "konu": "Rezin kompozitlerin güncel durumu"
+   },
+   {
+    "sira": 6,
+    "yazarlar": "Demarco ve ark.",
+    "yil": 2012,
+    "konu": "Posterior kompozit restorasyonların klinik ömrü"
+   },
+   {
+    "sira": 7,
+    "yazarlar": "Carvalho ve ark.",
+    "yil": null,
+    "not": "Yıl ekran görüntüsünde okunamadı",
+    "konu": "Rezin-dentin bağının dayanıklılığı"
+   },
+   {
+    "sira": 8,
+    "yazarlar": "Sofan ve ark.",
+    "yil": null,
+    "not": "Yıl ekran görüntüsünde okunamadı",
+    "konu": "Adeziv sistem sınıflandırması"
+   },
+   {
+    "sira": 9,
+    "yazarlar": "Breschi ve ark.",
+    "yil": null,
+    "not": "Yıl ekran görüntüsünde okunamadı",
+    "konu": "Dentin adezyonu ve MMP'ler"
+   },
+   {
+    "sira": 10,
+    "yazarlar": "Peumans ve ark.",
+    "yil": null,
+    "not": "Yıl ekran görüntüsünde okunamadı",
+    "konu": "Çağdaş adezivlerin klinik performansı"
+   },
+   {
+    "sira": 11,
+    "yazarlar": "Opdam ve ark.",
+    "yil": null,
+    "not": "Yıl ekran görüntüsünde okunamadı",
+    "konu": "Posterior restorasyonların uzun dönem klinik ömrü"
+   },
+   {
+    "sira": 12,
+    "yazarlar": "Pashley ve ark.",
+    "yil": 2011,
+    "konu": "Asit-yıkama (etch-and-rinse) adezivleri",
+    "dergi": "Dental Materials"
+   },
+   {
+    "sira": 13,
+    "yazarlar": "Belli ve ark.",
+    "yil": 2017,
+    "konu": "Koltuk başı CAD/CAM materyallerinin yorulma ve kırılma dayanımı"
+   },
+   {
+    "sira": 14,
+    "yazarlar": "Mazzoni ve ark.",
+    "yil": 2015,
+    "konu": "Dentin MMP'leri: çürük ilerlemesi ve adezyon yıkımındaki rolü"
+   },
+   {
+    "sira": 15,
+    "yazarlar": "Hardan ve ark.",
+    "yil": 2021,
+    "konu": "İndirekt restorasyonlarda dentin ön-sealing (IDS): sistematik derleme + meta-analiz"
+   }
+  ]
+ },
+ {
+  "modul": "Özel hasta grupları, yaşlı diş hekimliği ve maksillofasiyal protezler",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-12-39-672_com.literadent.app.jpg",
+   "Screenshot_2026-12-27-01-12-43-046_com.literadent.app.jpg"
+  ],
+  "referanslar": [
+   {
+    "yazarlar": "Walls & Steele",
+    "yil": 2004,
+    "konu": "Yaşlıların ağız sağlığı",
+    "hedef_uzmanlik": "surgical_disease"
+   },
+   {
+    "yazarlar": "Taylor",
+    "yil": 2000,
+    "konu": "Klinik maksillofasiyal protezler",
+    "hedef_uzmanlik": "prosthodontics"
+   },
+   {
+    "yazarlar": "Shay",
+    "yil": 2002,
+    "konu": "Geriatrik diş hekimliği",
+    "hedef_uzmanlik": "surgical_disease"
+   },
+   {
+    "yazarlar": "Ettinger",
+    "yil": 2015,
+    "konu": "Yaşlı hastada tedavi planlama",
+    "hedef_uzmanlik": "surgical_disease"
+   },
+   {
+    "yazarlar": "Beumer ve ark.",
+    "yil": 2011,
+    "konu": "Maksillofasiyal protezlerin temelleri",
+    "hedef_uzmanlik": "prosthodontics"
+   }
+  ]
+ },
+ {
+  "modul": "Endodonti, oral radyoloji ve yapay zekâ",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-12-36-322_com.literadent.app.jpg",
+   "Screenshot_2026-12-27-01-12-39-672_com.literadent.app.jpg"
+  ],
+  "referanslar": [
+   {
+    "yazarlar": "Patel ve ark.",
+    "yil": 2015,
+    "konu": "Endodontide konik ışınlı bilgisayarlı tomografi (CBCT)",
+    "hedef_uzmanlik": "endodontics"
+   },
+   {
+    "yazarlar": "White & Pharoah",
+    "yil": 2014,
+    "konu": "Oral radyoloji ders kitabı",
+    "hedef_uzmanlik": "oral_diagnosis_radiology"
+   },
+   {
+    "yazarlar": "Cantu ve ark.",
+    "yil": 2020,
+    "konu": "CNN ile bitewing görüntülerde çürük tespiti",
+    "hedef_uzmanlik": "oral_diagnosis_radiology"
+   },
+   {
+    "yazarlar": "Bornstein ve ark.",
+    "yil": 2014,
+    "konu": "İmplantolojide CBCT endikasyonları: sistematik derleme",
+    "hedef_uzmanlik": "implantology"
+   },
+   {
+    "yazarlar": "Tandon & Rajawat",
+    "yil": 2020,
+    "konu": "Diş hekimliğinde yapay zekâ: bugün ve gelecek",
+    "hedef_uzmanlik": "oral_diagnosis_radiology"
+   },
+   {
+    "yazarlar": "Merszad ve ark.",
+    "yil": 2021,
+    "konu": "Derin öğrenme ile periodontitis ve kemik kaybı tespiti: sistematik derleme",
+    "hedef_uzmanlik": "periodontology"
+   }
+  ]
+ },
+ {
+  "modul": "Lito sohbet yanıtı (Behçet hastalığı)",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-25-01-046_com.literadent.app.jpg"
+  ],
+  "referanslar": [
+   {
+    "kaynak": "Çağdaş Diş Hekimliği, sayfa 197",
+    "konu": "Behçet hastalığının en sık 20-30 yaş aralığında başlangıcı",
+    "hedef_uzmanlik": "oral_pathology"
+   }
+  ]
+ },
+ {
+  "modul": "İlaç modülü (kaynak sayfası işaretçisi)",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-12-56-152_com.literadent.app.jpg"
+  ],
+  "referanslar": [],
+  "isaretci": "literadent.com/ilac-kaynaklar — 63 kaynak (61 akademik + 2 kurumsal) bu pakete işlendi"
+ },
+ {
+  "modul": "Hastalık modülü (kaynak sayfası işaretçisi)",
+  "ekran_goruntuleri": [
+   "Screenshot_2026-12-27-01-10-13-994_com.literadent.app.jpg",
+   "Screenshot_2026-12-27-01-10-33-846_com.literadent.app.jpg"
+  ],
+  "referanslar": [],
+  "isaretci": "literadent.com/hastalik-kaynaklar — künyeler, maddeler ve kayıt dizini bu pakete işlendi"
+ }
+]
