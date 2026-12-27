@@ -74,19 +74,19 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
                 continue
             row = json.loads(line)
             item = KnowledgeItem(
-            specialty=file.parent.name,
-            unit_kind=row["unit_kind"],
-            source_file=row["source_file"],
-            source_section=row["source_section"],
-            source_page=row.get("source_page"),
-            statement=row["statement"],
-            details=row.get("details") or "",
-            origin=row.get("origin") or "notes",
-            source_id=row.get("source_id") or "",
-        )
-        assert item.is_bibliographic_only
-        assert item.clinical_use is False
-        assert item.full_text_available is False
-        assert item.reference_verification_status == "DOGRULANDI"
-        assert "BIBLİYOGRAFİK KAYIT ONLY" in item.as_context_line()
-        assert item.citation()["clinical_use"] is False
+                specialty=file.parent.name,
+                unit_kind=row["unit_kind"],
+                source_file=row["source_file"],
+                source_section=row["source_section"],
+                source_page=row.get("source_page"),
+                statement=row["statement"],
+                details=row.get("details") or "",
+                origin=row.get("origin") or "notes",
+                source_id=row.get("source_id") or "",
+            )
+            assert item.is_bibliographic_only
+            assert item.clinical_use is False
+            assert item.full_text_available is False
+            assert item.reference_verification_status == "DOGRULANDI"
+            assert "BIBLİYOGRAFİK KAYIT ONLY" in item.as_context_line()
+            assert item.citation()["clinical_use"] is False
