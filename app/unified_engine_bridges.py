@@ -20,12 +20,16 @@ from typing import Any
 
 from app.clinical_evidence_bundle import (
     ClinicalFact,
+    ClinicalDataState,
+    ClinicalEntryKind,
     FactSource,
     FactVerification,
     PatientContext,
     Speaker,
+    SpeakerAttribution,
     VisionEvidence,
     VisionReviewState,
+    is_fdi,
 )
 
 # ---------------------------------------------------------------------------
@@ -149,15 +153,11 @@ def _entry_field(entry: Any, name: str, default: Any = None) -> Any:
 
 
 def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientContext, list[str]]:
-    """Ekip 30'un sesli aşama bundle draft'ını master ClinicalFact listesine çevirir.
+    """Ekip 30 ses bundle'ını master şema 1.1.0'a semantik kayıp olmadan taşır.
 
-    Kayıpsız eşleme kuralları (bağlayıcı):
-    - Yalnız FACT girişleri ve PATIENT/CLINICIAN konuşmacılar taşınır; FAMILY/OTHER/
-      UNKNOWN konuşmacı, PLANNED/HISTORICAL/UNKNOWN data_state ve fdi_tooth taşıyan
-      girişler `unmapped` raporuna gider (master şeması bunları 1.0.0'da taşımaz).
-    - verification: QUOTE_ANCHORED+PATIENT -> patient_stated; CLINICIAN -> clinician_verified;
-      UNVERIFIED -> model_generated; SOURCE_GROUNDED -> model_generated (kaynak=RAG).
-    - DataState.NEGATED -> negated=True.
+    Negation/temporality, speaker + attribution, FDI, EntryKind (RISK_FLAG dahil)
+    ve session-relative timestamp ayrı alanlarda korunur. Bilinmeyen enum/alan
+    değerleri unmapped olarak raporlanır; sessiz coercion yapılmaz.
     """
     entries = getattr(bundle, "entries", None)
     if entries is None and isinstance(bundle, dict):
@@ -166,27 +166,54 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
     patient = PatientContext()
     unmapped: list[str] = []
 
+    speaker_map = {
+        "PATIENT": Speaker.PATIENT,
+        "CLINICIAN": Speaker.CLINICIAN,
+        "FAMILY": Speaker.FAMILY,
+        "OTHER_PERSON": Speaker.OTHER_PERSON,
+        "UNKNOWN": Speaker.UNKNOWN,
+    }
+    state_map = {item.value: item for item in ClinicalDataState}
+    kind_map = {item.value: item for item in ClinicalEntryKind}
+    attribution_map = {item.value: item for item in SpeakerAttribution}
+
     for entry in entries or []:
         entry_id = _entry_field(entry, "entry_id")
         field = _entry_field(entry, "field")
         if not entry_id or not field:
             unmapped.append("entry_id/field eksik; giriş taşınmadı")
             continue
-        entry_kind = _entry_value(entry, "entry_kind", "FACT")
-        if entry_kind != "FACT":
-            unmapped.append(f"{entry_id}: entry_kind={entry_kind} master FACT dışı; taşınmadı")
+
+        entry_kind_raw = _entry_value(entry, "entry_kind", "FACT")
+        entry_kind = kind_map.get(entry_kind_raw)
+        if entry_kind is None:
+            unmapped.append(f"{entry_id}: tanınmayan entry_kind={entry_kind_raw}; taşınmadı")
             continue
-        speaker = _entry_value(entry, "speaker", "UNKNOWN")
-        if speaker not in {"PATIENT", "CLINICIAN"}:
-            unmapped.append(f"{entry_id}: konuşmacı {speaker} master 1.0.0'te kayıpsız taşınmaz; taşınmadı")
+
+        speaker_raw = _entry_value(entry, "speaker", "UNKNOWN")
+        speaker = speaker_map.get(speaker_raw)
+        if speaker is None:
+            unmapped.append(f"{entry_id}: tanınmayan speaker={speaker_raw}; taşınmadı")
             continue
-        data_state = _entry_value(entry, "data_state", "UNKNOWN")
-        if data_state not in {"CURRENT", "NEGATED"}:
-            unmapped.append(f"{entry_id}: data_state={data_state} master 1.0.0'te karşılıksız; taşınmadı")
+
+        state_raw = _entry_value(entry, "data_state", "UNKNOWN")
+        data_state = state_map.get(state_raw)
+        if data_state is None:
+            unmapped.append(f"{entry_id}: tanınmayan data_state={state_raw}; taşınmadı")
             continue
-        if _entry_field(entry, "fdi_tooth"):
-            unmapped.append(f"{entry_id}: fdi_tooth master ClinicalFact'ta alan yok; taşınmadı")
+
+        attribution_raw = _entry_value(entry, "speaker_attribution", "MODEL_INFERRED")
+        attribution = attribution_map.get(attribution_raw)
+        if attribution is None or attribution == SpeakerAttribution.DIARIZATION_VERIFIED:
+            unmapped.append(f"{entry_id}: desteklenmeyen speaker_attribution={attribution_raw}; taşınmadı")
             continue
+
+        fdi_tooth = _entry_field(entry, "fdi_tooth")
+        if fdi_tooth is not None:
+            fdi_tooth = str(fdi_tooth).strip()
+            if not is_fdi(fdi_tooth):
+                unmapped.append(f"{entry_id}: geçersiz FDI={fdi_tooth!r}; taşınmadı")
+                continue
 
         source_kind = _entry_value(entry, "source", "")
         fact_source = _TEAM30_SOURCE.get(source_kind, FactSource.TRANSCRIPT)
@@ -194,30 +221,37 @@ def facts_from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientCo
         if verification_status == "SOURCE_GROUNDED":
             verification = FactVerification.MODEL_GENERATED
             fact_source = FactSource.RAG
-        elif verification_status == "QUOTE_ANCHORED" and speaker == "CLINICIAN":
+        elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.CLINICIAN:
             verification = FactVerification.CLINICIAN_VERIFIED
-        elif verification_status == "QUOTE_ANCHORED":
+        elif verification_status == "QUOTE_ANCHORED" and speaker == Speaker.PATIENT:
             verification = FactVerification.PATIENT_STATED
         else:
             verification = FactVerification.MODEL_GENERATED
 
         quote = _entry_field(entry, "quote")
         if verification in {FactVerification.PATIENT_STATED, FactVerification.CLINICIAN_VERIFIED} and not (quote or "").strip():
-            verification = FactVerification.MODEL_GENERATED  # doğrulama iddiası alıntısız kurulmaz
+            verification = FactVerification.MODEL_GENERATED
 
-        # Ekip 30 girişinde klinik İÇERİK alıntının kendisidir; meta açıklama yalnız
-        # alıntı yoksa (vision/model aşaması) value için son çare olarak kullanılır.
         value = str(quote or "") or str(_entry_field(entry, "provenance_note", "") or "")
-        facts.append(ClinicalFact(
-            id=str(entry_id)[:64],
-            field=str(field)[:64],
-            value=value[:2000],
-            negated=data_state == "NEGATED",
-            speaker=Speaker.PATIENT if speaker == "PATIENT" else Speaker.CLINICIAN,
-            source=fact_source,
-            quote=(str(quote)[:600] if quote else None),
-            verification=verification,
-        ))
+        timestamp = _entry_field(entry, "timestamp")
+        try:
+            facts.append(ClinicalFact(
+                id=str(entry_id)[:64],
+                field=str(field)[:64],
+                value=value[:2000],
+                negated=data_state == ClinicalDataState.NEGATED,
+                speaker=speaker,
+                source=fact_source,
+                quote=(str(quote)[:2000] if quote else None),
+                verification=verification,
+                data_state=data_state,
+                entry_kind=entry_kind,
+                speaker_attribution=attribution,
+                fdi_tooth=fdi_tooth,
+                timestamp=(str(timestamp)[:64] if timestamp is not None else None),
+            ))
+        except (TypeError, ValueError) as exc:
+            unmapped.append(f"{entry_id}: master schema 1.1.0 doğrulaması başarısız ({type(exc).__name__}); taşınmadı")
 
     return facts, patient, unmapped
 
