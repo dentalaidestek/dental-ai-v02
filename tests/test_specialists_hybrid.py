@@ -41,6 +41,12 @@ def fixture_pack(tmp_path, monkeypatch):
          "statement": "Sistematik derleme iki seansın tek seansa üstünlüğünü göstermedi.",
          "details": "Yazarlar: X | Yayın tipi: sistematik derleme | Dayandırdığı kayıtlar:",
          "source_file": "literadent.com/hastalik-kaynaklar", "source_section": "PMID1", "source_page": None},
+        {"specialty": "endodontics", "topic": "tedavi modülü kaynakçası", "subtopic": "PMID2",
+         "unit_kind": "reference",
+         "statement": "Bibliyografik kayıt örneği; tam metin yok.",
+         "details": "Yazarlar: Y | DOI: 10.0000/example",
+         "source_file": "literadent.app — Tedavi Yöntemleri modülü referans listesi (kullanıcı ekran görüntüleri)",
+         "source_section": "PMID2 (DOGRULANDI)", "source_page": None},
     ]
     with open(spec_dir / "units.jsonl", "w", encoding="utf-8") as handle:
         for row in rows:
@@ -314,3 +320,51 @@ def test_disease_name_parts_rules():
     # kısa tekil parçalar atlanır
     assert "yok" not in _disease_name_parts("Kısa — yok")
     assert _disease_name_parts("") == set()
+
+
+def test_screenshot_only_bibliography_is_not_clinical_evidence(fixture_pack):
+    items = knowledge_pack.notes_units("endodontics")
+    item = next(x for x in items if x.is_bibliographic_only)
+    assert item.clinical_use is False
+    assert item.full_text_available is False
+    assert item.reference_verification_status == "DOGRULANDI"
+    assert "BIBLİYOGRAFİK KAYIT ONLY" in item.as_context_line()
+    citation = item.citation()
+    assert citation["clinical_use"] is False
+    assert citation["full_text_available"] is False
+
+
+def test_orchestrator_keeps_bibliography_visible_but_out_of_citation_allowlist(fixture_pack):
+    from app.specialists import orchestrator
+    items = knowledge_pack.notes_units("endodontics")
+    context, citations, _ = orchestrator._build_context(
+        "endodontics", ["kanal tedavisi"], None, retrieved_items=items)
+    assert "BIBLİYOGRAFİK KAYIT ONLY" in context
+    assert citations
+    assert all(row.get("clinical_use") is True for row in citations)
+    assert not any(str(row.get("file", "")).startswith("literadent.app") for row in citations)
+
+
+def test_model_cannot_invent_sources_outside_retrieval_allowlist(fixture_pack, monkeypatch):
+    import json
+    from app.specialists import orchestrator
+    items = knowledge_pack.notes_units("endodontics")
+    _, citations, _ = orchestrator._build_context(
+        "endodontics", ["kanal tedavisi"], None, retrieved_items=items)
+    allowed = citations[0]
+    payload = {
+        "answer": "Klinik taslak",
+        "key_points": ["Kısa değerlendirme"],
+        "sources": [
+            allowed,
+            {"file": "invented-guideline.pdf", "section": "fake", "page": 999},
+        ],
+        "confidence": 0.5,
+    }
+    monkeypatch.setattr(orchestrator, "generate_text",
+                        lambda **kwargs: (json.dumps(payload), "mock"))
+    monkeypatch.setattr(orchestrator, "extract_json_object", lambda raw: json.loads(raw))
+    draft = orchestrator._draft_from_context(
+        "endodontics", "kanal tedavisi", "context", citations)
+    assert any(row.get("file") == allowed["file"] for row in draft["sources"])
+    assert not any(row.get("file") == "invented-guideline.pdf" for row in draft["sources"])
