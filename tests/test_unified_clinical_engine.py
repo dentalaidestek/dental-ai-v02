@@ -5,6 +5,7 @@ from app.clinical_evidence_bundle import (
     AssessmentStatus,
     ClinicalEvidenceBundle,
     ClinicalFact,
+    ClinicalEntryKind,
     EncounterContext,
     FactVerification,
     LiteratureEvidence,
@@ -98,6 +99,47 @@ class FeatureFlagTests(unittest.TestCase):
 
 
 class EngineTests(unittest.TestCase):
+    def test_non_fact_voice_entries_are_not_sent_to_specialist_agents(self):
+        from app.clinical_evidence_bundle import SpecialistAssessment
+
+        class CaptureAgent:
+            specialty = "oral_medicine"
+
+            def __init__(self):
+                self.received_ids = []
+
+            def assess(self, facts, vision, literature):
+                self.received_ids = [fact.id for fact in facts]
+                return SpecialistAssessment(
+                    specialty=self.specialty, status="uncertain", summary=""
+                )
+
+        payload = _bundle().model_dump(mode="json")
+        payload["facts"].extend([
+            {
+                "id": "risk-1", "field": "allergies",
+                "value": "Anafilaksi riski hekim tarafından teyit edilmeli",
+                "entry_kind": "RISK_FLAG", "speaker": "family",
+                "data_state": "CURRENT", "verification": "model_generated",
+            },
+            {
+                "id": "question-1", "field": "medications",
+                "value": "Warfarin dozu nedir?",
+                "entry_kind": "CLARIFICATION_QUESTION",
+            },
+        ])
+        bundle = ClinicalEvidenceBundle.model_validate(payload)
+        agent = CaptureAgent()
+        engine = UnifiedClinicalEngine(specialist_agents=[agent])
+        result = engine.assess_case(
+            bundle, route={"ranked_specialties": [{"specialty": "oral_medicine"}]}
+        )
+        self.assertNotIn("risk-1", agent.received_ids)
+        self.assertNotIn("question-1", agent.received_ids)
+        self.assertIn("fact-voice-medications", agent.received_ids)
+        self.assertTrue(any("Risk flag" in item for item in result.engine_result.warnings))
+        self.assertIn("Warfarin dozu nedir?", result.engine_result.clarifying_questions)
+
     def test_orchestration_support_with_valid_evidence(self):
         engine = UnifiedClinicalEngine(
             retrieve_fn=lambda query: {"references": []},
