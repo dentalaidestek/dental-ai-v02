@@ -70,8 +70,8 @@ class Schema11InvariantTests(unittest.TestCase):
         prompt = agent._build_prompt([fact], [], [])
         for expected in (
             "speaker=family", "data_state=HISTORICAL", "GEÇMİŞ",
-            "AİLE KONUŞMACISI", "FDI=36", "zaman=00:02:10",
-            "source_reference=voice_exam.extraction", "uncertainty=HIGH",
+            "AİLE KONUŞMACISI", "FDI=36", "timestamp=00:02:10",
+            "source_reference=voice_exam.extraction", "uncertainty_level=HIGH",
             "Hekim teyidi gerekli",
         ):
             self.assertIn(expected, prompt)
