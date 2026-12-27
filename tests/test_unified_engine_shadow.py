@@ -1,6 +1,7 @@
 """[AI-MOTOR 00] Shadow harness regresyonları: uçtan uca zincir + güvenlik sınırları (offline)."""
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -49,9 +50,33 @@ class ShadowHarnessTests(unittest.TestCase):
         self.assertEqual(len(bundle["engine_result"]["candidates"]), 2)  # oral_medicine + oral_diagnosis_radiology
 
     def test_harness_never_imports_production_app_or_writes_uploads(self):
-        code, out = _run(self.tmp.name)
-        self.assertEqual(code, 0)
-        self.assertNotIn("app.main", sys.modules, "Harness production FastAPI uygulamasını import etmemeli")
+        # Use a fresh interpreter: unrelated tests in the full regression shard
+        # import app.main, so checking this pytest process' global sys.modules
+        # makes the assertion depend on test order rather than harness isolation.
+        out = Path(self.tmp.name) / "shadow-isolation-report.json"
+        probe = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import runpy, sys; "
+                    "ns = runpy.run_path(sys.argv[1], run_name='shadow_harness'); "
+                    "code = ns['main'](['--case', sys.argv[2], '--out', sys.argv[3]]); "
+                    "print('APP_MAIN_IMPORTED=' + str('app.main' in sys.modules)); "
+                    "raise SystemExit(code)"
+                ),
+                str(REPO_ROOT / "scripts" / "unified_engine_shadow.py"),
+                str(FIXTURE),
+                str(out),
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(probe.returncode, 0, probe.stdout + probe.stderr)
+        self.assertIn("APP_MAIN_IMPORTED=False", probe.stdout)
+        self.assertTrue(out.exists() and out.stat().st_size > 0)
         uploads = REPO_ROOT / "uploads"
         self.assertFalse((uploads / "ai_results").exists(), "Harness uploads/ai_results yazmamalı")
 
