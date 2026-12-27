@@ -17,6 +17,8 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from app.unified_engine_bridges import facts_from_team30_bundle
+
 from app.clinical_evidence_bundle import (
     AssessmentStatus,
     CandidateAssessment,
@@ -78,12 +80,20 @@ def _parse_date(value: Any) -> date | None:
 # 30 — Sesli muayene: voice_exam fields -> ClinicalFact listesi
 # ---------------------------------------------------------------------------
 
+def from_team30_bundle(bundle: Any) -> tuple[list[ClinicalFact], PatientContext, list[str]]:
+    """Voice stage schema 1.1 girdisini master bundle alanlarına kayıpsız çevirir."""
+    return facts_from_team30_bundle(bundle)
+
+
 def from_voice_exam(
-    context: dict | None,
+    context: dict | Any | None,
     *,
     approved_fields: dict[str, str] | None = None,
 ) -> tuple[list[ClinicalFact], PatientContext]:
-    """voice_exam_core.clinical_context field'lerini olgu listesine çevirir.
+    """Legacy voice context veya yeni team30 bundle'ını read-only çevirir.
+
+    Yeni entries zarfında bilinmeyen enum/FDI varsa ValueError ile durur; sessiz
+    alan kaybı olmaz. Legacy fields + approved_anamnesis davranışı korunur.
 
     Doğrulama ayrımı (bağlayıcı):
     - hekim düzeltmesi (edited=True)   -> CLINICIAN_VERIFIED
@@ -91,6 +101,18 @@ def from_voice_exam(
     - alıntı ankorlu hasta beyanı       -> PATIENT_STATED (kaynak: transcript, quote zorunlu)
     - alıntısı olmayan çıkarım          -> MODEL_GENERATED
     """
+    has_team30_entries = (
+        (isinstance(context, dict) and "entries" in context)
+        or getattr(context, "entries", None) is not None
+    )
+    if has_team30_entries:
+        if approved_fields:
+            raise ValueError("team30 entries ile approved_fields aynı çağrıda birleştirilemez.")
+        facts, patient, unmapped = from_team30_bundle(context)
+        if unmapped:
+            raise ValueError("Voice schema 1.1 alanları master'a taşınamadı: " + "; ".join(unmapped[:5]))
+        return facts, patient
+
     context = context if isinstance(context, dict) else {}
     fields = context.get("fields") or {}
     facts: list[ClinicalFact] = []
@@ -460,6 +482,7 @@ __all__ = [
     "EvidenceUnit",
     "from_claude_review",
     "from_legacy_analysis",
+    "from_team30_bundle",
     "from_voice_exam",
     "from_vision_payload",
     "literature_from_references",
