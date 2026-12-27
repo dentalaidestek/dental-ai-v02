@@ -76,3 +76,16 @@ Sınıflandırma **deterministiktir**: LiteraDENT referans birimlerinin
 - **verified=0**: pakette hiçbir birim sınav döngüsüyle "verified" durumuna
   geçmemiştir; ders notu birimleri EĞİTİM içeriğidir, doğrulanmış klinik
   gerçek değildir.
+
+
+## 28.12.2026 — aktif paket kapsamı
+
+Bu raporun tier dağılımı **18.762 birimlik baseline** içindir. Sonradan 72
+kaynak kontrolünden geçmiş tedavi referansı aktif bilgi paketine eklenmiştir;
+güncel aktif paket 18.834 birimdir. 17 kısmi ve 20 doğrulanamayan atıf aktif
+pakete alınmamış, yalnız audit envanterinde tutulmuştur.
+
+Buradaki "72 verified" kaynak atfı doğrulamasıdır; ders-notu bilgi biriminin
+klinik olarak doğrulandığı anlamına gelmez. `SpecialistKnowledgeUnit.status=verified`
+sayısı hâlâ 0'dır. Yeni 72 birimin tier dağılımı ayrıca hesaplanmadan bu baseline
+dağılımı güncel paket dağılımı olarak sunulmayacaktır.
