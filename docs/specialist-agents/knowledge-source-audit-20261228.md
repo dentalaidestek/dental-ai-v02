@@ -81,3 +81,15 @@ envanterinden değil yalnız kavram paketi + anahtar kelimelerden gelir
 
 **Bu tablo hiçbir içeriği tamamlanmış/önemli saymaz:** 9 dosya eksik kalır,
 SharePoint sınıfı tümüyle eksik kalır, verified=0'dır.
+
+
+## 28.12.2026 aktif paket düzeltmesi
+
+- 18.762, 72 yeni tedavi referansı eklenmeden önceki baseline birim sayısıdır.
+- 109 tedavi atfının 72'si kaynak kontrolünden geçti ve aktif pakete alındı;
+  17 kısmi + 20 doğrulanamayan atıf aktif pakete alınmadı.
+- Güncel aktif paket: **18.834 birim**.
+- Bu 72 kaynak atfının "verified" olması klinik olguların hekim onayı aldığı
+  anlamına gelmez. `SpecialistKnowledgeUnit.status=verified` hâlâ **0**.
+- 104.459 soruluk baseline ve 105.004 soruluk v3 seti güncel aktif paketin
+  coverage kanıtı değildir; aktif paket benchmark'ı yeniden üretilmelidir.
