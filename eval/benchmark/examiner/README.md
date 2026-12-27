@@ -1,4 +1,4 @@
-# Sınayıcı Seti — 105.004 Soru (Tüm Bilgi Tabanının Sınavı)
+# Sınayıcı Seti — 104.459 Soru (mevcut dalda izlenen baseline)
 
 Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
 
@@ -8,6 +8,8 @@ Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=
 > katmanı 59 → **109 atıf** (72 DOĞRULANDI / 17 KISMEN / 20 DOĞRULANAMADI);
 > soru seti 104.754 → **105.004**, birim 18.821 → **18.871** olacak biçimde yeniden üretildi.
 > Aşağıdaki canlı/öğrenme koşuları (2026-12-27/28) v2 setine aittir — tarihsel kanıt olarak korunur.
+
+> **Bütünlük düzeltmesi (28.12.2026):** Bu dalda izlenen `questions_100k.jsonl` dosyası fiilen **104.459 satırdır**. PR #285'teki 105.004 / 18.871 kapsamlı v3 dosyası bu dala taşınmadı; 37 kısmi/doğrulanamayan atıf aktif retrieval dışında tutulduğu için eski v3 korpusu aktif paketle birebir eşleşmiyor. Bu nedenle 104.459 soru, 18.762 birimlik tarihsel benchmark olarak etiketlenir; 18.834 aktif birimin her birine soru düştüğü iddia edilmez. Per-unit coverage kanıtı için güncel aktif paketle yeniden üretim ve dışarıda tutulan cevap anahtarı gerekir.
 
 ## Amaç
 
@@ -19,8 +21,8 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **105.004** (ID: S000001–S105004; deterministik, seed=2026) |
-| Benchmark kapsamı | **18.871 birim** (109 referanslı v3 soru seti); güncel aktif paket **18.834 birim** (18.762 taban + yalnız 72 doğrulanmış tedavi referansı). 17 kısmi + 20 doğrulanamayan referans aktif retrieval'a alınmaz. |
+| Soru | **104.459** (ID: S000001–S104459; deterministik, seed=2026) |
+| Kanıtlanmış üretim tabanı | **18.762 birim**; aktif bilgi paketi **18.834 birim** (18.762 taban + 72 doğrulanmış tedavi referansı). Bu dosyanın 72 yeni referansı tek tek kapsadığı kanıtlanmış değildir. |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
 | Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |
