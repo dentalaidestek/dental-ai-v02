@@ -288,7 +288,22 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
     for unit in (data.get("units") or ())[:6]:
         statement = str(unit.get("statement") or "").strip()
         if not statement:
-            continue
+            # Model can omit the mandatory statement key. Preserve the teaching
+            # content deterministically instead of silently dropping the unit.
+            fallback = max(
+                (str(unit.get(key) or "").strip()
+                 for key in ("details", "text", "summary", "content")),
+                key=len,
+                default="",
+            )
+            if not fallback:
+                continue
+            statement = fallback[:600]
+        details_text = str(unit.get("details") or "").strip()
+        if details_text == statement:
+            details_text = ""
+        if not details_text:
+            details_text = str(teaching["summary"])[:2000]
         source_file = str(unit.get("source_file") or
                           (items[0].source_file if items else ""))
         page = unit.get("source_page")
@@ -302,7 +317,7 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
             unit_kind = "definition"
         upsert_unit(session, specialty=gap.specialty, topic=gap.topic,
                     subtopic=gap.subtopic or "", unit_kind=unit_kind,
-                    statement=statement, details=str(unit.get("details") or "")[:4000],
+                    statement=statement, details=details_text[:4000],
                     source_file=source_file, source_section=str(unit.get("source_section") or ""),
                     source_page=page, origin="runtime", change_reason=f"teach gap {gap.id}")
         teaching["units"].append({"statement": statement, "source_file": source_file,
