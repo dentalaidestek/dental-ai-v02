@@ -15,10 +15,10 @@ dalda yeni yazılan deterministik maliyet modeli
 | Çıktı token | **125.081** (başarılı çağrı başına ort. **561**, maks 4.095) |
 | Toplam token | **698.909** |
 | Çağrı gecikmesi | ort. **5,8 sn** · p90 11,0 sn · maks 38,3 sn |
-| Vaka örneklemi | **17**; 333/17 = **19,6 çağrı/vaka**; vaka başına başarılı çağrılardan 33.755 girdi + 7.358 çıktı token (log'da case_id yok; ortalama tahmini) |
-| Canlı koşu kalite kaydı (n=17) | yanıt 17/17 · altın kaynak taslaklarda %64,7 · kaynak gösterme %70,6 · içerik-F1 0,07 · recall %38,1 · uçtan uca gecikme p50 43 sn |
+| Çağrı-vaka bağlantısı | `calls.log` içinde `case_id/run_id` yok; 333 çağrının hangi vaka koşusuna ait olduğu doğrulanamıyor. Vaka başına çağrı/token ortalaması hesaplanmaz. |
+| Ayrı canlı sonuç dosyası | `eval/benchmark/examiner/live_results.json`: n=24, 23 yanıt · altın kaynak %26,1 · kaynak gösterme %91,3 · recall %27,4 · ort. gecikme 112 sn. `calls.log` ile aynı koşu olduğu kanıtlanmadı. |
 
-Bu kayıt 2026-12-26 GLM köprüsü örneklemidir; yeni canlı koşu yapılmadı.
+Bu kayıt 2026-12-26 çağrı günlüğüdür; yeni canlı koşu yapılmadı. Önceki ekip raporundaki n=17 kalite özeti ile izlenen n=24 `live_results.json` dosyası arasında run ID bağlantısı bulunmadığından metrikler birleştirilmez.
 110 adet 429 hatasının RPM/TPM/plan kotası ayrımı log'da yoktur; yalnızca
 "günlük bütçe doldu" diye yorumlanamaz.
 
@@ -37,7 +37,7 @@ kanıtlanamıyor.
 | Nominal tasarım (5 çağrı) | 12.866 | 2.805 | 12,87M girdi · 2,80M çıktı |
 | 8 soruluk batch bütçesi (3 çağrı/soru) | 7.720 | 1.683 | 7,72M girdi · 1,68M çıktı |
 | Tek soruluk run hard cap (24 çağrı) | 61.757 | 13.462 | 61,76M girdi · 13,46M çıktı |
-| Gözlenen 17-vaka örneklem ortalaması | 33.755 | 7.358 | 33,75M girdi · 7,36M çıktı (yalnız kaba ölçek göstergesi) |
+
 
 **USD maliyeti bilinmiyor.** Sağlayıcı fiyatı verilmediği için
 \`cost_model.json\` içindeki USD alanları \`null\`; 0 USD olarak raporlanmaz.
