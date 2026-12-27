@@ -1,58 +1,47 @@
 {
-  "schema": 5,
-  "record_type": "V4.3 MONITORING STATE — last verified probe + probe-capability blocker (owner action needed to resume)",
-  "supersedes": "schema 4 RELAUNCH record (same file)",
-  "updated_utc": "2026-12-27T21:15:53Z",
-  "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
-  "current_state": {
-    "version": 2,
-    "last_verified_status": "queued",
-    "last_verified_probe_utc": "2026-12-27T20:51:01Z",
-    "probe_history_v2": [
-      "2026-12-27T20:05:16Z — queued (push-acknowledgement probe)",
-      "2026-12-27T20:38:34Z — queued",
-      "2026-12-27T20:51:01Z — queued (last verified probe)"
-    ],
-    "completion_claim": "NONE. queued/running is NOT completed; no metric, decision-table or model claim is published anywhere."
+ "schema": 6,
+ "record_type": "V4.3 + SPECIALISTS DUAL-KERNEL MONITORING STATE (Team 10) — authenticated probing ACTIVE",
+ "supersedes": "schema 5 probe-blocked record",
+ "updated_utc": "2026-12-27T21:50:00Z",
+ "kernels": {
+  "baseline_v43": {
+   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
+   "version": 2,
+   "last_verified_status": "running",
+   "last_verified_probe_utc": "2026-12-27T21:40:49Z",
+   "probe_history_v2": [
+    "2026-12-27T20:05:16Z — queued (push-acknowledgement probe)",
+    "2026-12-27T20:38:34Z — queued",
+    "2026-12-27T20:51:01Z — queued (last probe before session recycle)",
+    "2026-12-27T21:33:36Z — running (probe capability RESTORED: owner re-supplied KGAT in chat 28.12 ~00:33 TRT)",
+    "2026-12-27T21:40:49Z — running (output files: 0)"
+   ],
+   "completion_claim": "NONE. running is NOT completed; no metric/decision-table/model claim is published."
   },
-  "probe_capability_blocker": {
-    "blocked_since_utc_approx": "2026-12-27T21:10Z",
-    "cause": "session sandbox recycle wiped /tmp/.kagglecred (owner-supplied KGAT bearer token). By design the token is never written to any repo file or persistent path, so it did not survive the recycle.",
-    "impact": "Authenticated kernels/status and kernels/output calls are unavailable from this session until the token is re-supplied.",
-    "resume_path": "The hourly scheduled monitor (cron job 'DentalAI V4.3 Kaggle run monitor (Team 10)', id 588870) re-checks /tmp/.kagglecred on every firing; once the token is re-supplied it resumes authenticated probing automatically. On COMPLETE it fetches kernels/output, records artifact SHA-256, extracts the 80-target decision table, runs scripts/manifest_leakage_audit.py against the filed 564 locked hashes, updates this file and missing_data_and_blockers.md, and reports to issue #287 and PR #286. On ERROR it records the failure and reports the blocker.",
-    "owner_action": "Re-supply the KGAT token in the chat. It will be placed at /tmp/.kagglecred and never printed, echoed, committed or written to any other file."
-  },
-  "version_1_outcome": {
-    "pushed_utc_approx": "2026-12-27T19:39:26Z (by an actor outside this session — owner or a parallel session)",
-    "status_after_probe": "error (~19:48Z, ~8 minutes in)",
-    "root_cause": "only 5 of the required 19 datasets were attached; the notebook's existing-source block mount-only policy (never re-downloads the 13 completed sources) left the GT-pool rebuild unable to preserve the locked pool (17 of 525+ cases) and the integrity guard assert 'Önceki 525 kilitli vaka korunamadı' stopped the run",
-    "secondary": "GITHUB_MODEL_TOKEN account secret missing → repo clone unavailable → production motor test degraded gracefully (recorded, non-fatal)",
-    "failure_analysis_file": "evaluation/vision/kaggle_v43_failure_analysis_v1.md",
-    "v1_output_evidence": "run_summary.json (locked_cases=17), training_leakage_audit.json (UNKNOWN_NO_TRAIN_MANIFEST, 0 train hashes), source_status.json, full run log (353 entries) — fetched via authenticated kernels/output, sha256 recorded in the analysis file"
-  },
-  "history": [
-    {"stage": "schema 1 (RETRACTED)", "claim": "queued at 18:00:00Z", "why_retracted": "placeholder timestamp; no push evidence existed in the writing session"},
-    {"stage": "schema 2 (commit 91ab0af5)", "claim": "not launched from that sandbox", "amendment": "evidence item 'kernel_id 136490981 is a copy of the V4.2 id' retracted — the pull-endpoint id is not kernel-unique; other evidence stands"},
-    {"stage": "schema 3 (commit 230beb8f)", "fact": "authenticated API discovery: version 1 RUNNING at 19:43:00Z; content identity 9/9 cells; artifact sha256 550a94f5… verified"},
-    {"stage": "schema 4 (commit afc0d83d)", "fact": "version 1 ended in error (locked-pool guard); team 10 fetched the output, diagnosed the missing 14 dataset attachments, and relaunched as version 2 with all 19 datasets attached at 20:04Z"},
-    {"stage": "schema 5 (this record)", "fact": "three queued probes (20:05/20:38/20:51Z) confirm v2 in the GPU queue; probe capability then lost to a sandbox recycle (token wiped); hourly monitor stands ready to resume on token re-supply"}
-  ],
-  "acceptance_criteria_before_any_claim": [
-    "QUEUED/RUNNING is not COMPLETED — poll via authenticated API; on complete, fetch kernels/output and record artifact SHA-256.",
-    "The run must preserve ≥525 locked cases (guard assert) — a clean completion means the locked pool held.",
-    "Audit any train material against evaluation/vision/locked_holdout_hashes_564.txt (verdict LEAKAGE_FREE_MANIFEST_COMPLETE required before UNKNOWN_NO_TRAIN_MANIFEST closes).",
-    "Compare the new 80-target decision table with baseline_vs_current_report.md; no metric published without locked-pool re-validation.",
-    "No production checkpoint swap, no merge, no deploy; the 9 production checkpoints stay untouched."
-  ],
-  "owner_actions_still_open": [
-    "Re-supply the KGAT Kaggle token in chat so authenticated probing can resume (see probe_capability_blocker).",
-    "GITHUB_MODEL_TOKEN Kaggle account secret (UI-only) — enables the repo clone so the production motor test runs inside the kernel; without it the run completes GT-pool work and records the degradation.",
-    "alpha-dent competition rules acceptance (UI-only) — optional 20th source; the September run succeeded without it."
-  ],
-  "honesty_notes": [
-    "v1 was launched by an actor outside this session; this session discovered it, fetched its failure evidence, diagnosed it, and relaunched v2 — each step API-proven.",
-    "The relaunch changes ONLY the dataset attachment list; the guard, thresholds and content are untouched.",
-    "No new model has been trained in this task; this run is the GT-pool/motor-verification continuation, not a training run.",
-    "Free Kaggle T4 quota only; no paid resources."
-  ]
+  "specialists_v1": {
+   "kernel_ref": "cihanakak47/dentalai-vision48-specialists-v1",
+   "version": 1,
+   "pushed_utc": "2026-12-27T21:39:30Z",
+   "last_verified_status": "queued",
+   "last_verified_probe_utc": "2026-12-27T21:40:50Z",
+   "embedded_provenance": {
+    "vision48_specialists_py_sha256": "61758dcdf0e163550e2f47bbabc50504f54170f9f83cd8f314b01e2f33d887fd",
+    "repo_branch": "ai-motor/10-kaggle-vision-20261227 @ aec3df24",
+    "locked_holdout_hashes_564_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
+   },
+   "leakage_discipline": "fail-closed without holdout; per-image SHA-256 exclusion of locked pool; per-track train manifest; inline audit refuses training on intersection>0; regression tests 4 (79/79 green)",
+   "completion_claim": "NONE. queued/running is NOT completed."
+  }
+ },
+ "probe_capability": {
+  "status": "ACTIVE",
+  "method": "authenticated Kaggle API (Bearer KGAT, owner re-supplied 2026-12-28 ~00:33 TRT) + kaggle CLI 2.2.6 (KAGGLE_API_TOKEN)",
+  "notes": "Token is never printed/written to any repo file; kept in sandbox-only env store."
+ },
+ "completion_protocol": {
+  "on_complete": "scripts/handle_kernel_complete.py <slug> <outdir>: kernels/output download, artifact SHA-256, manifest_leakage_audit vs 564 locked hashes (LEAKAGE_FREE_MANIFEST_COMPLETE required), decision-table/metrics extraction, repo file updates, results PR to integration branch",
+  "on_error": "failure record + root-cause from real API output + relaunch decision"
+ },
+ "unknown_no_train_manifest": "OPEN until a real train manifest arrives from the kernels and passes manifest_leakage_audit with LEAKAGE_FREE_MANIFEST_COMPLETE. No metric may be published before that.",
+ "next_check_utc": "rolling, ~15 min cadence"
 }
