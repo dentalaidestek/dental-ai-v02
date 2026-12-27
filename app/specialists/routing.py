@@ -247,8 +247,9 @@ def _disease_name_parts(name: str) -> set[str]:
 def _load_disease_name_index() -> tuple[dict[str, dict[str, float]], dict[int, set[str]]]:
     """Hastalık adı parçası → {uzmanlık: ağırlık} indeksi (tembel, önbellekli).
 
-    Zincir: hastalik_dizini.jsonl 'kayit' (ad) + 'kaynaklar[].pmid' →
-    units_references.jsonl 'subtopic=PMID<pid>' → uzmanlıklar. Bir hastalığın
+    Zincir: yalnız `kapsama=✅` olan hastalik_dizini.jsonl 'kayit' (ad) +
+    'kaynaklar[].pmid' → units_references.jsonl 'subtopic=PMID<pid>' → uzmanlıklar.
+    Kısmi/eksik kapsam satırları yönlendirme sinyaline alınmaz. Bir hastalığın
     PMID'leri S uzmanlığa bağlıysa her uzmanlığa 2.0/|S| ağırlık verilir
     (belirginlik bölmesi; konu-terim sinyaliyle aynı ilke). Dosya yoksa
     (indeks, {}) döner — sinyal sessizce atlanır, hata değildir.
@@ -288,6 +289,9 @@ def _load_disease_name_index() -> tuple[dict[str, dict[str, float]], dict[int, s
         except (OSError, ValueError):
             diseases = []
         for row in diseases:
+            # Partial/unknown coverage is not an authoritative routing signal.
+            if not str(row.get("kapsama") or "").strip().startswith("✅"):
+                continue
             specs: set[str] = set()
             for source in row.get("kaynaklar") or ():
                 pmid = (source or {}).get("pmid")
