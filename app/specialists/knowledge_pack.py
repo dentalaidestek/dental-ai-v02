@@ -89,7 +89,7 @@ class KnowledgeItem:
 
     @property
     def reference_verification_status(self) -> str:
-        match = re.search(r"\\((DOGRULANDI|KISMEN_DOGRULANDI|DOGRULANAMADI)\\)\\s*$",
+        match = re.search(r"\((DOGRULANDI|KISMEN_DOGRULANDI|DOGRULANAMADI)\)\s*$",
                           self.source_section or "")
         return match.group(1) if match else ""
 
