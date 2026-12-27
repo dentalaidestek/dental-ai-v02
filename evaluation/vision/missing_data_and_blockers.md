@@ -90,10 +90,14 @@ RESTRICTED → approval required before use).
 ## 5. Immediately actionable next steps (priority order)
 
 1. Team 00 publishes the authoritative bundle schema → adapt adapter (single file + tests).
-2. **V4.3 continuation: RUNNING on Kaggle since 2026-12-27T19:39:26Z** (API-proven; see
-   `kaggle_v43_status_probe.json`). On completion: fetch `kernels/output`, record artifact
-   SHA-256, extract the new 80-target decision table, and audit any train material against
-   the filed 564-hash set. RUNNING is not COMPLETED; no metric may be claimed before that.
+2. **V4.3 continuation: v1 FAILED on the locked-pool guard (~19:48Z, 17/525 cases preserved —
+   only 5/19 datasets were attached); team 10 relaunched v2 at 20:04Z with all 19 datasets
+   attached** (API-proven; `kaggle_v43_launch.json` schema 4, `kaggle_v43_failure_analysis_v1.md`).
+   On completion: fetch `kernels/output`, record artifact SHA-256, extract the new 80-target
+   decision table, and audit any train material against the filed 564-hash set. QUEUED/RUNNING
+   is not COMPLETED; no metric may be claimed before that. Owner actions still open:
+   GITHUB_MODEL_TOKEN account secret (repo clone inside the kernel) and alpha-dent competition
+   rules acceptance (optional 20th source).
 3. Run `vision48_specialists.py` on Kaggle GPU with a persistent workspace; export
    best.pt + SHA-256 + mAP50/mAP50-95 + train-hash manifest; re-run the SAME locked pool and
    use `compare_reports` for the old-vs-new comparison.
