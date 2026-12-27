@@ -9,6 +9,7 @@ from app.clinical_evidence_bundle import (
 from app.unified_engine_adapters import (
     from_claude_review,
     from_legacy_analysis,
+    from_team30_bundle,
     from_voice_exam,
     from_vision_payload,
     literature_from_references,
@@ -68,6 +69,48 @@ class VoiceAdapterTests(unittest.TestCase):
         self.assertEqual(approved[0].source, FactSource.STRUCTURED_ANAMNESIS)
         self.assertIsNone(approved[0].quote, "Onaylı anamnez alıntı taşımaz (quote == '' sözleşmesi)")
         self.assertEqual(approved[0].verification, FactVerification.CLINICIAN_VERIFIED)
+
+    def test_team30_schema_1_1_round_trip_through_voice_adapter(self):
+        payload = {
+            "entries": [{
+                "entry_id": "voice-family-36",
+                "source": "voice_exam.extraction",
+                "field": "family_history",
+                "entry_kind": "FACT",
+                "quote": "Annemde diyabet var",
+                "source_reference": "voice_exam:entry-42",
+                "speaker": "FAMILY",
+                "speaker_attribution": "MODEL_INFERRED",
+                "timestamp": "00:12.4",
+                "fdi_tooth": "36",
+                "data_state": "HISTORICAL",
+                "verification_status": "UNVERIFIED",
+                "uncertainty_level": "HIGH",
+                "uncertainty_note": "Hekim teyidi gerekli",
+                "provenance_note": "Aile öyküsü beyanı",
+            }]
+        }
+        facts, patient = from_voice_exam(payload)
+        self.assertEqual(len(facts), 1)
+        fact = facts[0]
+        self.assertEqual(fact.speaker.value, "family")
+        self.assertEqual(fact.data_state.value, "HISTORICAL")
+        self.assertEqual(fact.fdi_tooth, "36")
+        self.assertEqual(fact.timestamp, "00:12.4")
+        self.assertEqual(fact.source_reference, "voice_exam:entry-42")
+        self.assertEqual(fact.uncertainty_level.value, "HIGH")
+        self.assertEqual(fact.uncertainty_note, "Hekim teyidi gerekli")
+
+    def test_team30_unknown_enum_fails_closed_in_voice_adapter(self):
+        payload = {
+            "entries": [{
+                "entry_id": "bad-entry", "source": "voice_exam.extraction",
+                "field": "family_history", "entry_kind": "UNRECOGNIZED",
+                "quote": "Aile öyküsü",
+            }]
+        }
+        with self.assertRaises(ValueError):
+            from_voice_exam(payload)
 
     def test_medication_statement_heuristic(self):
         statements = medication_statements_from_value("Warfarin 5 mg ve Amlodipin 10 mg")
