@@ -25,9 +25,10 @@ PACK_DIR = REPO_ROOT / "specialists_knowledge" / "specialties"
 REGEN = ("questions_100k.jsonl repo dışı; üreticiyle yeniden üretün: "
         "python scripts/eval/build_examiner_100k.py --key-out <dış yol>")
 
-FORBIDDEN_FIELDS = {"expected_verbatim", "evidence_full", "evidence", "source",
+FORBIDDEN_FIELDS = {"expected_verbatim", "final_answer", "retest_answer", "taught_units",
+                    "runtime_hit_statements", "evidence_full", "evidence", "source",
                     "unit_hash", "golden_unit", "statement", "details", "answer",
-                    "expected", "answer_key", "expected_answer"}
+                    "expected", "answer_key", "expected_answer", "golden_answer", "answer_text"}
 ID_RE = re.compile(r"^S\d{6}$")
 STYLES = {"plain", "colloquial", "typo", "verify", "detail", "case"}
 
@@ -67,12 +68,33 @@ def test_examiner_questions_have_no_answer_leakage():
         pytest.skip(REGEN)
     rows = _rows()
     leaked = set()
-    for row in rows[:5000]:
+    for row in rows:
         bad = FORBIDDEN_FIELDS & set(row.keys())
         if bad:
             leaked = leaked | bad
             break
     assert not leaked, f"sınayıcı soruları sızdırıyor: {leaked}"
+
+
+def _nested_keys(value):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield key
+            yield from _nested_keys(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _nested_keys(child)
+
+
+def test_examiner_result_artifacts_do_not_leak_answers_or_teaching_payloads():
+    result_dir = REPO_ROOT / "eval" / "benchmark" / "examiner"
+    for name in ("live_results.json", "learn_results.json"):
+        path = result_dir / name
+        if not path.is_file():
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        leaked = FORBIDDEN_FIELDS & set(_nested_keys(payload))
+        assert not leaked, f"{name} cevap/öğretim içeriği sızdırıyor: {sorted(leaked)}"
 
 
 def test_examiner_scale_and_uniqueness():
