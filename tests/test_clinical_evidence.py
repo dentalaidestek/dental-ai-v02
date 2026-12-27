@@ -1,4 +1,5 @@
-"""ClinicalEvidenceBundle adaptörü testleri — alan sözleşmesi + güven kuralları."""
+"""ClinicalEvidenceBundle adaptörü testleri — alan sözleşmesi + güven kuralları + 00 protokolü."""
+import json
 import sys
 from pathlib import Path
 
@@ -6,7 +7,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.specialists.clinical_evidence import (BUNDLE_VERSION, _BUNDLE_FIELDS,
+from app.specialists import knowledge_pack, orchestrator
+from app.specialists.clinical_evidence import (AssessmentStatus, BUNDLE_VERSION,
+                                               CANONICAL_CONTRACT,
+                                               ClinicalFact, EvidenceUnit,
+                                               LiteratureEvidence,
+                                               SpecialistAgentAdapter, SpecialistAssessment,
+                                               VisionEvidence, _BUNDLE_FIELDS,
                                                to_clinical_evidence_bundle)
 
 # Kullanıcının koordinasyon talebinde sayılan 9 zorunlu çıktı alanı.
@@ -130,3 +137,171 @@ def test_bundle_question_required_and_type_checks():
     assert bundle["question"] == "Soru metni"
     assert bundle["relevant_specialists"] == []
     assert bundle["overall_confidence"] == 0.0
+
+
+# ---------------------------------------------------------------------------
+# Ekip 00 kanonik SpecialistAgent protokolü uygulaması
+# ---------------------------------------------------------------------------
+
+_DRAFT_OK = json.dumps({
+    "answer": "Irreversible pulpitis tanısında 36 numaralı dişte kanal tedavisi endikedir; "
+              "vitalite testleri ve radyografik değerlendirme ile doğrulanmalıdır.",
+    "key_points": ["Irreversible pulpitis geri dönüşsüz pulpa iltihabıdır",
+                  "Kanal tedavisi endikedir"],
+    "sources": [], "confidence": 0.8, "caveats": [],
+}, ensure_ascii=False)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_pack_cache():
+    knowledge_pack._CACHE.reset()
+    yield
+    knowledge_pack._CACHE.reset()
+
+
+def test_agent_adapter_rejects_unknown_specialty():
+    with pytest.raises(ValueError):
+        SpecialistAgentAdapter("cardiology")
+
+
+def test_agent_protocol_shape():
+    """00 protokolü: `specialty` özniteliği + `assess(facts, vision, literature)`."""
+    agent = SpecialistAgentAdapter("endodontics")
+    assert agent.specialty == "endodontics"
+    assert callable(agent.assess)
+
+
+def test_agent_assess_support_with_evidence(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (_DRAFT_OK, "stub:endo"))
+
+    agent = SpecialistAgentAdapter("endodontics")
+    facts = [ClinicalFact(id="f1", field="diagnosis", value="Irreversible pulpitis 36 numaralı dişte",
+                          verification="patient_stated", quote="36da zonklama var")]
+    assessment = agent.assess(facts, [], [])
+
+    assert assessment.specialty == "endodontics"
+    assert assessment.status == AssessmentStatus.SUPPORT
+    assert "kanal tedavisi" in assessment.summary.casefold()
+    assert assessment.evidence, "gerçek paketten kaynak birimi beklenir"
+    for unit in assessment.evidence:
+        assert len(unit.source_id) <= 80
+        assert unit.source_quote
+        assert unit.source_id.startswith("pk-")
+    # Taslak cevabı olgu terimleriyle örtüşüyor → f1 desteklenen olgu:
+    assert "f1" in assessment.supported_fact_ids
+    # Tek olgu hasta beyanlı: onaysız-olgular uyarısı eklenmez.
+    assert assessment.uncertainties == []
+
+
+def test_agent_assess_abstain_when_disabled(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "0")
+
+    def boom(**kw):
+        raise AssertionError("kapalıyken sağlayıcı çağrılmamalı")
+
+    monkeypatch.setattr(orchestrator, "generate_text", boom)
+    assessment = SpecialistAgentAdapter("endodontics").assess([], [], [])
+    assert assessment.status == AssessmentStatus.ABSTAIN
+    assert assessment.evidence == []  # kanonik kural: abstain evidence taşımaz
+    assert "kapalı" in assessment.summary
+
+
+def test_agent_assess_abstain_when_pack_empty(monkeypatch, tmp_path):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    monkeypatch.setenv("SPECIALIST_PACK_ROOT", str(tmp_path / "yok"))
+    monkeypatch.setenv("SPECIALIST_RAG_ROOT", str(tmp_path / "yok_rag"))
+
+    def boom(**kw):
+        raise AssertionError("paket boşken sağlayıcı çağrılmamalı")
+
+    monkeypatch.setattr(orchestrator, "generate_text", boom)
+    knowledge_pack._CACHE.reset()
+    assessment = SpecialistAgentAdapter("dental_materials").assess([], [], [])
+    assert assessment.status == AssessmentStatus.ABSTAIN
+    assert assessment.evidence == []
+    assert "kaynak" in assessment.summary.casefold()
+
+
+def test_agent_assess_uncertain_on_low_confidence(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    draft = json.loads(_DRAFT_OK)
+    draft["confidence"] = 0.3
+    low = json.dumps(draft, ensure_ascii=False)
+    monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (low, "stub:endo"))
+    assessment = SpecialistAgentAdapter("endodontics").assess([], [], [])
+    assert assessment.status == AssessmentStatus.UNCERTAIN
+    assert assessment.evidence  # kaynak var, güven düşük → uncertain (abstain değil)
+
+
+def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    captured = {}
+
+    def fake(system_prompt, prompt, **kw):
+        captured["prompt"] = prompt
+        return (_DRAFT_OK, "stub:endo")
+
+    monkeypatch.setattr(orchestrator, "generate_text", fake)
+    facts = [ClinicalFact(id="f2", field="pain", value="sıcak hassasiyet",
+                          verification="model_generated")]
+    vision = [VisionEvidence(image_type="periapical", finding_code="PERIAPICAL_RADIOLUCENCY",
+                             tooth_fdi=36, score=0.77, model_version="v1",
+                             candidate_only=True)]
+    literature = [LiteratureEvidence(source_id="lit-1", passages=["Apikal lezyon izlemi"]),
+                  LiteratureEvidence(source_id="lit-nc", passages=["telif kısıtlı"],
+                                     clinical_use=False)]
+    assessment = SpecialistAgentAdapter("endodontics").assess(facts, vision, literature)
+
+    prompt = captured["prompt"]
+    assert "GÖRSEL MOTOR BULGULARI" in prompt and "PERIAPICAL_RADIOLUCENCY" in prompt
+    assert "[aday]" in prompt  # candidate_only görsel kesin tanı değil
+    assert "LİTERATÜR" in prompt and "lit-1" in prompt
+    assert "clinical_use=false" in prompt  # klinik dışı kaynak uyarısı
+    assert "MODEL_ÜRETMİ OLGULAR" in prompt
+    assert any("onaysız" in u for u in assessment.uncertainties)
+
+
+def test_canonical_import_or_shim_fields():
+    """Merge öncesi shim alanları kanonik isimlerle birebir; merge sonrası gerçek model."""
+    unit = EvidenceUnit(source_id="pk-x", source_quote="alıntı", note="n")
+    assert unit.source_id == "pk-x" and unit.source_quote == "alıntı" and unit.note == "n"
+    fact = ClinicalFact(id="f9", field="x", value="y", negated=True)
+    assert fact.id == "f9" and fact.negated is True
+    vision = VisionEvidence(image_type="pano", finding_code="CARIES", model_version="v1",
+                            candidate_only=True)
+    assert vision.candidate_only is True
+    lit = LiteratureEvidence(source_id="l", passages=["p"])
+    assert lit.passages == ["p"]
+    assessment_fields = ("specialty", "status", "summary", "evidence",
+                         "supported_fact_ids", "uncertain_fact_ids",
+                         "uncertainties", "contradictions", "questions")
+    sample = SpecialistAssessment(specialty="endodontics")
+    for field in assessment_fields:
+        assert hasattr(sample, field)
+    # Bu daldaki gerçek durum merge öncesi shim'dir; merge sonrası kanonik pydantic.
+    assert isinstance(CANONICAL_CONTRACT, bool)
+
+
+def test_non_canonical_specialty_still_produces_assessment(monkeypatch):
+    """Sözleşme anahtar farkında değerlendirme KAYBOLMAZ (public_health → alias,
+    diğerleri alan-uyumlu yedek tipte döner)."""
+    from app.specialists.clinical_evidence import (CANONICAL_CONTRACT,
+                                                   canonical_specialty_key,
+                                                   _ShimSpecialistAssessment)
+    if CANONICAL_CONTRACT:
+        assert canonical_specialty_key("public_health") == "dental_public_health"
+    else:
+        assert canonical_specialty_key("public_health") == "public_health"
+    assert canonical_specialty_key("endodontics") == "endodontics"
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (_DRAFT_OK, "stub"))
+    # public_health paketi gerçek repoda var (79 alt başlık) ama endodontics taslağı
+    # döndürülüyor — burada yalnız TİP uyumu sınanır, içerik değil.
+    agent = SpecialistAgentAdapter("forensic_dentistry")
+    facts = [ClinicalFact(id="f1", field="olgu", value="kimliklendirme", verification="model_generated")]
+    assessment = agent.assess(facts, [], [])
+    assert assessment is not None
+    assert assessment.specialty == "forensic_dentistry"
+    for field in ("status", "summary", "evidence", "uncertainties"):
+        assert hasattr(assessment, field)

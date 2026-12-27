@@ -98,7 +98,31 @@ birimi), konu-terim sinyali tanımı dışıdır.
   önkoşulu değildir. Yeni canlı ölçüm için sağlayıcı erişimi gerekir.
 - Bu ölçümler sağlayıcı ÇAĞRISIZDIR: maliyet $0, gecikme ~0.
 
-## 5. Yeniden üretim komutları
+## 5. Ekip 00 sözleşme uyumu (ClinicalEvidenceBundle / SpecialistAgent)
+
+00 dalındaki `SpecialistAgent` protokolüne (`assess(facts, vision, literature)
+-> SpecialistAssessment`, `app/unified_clinical_engine.py`) uyum:
+`app/specialists/clinical_evidence.py` içinde `SpecialistAgentAdapter`.
+
+- Protokol şeması birebir izlenir: doğrulanmış/model-üretimi olgu ayrımı,
+  `candidate_only` görsel uyarısı, `clinical_use=false` literatür engeli,
+  ABSTAIN'da evidence taşınmaz, kaynak birimlerinde birebir alıntı
+  (source_id = `pk-<sha1>`, ≤80 karakter).
+- İleri uyum KANITLI: 00'ın gerçek `app/clinical_evidence_bundle.py`'si bu
+  dalın üstünde geçici konularak test edildi — **15/15 adaptör testi hem shim
+  hem kanonik modda geçer**; 00'ın dosyası bu dala commit edilmedi.
+- **BULUNAN SÖZLEŞME AÇIĞI (00'a iletildi):** kanonik `SPECIALTY_KEYS`,
+  `dental_rag.specialty_router`'dan gelir ve 13 anahtardır
+  (`oral_medicine`, `orofacial_pain`, `dental_public_health` ...). Uzman ajan
+  registry'si 20 anahtar taşır; 7'si kanonik listede YOK
+  (`dental_materials`, `implantology`, `laser_dentistry`, `forensic_dentistry`,
+  `emergency_first_aid`, `occlusion`, `surgical_disease`) ve
+  `public_health` ≠ `dental_public_health`. Adaptör bu geçişte: birebir
+  eşlenenleri map'ler, kalanlarda alan-uyumlu yedek tip + belirsizlik notuyla
+  değerlendirmeyi KAYBETTİRMEZ. Kalıcı çözüm 00'ın anahtar birleştirme
+  kararıdır.
+
+## 6. Yeniden üretim komutları
 
 ```bash
 # anahtar (repo dışına; sisteme asla verilmez)
