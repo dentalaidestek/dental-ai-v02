@@ -60,3 +60,8 @@ asla silinmez.
 Kullanıcının sağladığı ekran görüntülerindeki 109 bibliyografik kayıt PubMed E-utilities, Crossref ve hedefli kaynak kontrolüyle sınıflandırıldı. **Yalnız 72 künyesi doğrulanan kayıt** `specialties/*/units_tedavi_referansi.jsonl` dosyalarında aktif bilgi paketine alınır. 17 kısmen doğrulanan ve 20 doğrulanamayan kayıt yalnızca `literadent_references/tedavi_referans_dogrulama.json` denetim dosyasında tutulur; knowledge-pack loader bunları retrieval'a yüklemez.
 
 Bu doğrulama bibliyografik künye kontrolüdür; tek başına tedavi önerisinin klinik olarak doğrulandığı anlamına gelmez. Kaynaklar `reference` kanıt seviyesindedir ve hekim değerlendirmesinin yerini almaz.
+
+
+### Public-health kaynak adayları — audit-only
+
+Legacy PR #285 içindeki 47 public-health kaydı bağımsız bibliyografik doğrulama kanıtı taşımadığı için `specialties/public_health/units_references.jsonl` adıyla aktif bilgi paketine alınmadı. İçerik `literadent_references/public_health_candidates_unverified.jsonl` altında `UNVERIFIED`, `clinical_use=false`, `candidate_only=true` olarak saklanır. PubMed/Crossref doğrulaması ve klinik kapsam kontrolü tamamlanmadan retrieval'a taşınamaz.

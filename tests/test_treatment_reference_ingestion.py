@@ -46,3 +46,19 @@ def test_literadent_app_treatment_references_use_reference_evidence_tier():
         details="",
         origin="notes",
     ) == "reference"
+
+
+def test_unverified_public_health_references_remain_quarantined():
+    candidates = (
+        ROOT / "specialists_knowledge" / "literadent_references"
+        / "public_health_candidates_unverified.jsonl"
+    )
+    rows = [
+        json.loads(line)
+        for line in candidates.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 47
+    assert all(row.get("verification_status") == "UNVERIFIED" for row in rows)
+    assert all(row.get("clinical_use") is False and row.get("candidate_only") is True for row in rows)
+    assert not (SPECIALTIES / "public_health" / "units_references.jsonl").exists()
