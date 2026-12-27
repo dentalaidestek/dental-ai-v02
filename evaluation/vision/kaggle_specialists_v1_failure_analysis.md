@@ -25,7 +25,7 @@ ran (failure occurred at 18.1s in Track A prepare).
 - **CUDA available: Tesla T4** — GPU slot was granted
 - fail-closed holdout loading worked (error came after holdout validation, at source download)
 
-## Fix (v2) — commit `749da9bb`, kernel version 2 pushed 2026-12-28T22:35Z
+## Fix (v2) — commit `749da9bb`, kernel version 2 pushed 2026-12-27T22:35:30Z (UTC)
 
 1. Repo script: `DENTALAI_KAGGLE31_INPUT_DIR` env override in `prepare_31` — kernels attach
    the dataset at push time and point the env var at the mounted `/kaggle/input` path;
