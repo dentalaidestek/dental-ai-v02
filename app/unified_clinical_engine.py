@@ -114,6 +114,9 @@ SINIRLAR:
 - Görsel kanıt motor çıktısıdır: candidate_only=true bulgu kesin tanı değildir; görüntüyü
   "gördüğünü" asla iddia etme.
 - MODEL_GENERATED olgular hasta/hekim onaylı DEĞİLDİR; değerlendirmede bu ayrımı belirt.
+- PLANNED, HISTORICAL ve NEGATED durumlarını aynen koru; planlanan işlemi yapılmış, geçmiş bilgiyi güncel gibi sunma.
+- speaker_attribution=MODEL_INFERRED ise konuşmacı kimliğini kesin gerçek gibi sunma; FAMILY/OTHER/UNKNOWN konuşmacıyı hastaya atfetme.
+- FDI diş ilişkisini (fdi_tooth) ve kaynak/provenance alanlarını kaybetme.
 - Yalnız verilen kaynaklardan birebir alıntı yap (source_id + source_quote). Kaynakta olmayan
   bilgiyle support durumu üretme; dayanak yoksa uncertain veya abstain ol.
 - clinical_use=false kaynakları klinik dayanak yapma.
@@ -147,19 +150,40 @@ class LLMSpecialistAgent:
         verified = [f for f in facts if f.verification in
                     {FactVerification.PATIENT_STATED, FactVerification.CLINICIAN_VERIFIED}]
         generated = [f for f in facts if f.verification == FactVerification.MODEL_GENERATED]
+        def _enum_value(value):
+            return getattr(value, "value", value)
+
+        def _fact_metadata(f):
+            parts = []
+            for name in ("speaker", "speaker_attribution", "data_state", "entry_kind",
+                         "verification", "verification_status", "uncertainty_level"):
+                value = getattr(f, name, None)
+                if value is not None:
+                    parts.append(f"{name}={_enum_value(value)}")
+            for name, label in (("fdi_tooth", "FDI"), ("timestamp", "timestamp"),
+                                ("source_reference", "source_reference"),
+                                ("uncertainty_note", "uncertainty_note"),
+                                ("provenance_note", "provenance_note")):
+                value = getattr(f, name, None)
+                if value:
+                    parts.append(f"{label}={value}")
+            return " [" + "; ".join(parts) + "]" if parts else ""
+
         lines: list[str] = []
-        lines.append("DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı):")
+        lines.append("DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı; speaker attribution ayrıca değerlendirilir):")
         if verified:
             for f in verified:
                 lines.append(
                     f"- {f.field}: {f.value}" + (" (OLUMSUZ BEYAN)" if f.negated else "")
-                    + (f" | alıntı: {f.quote}" if f.quote else "")
+                    + (f" | alıntı: {f.quote}" if f.quote else "") + _fact_metadata(f)
                 )
         else:
             lines.append("- (yok)")
         if generated:
             lines.append("MODEL_ÜRETMİ OLGULAR (onaysız — ihtiyatla ele al):")
-            lines.extend(f"- {f.field}: {f.value}" for f in generated)
+            lines.extend(f"- {f.field}: {f.value}" + (" (OLUMSUZ BEYAN)" if f.negated else "")
+                         + (f" | alıntı: {f.quote}" if f.quote else "") + _fact_metadata(f)
+                         for f in generated)
         if vision:
             lines.append("GÖRSEL MOTOR BULGULARI (candidate_only kesin tanı değildir):")
             for v in vision:
