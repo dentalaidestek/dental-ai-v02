@@ -84,9 +84,30 @@ def test_bundle_claim_support_three_states_and_confidence():
     # Kaynaklı taslak: bölüm metniyle örtüşen iddia sourced, örtüşmeyen unverified.
     assert supports["Diş taşı temizliği ilk adımdır"]["support"] in {"sourced", "unverified"}
     assert supports["Acil cerrahi müdahale gerekmez"]["support"] == "unsupported"
-    # Kritik (doz) iddia sourced taslaktan geldiği için güven düşürülmez:
-    assert bundle["overall_confidence"] == 0.8
+    # Ders notu düzeyindeki kaynak, klinik güveni 0.65 ile sınırlar.
+    assert bundle["overall_confidence"] == 0.65
+    grading_info = bundle["evidence_grading"]
+    assert grading_info["best_tier"] == "course_notes"
+    assert grading_info["confidence_cap"] == 0.65
+    assert grading_info["best_tier_label"]
+    assert bundle["source_quality"][0]["evidence_tier"] == "course_notes"
     assert supports["Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"]["critical"]
+
+
+def test_bundle_keeps_knowledge_level_contradictions_without_auto_resolution():
+    record = dict(_RECORD)
+    record["knowledge_contradictions"] = [{
+        "between": ["periodontology", "oral_surgery"],
+        "left": "Öneri A", "right": "Öneri B",
+        "level": "knowledge", "kind": "opposite",
+        "shared_terms": ["antibiyotik"], "note": "Kaynak birimleri çelişiyor",
+    }]
+    bundle = to_clinical_evidence_bundle(record)
+    item = bundle["inter_specialist_contradictions"][-1]
+    assert item["level"] == "knowledge"
+    assert item["kind"] == "opposite"
+    assert item["resolution"] == ""
+    assert item["shared_terms"] == ["antibiyotik"]
 
 
 def test_bundle_confidence_zero_when_critical_claim_unsourced():
