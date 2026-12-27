@@ -22,12 +22,14 @@ içeriği olmayan başlığı uydurarak doldurma.
 | | LiteraDENT referans birimi (`units_references.jsonl`) | **8.263** | `specialties/*/units_references.jsonl` |
 | | Resmi bildiri birimi (`units_official.jsonl`) | **47** | `specialties/*/units_official.jsonl` |
 | | Tedavi bağı + yöntem katmanı (`units_tedavi/units_yontem.jsonl`) | 16 + 16 | toplam 32 |
-| | **Birim satırı toplam** | **18.762** | 774+9.646+8.263+47+32; 104k üreticisinin kapsam denetimiyle birebir doğrulandı (18.762/18.762) |
+| | **Birim satırı toplam (çekirdek klinik bilgi)** | **18.762** | 774+9.646+8.263+47+32; çekirdek ders/literatür birimleri |
+| | Ek doğrulanmış tedavi referansı | **72** | `units_tedavi_referansi.jsonl`; bibliyografik künye, tam metin değil; `clinical_use=false` |
+| | **Aktif paket toplamı** | **18.834** | 18.762 çekirdek + 72 bibliyografik-only; bu 72 kayıt klinik kanıt/güven hesabına dahil edilmez |
 | **D. Doğrulama** (sınav döngüsüyle verified) | `status=verified` birim | **0** | `SpecialistKnowledgeUnit.status` yalnızca sınav-öğretim-yeniden sınav döngüsüyle verified olur; **hiçbir birim bu süreçten geçmemiştir** |
 
 **Bağlayıcı dürüstlük kuralı:** bu paket **eğitim/sınav amaçlı** bir bilgi
 tabasıdır; hiçbir birim "öğrenilmiş/doğrulanmış klinik bilgi" olarak
-sunulamaz. Klinik güven ekseninde kaynaklar seviyelenmiştir
+sunulamaz. 72 tedavi referansı künye doğrulamasıdır; klinik bilgi doğrulaması değildir. `grading_stats.json` içindeki `by_tier` dağılımı yalnızca 18.762 çekirdek birimi kapsar. Klinik güven ekseninde kaynaklar seviyelenmiştir
 (resmi 978 · sistematik 709 · düzey-1 18 · referans 6.610 · ders notu
 10.447 — `eval/benchmark/grading_stats.json`,
 `docs/specialist-agents/knowledge-grading-20261228.md`) ve yalnızca ders
