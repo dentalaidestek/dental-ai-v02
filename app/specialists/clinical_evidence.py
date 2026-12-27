@@ -333,6 +333,20 @@ def _fact_lines(facts: list) -> list[str]:
             parts.append(f"konuşmacı={speaker}")
         if state:
             parts.append(f"zaman_durumu={state}")
+            if state == "HISTORICAL":
+                parts.append("GEÇMİŞ — güncel hasta durumu olarak kabul etme")
+            elif state == "PLANNED":
+                parts.append("PLANLANMIŞ — yapılmış işlem olarak kabul etme")
+            elif state == "NEGATED":
+                parts.append("OLUMSUZ BEYAN — pozitif bulguya çevirme")
+            elif state == "UNKNOWN":
+                parts.append("ZAMANSAL DURUM BELİRSİZ")
+        if speaker == "family":
+            parts.append("AİLE KONUŞMACISI — hastanın kendi beyanı değildir")
+        elif speaker == "other_person":
+            parts.append("DİĞER KİŞİ KONUŞMACISI — hastaya ait olgu değildir")
+        elif speaker == "unknown":
+            parts.append("KONUŞMACI BELİRSİZ — hastaya atfetme")
         if attribution:
             parts.append(f"konuşmacı_atfı={attribution}")
         if verification_status:
@@ -351,6 +365,9 @@ def _fact_lines(facts: list) -> list[str]:
         uncertainty_note = getattr(fact, "uncertainty_note", None)
         if uncertainty_note:
             parts.append(f"belirsizlik_notu={uncertainty_note}")
+        provenance_note = getattr(fact, "provenance_note", None)
+        if provenance_note:
+            parts.append(f"provenance={provenance_note}")
         return " [" + "; ".join(parts) + "]" if parts else ""
 
     verified = [f for f in (facts or []) if _is_verified_fact(f)]
@@ -364,7 +381,7 @@ def _fact_lines(facts: list) -> list[str]:
     else:
         lines.append("- (yok)")
     if generated:
-        lines.append("MODEL_ÜRETMİ OLGULAR (onaysız — ihtiyatla ele al):")
+        lines.append("ONAYSIZ / MODEL-ÇIKIMLI VEYA BAŞKA KONUŞMACI OLGULARI (hasta/hekim onayı değildir; ihtiyatla ele al):")
         lines.extend(
             f"- {f.field}: {f.value}"
             + (" (OLUMSUZ BEYAN)" if getattr(f, "negated", False) else "")
