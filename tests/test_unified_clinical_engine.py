@@ -187,10 +187,10 @@ class EngineTests(unittest.TestCase):
         agent = LLMSpecialistAgent("oral_medicine", lambda prompt, schema: {})
         prompt = agent._build_prompt([fact], [], [])
         for expected in (
-            "speaker=family", "speaker_attribution=model_inferred",
-            "data_state=historical", "entry_kind=fact", "FDI=36",
+            "speaker=family", "speaker_attribution=MODEL_INFERRED",
+            "data_state=HISTORICAL", "entry_kind=FACT", "FDI=36",
             "timestamp=turn:17", "source_reference=voice-source-36",
-            "uncertainty_level=high", "konuşmacı bağımsız doğrulanmadı",
+            "uncertainty_level=HIGH", "konuşmacı bağımsız doğrulanmadı",
         ):
             self.assertIn(expected, prompt)
 
