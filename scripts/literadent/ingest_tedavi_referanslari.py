@@ -48,6 +48,27 @@ SCREENSHOTS = {
         "Screenshot_2026-12-27-01-12-39-672_com.literadent.app.jpg",
         "Screenshot_2026-12-27-01-12-43-046_com.literadent.app.jpg",
     ],
+    "Periodontoloji ve Ağız Hastalıkları": [
+        "Screenshot_2026-12-27-01-11-55-753_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-59-232_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-12-04-511_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-12-08-181_com.literadent.app.jpg",
+    ],
+    "Endodonti, Rejenerasyon ve Mikro-cerrahi": [
+        "Screenshot_2026-12-27-01-11-32-913_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-36-688_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-40-706_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-44-331_com.literadent.app.jpg",
+    ],
+    "Ağız, Diş ve Çene Cerrahisi & İmplantoloji": [
+        "Screenshot_2026-12-27-01-11-44-331_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-48-044_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-52-029_com.literadent.app.jpg",
+        "Screenshot_2026-12-27-01-11-55-753_com.literadent.app.jpg",
+    ],
+    "Restoratif Diş Tedavisi": [
+        "Screenshot_2026-12-27-01-11-32-913_com.literadent.app.jpg",
+    ],
 }
 
 
@@ -173,6 +194,9 @@ def main() -> None:
         durum_sayim[r["durum"]] += 1
     dagilim = {s: len(us) for s, us in sorted(by_spec.items())}
     meta["sayilar"]["tedavi_referans_birimleri"] = toplam
+    # modul_referanslari.json'daki atif sayisi (eski 27 sayisi v2'de 59, v3'te 109 oldu)
+    meta["sayilar"]["modul_referanslari"] = len(refs)
+    meta["sayilar"]["tedavi_modulu_referanslari"] = len(refs)
     meta["tedavi_referans_katmani"] = {
         "tanim": "LiteraDent Tedavi Yöntemleri modülü — bölüm referanslarının dergi/kitap linki katmanı (units_tedavi_referansi.jsonl)",
         "arac": "scripts/literadent/ingest_tedavi_referanslari.py",
@@ -181,7 +205,12 @@ def main() -> None:
         "kaynak_sayisi": len(refs),
         "durum_dagilimi": dict(durum_sayim),
         "birim_dagilimi": dagilim,
-        "not": "Kullanıcının 13 ekran görüntüsündeki (Biyomalzeyeler/Ortodonti/Pedodonti/Restoratif-geçiş/Radyoloji-AI/Gerodonti) tüm atıflar işlendi; 6 künye hiçbir birincil kayıtla eşleşmedi, kanonik künye/uyumsuzluk/yakın kaynak alanlarıyla belgelendi.",
+        "not": ("Kullanıcının ekran görüntülerindeki tüm atıflar işlendi: 2026-12-27/28'de 13 ekran "
+                "(Biyomalzeyeler/Ortodonti/Pedodonti/Radyoloji-AI/Gerodonti; 59 atıf), 2026-12-28'de 11 ekran daha "
+                "(Periodontoloji 15 atıf, Endodonti-Rejenerasyon-Mikro-cerrahi 15 atıf, Ağız-Diş-Çene Cerrahisi & "
+                "İmplantoloji 15 atıf, Restoratif 5 atıf + İlaç modülü web kaynak işaretçisi ekranı). Restoratif "
+                "modülünün 1-10 numaralı kaynakları ekran görüntülerinde bulunmuyor; eşleşmeyen künyeler kanonik "
+                "künye/uyumsuzluk/yakın kaynak alanlarıyla belgelendi."),
     }
     with open(META_PATH, "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)

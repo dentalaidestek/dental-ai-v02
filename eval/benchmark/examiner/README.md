@@ -1,6 +1,13 @@
-# Sınayıcı Seti — 104.754 Soru (Tüm Bilgi Tabanının Sınavı)
+# Sınayıcı Seti — 105.004 Soru (Tüm Bilgi Tabanının Sınavı)
 
-Tarih: 2026-12-27 · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
+Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
+
+> v3 (2026-12-28): kullanıcıdan gelen 11 yeni ekran görüntüsüyle **Periodontoloji (15),
+> Endodonti-Rejenerasyon-Mikro-cerrahi (15), Ağız-Diş-Çene Cerrahisi & İmplantoloji (15)
+> ve Restoratif (5) modülü referansları** doğrulandı ve pakete işlendi — tedavi referans
+> katmanı 59 → **109 atıf** (72 DOĞRULANDI / 17 KISMEN / 20 DOĞRULANAMADI);
+> soru seti 104.754 → **105.004**, birim 18.821 → **18.871** olacak biçimde yeniden üretildi.
+> Aşağıdaki canlı/öğrenme koşuları (2026-12-27/28) v2 setine aittir — tarihsel kanıt olarak korunur.
 
 ## Amaç
 
@@ -12,8 +19,8 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **104.754** (ID: S000001–S104754; deterministik, seed=2026) |
-| Kapsanan bilgi birimi | **18.821/18.821** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem + **59 Tedavi Yöntemleri modülü referansı**) en az 4 soru alır |
+| Soru | **105.004** (ID: S000001–S105004; deterministik, seed=2026) |
+| Kapsanan bilgi birimi | **18.871/18.871** — paketteki her birim (10.467 ders notu + 8.263 LiteraDent kaynak + 16 tedavi bağı + 16 yöntem + **109 Tedavi Yöntemleri modülü referansı**) en az 4 soru alır |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
 | Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |
@@ -54,30 +61,33 @@ python scripts/eval/run_examiner_100k.py --phase learn \
 
 ## Sonuçlar
 
-### Offline erişim denetimi (n=4.200, 2026-12-28, 18.821 birimlik yapı)
+### Offline erişim denetimi (n=4.202, 2026-12-28 v3, 18.871 birimlik yapı)
 
 | Ölçüm | Değer |
 |---|---|
-| Altın birim top-12'de (altın uzmanlıkta) | **%86,2** (18.821 birim; referans katmanı sorularında %100) |
-| Düz soru | %86,7 |
+| Altın birim top-12'de (altın uzmanlıkta) | **%86,1** (18.871 birim; yeni tedavi-referans modüllerinde implantoloji %100, periodontoloji %88,7, endodonti %94,6, oral cerrahi %89,6) |
+| Düz soru | %86,4 |
 | Doğrulama sorusu | %100,0 |
 | Ayrıntı sorusu | %99,0 |
-| Yazım hatalı soru | %79,0 |
-| Günlük konuşma dili sorusu | **%69,9** |
-| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %12,6 |
+| Yazım hatalı soru | %78,9 |
+| Günlük konuşma dili sorusu | **%69,6** |
+| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %13,0 |
 
 Yorum: bilgi PAKETİNDE cevap var ve erişim katmanı onu büyük oranda buluyor;
-zayıf halka (1) günlük dilde terim örtüşmesi kaybı, (2) deterministik yönlendirme.
+v2 (18.821 birim) ile v3 (18.871 birim) erişim oranları aynı düzeyde (%86,2 → %86,1);
+yeni işlenen 50 modül referansı da geri getirilebilir durumda.
+Zayıf halka (1) günlük dilde terim örtüşmesi kaybı, (2) deterministik yönlendirme
+(ai-motor/20 dalında ölçülen yönlendirme iyileştirmesi bu dalda DEĞİL — bkz. PR #291).
 LLM backbone'un zenginleştirilmiş arama sorguları tam (1)'i hedefler; canlı faz
-bu etkisini ölçer. En zayıf paketler: surgical_disease (%75,7) ve
-pharmacology (%80,5) — birim yoğunluğu en yüksek iki uzmanlık.
+bu etkisini ölçer. En zayıf paketler: surgical_disease ve
+pharmacology — birim yoğunluğu en yüksek iki uzmanlık.
 
 Bu klasördeki dosyalar:
 | Dosya | İçerik |
 |---|---|
-| `questions_100k.jsonl` | 104.459 soru (cevap YOK; PAT'li push ile girer) |
-| `offline_metrics.json` | offline denetim metrikleri (18.762 birimlik yapı) |
-| `offline_results.json` | offline denetim satır bazlı sonuçlar (koşulduğunda) |
+| `questions_100k.jsonl` | 105.004 soru (cevap YOK; PAT'li push ile girer) |
+| `offline_metrics.json` | offline denetim metrikleri (n=4.200 örneklem, v3 yapı) |
+| `offline_results.json` | offline denetim satır bazlı sonuçlar (n=4.202, 2026-12-28 v3) |
 | `live_results.json` | canlı faz sonuçları (koşulduğunda) |
 | `learn_results.json` | öğrenme döngüsü doğrulaması (koşulduğunda) |
 
