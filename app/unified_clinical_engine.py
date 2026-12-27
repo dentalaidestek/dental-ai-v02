@@ -28,6 +28,7 @@ from typing import Any, Callable, Protocol
 from app.clinical_evidence_bundle import (
     AssessmentStatus,
     CandidateAssessment,
+    ClinicalEntryKind,
     ClinicalEvidenceBundle,
     ClinicalFact,
     EngineResult,
@@ -300,6 +301,11 @@ class UnifiedClinicalEngine:
         calls: list[ProviderCall] = []
         known_sources = {item.source_id for item in bundle.literature}
 
+        # Keep non-FACT voice entries for audit/clinician display, but never feed
+        # risk flags, questions or contradictions to specialist LLMs as patient facts.
+        clinical_facts = [fact for fact in bundle.facts if fact.entry_kind == ClinicalEntryKind.FACT]
+        special_entries = [fact for fact in bundle.facts if fact.entry_kind != ClinicalEntryKind.FACT]
+
         specialty_keys = specialties_from_route(route, max_specialists=self._max_specialists)
         agents = self._resolve_agents(specialty_keys)
 
@@ -310,7 +316,7 @@ class UnifiedClinicalEngine:
             retrieval_started = time.perf_counter()
             try:
                 result = self._retrieve_fn(
-                    _retrieval_query(bundle.facts, bundle.vision, specialty_keys)
+                    _retrieval_query(clinical_facts, bundle.vision, specialty_keys)
                 )
                 references = (result or {}).get("references") or []
                 for item in literature_from_references(references):
@@ -336,7 +342,7 @@ class UnifiedClinicalEngine:
         for agent in agents:
             agent_started = time.perf_counter()
             try:
-                assessment = agent.assess(bundle.facts, bundle.vision, literature)
+                assessment = agent.assess(clinical_facts, bundle.vision, literature)
             except Exception as exc:
                 assessment = SpecialistAssessment(
                     specialty=agent.specialty, status="abstain",
@@ -353,15 +359,29 @@ class UnifiedClinicalEngine:
             used_source_ids.update(unit.source_id for unit in assessment.evidence)
 
         # 3) Çelişki tespiti (deterministik + uzman raporları).
-        warnings = detect_fact_contradictions(bundle.facts)
+        warnings = detect_fact_contradictions(clinical_facts)
+        warnings.extend(
+            f"Risk flag (hekim değerlendirmesi gerekli): {item.field} — {item.value}"
+            for item in special_entries if item.entry_kind == ClinicalEntryKind.RISK_FLAG
+        )
+        warnings.extend(
+            f"Çelişki bildirimi: {item.field} — {item.value}"
+            for item in special_entries if item.entry_kind == ClinicalEntryKind.CONTRADICTION
+        )
         for assessment in assessments:
             warnings.extend(f"[{assessment.specialty}] {item}" for item in assessment.contradictions)
 
         # 4) Final sentez — kesin tanı yok; hekim onayına adaylar.
         candidates: list[CandidateAssessment] = []
-        missing_information: list[str] = []
-        clarifying_questions: list[str] = []
-        fact_id_index = {fact.id for fact in bundle.facts}
+        missing_information: list[str] = [
+            item.value for item in special_entries
+            if item.entry_kind == ClinicalEntryKind.MISSING_INFORMATION and item.value.strip()
+        ]
+        clarifying_questions: list[str] = [
+            item.value for item in special_entries
+            if item.entry_kind == ClinicalEntryKind.CLARIFICATION_QUESTION and item.value.strip()
+        ]
+        fact_id_index = {fact.id for fact in clinical_facts}
         for assessment in assessments:
             if not assessment.summary:
                 continue
@@ -443,7 +463,7 @@ def run_shadow(
     legacy_engine_result = from_legacy_analysis(legacy_result)
     claude_engine_result = from_claude_review(
         claude_review,
-        fact_ids={fact.id for fact in bundle.facts},
+        fact_ids={fact.id for fact in bundle.facts if fact.entry_kind == ClinicalEntryKind.FACT},
     )
 
     def _shape(result: EngineResult) -> dict:
