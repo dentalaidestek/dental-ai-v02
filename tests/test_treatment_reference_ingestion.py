@@ -62,3 +62,29 @@ def test_unverified_public_health_references_remain_quarantined():
     assert all(row.get("verification_status") == "UNVERIFIED" for row in rows)
     assert all(row.get("clinical_use") is False and row.get("candidate_only") is True for row in rows)
     assert not (SPECIALTIES / "public_health" / "units_references.jsonl").exists()
+
+
+def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evidence():
+    from app.specialists.knowledge_pack import KnowledgeItem
+
+    paths = sorted(SPECIALTIES.glob("*/units_tedavi_referansi.jsonl"))
+    rows = [json.loads(line) for file in paths
+            for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for row in rows:
+        item = KnowledgeItem(
+            specialty=row["specialty"],
+            unit_kind=row["unit_kind"],
+            source_file=row["source_file"],
+            source_section=row["source_section"],
+            source_page=row.get("source_page"),
+            statement=row["statement"],
+            details=row.get("details") or "",
+            origin=row.get("origin") or "notes",
+            source_id=row.get("source_id") or "",
+        )
+        assert item.is_bibliographic_only
+        assert item.clinical_use is False
+        assert item.full_text_available is False
+        assert item.reference_verification_status == "DOGRULANDI"
+        assert "BIBLİYOGRAFİK KAYIT ONLY" in item.as_context_line()
+        assert item.citation()["clinical_use"] is False
