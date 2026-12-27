@@ -42,10 +42,10 @@ test('⋮ Vaka seçenekleri kutusu başlığın sağ üst köşesinde (web parit
  assert.ok(after.includes('onDeleted={()=>navigation.goBack()}'),'ChatActions satırın son öğesi (sağ köşe)');
 });
 
-test('Sürüm damgası versionCode 99 (0.2.22)',()=>{
+test('Sürüm damgası versionCode 100 (0.2.23)',()=>{
  const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'../app.json'),'utf8'));
- assert.equal(pkg.expo.android.versionCode,99);
- assert.equal(pkg.expo.version,'0.2.22');
+ assert.equal(pkg.expo.android.versionCode,100);
+ assert.equal(pkg.expo.version,'0.2.23');
  assert.equal(pkg.expo.android.googleServicesFile,'./google-services.json','V97: FCM istemci yapılandırması APK derlemesine girer');
  assert.equal(pkg.expo.android.softwareKeyboardLayoutMode,'resize','klavye düzeni resize kalmalı (V82 sözleşmesi)');
 });

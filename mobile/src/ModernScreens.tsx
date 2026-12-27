@@ -264,7 +264,7 @@ export function ExpertDirectory({token,navigation,patientId}:{token:string;navig
       </View>
      </Pressable>
     ))}
-    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 97</Text>
+    <Text style={{textAlign:"center",color:"#94A3B8",fontSize:11,paddingTop:14}}>Sürüm 100</Text>
    </View>
   </ScrollView>}
  </View>;

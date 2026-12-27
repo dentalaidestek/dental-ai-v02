@@ -1557,23 +1557,72 @@ export function ClinicPartnershipEditor({ token, user, navigation }: {
 }
 
 // === Profesyonel sohbet ===
+// V100 (kullanıcı isteği: 'aynen danışmanlıklar kısmındaki gibi klinik
+// arkadaşıma da filtreler eklemeni istiyorum — bekleyenler, tekliflerim,
+// iş ilanı, iş ortağı, reddedilenler'; 'iş ilanı kısmına tıklayınca ... bir
+// iş ilanına gelen görüşme talebi en önde o olacak ... iş ortağı için de
+// geçerli'; 'reddedilenler kısmında ise gelen reddettiği teklifler ...
+// kendisinin başvurduğu reddedilen işler'; 'filtre çubuğuna dokununca
+// ekranın ortasına küçük bir kare pencere olarak açılsın ve ayarlanabilsin,
+// Trendyol'daki filtre tarzı gibi').
+const CLINIC_CHAT_FILTERS=[
+  {key:"all",label:"Tümü"},
+  {key:"waiting",label:"Bekleyenler"},
+  {key:"myOffers",label:"Tekliflerim"},
+  {key:"listing",label:"İş İlanı"},
+  {key:"partner",label:"İş Ortağı"},
+  {key:"rejected",label:"Reddedilenler"},
+] as const;
+type ClinicChatFilter=(typeof CLINIC_CHAT_FILTERS)[number]["key"];
+const CLINIC_OFFER_STATUS_COLORS:Record<string,{bg:string;fg:string}>={
+  PENDING:{bg:"#FFF7ED",fg:"#C2410C"},
+  ACCEPTED:{bg:"#ECFDF5",fg:"#047857"},
+  REJECTED:{bg:"#FEF2F2",fg:"#B91C1C"},
+  WITHDRAWN:{bg:"#EEF2F7",fg:"#52647B"},
+  EXPIRED:{bg:"#EEF2F7",fg:"#52647B"},
+};
+const byNewest=(a:{created_at?:string|null},b:{created_at?:string|null})=>Date.parse(b.created_at||"")-Date.parse(a.created_at||"");
+function OfferStatusPill({status}:{status:string}){
+  const color=CLINIC_OFFER_STATUS_COLORS[status]||{bg:"#EEF2F7",fg:"#52647B"};
+  return <View style={[s.offerStatusPill,{backgroundColor:color.bg}]}><Text style={[s.offerStatusText,{color:color.fg}]}>{statusLabel(OFFER_STATUS_LABELS,status)||status}</Text></View>;
+}
+function meetingLabel(meetingAt?:string|null){
+  if(!meetingAt)return null;
+  const value=new Date(meetingAt);
+  return Number.isNaN(value.getTime())?null:"Görüşme: "+value.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
 export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChange }: { token: string; navigation: any; onOpenProfile?: (userId: number) => void; onUnreadChange?: (unread: number) => void }) {
   const [items, setItems] = useState<clinic.ConversationSummary[]>([]);
+  const [receivedOffers, setReceivedOffers] = useState<clinic.Offer[]>([]);
   const [pendingOffers, setPendingOffers] = useState<clinic.Offer[]>([]);
+  const [sentOffers, setSentOffers] = useState<clinic.Offer[]>([]);
   const [incomingApplications, setIncomingApplications] = useState<clinic.IncomingApplication[]>([]);
+  const [myApplications, setMyApplications] = useState<clinic.MyApplication[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  // V100: filtre çubuğu + ortada açılan kare filtre penceresi (Trendyol tarzı).
+  const [filter, setFilter] = useState<ClinicChatFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [pickedFilter, setPickedFilter] = useState<ClinicChatFilter>("all");
   const { lastEvent } = require("./realtime").useRealtime();
   const load = useCallback(async () => {
     setBusy(true); setError("");
     try {
-      const [conversations, offers, applications] = await Promise.all([
+      // V100: Tekliflerim (gönderilen teklifler) ve kendi başvurularım
+      // (Reddedilenler: başvurup reddedilen işler) aynı paralel pakette gelir;
+      // bir uç nokta hata verirse yalnız o kesit boş düşer, liste ölmez.
+      const [conversations, offers, applications, sent, mine] = await Promise.all([
         clinic.getConversations(token),
         clinic.getOffersReceived(token).catch(() => ({ items: [] as clinic.Offer[] })),
         clinic.getIncomingApplications(token).catch(() => ({ items: [] as clinic.IncomingApplication[] })),
+        clinic.getOffersSent(token).catch(() => ({ items: [] as clinic.Offer[] })),
+        clinic.getMyApplications(token).catch(() => ({ items: [] as clinic.MyApplication[] })),
       ]);
       setItems(conversations.items);
+      setReceivedOffers(offers.items);
       setPendingOffers(offers.items.filter((offer) => offer.status === "PENDING"));
+      setSentOffers(sent.items);
+      setMyApplications(mine.items);
       // Sohbeti açılmış başvurular artık sohbetin İÇİNDEKİ kartla karara bağlanır;
       // bu listede yalnız sohbetsiz (henüz konuşma açılmamış) başvurular kalır.
       const otherUserIds = new Set(conversations.items.map((row) => row.other?.user_id));
@@ -1618,9 +1667,88 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
   // "Sohbette ara". Danışmanlıklar sekmesindeki "Sohbetlerde ara" ile aynı
   // davranış: yazıldıkça liste canlı filtrelenir (bulunana kadar beklemek yok).
   const [search, setSearch] = useState("");
-  const visibleConversations = items.filter((conversation) =>
-    [conversation.other?.display_name, conversation.last_message, conversation.related_listing_title]
-      .some((value) => String(value || "").toLocaleLowerCase("tr-TR").includes(search.trim().toLocaleLowerCase("tr-TR")))
+  // V100 filtre kesitleri (aynı verinin farklı görünümleri — kart akışları korunur):
+  // Bekleyenler — kararımı bekleyen başvurular + bekleyen gelen teklifler.
+  const waitingApplications = incomingApplications.filter((application) => application.status === "SENT" || application.status === "REVIEWED").sort(byNewest);
+  // İş İlanı — ilana gelen GÖRÜŞME TALEPLERİ (başvurular + ilana bağlı gelen
+  // teklifler) EN ÖNDE, altında ilan sohbetleri.
+  const listingApplications = [...incomingApplications].sort(byNewest);
+  const listingMeetingOffers = pendingOffers.filter((offer) => !!offer.listing_id).sort(byNewest);
+  // İş Ortağı — ortaklık görüşme talepleri (görüşme saati önerilen teklifler
+  // önde) EN ÖNDE, altında ortaklık sohbetleri.
+  const partnerMeetingOffers = pendingOffers.filter((offer) => !offer.listing_id).sort((a, b) => {
+    const aMeet = a.meeting_at ? Date.parse(a.meeting_at) : null;
+    const bMeet = b.meeting_at ? Date.parse(b.meeting_at) : null;
+    if (aMeet !== null && bMeet !== null) return aMeet - bMeet;
+    if (aMeet !== null) return -1;
+    if (bMeet !== null) return 1;
+    return byNewest(a, b);
+  });
+  // Reddedilenler — reddettiğim Gelen teklifler + başvurup REDDEDİLEN işlerim.
+  const rejectedReceivedOffers = receivedOffers.filter((offer) => offer.status === "REJECTED").sort(byNewest);
+  const rejectedApplications = myApplications.filter((application) => application.status === "REJECTED").sort(byNewest);
+  const visibleConversations = items
+    // V100: İş İlanı / İş Ortağı filtresi sohbetleri türe göre daraltır;
+    // diğer görünümler tüm sohbetleri korur (Tümü = mevcut davranış).
+    .filter((conversation) => filter === "listing" ? conversation.related_listing_id != null : filter === "partner" ? conversation.related_offer_id != null : true)
+    .filter((conversation) =>
+      [conversation.other?.display_name, conversation.last_message, conversation.related_listing_title]
+        .some((value) => String(value || "").toLocaleLowerCase("tr-TR").includes(search.trim().toLocaleLowerCase("tr-TR")))
+    );
+  // V100: pencerede her seçeneğin sayacı — ayarlanabilir seçim için.
+  const filterCounts: Record<ClinicChatFilter, number> = {
+    all: 0,
+    waiting: waitingApplications.length + pendingOffers.length,
+    myOffers: sentOffers.length,
+    listing: listingApplications.length + listingMeetingOffers.length + items.filter((conversation) => conversation.related_listing_id != null).length,
+    partner: partnerMeetingOffers.length + items.filter((conversation) => conversation.related_offer_id != null).length,
+    rejected: rejectedReceivedOffers.length + rejectedApplications.length,
+  };
+  const filterLabel = (key: ClinicChatFilter) => CLINIC_CHAT_FILTERS.find((entry) => entry.key === key)?.label || "";
+  const showConversations = filter === "all" || filter === "listing" || filter === "partner";
+  const hasFilterContent =
+    filter === "waiting" ? waitingApplications.length + pendingOffers.length > 0 :
+    filter === "myOffers" ? sentOffers.length > 0 :
+    filter === "listing" ? listingApplications.length + listingMeetingOffers.length + visibleConversations.length > 0 :
+    filter === "partner" ? partnerMeetingOffers.length + visibleConversations.length > 0 :
+    filter === "rejected" ? rejectedReceivedOffers.length + rejectedApplications.length > 0 : true;
+  // Kartların içi ve karar akışları değişmedi — yalnızca hangi kesitin
+  // gösterildiği filtrelenir.
+  const renderApplicationCard = (application: clinic.IncomingApplication) => (
+    <View key={application.id} style={s.card}>
+      <Pressable accessibilityRole="button" accessibilityLabel={(application.applicant.display_name || "Başvuran") + " profilini incele"} onPress={() => onOpenProfile && onOpenProfile(application.applicant.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Avatar name={application.applicant.display_name || "?"} photoUrl={application.applicant.photo_url} token={token} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.cardTitle} numberOfLines={1}>{application.applicant.display_name || "Başvuran"}</Text>
+          <Text style={s.cardSub} numberOfLines={1}>{application.listing.title}</Text>
+          <Text style={s.cardSub}>{statusLabel(APPLICATION_STATUS_LABELS, application.status)} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
+        </View>
+      </Pressable>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+        {application.status === "SENT" || application.status === "REVIEWED" ? (
+          <>
+            <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void reviewApplication(application, "ACCEPTED")} /></View>
+            <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void reviewApplication(application, "REJECTED")} /></View>
+          </>
+        ) : application.status === "ACCEPTED" ? (
+          <View style={{ flex: 1 }}><Button title="Sohbete Başla" onPress={() => void startApplicationChat(application)} /></View>
+        ) : null}
+        <View style={{ flex: 1 }}><Button title="Profili İncele" tone="soft" onPress={() => onOpenProfile && onOpenProfile(application.applicant.user_id)} /></View>
+      </View>
+    </View>
+  );
+  const renderPendingOfferCard = (offer: clinic.Offer) => (
+    <View key={offer.id} style={s.card}>
+      <Text style={s.cardTitle}>{offer.offer_type_label}</Text>
+      <Text style={s.cardSub} numberOfLines={1}>{offer.title}</Text>
+      <Text style={s.body} numberOfLines={3}>{offer.description}</Text>
+      <Text style={s.cardSub}>Gönderen: {offer.sender?.display_name || "—"}{offer.city ? " · " + offer.city : ""}</Text>
+      {!!offer.meeting_at && !!meetingLabel(offer.meeting_at) && <Text style={s.cardSub}>{meetingLabel(offer.meeting_at)}</Text>}
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+        <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void decide(offer, "ACCEPT")} /></View>
+        <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void decide(offer, "REJECT")} /></View>
+      </View>
+    </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -1641,59 +1769,133 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
           <Text style={{ fontSize: 24, fontWeight: "900", color: C.navy, lineHeight: 28 }}>＋</Text>
         </Pressable>
       </View>
+      {/* V100 (kullanıcı isteği: 'aynen danışmanlıklar kısmındaki gibi ... bu
+          filtre çubuğuna dokununca ekranın ortasına küçük bir kare pencere
+          olarak açılsın, Trendyol'daki filtre tarzı gibi'): Filtreler çubuğu —
+          Danışmanlıklar satırıyla aynı dil; dokununca ortada kare pencere
+          açılır, seçim + Uygula ile kesinleşir. Aktif filtre lacivert. */}
+      <View style={{ paddingHorizontal: 14, paddingTop: 8, marginBottom: 4 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filtreler" accessibilityState={{ expanded: filterOpen }} onPress={() => { setPickedFilter(filter); setFilterOpen(true); }} style={[s.filterBar, filter !== "all" && s.filterBarActive]}>
+          <Text style={[s.filterBarText, filter !== "all" && s.filterBarTextActive]}>Filtreler{filter !== "all" ? " · " + filterLabel(filter) : ""}{filterCounts[filter] > 0 ? ` (${filterCounts[filter] > 99 ? "99+" : filterCounts[filter]})` : ""}</Text>
+          <Text style={[s.filterBarIcon, filter !== "all" && s.filterBarTextActive]}>⌄</Text>
+        </Pressable>
+      </View>
       {!!error && <View style={{ padding: 14 }}><EmptyState title="Konuşmalar yüklenemedi" body={error} retry={() => void load()} /></View>}
-      {!!incomingApplications.length && (
+      {/* V100 · Bekleyenler: karar bekleyen başvurular + teklifler. */}
+      {filter === "waiting" && !!waitingApplications.length && (
         <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
-          <Text style={s.sectionTitle}>Yeni Başvurular ({incomingApplications.length})</Text>
-          {incomingApplications.map((application) => (
-            <View key={application.id} style={s.card}>
-              <Pressable accessibilityRole="button" accessibilityLabel={(application.applicant.display_name || "Başvuran") + " profilini incele"} onPress={() => onOpenProfile && onOpenProfile(application.applicant.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Avatar name={application.applicant.display_name || "?"} photoUrl={application.applicant.photo_url} token={token} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.cardTitle} numberOfLines={1}>{application.applicant.display_name || "Başvuran"}</Text>
-                  <Text style={s.cardSub} numberOfLines={1}>{application.listing.title}</Text>
-                  <Text style={s.cardSub}>{statusLabel(APPLICATION_STATUS_LABELS, application.status)} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
-                </View>
-              </Pressable>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                {application.status === "SENT" || application.status === "REVIEWED" ? (
-                  <>
-                    <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void reviewApplication(application, "ACCEPTED")} /></View>
-                    <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void reviewApplication(application, "REJECTED")} /></View>
-                  </>
-                ) : application.status === "ACCEPTED" ? (
-                  <View style={{ flex: 1 }}><Button title="Sohbete Başla" onPress={() => void startApplicationChat(application)} /></View>
-                ) : null}
-                <View style={{ flex: 1 }}><Button title="Profili İncele" tone="soft" onPress={() => onOpenProfile && onOpenProfile(application.applicant.user_id)} /></View>
-              </View>
+          <Text style={s.sectionTitle}>Bekleyen Başvurular ({waitingApplications.length})</Text>
+          {waitingApplications.map(renderApplicationCard)}
+        </View>
+      )}
+      {filter === "waiting" && !!pendingOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Bekleyen Teklifler ({pendingOffers.length})</Text>
+          {pendingOffers.map(renderPendingOfferCard)}
+        </View>
+      )}
+      {/* V100 · İş İlanı: ilana gelen GÖRÜŞME TALEPLERİ en önde (kullanıcı:
+          'iş ilanı kısmına tıklayınca ... bir iş ilanına gelen görüşme talebi
+          en önde o olacak'), altında ilan sohbetleri. */}
+      {filter === "listing" && !!listingApplications.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Görüşme Talepleri ({listingApplications.length})</Text>
+          {listingApplications.map(renderApplicationCard)}
+        </View>
+      )}
+      {filter === "listing" && !!listingMeetingOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>İlanına Gelen Teklifler ({listingMeetingOffers.length})</Text>
+          {listingMeetingOffers.map(renderPendingOfferCard)}
+        </View>
+      )}
+      {/* V100 · İş Ortağı: ortaklık görüşme talepleri (görüşme saatliler önde)
+          en önde, altında ortaklık sohbetleri. */}
+      {filter === "partner" && !!partnerMeetingOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Görüşme Talepleri ({partnerMeetingOffers.length})</Text>
+          {partnerMeetingOffers.map(renderPendingOfferCard)}
+        </View>
+      )}
+      {/* V100 · Tekliflerim: gönderdiğim teklifler + durumları. */}
+      {filter === "myOffers" && !!sentOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Tekliflerim ({sentOffers.length})</Text>
+          {sentOffers.map((offer) => (
+            <View key={offer.id} style={s.card}>
+              <Text style={s.cardTitle}>{offer.offer_type_label}</Text>
+              <Text style={s.cardSub} numberOfLines={1}>{offer.title}</Text>
+              <Text style={s.body} numberOfLines={3}>{offer.description}</Text>
+              <Text style={s.cardSub}>Gönderilen: {offer.receiver?.display_name || "—"}{offer.city ? " · " + offer.city : ""}</Text>
+              {!!offer.meeting_at && !!meetingLabel(offer.meeting_at) && <Text style={s.cardSub}>{meetingLabel(offer.meeting_at)}</Text>}
+              <Text style={s.cardSub}>Gönderim: {new Date(offer.created_at).toLocaleDateString("tr-TR")}</Text>
+              <OfferStatusPill status={offer.status} />
             </View>
           ))}
         </View>
       )}
-      {!!pendingOffers.length && (
+      {/* V100 · Reddedilenler (kullanıcı: 'reddedilenler kısmında ise gelen
+          reddettiği teklifler ... kendisinin başvurduğu reddedilen işler'). */}
+      {filter === "rejected" && !!rejectedReceivedOffers.length && (
         <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
-          <Text style={s.sectionTitle}>Gelen Teklifler ({pendingOffers.length})</Text>
-          {pendingOffers.map((offer) => (
+          <Text style={s.sectionTitle}>Reddettiğim Teklifler ({rejectedReceivedOffers.length})</Text>
+          {rejectedReceivedOffers.map((offer) => (
             <View key={offer.id} style={s.card}>
               <Text style={s.cardTitle}>{offer.offer_type_label}</Text>
               <Text style={s.cardSub} numberOfLines={1}>{offer.title}</Text>
               <Text style={s.body} numberOfLines={3}>{offer.description}</Text>
               <Text style={s.cardSub}>Gönderen: {offer.sender?.display_name || "—"}{offer.city ? " · " + offer.city : ""}</Text>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => void decide(offer, "ACCEPT")} /></View>
-                <View style={{ flex: 1 }}><Button title="Reddet" tone="outline" onPress={() => void decide(offer, "REJECT")} /></View>
-              </View>
+              <Text style={s.cardSub}>Karar: {new Date(offer.decided_at || offer.created_at).toLocaleDateString("tr-TR")}</Text>
+              <OfferStatusPill status={offer.status} />
             </View>
           ))}
         </View>
       )}
-      {!error && !busy && !items.length && !pendingOffers.length && !incomingApplications.length && !search.trim() && (
+      {filter === "rejected" && !!rejectedApplications.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Reddedilen Başvurularım ({rejectedApplications.length})</Text>
+          {rejectedApplications.map((application) => (
+            <View key={application.id} style={s.card}>
+              <Text style={s.cardTitle} numberOfLines={1}>{application.listing.title}</Text>
+              <Text style={s.cardSub} numberOfLines={1}>{application.listing.clinic_name}{application.listing.city ? " · " + application.listing.city : ""}</Text>
+              <Text style={s.cardSub}>Başvuru: {new Date(application.created_at).toLocaleDateString("tr-TR")}</Text>
+              <OfferStatusPill status={application.status} />
+            </View>
+          ))}
+        </View>
+      )}
+      {/* Tümü (mevcut görünüm): yeni başvurular + gelen teklifler + sohbetler. */}
+      {filter === "all" && !!incomingApplications.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Yeni Başvurular ({incomingApplications.length})</Text>
+          {incomingApplications.map(renderApplicationCard)}
+        </View>
+      )}
+      {filter === "all" && !!pendingOffers.length && (
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <Text style={s.sectionTitle}>Gelen Teklifler ({pendingOffers.length})</Text>
+          {pendingOffers.map(renderPendingOfferCard)}
+        </View>
+      )}
+      {filter === "all" && !error && !busy && !items.length && !pendingOffers.length && !incomingApplications.length && !search.trim() && (
         <View style={{ padding: 14 }}>
           <EmptyState title="Henüz konuşma yok" body="İlan başvuruları, gelen teklifler ve kabul edilen konuşmalar burada görünür." />
         </View>
       )}
+      {/* V100: seçili filtrede hiç kayıt yoksa dürüst boş durum. */}
+      {filter !== "all" && !error && !busy && !hasFilterContent && !search.trim() && (
+        <View style={{ padding: 14 }}>
+          <EmptyState title="Bu filtrede kayıt yok" body={
+            filter === "waiting" ? "Şu anda karar bekleyen başvuru veya teklif yok."
+            : filter === "myOffers" ? "Henüz ortaklık teklifi göndermediniz."
+            : filter === "listing" ? "İş ilanınıza gelen görüşme talebi veya ilan sohbeti yok."
+            : filter === "partner" ? "İş ortağı görüşme talebi veya ortaklık sohbeti yok."
+            : "Reddedilen teklif veya başvuru yok."
+          } />
+        </View>
+      )}
       {/* V91: liste arama sonucuna göre — visibleConversations (Sohbette ara). */}
-      {visibleConversations.map((conversation) => {
+      {showConversations && visibleConversations.map((conversation) => {
         const kindLabel = conversation.related_listing_title
           ? "İlan · " + conversation.related_listing_title
           : conversation.related_offer_id
@@ -1721,6 +1923,33 @@ export function ClinicChatList({ token, navigation, onOpenProfile, onUnreadChang
       {!busy && !error && search.trim() && !visibleConversations.length && !incomingApplications.length && !pendingOffers.length ? (
         <View style={{ padding: 14 }}><EmptyState title="Eşleşen sohbet yok" body={`"${search.trim()}" ile eşleşen KlinikArkadaşım sohbeti bulunamadı.`} /></View>
       ) : null}
+      {/* V100 (kullanıcı isteği: 'bu filtre çubuğuna dokununca ekranın
+          ortasına küçük bir kare pencere olarak açılsın ve ayarlanabilsin,
+          Trendyol'daki filtre tarzı gibi'): ortalanmış kare filtre penceresi —
+          radyo seçim + Uygula; arka plana dokunmak kapatır; sayaçlar seçime
+          yardımcı olur. */}
+      {filterOpen && (
+        <Modal transparent visible animationType="fade" onRequestClose={() => setFilterOpen(false)}>
+          <Pressable style={s.filterBackdrop} onPress={() => setFilterOpen(false)} accessibilityLabel="Filtreleri kapat">
+            <Pressable style={s.filterDialog}>
+              <Text style={s.filterDialogTitle}>Filtreler</Text>
+              {CLINIC_CHAT_FILTERS.map((entry) => (
+                <Pressable key={entry.key} accessibilityRole="radio" accessibilityState={{ checked: pickedFilter === entry.key }} onPress={() => setPickedFilter(entry.key)} style={s.filterOptionRow}>
+                  <Text style={[s.filterOptionText, pickedFilter === entry.key && s.filterOptionTextActive]}>{entry.label}</Text>
+                  {filterCounts[entry.key] > 0 ? (
+                    <View style={s.filterCountBadge}><Text style={s.filterCountText}>{filterCounts[entry.key] > 99 ? "99+" : filterCounts[entry.key]}</Text></View>
+                  ) : null}
+                  {pickedFilter === entry.key ? <Text style={s.filterCheck}>✓</Text> : null}
+                </Pressable>
+              ))}
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
+                <View style={{ flex: 1 }}><Button title="Uygula" onPress={() => { setFilter(pickedFilter); setFilterOpen(false); }} /></View>
+                <View style={{ flex: 1 }}><Button title="Vazgeç" tone="outline" onPress={() => setFilterOpen(false)} /></View>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
       {busy ? <ActivityIndicator style={{ margin: 14 }} /> : null}
     </View>
   );
@@ -2150,4 +2379,21 @@ const s = StyleSheet.create({
   composer: { flexDirection: "row", alignItems: "flex-end", padding: 10, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line },
   composerInput: { flex: 1, minHeight: 42, maxHeight: 110, borderWidth: 1, borderColor: "#DCE3EB", borderRadius: 21, paddingHorizontal: 14, paddingVertical: 10, color: C.text, backgroundColor: C.bg, fontSize: 14 },
   sendButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.blue, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  // V100: KlinikArkadaşım filtre çubuğu + ortada kare filtre penceresi (Trendyol tarzı)
+  filterBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
+  filterBarActive: { borderColor: C.navy, backgroundColor: C.navy },
+  filterBarText: { fontSize: 13, fontWeight: "700", color: C.text },
+  filterBarTextActive: { color: "#FFFFFF" },
+  filterBarIcon: { fontSize: 16, fontWeight: "900", color: C.navy },
+  filterBackdrop: { flex: 1, backgroundColor: "rgba(7,27,53,.55)", alignItems: "center", justifyContent: "center", padding: 28 },
+  filterDialog: { width: "100%", maxWidth: 320, backgroundColor: C.white, borderRadius: 18, padding: 18 },
+  filterDialogTitle: { fontSize: 16, fontWeight: "900", color: C.navy, marginBottom: 6 },
+  filterOptionRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2F7" },
+  filterOptionText: { flex: 1, fontSize: 14, fontWeight: "700", color: C.text },
+  filterOptionTextActive: { color: C.blue },
+  filterCheck: { fontSize: 16, fontWeight: "900", color: C.blue },
+  filterCountBadge: { minWidth: 24, height: 18, borderRadius: 9, backgroundColor: "#EEF2F7", alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  filterCountText: { fontSize: 10, fontWeight: "900", color: C.muted },
+  offerStatusPill: { alignSelf: "flex-start", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 },
+  offerStatusText: { fontSize: 11, fontWeight: "800" },
 });

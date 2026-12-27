@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,AppState,findNodeHandle,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Alert,AppState,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useIsFocused} from '@react-navigation/native';
 import {createTreatment,deletePatient,editPatient,getPatient,getPatientTreatments,PatientDetail,updateTreatment} from './api';
 import {useRealtime} from './realtime';
@@ -278,60 +278,54 @@ export default function NativePatientProfile({token,userId,patientId,actions}:{t
  }
  const button=(label:string,action:()=>void,primary=false,disabled=false)=><Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={action} style={[styles.button,primary&&styles.primary,(disabled||busy)&&{opacity:.5}]}><Text style={[styles.buttonText,primary&&{color:'white'}]}>{label}</Text></Pressable>;
  function scrollToTreatment(){
-  // V70+V75+V87: Tedavi formu sayfanın altında açılır — dokununca sayfa
-  // otomatik oraya kayar. V75'in measureLayout yeniden deneme zinciri bazı
-  // cihazlarda hâlâ sessizce başarısız oluyordu (form alt ağaçta ölçülemiyor
-  // → y hep 0 geliyor → kaydırma hiç yapılmıyor; kullanıcı: 'yaklaşık bin
-  // keredir söylüyorum'). V87 çifte güvence: (1) form mount olduğunda
-  // onLayout ile kendi y'sini ölçer ve kaydırma komutunu tetikler —
-  // measureLayout'a hiç gerek kalmaz; (2) V75 zinciri yedek olarak kalır.
-  let attempts=0;
-  const attempt=()=>{
-   attempts++;
-   const scrollHandle=findNodeHandle(scrollRef.current);
-   // V87 fallback: onLayout ölçümü zaten geldiyse measureLayout'a hiç
-   // girilmeden kaydırma yapılır (bazı cihazlarda measureLayout zinciri
-   // sessizce başarısız oluyordu; kullanıcı: 'yaklaşık bin keredir
-   // söylüyorum'). onLayout gerçek cihazda RN tarafından çağrılır.
-   if(!scrollHandle||!treatmentFormRef.current){
-    const cached=treatmentLayoutYRef.current;
-    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
-    if(attempts<12)setTimeout(attempt,80);
-    return;
-   }
-   try{treatmentFormRef.current.measureLayout(scrollHandle,(_x:number,y:number)=>{
-    if(y<=0&&attempts<12){setTimeout(attempt,80);return}
-    lastTreatmentScrollRef.current=Date.now();
-    scrollRef.current?.scrollTo({y:Math.max(0,y-20),animated:true})
-   },()=>{
-    const cached=treatmentLayoutYRef.current;
-    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
-    if(attempts<12)setTimeout(attempt,80);
-   })}catch{
-    const cached=treatmentLayoutYRef.current;
-    if(cached!==null&&cached>0){scrollTreatmentIntoView(cached);return}
-    if(attempts<12)setTimeout(attempt,80)}
-  };
-  setTimeout(attempt,120);
+  // V100 (kullanıcı: 'hasta profilinde tedavi butonuna tıklayınca sayfa az
+  // aşağı iniyor ama tedavi penceresi oraya kadar focuslanmıyor — tam oraya
+  // kadar focuslanacak her zaman'): form mutlak EKRAN konumundan ölçülür —
+  // measureInWindow (V99 klavye çözümüyle aynı yöntem; iki farklı koordinat
+  // sisteminin karışması matematiksel olarak imkansız). Eski zincirin iki
+  // hatası kapatıldı: (1) form onLayout y'si KART-içi koordinattı ve üzerine
+  // scrollOffset eklenince hedef hep küçük kalıyordu (sayfa 'az aşağı'
+  // iniyordu); (2) doğru measureLayout kaydırması 400ms dedup penceresine
+  // takılıp yutuluyordu. Yeni hedef her koşulda: mevcut kaydırma + (form
+  // ekran y'si − ScrollView ekran y'si) − pay → form üstü her cihazda
+  // görünür alanın tepesine kilitlenir. Açılıştan sonra kısa bir pencere
+  // içinde (yerleşim oturana dek) ölçüm tazelenir; pencere dışında
+  // kullanıcı etkileşimi asla geri çekilmez.
+  treatmentAutoScrollUntilRef.current=Date.now()+1100;
+  scrollTreatmentIntoView(null);
+  setTimeout(()=>scrollTreatmentIntoView(null),180);
+  setTimeout(()=>scrollTreatmentIntoView(null),450);
+  setTimeout(()=>scrollTreatmentIntoView(null),750);
  }
- // V87: form kendi yerleşiminden ölçüm bildirir — measureLayout zinciri
- // başarısız olsa bile bu tetik kaydırmayı garantiler. ScrollView içindeki
- // 'onLayout' y'si İÇERİK koordinatıdır; contentOffset düşülerek sayfa
- // konumuna çevrilir. Aynı etkiyi birden fazla tetiklememesi için son
- // kaydırma zamanı damgalanır.
- const treatmentLayoutYRef=useRef<number|null>(null),lastTreatmentScrollRef=useRef(0);
- const scrollTreatmentIntoView=(y:number)=>{
-  const now=Date.now();
-  if(now-lastTreatmentScrollRef.current<400)return;
-  lastTreatmentScrollRef.current=now;
-  const offset=scrollOffsetRef.current+y-20;
-  scrollRef.current?.scrollTo({y:Math.max(0,offset),animated:true});
+ // V100: pencere içinde form yerleşimi değiştikçe ölçüm tabanlı kaydırma
+ // yenilenir (form geç açılırsa/uzarsa hedef yine tam kendisidir); pencere
+ // dışında kullanıcı etkileşimi asla geri çekilmez.
+ const treatmentAutoScrollUntilRef=useRef(0);
+ const scrollTreatmentIntoView=(eventY:number|null)=>{
+  const form=treatmentFormRef.current;
+  const fallback=()=>{
+   if(typeof eventY==="number"&&Number.isFinite(eventY)&&eventY>0)
+    scrollRef.current?.scrollTo({y:Math.max(0,eventY-24),animated:true});
+  };
+  // Ref bağlanmayan ağaçlarda (test) form ölçümü mümkün değildir — gelen
+  // y değeriyle devam; gerçek cihazda ref doludur ve ölçüm yolu kazanır.
+  if(!form){fallback();return}
+  try{
+   form.measureInWindow((fx:number,fy:number,fw:number,fh:number)=>{
+    if(!Number.isFinite(fy)){fallback();return}
+    try{
+     (scrollRef.current as any).measureInWindow((sx:number,sy:number,sw:number,sh:number)=>{
+      if(!Number.isFinite(sy)){fallback();return}
+      const target=scrollOffsetRef.current+(fy-sy)-24;
+      if(Number.isFinite(target))scrollRef.current?.scrollTo({y:Math.max(0,target),animated:true});
+     });
+    }catch{fallback()}
+   });
+  }catch{fallback()}
  };
  const onTreatmentFormLayout=(e:{nativeEvent:{layout:{y:number;height:number}}})=>{
-  const y=Number(e?.nativeEvent?.layout?.y)||0;
-  treatmentLayoutYRef.current=y;
-  if(!treatmentOpen||y<=0)return;
-  scrollTreatmentIntoView(y);
+  if(Date.now()>treatmentAutoScrollUntilRef.current)return;
+  scrollTreatmentIntoView(Number(e?.nativeEvent?.layout?.y)||null);
  };
  function newTreatment(){if(patientMutationBlocked){setMutationError('Önce bekleyen hasta silme işlemini aynı anahtarla doğrulayın.');return}if(profileUncertain||treatmentUncertain){setMutationError('Önce bekleyen profil veya tedavi işlemini sunucuyla doğrulayın.');return}if(!treatmentIntentReady||treatmentIntentBlocked){setMutationError('Önce bekleyen tedavi taslağının kontrolü tamamlanmalı.');return}if(pendingTreatment){setMutationError('Önce bekleyen tedavi işlemini aynı anahtarla doğrulayın.');return}setMutationError('');setEditingTreatment(null);setEditingTreatmentRevision(null);setTreatment(blankTreatment);setTreatmentOpen(true);scrollToTreatment()}
  async function clearBlockedTreatmentDraft(){
