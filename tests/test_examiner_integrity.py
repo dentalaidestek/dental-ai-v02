@@ -1,14 +1,4 @@
-"""Sınayıcı seti (104.379 soru) bütünlük denetimi.
-
-KANITLANAN TAHMİNLER:
-1. Sorular dosyasında CEVAP/ANAHTAR/EVIDENCE/BİRİM-HASH alanı YOKTUR
-   (held-out kuralı — tests/test_benchmark_integrity.py ile aynı disiplin).
-2. Set, paketteki TÜM bilgi birimlerini kapsar (18.746/18.746) —
-   kullanıcı kuralı: "18 bin bilginin hepsini sınayıcı olsun".
-3. Günlük dil + yazım hatası stilleri fiilen mevcut ve ölçülebilir oranda.
-4. Cevap anahtarı repoya işlenmemiştir.
-5. Üretici deterministiktir (aynı seed aynı kapsamı verir).
-"""
+"""Sınayıcı soru seti ve kalıcı öğrenme döngüsü bütünlük denetimi."""
 import json
 import re
 from pathlib import Path
@@ -67,7 +57,7 @@ def test_examiner_questions_have_no_answer_leakage():
         pytest.skip(REGEN)
     rows = _rows()
     leaked = set()
-    for row in rows[:5000]:
+    for row in rows:
         bad = FORBIDDEN_FIELDS & set(row.keys())
         if bad:
             leaked = leaked | bad
@@ -125,3 +115,72 @@ def test_examiner_answer_key_not_in_repo():
             if path.is_file() and "benchmark" in str(path):
                 pytest.fail(f"cevap anahtarı repo içinde: {path}")
     assert not (REPO_ROOT / "data" / "benchmark_key").exists()
+
+
+def _teach_gap_with(monkeypatch, teach_payload: dict):
+    """teach_gap'i sahte generate_text ile çalıştırıp DB satırlarını döndürür."""
+    import os
+    import sys
+    from datetime import timezone
+
+    from sqlmodel.sql.sqltypes import UTCDateTime
+
+    UTCDateTime.process_bind_param = lambda self, value, dialect: (
+        None if value is None else (value if value.tzinfo else value.replace(tzinfo=timezone.utc)))
+
+    import app.specialists.examiner as examiner
+
+    # examiner.generate_text doğrudan import edilir (from ... import) —
+    # yama examiner ad alanına uygulanmalı.
+    monkeypatch.setattr(examiner, "generate_text",
+                        lambda *a, **k: (json.dumps(teach_payload, ensure_ascii=False), "test"))
+
+    import tempfile
+    from sqlmodel import Session, create_engine
+    import app.specialists.memory as mem
+
+    fd, path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    engine = create_engine(f"sqlite:///{path}")
+    for t in (mem.SpecialistKnowledgeUnit, mem.SpecialistKnowledgeUnitVersion,
+              mem.SpecialistTopicRow, mem.SpecialistGap):
+        t.__table__.create(engine, checkfirst=True)
+
+    budget = examiner.SliceBudget()
+    with Session(engine) as session:
+        gap = examiner.open_gap(session, specialty_key="orthodontics",
+                                topic="test konu", subtopic="", error_kind="no_answer",
+                                detail="test eksiği", evidence={"q": "x"})
+        session.commit()
+        examiner.teach_gap(session, gap, budget)
+        session.commit()
+        from sqlmodel import select
+        units = session.exec(select(mem.SpecialistKnowledgeUnit)).all()
+        result = [(u.origin, u.statement) for u in units]
+    engine.dispose()
+    os.unlink(path)
+    return result
+
+
+def test_teach_gap_persists_units_with_statement(monkeypatch):
+    """Öğretim birimleri statement alanıyla geldiğinde runtime hafızaya yazılır."""
+    payload = {"teaching_summary": "özet", "units": [
+        {"unit_kind": "definition", "statement": "Proton pozitif yüklüdür.",
+         "details": "açıklama", "source_file": "test kaynak", "source_section": "bölüm",
+         "source_page": 1}]}
+    rows = _teach_gap_with(monkeypatch, payload)
+    assert rows and rows[0][0] == "runtime"
+    assert "Proton" in rows[0][1]
+
+
+def test_teach_gap_regression_statement_missing_fallback(monkeypatch):
+    """REGRESYON (2026-12-28): model unit'te 'statement' anahtarını atladığında
+    öğretim sessizce kayboluyordu (0 birim yazılıyordu). Artık en uzun metin
+    alanı statement olarak alınır ve birim runtime hafızaya İŞLENİR."""
+    payload = {"teaching_summary": "Proton tanımı eksikliği.", "units": [
+        {"unit_kind": "definition", "details": "Atom çekirdeğindeki proton pozitif yüklü parçacıktır.",
+         "source_file": "test kaynak", "source_section": "bölüm", "source_page": 1}]}
+    rows = _teach_gap_with(monkeypatch, payload)
+    assert rows, "statement eksik unit artık atılmamalı — öğretilen bilgi yazılmalı"
+    assert rows[0][0] == "runtime"
+    assert "proton" in rows[0][1].lower()
