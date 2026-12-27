@@ -154,6 +154,20 @@ class SpeakerAttribution(str, Enum):
     DIARIZATION_VERIFIED = "DIARIZATION_VERIFIED"
 
 
+class ClinicalVerificationStatus(str, Enum):
+    UNVERIFIED = "UNVERIFIED"
+    QUOTE_ANCHORED = "QUOTE_ANCHORED"
+    SOURCE_GROUNDED = "SOURCE_GROUNDED"
+
+
+class ClinicalUncertaintyLevel(str, Enum):
+    UNKNOWN = "UNKNOWN"
+    NONE = "NONE"
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
 class EvidenceLevel(str, Enum):
     SYSTEMATIC_REVIEW = "systematic_review"
     META_ANALYSIS = "meta_analysis"
@@ -240,6 +254,11 @@ class ClinicalFact(BaseModel):
     speaker_attribution: SpeakerAttribution = SpeakerAttribution.MODEL_INFERRED
     fdi_tooth: str | None = Field(default=None, pattern=r"^(?:[1-4][1-8]|[5-8][1-5])$")
     timestamp: str | None = Field(default=None, max_length=64)
+    source_reference: str | None = Field(default=None, max_length=200)
+    verification_status: ClinicalVerificationStatus = ClinicalVerificationStatus.UNVERIFIED
+    uncertainty_level: ClinicalUncertaintyLevel = ClinicalUncertaintyLevel.UNKNOWN
+    uncertainty_note: str | None = Field(default=None, max_length=1000)
+    provenance_note: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def _schema_11_invariants(self) -> "ClinicalFact":
@@ -250,6 +269,10 @@ class ClinicalFact(BaseModel):
             self.negated = True
         if self.speaker_attribution == SpeakerAttribution.DIARIZATION_VERIFIED:
             raise ValueError("Bu akışta diarization doğrulaması yok; MODEL_INFERRED kullan.")
+        # Legacy 1.0 payloads may omit verification_status. Derive only when
+        # a verbatim quote exists; approved anamnesis may legitimately have no quote.
+        if self.verification_status == ClinicalVerificationStatus.UNVERIFIED and self.quote and self.verification in VERIFIED_VERIFICATIONS:
+            self.verification_status = ClinicalVerificationStatus.QUOTE_ANCHORED
         return self
 
     @model_validator(mode="after")
