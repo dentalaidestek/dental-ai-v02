@@ -261,8 +261,8 @@ def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch)
     prompt = captured["prompt"]
     assert "GÖRSEL MOTOR BULGULARI" in prompt and "PERIAPICAL_RADIOLUCENCY" in prompt
     assert "[aday]" in prompt  # candidate_only görsel
-    for expected in ("speaker=family", "speaker_attribution=model_inferred",
-                     "data_state=historical", "FDI=36", "timestamp=turn:17",
+    for expected in ("speaker=family", "speaker_attribution=MODEL_INFERRED",
+                     "data_state=HISTORICAL", "FDI=36", "timestamp=turn:17",
                      "source_reference=voice-source-36",
                      "uncertainty_note=konuşmacı bağımsız doğrulanmadı",
                      "provenance_note=aile beyanı; hekim teyidi bekleniyor"):
