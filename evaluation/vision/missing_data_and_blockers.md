@@ -30,7 +30,7 @@ Verified live 2026-12-27:
 
 | Asset / source | License observed | Production rule |
 |---|---|---|
-| optional motors: liodon3, tvem11, tvem_bone_loss, tvem_canal_sinus, tvem_periapical3 | CC BY-NC 4.0 | research/control only (already enforced by `production_license_blockers()`) |
+| optional motors: liodon3, tvem11, tvem_bone_loss, tvem_canal_sinus, tvem_periapical3 | CC BY-NC 4.0 | research/control only (`production_license_blockers()` REPORTS these blockers; execution exclusion must be enforced by the caller — it is not a runtime gate) |
 | `dental_xray_seg64_80x80` (killa92/dental-x-ray-images-dataset) | CC BY-NC-SA 4.0 | research/test-track only |
 | `tl_pano` (Zenodo 18715533) | CC BY-NC-SA 2.0 | research/test-track only |
 | `oral_conditions_10735` (PMC13366888) | CC BY-NC-ND 4.0 | research/test-track only |
@@ -38,6 +38,7 @@ Verified live 2026-12-27:
 | `oral_diseases_attached` (salmansajid05/oral-diseases) | Unknown | written permission required before any commercial role |
 | `mouth_oral_diseases_80x80` (javedrashid/mouth-and-oral-diseases-mod) | Unknown | written permission required |
 | `prad_periapical` (github.com/nkicsl/PRAD) | **NO LICENSE FILE on the repo** | written permission required; treat as all-rights-reserved |
+| `intraoral_lesion_200` (PMC9696071) | **not observed at artifact** (publication-only; earlier "CC BY" note retracted 2026-12-28) | production-track use BLOCKED until a downloadable artifact + its own license are verified |
 | `memosa_oral_mucosa_30039` | mixed CC BY / CC BY-NC per cohort | must split cohorts by license before any commercial use |
 | optional motors yolo31 / insmile12 / panoreader_* | unverified (no license tag found) | license must be confirmed before any production role |
 | `bitewing_caries_748` (10.1038/s41597-025-05243-3) | DOI not resolvable (404 via handle API) | verify primary repo + license manually |
@@ -46,7 +47,7 @@ Commercial-clean verified sources (usable for production-track data):
 kaggle31 (Apache 2.0), zenodo14 (CC BY 4.0), children_pano_80x80 (CC0),
 periapical_extra_80x80 (Apache 2.0), oral_cancer_photo_80x80 (Apache 2.0),
 oral_lesion_malignancy_80x80 (Apache 2.0), oral_infection_attached (CC0),
-dentalopg1550 (CC BY 4.0), intraoral_lesion_200 (CC BY), periapical_lesions_450 /
+dentalopg1550 (CC BY 4.0), periapical_lesions_450 /
 intraoral_caries_6313_open / denpar_periapical / intraoral_crack_2026 / mio_periodontal /
 rct_pearl (CC BY 4.0 metadata; rct_pearl + intraoral_caries_6313 + boneloss_pan769 files
 RESTRICTED → approval required before use).

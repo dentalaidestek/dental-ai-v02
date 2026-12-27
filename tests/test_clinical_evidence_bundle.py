@@ -110,14 +110,54 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
         bundle = clinical_evidence_bundle(SAMPLE_PAYLOAD)
         image = bundle["images"][0]
         by_code = {e["canonical_finding_code"] or "": e for e in image["clinical_evidence"]}
+        # PANORAMIC modality + pinned motors (findings9 / oralguard4->impacted_tooth)
+        # -> pinned status is provenance-backed and allowed.
         self.assertEqual(by_code["CARIES"]["verification_status"], "PINNED_DIRECT_BASELINE")
         self.assertEqual(by_code["IMPACTED_TOOTH"]["verification_status"], "PINNED_DIRECT_BASELINE")
+
+    def test_pinned_status_requires_matching_provenance(self):
+        """CodeRabbit #286: a pinned-lane code WITHOUT matching modality+motor
+        provenance must NOT receive PINNED_DIRECT_BASELINE; the withheld reason is
+        surfaced on the item."""
+        payload = {
+            "status": "ok",
+            "images": [{
+                "ok": True, "modality": "INTRAORAL_PHOTO", "engine": "e",
+                "source_image_id": "intraoral_photo:1:x.jpg",
+                "findings": [
+                    # pinned-lane code, but intraoral modality and no pinned motor
+                    {"finding_code": "CARIES", "confidence": 0.8, "source_motor": "oral_cancer"},
+                ],
+            }],
+        }
+        bundle = clinical_evidence_bundle(payload)
+        ev = bundle["images"][0]["clinical_evidence"][0]
+        self.assertEqual(ev["verification_status"], "UNVALIDATED_IMPLEMENTED_STRATEGY")
+        self.assertIn("pinned_status_withheld_reason", ev)
+        self.assertIn("provenance", ev["pinned_status_withheld_reason"])
+
+    def test_pinned_status_withheld_without_motor(self):
+        """Pinned-lane code, PANORAMIC modality, but no motor identity at all:
+        status stays unvalidated (a lane name alone is not execution provenance)."""
+        payload = {
+            "status": "ok",
+            "images": [{
+                "ok": True, "modality": "PANORAMIC", "engine": "e",
+                "source_image_id": "panoramic:1:p.jpg",
+                "findings": [{"finding_code": "CARIES", "confidence": 0.7}],
+            }],
+        }
+        bundle = clinical_evidence_bundle(payload)
+        ev = bundle["images"][0]["clinical_evidence"][0]
+        self.assertEqual(ev["verification_status"], "UNVALIDATED_IMPLEMENTED_STRATEGY")
+        self.assertIn("pinned_status_withheld_reason", ev)
 
     def test_uncertainty_high_below_display_threshold(self):
         low = {
             "status": "ok",
             "images": [{
-                "ok": True, "modality": "PANORAMIC", "engine": "e", "findings": [
+                "ok": True, "modality": "PANORAMIC", "engine": "e", "source_image_id": "panoramic:1:p.jpg",
+                "findings": [
                     {"finding_code": "RESIDUAL_ROOT", "confidence": 0.31, "source_motor": "yolo31"},
                 ],
             }],
@@ -127,6 +167,23 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
         self.assertEqual(evidence["uncertainty"]["uncertainty"], "high")
         self.assertTrue(any("0.50" in r for r in evidence["uncertainty"]["uncertainty_reasons"]))
 
+    def test_missing_score_uses_documented_uncertainty_reasons_list_field(self):
+        """CodeRabbit #286: when a motor emits no score, the explanation travels in
+        the documented `uncertainty_reasons` LIST field (not a singular variant)."""
+        payload = {
+            "status": "ok",
+            "images": [{
+                "ok": True, "modality": "PANORAMIC", "engine": "e", "source_image_id": "panoramic:1:p.jpg",
+                "findings": [{"finding_code": "CARIES", "source_motor": "findings9"}],
+            }],
+        }
+        bundle = clinical_evidence_bundle(payload)
+        ev = bundle["images"][0]["clinical_evidence"][0]
+        self.assertIsNone(ev["prediction_score"])
+        self.assertEqual(ev["uncertainty"]["uncertainty"], "unknown")
+        self.assertEqual(ev["uncertainty"]["uncertainty_reasons"], ["no score emitted by motor"])
+        self.assertNotIn("uncertainty_reason", ev["uncertainty"])
+
     def test_teeth_carry_pinned_fdi_checkpoint_identity(self):
         bundle = clinical_evidence_bundle(SAMPLE_PAYLOAD)
         tooth = bundle["images"][0]["tooth_evidence"][0]
@@ -134,20 +191,48 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
         self.assertEqual(tooth["model"]["checkpoint_sha256"], MODEL_ASSETS["motor1_fdi"]["sha256"])
         self.assertEqual(tooth["verification_status"], "PINNED_DIRECT_BASELINE")
 
+    def test_teeth_identity_withheld_off_panoramic_lane(self):
+        """CodeRabbit #286 arch-4: FDI fields on a non-panoramic image keep their
+        geometry but must not inherit the pinned motor1_fdi checkpoint identity."""
+        payload = {
+            "status": "ok",
+            "images": [{
+                "ok": True, "modality": "INTRAORAL_PHOTO", "engine": "e",
+                "source_image_id": "intraoral_photo:1:x.jpg",
+                "teeth": [{"fdi": "11", "bbox": [1, 2, 3, 4]}],
+            }],
+        }
+        bundle = clinical_evidence_bundle(payload)
+        tooth = bundle["images"][0]["tooth_evidence"][0]
+        self.assertEqual(tooth["tooth_fdi"], "11")
+        self.assertIsNone(tooth["model"]["checkpoint_sha256"])
+        self.assertEqual(tooth["verification_status"], "UNVALIDATED_IMPLEMENTED_STRATEGY")
+        self.assertIn("identity_note", tooth["model"])
+
     def test_single_image_dict_also_accepted(self):
         single = SAMPLE_PAYLOAD["images"][0]
         bundle = clinical_evidence_bundle(single)
         self.assertEqual(len(bundle["images"]), 1)
+
+    def test_raw_single_image_without_identity_is_rejected(self):
+        """CodeRabbit #286: a raw single-image result with no source_image_id must be
+        rejected instead of silently producing a bundle with missing provenance."""
+        single = {k: v for k, v in SAMPLE_PAYLOAD["images"][0].items() if k != "source_image_id"}
+        with self.assertRaises(ValueError):
+            clinical_evidence_bundle(single)
 
     def test_every_48_code_maps_to_a_known_verification_status(self):
         for code in FINDING_CATALOG:
             lane = VALIDATION_TARGETS[code].lane
             self.assertIn(lane, {"pinned_direct", "ready_candidate", "composed_candidate", "train_required"})
             payload = {"status": "ok", "images": [{"ok": True, "modality": "PANORAMIC", "engine": "e",
-                        "findings": [{"finding_code": code, "confidence": 0.6}]}]}
+                        "source_image_id": "panoramic:1:p.jpg",
+                        "findings": [{"finding_code": code, "confidence": 0.6, "source_motor": "findings9"}]}]}
             bundle = clinical_evidence_bundle(payload)
             status = bundle["images"][0]["clinical_evidence"][0]["verification_status"]
             if lane == "pinned_direct":
+                # findings9 is a pinned checkpoint and the modality is PANORAMIC, so
+                # pinned status is provenance-backed here.
                 self.assertEqual(status, "PINNED_DIRECT_BASELINE")
             else:
                 self.assertEqual(status, "UNVALIDATED_IMPLEMENTED_STRATEGY")

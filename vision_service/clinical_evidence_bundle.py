@@ -22,6 +22,20 @@ wraps existing payloads. Vision findings are presented as IMAGE EVIDENCE with
 uncertainty - never as a definitive clinical diagnosis. Downstream academic agents and
 the clinical motor must treat `is_definitive_diagnosis=false` as binding.
 
+PROVENANCE RULE (CodeRabbit #286 finding "Require matching provenance before assigning
+pinned-baseline status"): `PINNED_DIRECT_BASELINE` may only be assigned when the
+producing result itself carries matching identity evidence - the modality is PANORAMIC
+(the only modality the pinned panorama motors run on) AND the item's motor resolves to
+a pinned first-party checkpoint in MODEL_ASSETS. A motor name alone (e.g. an intraoral
+result mentioning a motor) is NOT execution provenance: verification of a downloaded
+release file does not verify the worker that answered. When identity evidence is
+missing, the status stays UNVALIDATED and the reason is surfaced in uncertainty_reasons.
+
+IMAGE IDENTITY RULE (CodeRabbit #286 finding "Require image identity for raw
+single-image results"): a raw single-image dict (no 'images' key) is accepted only when
+it carries a non-empty source_image_id; otherwise the conversion raises ValueError.
+The image and its findings must never receive a missing provenance value.
+
 The authoritative ClinicalEvidenceBundle schema is owned by the integration
 coordinator team (ai-motor/00). When their contract lands, this module adapts to it;
 the field names below follow the coordination record's current field list.
@@ -64,8 +78,14 @@ def _checkpoint_info(motor_key: str | None) -> dict[str, Any]:
     }
 
 
-def _code_state(finding_code: str | None) -> dict[str, str]:
-    """Verification/unsupported classification for one canonical finding code."""
+def _code_state(finding_code: str | None, *, modality: str | None, motor_key: str | None) -> dict[str, Any]:
+    """Verification/unsupported classification for one canonical finding code.
+
+    CodeRabbit #286: PINNED_DIRECT_BASELINE requires matching provenance — the
+    modality must be PANORAMIC (the only lane the pinned panorama motors run on)
+    AND the item's motor must resolve to a pinned first-party checkpoint in
+    MODEL_ASSETS. Without that identity evidence the status stays unvalidated.
+    """
     if not finding_code:
         return {"verification_status": "UNRESOLVED_NO_CODE"}
     if finding_code not in FINDING_CATALOG:
@@ -74,14 +94,30 @@ def _code_state(finding_code: str | None) -> dict[str, str]:
     if not target:
         return {"verification_status": "UNSUPPORTED_CODE"}
     if target.lane == "pinned_direct":
-        return {"verification_status": "PINNED_DIRECT_BASELINE"}
+        checkpoint = _checkpoint_info(motor_key)
+        if modality == "PANORAMIC" and checkpoint["checkpoint_sha256"] is not None:
+            return {"verification_status": "PINNED_DIRECT_BASELINE"}
+        return {
+            "verification_status": "UNVALIDATED_IMPLEMENTED_STRATEGY",
+            "pinned_status_withheld_reason": (
+                "pinned_direct lane reached, but the producing result lacks matching "
+                f"provenance (modality={modality!r}, motor={motor_key!r} resolves to "
+                "no pinned checkpoint); a motor name is not execution provenance"
+            ),
+        }
     return {"verification_status": "UNVALIDATED_IMPLEMENTED_STRATEGY"}
 
 
 def _uncertainty_for(confidence: float | None, verification_status: str) -> dict[str, Any]:
-    """Deterministic, honest uncertainty description; no fabricated probabilities."""
+    """Deterministic, honest uncertainty description; no fabricated probabilities.
+
+    CodeRabbit #286 "Keep the uncertainty field name consistent": the list field is
+    always named `uncertainty_reasons`, including the missing-score case, so consumers
+    can read one field unconditionally.
+    """
     if confidence is None:
-        return {"uncertainty": "unknown", "uncertainty_reason": "no score emitted by motor",
+        return {"uncertainty": "unknown",
+                "uncertainty_reasons": ["no score emitted by motor"],
                 "score_is_calibrated_probability": False}
     reasons: list[str] = []
     if verification_status != "PINNED_DIRECT_BASELINE":
@@ -100,13 +136,13 @@ def _bundle_item(item: dict[str, Any], image_source: dict[str, Any]) -> dict[str
     if not isinstance(item, dict):
         return None
     raw_code = item.get("finding_code") or item.get("code")
-    code_state = _code_state(raw_code)
+    motor_key = item.get("source_motor") or item.get("motor")
+    code_state = _code_state(raw_code, modality=image_source.get("modality"), motor_key=motor_key)
     confidence = item.get("confidence", item.get("score"))
     try:
         confidence = round(float(confidence), 4) if confidence is not None else None
     except (TypeError, ValueError):
         confidence = None
-    motor_key = item.get("source_motor") or item.get("motor")
     checkpoint = _checkpoint_info(motor_key)
     uncertainty = _uncertainty_for(confidence, code_state["verification_status"])
     label, category = FINDING_CATALOG.get(raw_code, (item.get("label"), None))
@@ -134,6 +170,9 @@ def _bundle_item(item: dict[str, Any], image_source: dict[str, Any]) -> dict[str
         "confidence": confidence,
         "uncertainty": uncertainty,
         "verification_status": code_state["verification_status"],
+        # Pinned status withheld for a pinned-lane code is always explained here.
+        **({"pinned_status_withheld_reason": code_state["pinned_status_withheld_reason"]}
+           if "pinned_status_withheld_reason" in code_state else {}),
         # Master-schema review_state hint (Team 00 bridge maps this key explicitly).
         # All four vision-side states are machine-origin screening evidence that a
         # clinician has not reviewed, so the honest master review_state is always
@@ -161,6 +200,14 @@ def clinical_evidence_bundle(structured_payload: dict[str, Any]) -> dict[str, An
     """
     images = structured_payload.get("images") if isinstance(structured_payload, dict) else None
     if images is None and isinstance(structured_payload, dict) and structured_payload.get("modality"):
+        # Raw single-image result (CodeRabbit #286 "Require image identity for raw
+        # single-image results"): reject results without a source identity so the
+        # image and its findings never receive a missing provenance value.
+        if not structured_payload.get("source_image_id"):
+            raise ValueError(
+                "raw single-image result carries no source_image_id; image identity "
+                "is mandatory for a ClinicalEvidenceBundle"
+            )
         images = [structured_payload]
     images = images or []
 
@@ -194,7 +241,8 @@ def clinical_evidence_bundle(structured_payload: dict[str, Any]) -> dict[str, An
         evidence = []
         for item in items:
             raw_code = item.get("finding_code") or item.get("code")
-            state = _code_state(raw_code)
+            motor_key = item.get("source_motor") or item.get("motor")
+            state = _code_state(raw_code, modality=image_source.get("modality"), motor_key=motor_key)
             if state["verification_status"] == "UNSUPPORTED_CODE" and raw_code and raw_code not in seen_unsupported:
                 seen_unsupported.add(raw_code)
                 bundle["unsupported_classes"].append({
@@ -216,6 +264,12 @@ def clinical_evidence_bundle(structured_payload: dict[str, Any]) -> dict[str, An
                 evidence.append(bundled)
 
         teeth = image.get("teeth") or []
+        # FDI tooth evidence: the pinned motor1_fdi checkpoint runs on the panoramic
+        # lane (vision_service.pipeline.analyze_panorama). A non-panoramic image that
+        # still carries a teeth list is NOT execution provenance for the pinned FDI
+        # identity (CodeRabbit #286 architecture finding 4): keep the FDI fields but
+        # mark the checkpoint identity unknown instead of substituting the pinned SHA.
+        fdi_pinned = image_source.get("modality") == "PANORAMIC"
         bundle["images"].append({
             "modality": image_source["modality"],
             "image_source": image_source["image_source"],
@@ -227,12 +281,19 @@ def clinical_evidence_bundle(structured_payload: dict[str, Any]) -> dict[str, An
                     "tooth_fdi": t.get("fdi") or t.get("tooth_fdi"),
                     "bounding_box": t.get("bbox"),
                     "segmentation_polygon": t.get("polygon") or t.get("segmentation"),
-                    "model": {"engine": _FDI_ENGINE_NAME,
-                              "model_id": "motor1_fdi",
-                              "checkpoint_sha256": MODEL_ASSETS["motor1_fdi"]["sha256"],
-                              "release_tag": MODEL_ASSETS["motor1_fdi"]["release_tag"],
-                              "commercial_use_allowed": True},
-                    "verification_status": "PINNED_DIRECT_BASELINE",
+                    "model": ({"engine": _FDI_ENGINE_NAME,
+                               "model_id": "motor1_fdi",
+                               "checkpoint_sha256": MODEL_ASSETS["motor1_fdi"]["sha256"],
+                               "release_tag": MODEL_ASSETS["motor1_fdi"]["release_tag"],
+                               "commercial_use_allowed": True}
+                              if fdi_pinned else
+                              {"engine": image_source.get("engine"),
+                               "model_id": "motor1_fdi",
+                               "checkpoint_sha256": None,
+                               "release_tag": None,
+                               "commercial_use_allowed": None,
+                               "identity_note": "FDI fields preserved but pinned motor1_fdi identity not asserted: producing modality is not the panoramic lane"}),
+                    "verification_status": "PINNED_DIRECT_BASELINE" if fdi_pinned else "UNVALIDATED_IMPLEMENTED_STRATEGY",
                 }
                 for t in teeth if isinstance(t, dict)
             ],

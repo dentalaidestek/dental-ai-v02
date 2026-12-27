@@ -759,9 +759,10 @@
         "access_right": "restricted",
         "provider": "zenodo"
       },
-      "verified_accessible": true,
+      "verified_accessible": false,
       "license_observed": "cc-by-nc-sa-2.0",
-      "verified_at_utc": "2026-12-27T17:08:09Z"
+      "verified_at_utc": "2026-12-27T17:08:09Z",
+      "accessibility_note": "CORRECTED 2026-12-28 (CodeRabbit #286): record is RESTRICTED with 0 downloadable files; previously mis-flagged verified_accessible=true. Counts as inaccessible until approval."
     },
     "intraoral_crack_2026": {
       "key": "intraoral_crack_2026",
@@ -816,9 +817,15 @@
     }
   },
   "summary": {
-    "verified_accessible": 21,
-    "not_accessible_or_gated": 14,
-    "probe_notes": "Roboflow bot-gated (403); HF rate-limited (429); restricted Zenodo counted inaccessible; licenses recorded only when machine-readable."
+    "verified_accessible": 20,
+    "not_accessible_or_gated": 15,
+    "probe_notes": "Roboflow bot-gated (403); HF rate-limited (429); restricted Zenodo counted inaccessible; licenses recorded only when machine-readable.",
+    "restricted_sources_blockers": [
+      "boneloss_pan769",
+      "intraoral_caries_6313",
+      "rct_pearl",
+      "tl_pano"
+    ]
   },
-  "regenerated_utc": "2026-12-27T17:10:29Z"
+  "regenerated_utc": "2026-12-28T20:35:00Z"
 }

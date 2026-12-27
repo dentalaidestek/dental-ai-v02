@@ -13,7 +13,7 @@ Input: synthetic 800x400 grayscale PNG (~transport/latency smoke, not clinical).
 | Metric | Value |
 |---|---|
 | Cold start (first call after idle) | **18.35 s** |
-| Warm median (5 sequential calls) | **3.48 s/call** |
+| Warm median (calls 2–5, cold start excluded) | **3.41 s/call** (overall median incl. cold: 3.48 s) |
 | Warm range | 3.15 – 3.59 s |
 | Wire envelope | `fdi, findings9, oralguard4, impacted, modality` |
 | Route preflight (empty body) | HTTP 422 in 4.76 s (validation path reachable) |
@@ -63,9 +63,13 @@ Per the cost brief: a smaller model may replace the current one only if quality 
 - `structured_vision_payload` fingerprint cache (path+mtime+revision) prevents repeat
   inference of the same image within a session.
 - TVEM (paid/remote pass) is started once per panorama and reused for helper extraction
-  (ThreadPool future), never called twice.
-- Weak/control motors run **only** when a matching weak candidate exists
-  (`skipped_no_matching_weak_candidate`) — no unconditional multi-model fan-out.
+  (ThreadPool future), never called twice. Note: the TVEM future is SUBMITTED before the
+  weak-candidate list is constructed, so a paid/remote call can occur even when no weak
+  candidate ends up needing it (its result is simply not consumed in that case).
+- `skipped_no_matching_weak_candidate` applies to the TARGETED control motors only:
+  installed helper motors (e.g. yolo31, insmile12 weights) may still run in their helper
+  role even when `weak_codes` is empty. No unconditional multi-model fan-out happens for
+  the targeted control path.
 - Upload limits: 25 MiB / image, 40 Mpixels, 210 MiB request cap — bounded network cost.
 
 ## 5. Concurrency
@@ -73,17 +77,20 @@ Per the cost brief: a smaller model may replace the current one only if quality 
 - Modal worker: `WorkGate(1)` — one in-flight vision inference per process; concurrent
   requests beyond 1 get HTTP 503 + Retry-After 2 s (measured behavior of the FastAPI app
   contract; horizontal scaling is a Modal deployment setting, unchanged by this branch).
-- The production line therefore sustains ~1 image / 3.5 s per warm worker
-  (~17 images/min/worker theoretical peak; real clinical images with full detections may
-  run slower and should be re-measured on a GPU runtime).
+- The numbers above describe the LOCAL FastAPI code contract. No concurrent-load test was
+  run against the deployed Modal service, so no Modal concurrency/throughput claim is
+  made here; the ~17 images/min/worker figure is a code-level arithmetic ceiling for a
+  single warm worker, not a measurement. Real clinical images with full detections may run
+  slower and must be re-measured on a GPU runtime.
 
 ## 6. To-measure on the Kaggle GPU runtime (commands provided, not yet run)
 
 ```bash
-# on Kaggle T4, inside the repo:
-python - <<'PY'
-import torch, time, ultralytics
+# on Kaggle T4, inside the repo (pass the sample image explicitly):
+python - <<'PY' -- /path/to/sample_panorama.png
+import sys, torch, time, ultralytics
 from vision_service.engine import analyze
+sample_panorama_path = sys.argv[-1]
 t0=time.perf_counter(); out=analyze(sample_panorama_path); t1=time.perf_counter()
 print('infer_s', round(t1-t0,2), 'teeth', out['tooth_count'])
 print('gpu_mem_allocated_mb', round(torch.cuda.max_memory_allocated()/1e9*1024,1))

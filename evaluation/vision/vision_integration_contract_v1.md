@@ -73,7 +73,7 @@ it and this document updated with a diff.
 | Coordination brief requirement | Bundle field | Notes |
 |---|---|---|
 | Modality | `modality` | per-image modality of the finding |
-| Canonical finding code | `canonical_finding_code` | one of the 48 catalog codes (+ intraoral/periapical canonical sets); unknown codes → `unsupported_classes` |
+| Canonical finding code | `canonical_finding_code` | **scope (honest, 2026-12-28):** `_code_state()` currently checks ONLY the 48-code panoramic catalog (`FINDING_CATALOG`). Intraoral/periapical canonical sets are NOT implemented yet: codes such as `VISIBLE_CARIES` or `APICAL_PERIODONTITIS_PAI` are classified `UNSUPPORTED_CODE` and listed in `unsupported_classes` until modality-specific classification is implemented. Unknown codes → `unsupported_classes` |
 | Prediction score | `prediction_score` (alias `confidence`) | raw detector score, rounded 4 dp; NOT calibrated |
 | Bounding box / segmentation | `bounding_box`, `segmentation_polygon` | pixel xyxy + polygon points; may be `null` for image-level findings |
 | Model + checkpoint version | `model.engine`, `model.motor`, `model.model_id`, `model.checkpoint_sha256`, `model.release_tag`, `model.commercial_use_allowed` | motor alias `oralguard4` resolves to pinned `impacted_tooth` asset |

@@ -97,7 +97,7 @@ attempt 1: HTTP 200 in 18.35s   (cold start)
 attempt 2: HTTP 200 in  3.59s
 attempt 3: HTTP 200 in  3.34s
 attempt 4: HTTP 200 in  3.15s
-attempt 5: HTTP 200 in  3.48s   -> warm median 3.48 s/call
+attempt 5: HTTP 200 in  3.48s   -> warm median (calls 2-5) 3.41 s/call; overall median incl. cold 3.48 s
 response keys: fdi, findings9, oralguard4, impacted, modality
 ```
 
