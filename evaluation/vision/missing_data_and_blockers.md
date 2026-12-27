@@ -1,0 +1,97 @@
+# Missing Data and Blockers — Vision Team (Team 10)
+
+**Branch:** `ai-motor/10-kaggle-vision-20261227` · **Date:** 2026-12-27
+Statuses follow the project rule: `DATA_INSUFFICIENT` is written explicitly, never silently
+omitted. "L0" = blocks production candidate promotion; "L1" = blocks specific targets;
+"L2" = operational/coordination blocker.
+
+---
+
+## 1. DATA_INSUFFICIENT targets (locked test pool)
+
+Historical 80x80 V4 artifact (570 locked cases / 564 unique hashes, run 2026-09-23):
+**62 of 80 targets were TEST_DATA_INSUFFICIENT.** The 17 targets with real 30-case results
+are in `baseline_vs_current_report.md`; 1 ACCEPT (TOOTH_DISCOLORATION, intraoral).
+
+Top missing-data needs (15 positive + 15 negative per target, patient-disjoint, license-clean):
+
+| Target group | Specific missing needs |
+|---|---|
+| Panoramic endo-quality | UNDERFILLED_ROOT_CANAL, OVERFILLED_ROOT_CANAL, BROKEN_ENDO_INSTRUMENT — no public panoramic GT confirmed; RCT-PEARL (Zenodo, restricted) is the only deep source and requires manual approval |
+| Panoramic pathology subtypes | PERIAPICAL_RADIOPACITY, WIDENED_PDL, LOSS_OF_LAMINA_DURA, CONDENSING_OSTEITIS_PATTERN, EXTERNAL/INTERNAL_ROOT_RESORPTION, ROOT_DILACERATION, ROOT_FRACTURE, JAW_RADIOLUCENT/RADIOPAQUE/MIXED_DENSITY_LESION — each needs a dedicated annotated source; generic helpers are not substitutes |
+| Panoramic periodontal | HORIZONTAL/VERTICAL_BONE_LOSS and FURCATION_BONE_LOSS need geometry-grade GT (CEJ/crest); Zenodo restricted records (boneloss_pan769) and gated PRAD/Pandent require approval |
+| TMJ | CONDYLAR_FLATTENING, CONDYLAR_EROSION — no public panoramic checkpoint or clean GT confirmed (Roboflow TMJ project unverifiable from sandbox: bot-gated 403) |
+| Bitewing | 9 targets (CARIES has 2 public sources; others insufficient) — bitewing_caries_748's DOI did NOT resolve via the handle API (404): primary repository must be re-located manually |
+| Periapical (PAI) | PRAD (5,000 images) is gated-by-application; only 2 accessible small sources cover it partially |
+
+## 2. License / commercial-use blockers (L0 — must not become production dependencies)
+
+Verified live 2026-12-27:
+
+| Asset / source | License observed | Production rule |
+|---|---|---|
+| optional motors: liodon3, tvem11, tvem_bone_loss, tvem_canal_sinus, tvem_periapical3 | CC BY-NC 4.0 | research/control only (already enforced by `production_license_blockers()`) |
+| `dental_xray_seg64_80x80` (killa92/dental-x-ray-images-dataset) | CC BY-NC-SA 4.0 | research/test-track only |
+| `tl_pano` (Zenodo 18715533) | CC BY-NC-SA 2.0 | research/test-track only |
+| `oral_conditions_10735` (PMC13366888) | CC BY-NC-ND 4.0 | research/test-track only |
+| `bitewing_caries_100_multiannotator` (Mendeley 4fbdxs7s7w) | CC BY-NC 3.0 | research/test-track only |
+| `oral_diseases_attached` (salmansajid05/oral-diseases) | Unknown | written permission required before any commercial role |
+| `mouth_oral_diseases_80x80` (javedrashid/mouth-and-oral-diseases-mod) | Unknown | written permission required |
+| `prad_periapical` (github.com/nkicsl/PRAD) | **NO LICENSE FILE on the repo** | written permission required; treat as all-rights-reserved |
+| `memosa_oral_mucosa_30039` | mixed CC BY / CC BY-NC per cohort | must split cohorts by license before any commercial use |
+| optional motors yolo31 / insmile12 / panoreader_* | unverified (no license tag found) | license must be confirmed before any production role |
+| `bitewing_caries_748` (10.1038/s41597-025-05243-3) | DOI not resolvable (404 via handle API) | verify primary repo + license manually |
+
+Commercial-clean verified sources (usable for production-track data):
+kaggle31 (Apache 2.0), zenodo14 (CC BY 4.0), children_pano_80x80 (CC0),
+periapical_extra_80x80 (Apache 2.0), oral_cancer_photo_80x80 (Apache 2.0),
+oral_lesion_malignancy_80x80 (Apache 2.0), oral_infection_attached (CC0),
+dentalopg1550 (CC BY 4.0), intraoral_lesion_200 (CC BY), periapical_lesions_450 /
+intraoral_caries_6313_open / denpar_periapical / intraoral_crack_2026 / mio_periodontal /
+rct_pearl (CC BY 4.0 metadata; rct_pearl + intraoral_caries_6313 + boneloss_pan769 files
+RESTRICTED → approval required before use).
+
+## 3. Access blockers (live-probed 2026-12-27)
+
+- **Roboflow universe projects (7):** HTTP 403 bot-gate from the build sandbox — cannot be
+  verified unattended; a browser session must confirm export rights, exact labels and
+  versions before any locked-pool use.
+- **Hugging Face gated datasets:** MouthCare/intraoral-sample (auto-approval gate) and
+  Desperado1103/Pandent (manual gate) — API rate-limited (429) at probe time; both require
+  the approval flow in any case, so they remain non-automatic.
+- **Restricted Zenodo records (3):** intraoral_caries_6313, rct_pearl, boneloss_pan769 —
+  metadata public (CC BY 4.0) but file downloads restricted; approval needed.
+- **Kaggle kernel outputs:** API returns 404 — no retained run outputs; the only retained
+  state is the embedded artifact (decoded, hash recorded).
+
+## 4. Process/coordination blockers
+
+1. **No authoritative ClinicalEvidenceBundle schema in the repo** (search: 0 results) and no
+   `ai-motor/00-*` branch / coordination issue existed at start of work. Vision contract
+   shipped as PROPOSAL v1 (`vision_integration_contract_v1.md`); Team 00 must confirm.
+2. **Training-leakage audit gap:** `training_leakage_audit = UNKNOWN_NO_TRAIN_MANIFEST` in
+   the V4 artifact — the vision48 training line has never produced a train-hash manifest.
+   Obligation before any new model is compared on the locked pool: export a SHA-256 manifest
+   of every training image and run `assert_training_pool_clean` against the 564-hash
+   exclusion set.
+3. **Training resumability gap:** `vision48_specialists.py` defaults its workspace to a
+   Colab Drive path that is unreachable from Kaggle; before the next GPU session the
+   workspace must be pinned to a persistent Kaggle Dataset (or the Drive must be attached).
+4. **Label-semantics risks to keep explicit:** never merge class synonyms without a written
+   mapping; "periapical infection" maps to PERIAPICAL_RADIOLUCENCY (V4.2 rule) but
+   "Wisdom Tooth" must never become IMPACTED_TOOTH; TMJ "FLATTENED" is not
+   CONDYLAR_FLATTENING until anatomy semantics are verified.
+5. **GPU quota:** Kaggle T4 quota is the only existing free compute; long-run continuation
+   must be scheduled so it does not collide with the other teams' needs.
+
+## 5. Immediately actionable next steps (priority order)
+
+1. Team 00 publishes the authoritative bundle schema → adapt adapter (single file + tests).
+2. Owner runs the V4.3 continuation notebook (prepared in this iteration) via Save & Run All
+   on Kaggle — the six new sources were verified accessible today; two carry non-commercial
+   or unknown licenses and stay out of any production recommendation.
+3. Run `vision48_specialists.py` on Kaggle GPU with a persistent workspace; export
+   best.pt + SHA-256 + mAP50/mAP50-95 + train-hash manifest; re-run the SAME locked pool and
+   use `compare_reports` for the old-vs-new comparison.
+4. Secure approvals for the 3 restricted/gated high-value sources (PRAD, RCT-PEARL,
+   boneloss_pan769, MouthCare) — they unblock 3 of the biggest DATA_INSUFFICIENT groups.

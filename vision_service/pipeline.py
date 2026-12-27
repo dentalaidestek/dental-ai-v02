@@ -70,12 +70,6 @@ def _detector_outputs(*, image_path: str, model_key: str, conf: float, iou: floa
     class_count = len(names) if hasattr(names, "__len__") else None
     findings: list[dict] = []
     helpers: list[dict] = []
-    try:
-        anatomy_contours = extract_panorama_anatomy(image_path, teeth)
-    except Exception as exc:
-        anatomy_contours = {}
-        # Anatomy extraction is display support only; never fail diagnostic motors.
-        anatomy_warning = {"motor":"panorama_anatomy","error_type":type(exc).__name__,"message":str(exc)}
 
     for box, score, class_id in zip(boxes, scores, classes):
         raw_class = _name_for(names, int(class_id))
