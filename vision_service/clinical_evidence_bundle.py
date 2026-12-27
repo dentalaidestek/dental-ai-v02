@@ -134,6 +134,11 @@ def _bundle_item(item: dict[str, Any], image_source: dict[str, Any]) -> dict[str
         "confidence": confidence,
         "uncertainty": uncertainty,
         "verification_status": code_state["verification_status"],
+        # Master-schema review_state hint (Team 00 bridge maps this key explicitly).
+        # All four vision-side states are machine-origin screening evidence that a
+        # clinician has not reviewed, so the honest master review_state is always
+        # UNREVIEWED; the vision-side lane name travels in verification_status.
+        "review_state": "unreviewed",
         "evidence_type": item.get("evidence_type") or "direct",
         "candidate_only": bool(item.get("candidate_only", False)),
         "fusion_supported": bool(item.get("fusion_supported", False)),
@@ -232,6 +237,10 @@ def clinical_evidence_bundle(structured_payload: dict[str, Any]) -> dict[str, An
                 for t in teeth if isinstance(t, dict)
             ],
             "clinical_evidence": evidence,
+            # Bridge-compatibility alias: the coordinator bridge
+            # (app/unified_engine_bridges.vision_evidence_from_team10_bundle, Team 00)
+            # iterates image["findings"]. Same list object, two keys; keep both in sync.
+            "findings": evidence,
             "warnings": image.get("warnings") if isinstance(image.get("warnings"), list) else [],
             "status": image.get("status"),
         })

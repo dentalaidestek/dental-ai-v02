@@ -160,5 +160,64 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
             self.assertIn(blocker, gate["optional_production_license_blockers"])
 
 
+class Team00BridgeCompatTests(unittest.TestCase):
+    """Regression guard for the coordinator bridge (app/unified_engine_bridges.py).
+
+    The Team 00 bridge `vision_evidence_from_team10_bundle` iterates
+    image["findings"] on our bundle output. Before 2026-12-27 we only emitted
+    "clinical_evidence", so the bridge picked up ZERO items — an integration
+    contract break found during the cross-team audit. These tests keep the
+    bridge's exact item-discovery logic against our real output shape.
+    """
+
+    @staticmethod
+    def _bridge_items(node):
+        # Verbatim item-discovery logic from app/unified_engine_bridges.py (Team 00).
+        if isinstance(node, dict):
+            images = node.get("images")
+            if isinstance(images, list):
+                out = []
+                for image in images:
+                    if not isinstance(image, dict):
+                        continue
+                    for item in image.get("findings") or []:
+                        if isinstance(item, dict):
+                            merged = dict(item)
+                            merged["_image"] = image
+                            out.append(merged)
+                return out
+            item = node.get("canonical_finding_code") or node.get("finding_code")
+            if item:
+                return [node]
+        return []
+
+    def test_bridge_discovers_every_bundle_finding(self):
+        bundle = clinical_evidence_bundle(SAMPLE_PAYLOAD)
+        items = self._bridge_items(bundle)
+        # 4 findings in the sample (2 canonical, 1 unsupported, 1 unresolved)
+        self.assertEqual(len(items), 4, "bridge must see every finding, unsupported and unresolved included")
+
+    def test_findings_alias_is_same_list_as_clinical_evidence(self):
+        bundle = clinical_evidence_bundle(SAMPLE_PAYLOAD)
+        image = bundle["images"][0]
+        self.assertIs(image["findings"], image["clinical_evidence"])
+
+    def test_bridge_visible_fields_present(self):
+        bundle = clinical_evidence_bundle(SAMPLE_PAYLOAD)
+        items = self._bridge_items(bundle)
+        caries = next(e for e in items if e.get("canonical_finding_code") == "CARIES")
+        self.assertIn("prediction_score", caries)
+        self.assertIn("bounding_box", caries)
+        self.assertIn("model", caries)
+        self.assertIn("checkpoint_sha256", caries["model"])
+        self.assertIn("review_state", caries)
+        # All vision-side machine evidence is clinician-unreviewed in master terms.
+        self.assertEqual(caries["review_state"], "unreviewed")
+        unsupported = next(e for e in items if e.get("verification_status") == "UNSUPPORTED_CODE")
+        self.assertTrue(unsupported["canonical_finding_code"])
+        unresolved = next(e for e in items if e.get("verification_status") == "UNRESOLVED_NO_CODE")
+        self.assertIsNotNone(unresolved.get("finding_label"))
+
+
 if __name__ == "__main__":
     unittest.main()
