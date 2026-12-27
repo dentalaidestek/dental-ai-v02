@@ -11,6 +11,7 @@ Branch `ai-motor/10-kaggle-vision-20261227` · base `origin/main` @ `adcfe0601b`
 | `independent_test_results.md` | Real captured test outputs: 34/34 pytest PASSED, 3/3 SHA-256 match, live Modal latency, Kaggle API verification, and explicit "what was NOT run" | pytest -v capture + curl measurements |
 | `modal_latency_measurements.json` + `modal_smoke_response.json` | 5-call latency series (cold 18.35 s, warm median 3.48 s) + response envelope of the live inference service | Live POSTs against the Modal endpoint |
 | `vision_integration_contract_v1.md` | PROPOSAL v1 of the vision-side ClinicalEvidenceBundle (add-only adapter, `is_definitive_diagnosis=false`, verification statuses, unsupported/unresolved surfacing) + open items for Team 00 | Field list from the coordination brief; adapter in `vision_service/clinical_evidence_bundle.py` |
+| `kaggle_v43_launch.json` | V4.3 continuation kernel launch record (new slug, async T4 run, honesty notes) | Kaggle API push 2026-12-27 |
 | `missing_data_and_blockers.md` | DATA_INSUFFICIENT target groups, license/commercial blockers (L0), access blockers, process blockers, prioritized next steps | Aggregation of the verified evidence files |
 
 Key code deliverables on this branch (outside this folder):
