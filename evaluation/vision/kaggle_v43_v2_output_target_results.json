@@ -1,0 +1,760 @@
+{
+  "INTRAORAL_PHOTO:VISIBLE_CARIES": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "VISIBLE_CARIES",
+    "TP": 14,
+    "FN": 1,
+    "TN": 8,
+    "FP": 7,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "DENTAL_ABRASION": {
+        "count": 4,
+        "max_confidence": 0.941
+      },
+      "HYPODONTIA_CANDIDATE": {
+        "count": 2,
+        "max_confidence": 0.5452
+      },
+      "ORAL_ULCER_CANDIDATE": {
+        "count": 1,
+        "max_confidence": 0.5161
+      },
+      "VISIBLE_CARIES": {
+        "count": 30,
+        "max_confidence": 0.9757
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:33:08Z"
+  },
+  "INTRAORAL_PHOTO:GINGIVAL_INFLAMMATION": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "GINGIVAL_INFLAMMATION",
+    "TP": 12,
+    "FN": 3,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": null,
+    "tested_cases": 30,
+    "errors": [],
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-22T21:58:45Z"
+  },
+  "INTRAORAL_PHOTO:TOOTH_DISCOLORATION": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "TOOTH_DISCOLORATION",
+    "TP": 13,
+    "FN": 2,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": null,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "CALCULUS": {
+        "count": 1,
+        "max_confidence": 0.7431
+      },
+      "DENTAL_ABRASION": {
+        "count": 7,
+        "max_confidence": 0.958
+      },
+      "TOOTH_DISCOLORATION": {
+        "count": 11,
+        "max_confidence": 0.969
+      },
+      "VISIBLE_CARIES": {
+        "count": 2,
+        "max_confidence": 0.7086
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "ACCEPT",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:33:31Z"
+  },
+  "INTRAORAL_PHOTO:ORAL_ULCER_CANDIDATE": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "ORAL_ULCER_CANDIDATE",
+    "TP": 13,
+    "FN": 2,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "ORAL_ULCER_CANDIDATE": {
+        "count": 13,
+        "max_confidence": 0.9247
+      },
+      "VISIBLE_CARIES": {
+        "count": 2,
+        "max_confidence": 0.9238
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:34:00Z"
+  },
+  "PANORAMIC:RESIDUAL_ROOT": {
+    "modality": "PANORAMIC",
+    "finding_code": "RESIDUAL_ROOT",
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-22T22:43:48Z"
+  },
+  "PANORAMIC:ORTHODONTIC_APPLIANCE": {
+    "modality": "PANORAMIC",
+    "finding_code": "ORTHODONTIC_APPLIANCE",
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-22T22:45:20Z"
+  },
+  "PANORAMIC:MISSING_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "MISSING_TOOTH",
+    "TP": 2,
+    "FN": 13,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 19,
+        "max_confidence": 0.8565
+      },
+      "CARIES": {
+        "count": 28,
+        "max_confidence": 0.8905
+      },
+      "CROWN": {
+        "count": 10,
+        "max_confidence": 0.916
+      },
+      "DEEP_CARIES": {
+        "count": 8,
+        "max_confidence": 0.8622
+      },
+      "FILLING": {
+        "count": 26,
+        "max_confidence": 0.8742
+      },
+      "IMPACTED_TOOTH": {
+        "count": 38,
+        "max_confidence": 0.8923
+      },
+      "IMPLANT": {
+        "count": 17,
+        "max_confidence": 0.7463
+      },
+      "MISSING_TOOTH": {
+        "count": 3,
+        "max_confidence": 0.8183
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 1,
+        "max_confidence": 0.7715
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 20,
+        "max_confidence": 0.7915
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:18:48Z"
+  },
+  "PANORAMIC:IMPACTED_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "IMPACTED_TOOTH",
+    "TP": 13,
+    "FN": 2,
+    "TN": 12,
+    "FP": 3,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 9,
+        "max_confidence": 0.9139
+      },
+      "CARIES": {
+        "count": 43,
+        "max_confidence": 0.8808
+      },
+      "CROWN": {
+        "count": 16,
+        "max_confidence": 0.9289
+      },
+      "DEEP_CARIES": {
+        "count": 7,
+        "max_confidence": 0.8981
+      },
+      "FILLING": {
+        "count": 57,
+        "max_confidence": 0.877
+      },
+      "IMPACTED_TOOTH": {
+        "count": 36,
+        "max_confidence": 0.922
+      },
+      "IMPLANT": {
+        "count": 5,
+        "max_confidence": 0.7982
+      },
+      "MISSING_TOOTH": {
+        "count": 3,
+        "max_confidence": 0.859
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 6,
+        "max_confidence": 0.8734
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 33,
+        "max_confidence": 0.833
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:20:23Z"
+  },
+  "PANORAMIC:FILLING": {
+    "modality": "PANORAMIC",
+    "finding_code": "FILLING",
+    "TP": 10,
+    "FN": 5,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 2,
+        "max_confidence": 0.867
+      },
+      "CARIES": {
+        "count": 28,
+        "max_confidence": 0.8453
+      },
+      "CROWN": {
+        "count": 9,
+        "max_confidence": 0.8784
+      },
+      "DEEP_CARIES": {
+        "count": 2,
+        "max_confidence": 0.657
+      },
+      "FILLING": {
+        "count": 33,
+        "max_confidence": 0.8754
+      },
+      "IMPACTED_TOOTH": {
+        "count": 52,
+        "max_confidence": 0.8666
+      },
+      "MISSING_TOOTH": {
+        "count": 3,
+        "max_confidence": 0.8504
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 1,
+        "max_confidence": 0.5597
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 14,
+        "max_confidence": 0.8398
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:21:52Z"
+  },
+  "PANORAMIC:CROWN": {
+    "modality": "PANORAMIC",
+    "finding_code": "CROWN",
+    "TP": 9,
+    "FN": 6,
+    "TN": 10,
+    "FP": 5,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 9,
+        "max_confidence": 0.9289
+      },
+      "CARIES": {
+        "count": 27,
+        "max_confidence": 0.8651
+      },
+      "CROWN": {
+        "count": 22,
+        "max_confidence": 0.9173
+      },
+      "DEEP_CARIES": {
+        "count": 4,
+        "max_confidence": 0.8596
+      },
+      "FILLING": {
+        "count": 53,
+        "max_confidence": 0.8737
+      },
+      "IMPACTED_TOOTH": {
+        "count": 58,
+        "max_confidence": 0.9381
+      },
+      "IMPLANT": {
+        "count": 1,
+        "max_confidence": 0.9174
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 3,
+        "max_confidence": 0.8493
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 24,
+        "max_confidence": 0.832
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:23:14Z"
+  },
+  "PANORAMIC:IMPLANT": {
+    "modality": "PANORAMIC",
+    "finding_code": "IMPLANT",
+    "TP": 14,
+    "FN": 1,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 21,
+        "max_confidence": 0.9189
+      },
+      "CARIES": {
+        "count": 26,
+        "max_confidence": 0.8804
+      },
+      "CROWN": {
+        "count": 18,
+        "max_confidence": 0.9031
+      },
+      "DEEP_CARIES": {
+        "count": 4,
+        "max_confidence": 0.8623
+      },
+      "FILLING": {
+        "count": 42,
+        "max_confidence": 0.8807
+      },
+      "IMPACTED_TOOTH": {
+        "count": 42,
+        "max_confidence": 0.9315
+      },
+      "IMPLANT": {
+        "count": 42,
+        "max_confidence": 0.8804
+      },
+      "MISSING_TOOTH": {
+        "count": 4,
+        "max_confidence": 0.808
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 14,
+        "max_confidence": 0.8487
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 32,
+        "max_confidence": 0.7904
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:24:47Z"
+  },
+  "PANORAMIC:ROOT_CANAL_TREATED": {
+    "modality": "PANORAMIC",
+    "finding_code": "ROOT_CANAL_TREATED",
+    "TP": 10,
+    "FN": 5,
+    "TN": 14,
+    "FP": 1,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 3,
+        "max_confidence": 0.9013
+      },
+      "CARIES": {
+        "count": 27,
+        "max_confidence": 0.9706
+      },
+      "CROWN": {
+        "count": 22,
+        "max_confidence": 0.9192
+      },
+      "DEEP_CARIES": {
+        "count": 1,
+        "max_confidence": 0.813
+      },
+      "FILLING": {
+        "count": 58,
+        "max_confidence": 0.8631
+      },
+      "IMPACTED_TOOTH": {
+        "count": 39,
+        "max_confidence": 0.9107
+      },
+      "MISSING_TOOTH": {
+        "count": 1,
+        "max_confidence": 0.6438
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 25,
+        "max_confidence": 0.8353
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:26:27Z"
+  },
+  "PANORAMIC:ENDO_POST": {
+    "modality": "PANORAMIC",
+    "finding_code": "ENDO_POST",
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 20,
+        "max_confidence": 0.9154
+      },
+      "CARIES": {
+        "count": 76,
+        "max_confidence": 0.8689
+      },
+      "CROWN": {
+        "count": 22,
+        "max_confidence": 0.9001
+      },
+      "DEEP_CARIES": {
+        "count": 8,
+        "max_confidence": 0.9018
+      },
+      "FILLING": {
+        "count": 39,
+        "max_confidence": 0.8864
+      },
+      "IMPACTED_TOOTH": {
+        "count": 32,
+        "max_confidence": 0.914
+      },
+      "IMPLANT": {
+        "count": 7,
+        "max_confidence": 0.8804
+      },
+      "MISSING_TOOTH": {
+        "count": 12,
+        "max_confidence": 0.8557
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 9,
+        "max_confidence": 0.8543
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 62,
+        "max_confidence": 0.8232
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:27:48Z"
+  },
+  "PANORAMIC:CARIES": {
+    "modality": "PANORAMIC",
+    "finding_code": "CARIES",
+    "TP": 8,
+    "FN": 7,
+    "TN": 11,
+    "FP": 4,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 6,
+        "max_confidence": 0.9328
+      },
+      "CARIES": {
+        "count": 39,
+        "max_confidence": 0.8917
+      },
+      "CROWN": {
+        "count": 10,
+        "max_confidence": 0.9045
+      },
+      "DEEP_CARIES": {
+        "count": 8,
+        "max_confidence": 0.7926
+      },
+      "FILLING": {
+        "count": 43,
+        "max_confidence": 0.8794
+      },
+      "IMPACTED_TOOTH": {
+        "count": 48,
+        "max_confidence": 0.8828
+      },
+      "IMPLANT": {
+        "count": 1,
+        "max_confidence": 0.6859
+      },
+      "MISSING_TOOTH": {
+        "count": 1,
+        "max_confidence": 0.7021
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 1,
+        "max_confidence": 0.5288
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 24,
+        "max_confidence": 0.8327
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:29:28Z"
+  },
+  "PANORAMIC:PERIAPICAL_RADIOLUCENCY": {
+    "modality": "PANORAMIC",
+    "finding_code": "PERIAPICAL_RADIOLUCENCY",
+    "TP": 2,
+    "FN": 13,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 4,
+        "max_confidence": 0.906
+      },
+      "CARIES": {
+        "count": 21,
+        "max_confidence": 0.8844
+      },
+      "CROWN": {
+        "count": 14,
+        "max_confidence": 0.9151
+      },
+      "DEEP_CARIES": {
+        "count": 5,
+        "max_confidence": 0.6478
+      },
+      "FILLING": {
+        "count": 38,
+        "max_confidence": 0.8811
+      },
+      "IMPACTED_TOOTH": {
+        "count": 52,
+        "max_confidence": 0.912
+      },
+      "IMPLANT": {
+        "count": 15,
+        "max_confidence": 0.8574
+      },
+      "MISSING_TOOTH": {
+        "count": 1,
+        "max_confidence": 0.709
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 2,
+        "max_confidence": 0.7899
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 9,
+        "max_confidence": 0.8286
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:31:08Z"
+  },
+  "PANORAMIC:TOOTH_FRACTURE": {
+    "modality": "PANORAMIC",
+    "finding_code": "TOOTH_FRACTURE",
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 9,
+        "max_confidence": 0.9149
+      },
+      "CARIES": {
+        "count": 57,
+        "max_confidence": 0.9194
+      },
+      "CROWN": {
+        "count": 29,
+        "max_confidence": 0.9165
+      },
+      "DEEP_CARIES": {
+        "count": 17,
+        "max_confidence": 0.8432
+      },
+      "FILLING": {
+        "count": 19,
+        "max_confidence": 0.8706
+      },
+      "IMPACTED_TOOTH": {
+        "count": 30,
+        "max_confidence": 0.8905
+      },
+      "IMPLANT": {
+        "count": 4,
+        "max_confidence": 0.8308
+      },
+      "MISSING_TOOTH": {
+        "count": 5,
+        "max_confidence": 0.8471
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 1,
+        "max_confidence": 0.5434
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 22,
+        "max_confidence": 0.8005
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T08:32:33Z"
+  },
+  "PANORAMIC:SUPERNUMERARY_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "SUPERNUMERARY_TOOTH",
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "errors": [],
+    "observed_codes": {
+      "BRIDGE": {
+        "count": 13,
+        "max_confidence": 0.907
+      },
+      "CARIES": {
+        "count": 49,
+        "max_confidence": 0.8891
+      },
+      "CROWN": {
+        "count": 16,
+        "max_confidence": 0.9134
+      },
+      "DEEP_CARIES": {
+        "count": 21,
+        "max_confidence": 0.9333
+      },
+      "FILLING": {
+        "count": 14,
+        "max_confidence": 0.8475
+      },
+      "IMPACTED_TOOTH": {
+        "count": 14,
+        "max_confidence": 0.8731
+      },
+      "IMPLANT": {
+        "count": 61,
+        "max_confidence": 0.9235
+      },
+      "MISSING_TOOTH": {
+        "count": 6,
+        "max_confidence": 0.8353
+      },
+      "PERIAPICAL_RADIOLUCENCY": {
+        "count": 8,
+        "max_confidence": 0.9194
+      },
+      "ROOT_CANAL_TREATED": {
+        "count": 17,
+        "max_confidence": 0.8399
+      }
+    },
+    "train_overlap_cases": 0,
+    "leakage_audit_status": "UNKNOWN_NO_TRAIN_MANIFEST",
+    "decision": "TRAIN",
+    "run_tag": "baseline",
+    "utc": "2026-09-23T09:53:40Z"
+  }
+}

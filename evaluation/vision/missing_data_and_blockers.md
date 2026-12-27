@@ -104,3 +104,45 @@ RESTRICTED → approval required before use).
    use `compare_reports` for the old-vs-new comparison.
 4. Secure approvals for the 3 restricted/gated high-value sources (PRAD, RCT-PEARL,
    boneloss_pan769, MouthCare) — they unblock 3 of the biggest DATA_INSUFFICIENT groups.
+
+
+---
+
+## 6. V4.3 v2 run COMPLETED — output validated (2026-12-28, 2026-12-27T22:57:06Z)
+
+**Kernel:** `cihanakak47/dentalai-80x80-v4-3-continue` version 2 · status `complete` (API-verified
+2026-12-27T22:50:52Z; output fetched 22:37Z, 17 files, all SHA-256 recorded in
+`kaggle_v43_v2_artifacts_sha256.json`; artifact zip `a70a9563fc390497…`).
+
+**Result (data-control / motor-verification only — NO training, NO new model metric):**
+
+- Guard passed: `SELF_CHECK: canonical=80, önceki locked>=525, duplicate=0 — OK`.
+  Locked pool: 570 cases / 564 unique hashes; 179,291 unique classified cases; 43,170 images hashed.
+- 80-target decision table: **final_decision identical to the V4.2 artifact** (0 diffs):
+  ACCEPT 1 · TRAIN 16 · TEST_DATA_INSUFFICIENT 62 · HISTORICAL_TESTED_ARTIFACT_REQUIRED 1.
+  All 17 tested targets' TP/FN/TN/FP byte-identical. Single change: PANORAMIC
+  SUPERNUMERARY_TOOTH `previous_evidence` NONE→TRAIN. Table: `kaggle_v43_v2_output_final_80_status.json`.
+- Motor phase completed (17 result records) with the predicted degradation: in-kernel repo clone
+  unavailable (`GITHUB_MODEL_TOKEN` account secret still missing) — recorded, non-fatal.
+
+**New finding — pool identity drift 6/564 (1.06%), recorded NOT hidden
+(`kaggle_v43_v2_pool_identity_audit.json`):**
+
+- The v2 rebuilt pool substitutes 6 DENTEX PANORAMIC DEEP_CARIES positives (dataset variant:
+  `quadrant`/`quadrant-enumeration-disease` files instead of the V4.2
+  `quadrant_enumeration`/`unlabelled` files). 558/564 hashes identical; case count preserved (570/564).
+- Leakage direction is NONE: the 6 filed-lock hashes appear nowhere in the v2 output, and the run
+  produced **no train material at all** (`after_training=false`; kernel audit
+  `UNKNOWN_NO_TRAIN_MANIFEST`, manifest_files=[], overlap=0).
+- Ordered audit `scripts/manifest_leakage_audit.py` vs the filed 564 hashes: **no train material in
+  output → NOT_APPLICABLE**; `UNKNOWN_NO_TRAIN_MANIFEST` **stays open** by rule (it closes only when a
+  real training manifest audits `LEAKAGE_FREE_MANIFEST_COMPLETE`). The supplementary pool-identity run
+  of the tool on the normalized pool manifest reads `LEAKAGE_DETECTED/overlap=558` raw — that is the
+  locked evaluation pool sharing hashes with the filed lock BY DESIGN, not train leakage
+  (full interpretation in `kaggle_v43_v2_leakage_audit.json`).
+- The filed `locked_holdout_hashes_564.txt` was intentionally NOT rewritten; re-locking after dataset
+  version pinning is an owner decision.
+
+**Blockers still open after this run:** `GITHUB_MODEL_TOKEN` secret (in-kernel repo clone),
+alpha-dent rules acceptance (optional), dentex dataset version pinning + re-lock decision,
+and the previously listed data gaps (62 TEST_DATA_INSUFFICIENT targets unchanged).
