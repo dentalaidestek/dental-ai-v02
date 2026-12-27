@@ -69,11 +69,14 @@ RESTRICTED → approval required before use).
 1. **No authoritative ClinicalEvidenceBundle schema in the repo** (search: 0 results) and no
    `ai-motor/00-*` branch / coordination issue existed at start of work. Vision contract
    shipped as PROPOSAL v1 (`vision_integration_contract_v1.md`); Team 00 must confirm.
-2. **Training-leakage audit gap:** `training_leakage_audit = UNKNOWN_NO_TRAIN_MANIFEST` in
-   the V4 artifact — the vision48 training line has never produced a train-hash manifest.
-   Obligation before any new model is compared on the locked pool: export a SHA-256 manifest
-   of every training image and run `assert_training_pool_clean` against the 564-hash
-   exclusion set.
+2. **Training-leakage audit gap — PARTIALLY CLOSED (2026-12-28):** the 564 locked holdout
+   hashes are now FILED in the repo (`locked_holdout_hashes_564.txt` + provenance, extracted
+   from the RUNNING V4.3 kernel's embedded artifact) and the machine audit is ready
+   (`scripts/manifest_leakage_audit.py`; verdict must be `LEAKAGE_FREE_MANIFEST_COMPLETE`).
+   What is still open: the vision48 training line has never produced a train-hash manifest —
+   `UNKNOWN_NO_TRAIN_MANIFEST` closes ONLY when a real training pool/manifest is hashed
+   end-to-end and audited against the filed 564-hash set. Until then no new-vs-old model
+   comparison may be published.
 3. **Training resumability gap:** `vision48_specialists.py` defaults its workspace to a
    Colab Drive path that is unreachable from Kaggle; before the next GPU session the
    workspace must be pinned to a persistent Kaggle Dataset (or the Drive must be attached).
@@ -87,9 +90,10 @@ RESTRICTED → approval required before use).
 ## 5. Immediately actionable next steps (priority order)
 
 1. Team 00 publishes the authoritative bundle schema → adapt adapter (single file + tests).
-2. Owner runs the V4.3 continuation notebook (prepared in this iteration) via Save & Run All
-   on Kaggle — the six new sources were verified accessible today; two carry non-commercial
-   or unknown licenses and stay out of any production recommendation.
+2. **V4.3 continuation: RUNNING on Kaggle since 2026-12-27T19:39:26Z** (API-proven; see
+   `kaggle_v43_status_probe.json`). On completion: fetch `kernels/output`, record artifact
+   SHA-256, extract the new 80-target decision table, and audit any train material against
+   the filed 564-hash set. RUNNING is not COMPLETED; no metric may be claimed before that.
 3. Run `vision48_specialists.py` on Kaggle GPU with a persistent workspace; export
    best.pt + SHA-256 + mAP50/mAP50-95 + train-hash manifest; re-run the SAME locked pool and
    use `compare_reports` for the old-vs-new comparison.

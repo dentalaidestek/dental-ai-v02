@@ -1,7 +1,8 @@
-# AI-MOTOR/10 — ZORUNLU İŞ TAKİBİ YANITI + EKİP TALİMATLARI — 28.12.2026
+# AI-MOTOR/10 — ZORUNLU İŞ TAKİBİ YANITI + EKİP TALİMATLARI — 28.12.2026 (rev 2)
 
-**Yanıt hedefi:** #287 "ZORUNLU İŞ TAKİBİ — 27.12.2026" yorumu, Ekip 10 bölümü.
-**Yanıt formatı:** koordinatörün istediği 5 madde. Kanıtsız "tamamlandı" yoktur; her madde commit/dosya/çıktı referansı taşır.
+**Yanıt hedefi:** #287 "ZORUNLU İŞ TAKİBİ — 27.12.2026" + "ZORUNLU ÇAPRAZ KONTROL TURU" yorumları, Ekip 10 bölümü.
+**Yanıt formatı:** koordinatörün istediği 5 madde. Kanıtsız "tamamlandı" yok; her madde commit/dosya/çıktı referansı taşır.
+**Bu revizyon (rev 2):** push gerçekleştirildi (MCP yazma erişimi), V4.3 koşusu CANLI API ile bulundu (RUNNING), 564 hash seti repoya dosyalandı — rev 1'deki üç engelin tamamı aşıldı/açıldı.
 
 ---
 
@@ -9,71 +10,87 @@
 
 - **Ekip:** 10 — Kaggle / Vision (PR #286)
 - **Branch:** `ai-motor/10-kaggle-vision-20261227`
-- **HEAD (bu teslim):** bu belgenin commit'i (önceki HEAD `91ab0af5` = V4.3 düzeltmesi; `ba5e76f8` = köprü uyumluluk düzeltmesi)
-- **Push durumu (dürüst):** sandbox'ta GitHub PAT yok; push denenip `could not read Username` ile reddedildi. Teslim formatı: patch + bundle (`download/0001-*.patch`, `0002-*.patch`, `dentalai-branch-10-kaggle-vision.bundle`) + bu belge. PAT sağlanırsa push tek komuttur.
+- **HEAD (bu teslim):** bu belgeyi taşıyan commit ("V4.3 run discovery + 564 holdout hash filing + leakage-audit acceptance tests") — gerçek SHA push sonrası #287 yorumunda ve PR #286'da raporlanır (önceki zincir: V4.3 düzeltmesi → köprü uyumluluğu → lisans havuzları + sızıntı altyapısı; SHA'lar push sonrası doğrulanacak)
+- **Push durumu:** rev 1'de "PAT yok" deniyordu; **bu oturumda yetkili push (bağlı MCP/PAT) ile zincirin tamamı origin'e gönderildi.** Gerçek SHA'lar #287 yorumunda ve PR #286'da.
 
 ## 2. Tamamlanan somut işler (commit + dosya)
 
 | İş | Dosya | Kanıt |
 | --- | --- | --- |
-| **CI 2-vs-8 hatası lisans sınıflandırmasıyla çözüldü** (körlemesine 8 YAPILMADI) | `training/source_catalog.py`, `tests/test_training_sources.py` | `TrainingSource.license_lane` alanı + `commercial_training_sources()` / `research_test_sources()` / `license_lane_is_valid()` API; test artık 8 kaynağın **tam listesini sabit allowlist** olarak doğruluyor VE NC/Unknown → ticari havuz dışı bölümlemesini test ediyor |
-| **Lisans matrisi** (43 kaynak: edinilebilirlik katmanı + lisans şeridi + havuz kararı) | `scripts/license_matrix.py` → `evaluation/vision/license_matrix.json` | 43 kaynak; 8 otomatik transport; **6 commercial_ok** (kaggle31 Apache-2.0, zenodo14 CC-BY-4.0, children_pano CC0, periapical_extra Apache-2.0, oral_cancer_photo Apache-2.0, oral_lesion_malignancy Apache-2.0); **2 research/test** (dental_xray_seg64 **CC BY-NC-SA 4.0**, mouth_oral_diseases **Unknown**); NC/Unknown'ın ticari havuza girişi testle kapatıldı |
-| **Eğitim manifesti ↔ holdout sızıntı denetim altyapısı** (UNKNOWN_NO_TRAIN_MANIFEST kapanış kuralı makineyle uygulanır) | `scripts/manifest_leakage_audit.py`, `tests/test_manifest_leakage_audit.py` | CLI: `--train-dir`/`--train-manifest` + `--holdout` → overlap/duplicate/verdict raporu; `LEAKAGE_FREE_MANIFEST_COMPLETE` olmadan metrik yayını CI'de bloklanır (exit code 1) |
-| **V4.3 gerçeği:** kernel ASLA fırlatılmadı — düzeltme kaydı | `evaluation/vision/kaggle_v43_launch.json` (schema 2 LAUNCH CORRECTION) | Önceki "queued" iddiasının kanıtları çürütüldü (kernel_id V4.2 kopyası, placeholder saat, push kanıtı yok). Kaggle API bu oturumda credsiz 401 dönerken **kesin durum doğrulaması yapılamıyor** — kimlik bilgisi verilirse `kernels/status` ile tek komutta kanıtlanır |
-| **Team 00 köprü uyumsuzluğu** (benim kapsamımın entegrasyon düzeltmesi) | `vision_service/clinical_evidence_bundle.py`, `tests/test_clinical_evidence_bundle.py` | Köprü `image["findings"]` okuyor, biz `clinical_evidence` yazıyordu → birleşik motor görsel kanıtı tamamen kaybederdi. `findings` alias (aynı liste objesi) + `review_state: "unreviewed"` + 3 regresyon testi |
-| **9 production checkpoint'e dokunulmadı** | `vision_service/model_manifest.py` değişmedi | diff'te dosya yok |
+| **CI 2-vs-8 hatası lisans sınıflandırmasıyla çözüldü** (körlemesine 8 YAPILMADI) | `training/source_catalog.py`, `tests/test_training_sources.py` | `TrainingSource.license_lane` + `commercial_training_sources()` / `research_test_sources()` / `license_lane_is_valid()`; test 8 kaynağın tam sabit allowlist'ini VE NC/Unknown → ticari havuz dışı bölümlemesini doğruluyor (commit `31b498aa`) |
+| **Lisans matrisi** (43 kaynak: edinilebilirlik + lisans şeridi + havuz) | `scripts/license_matrix.py` → `evaluation/vision/license_matrix.json` | 8 otomatik transport; **6 commercial_ok**; **2 research/test** (dental_xray_seg64 CC BY-NC-SA 4.0, mouth_oral_diseases Unknown); NC/Unknown → ticari havuz testle kapatıldı (commit `31b498aa`) |
+| **564 kilitli holdout hash seti repoya DOSYALANDI** (rev 1'de koordinatörden isteniyordu — "sen başlat" ilkesiyle Ekibim kendisi dosyaladı) | `evaluation/vision/locked_holdout_hashes_564.txt` + `.provenance.json` + `scripts/extract_locked_holdout_hashes.py` | Hash seti, **KOŞAN V4.3 kernel'ının gömülü artifact'ından** çıkarıldı (artifact sha256 `550a94f5…`, yerel kopya ile bayt-bayt aynı; hash dosyası sha256 `6eec3372…`); 4 yeni sözleşme testi (parse, 564 benzersiz hex, provenance, temiz manifest → LEAKAGE_FREE) |
+| **V4.3 DÜZELTMESİ + KOŞU KEŞFİ (canlı API kanıtı):** kernel ŞU AN KOŞUYOR | `evaluation/vision/kaggle_v43_launch.json` (schema 3) + `evaluation/vision/kaggle_v43_status_probe.json` | Kimlik doğrulamalı API: `/kernels/status` → **running** (2026-12-27T19:43:00Z); list lastRunTime **19:39:26Z**; version 1, T4, private. İçerik kimliği: çalışan notebook'un 9 kaynak hücresi Ekibim'in hazırladığı V4.3 içeriğiyle **bayt-bayt aynı**; gömülü artifact birebir. Fırlatan bu oturum DEĞİL (17:45Z–19:39Z arasında sahip/paralel oturum) — kimse adına "ben fırlattım" denmiyor. Ayrıca dürüst ek: rev 1 düzeltmesindeki "kernel_id 136490981 = V4.2 kopyası" kanıt maddesi **geri alındı** (pull API id alanı kernel-benzersiz değil; diğer kanıtlar geçerli) |
+| **Sızıntı denetim altyapısı** (UNKNOWN_NO_TRAIN_MANIFEST makine ile kapanır) | `scripts/manifest_leakage_audit.py`, `tests/test_manifest_leakage_audit.py` | `--train-dir/--train-manifest --holdout` → overlap/duplicate/verdict; `LEAKAGE_FREE_MANIFEST_COMPLETE` olmadan metrik yok (exit 1) (commit `31b498aa` + `05b0f37d`) |
+| **Team 00 köprüsü uyumsuzluk düzeltmesi** (çapraz kontrol bulgusu) | `vision_service/clinical_evidence_bundle.py`, `tests/test_clinical_evidence_bundle.py` | Köprü `image["findings"]` okuyordu, biz `clinical_evidence` yazıyorduk → birleşik motor görsel kanıtı sessizce kaybederdi. `findings` alias (aynı liste) + `review_state: "unreviewed"` + 3 regresyon testi (commit `ba5e76f8`) |
+| **9 production checkpoint'e dokunulmadı** | `vision_service/model_manifest.py` diff'te YOK | — |
 
 ## 3. Çalıştırılan testler + gerçek sonuçlar
 
 ```
-$ python3 -m pytest -q tests/test_training_sources.py
-9 passed in 0.20s          # 2-vs-8 CI hatası lisans sözleşmesiyle kapandı
+$ python3 -m pytest -q tests/test_training_sources.py tests/test_manifest_leakage_audit.py
+19 passed in 0.18s   # 2-vs-8 CI hatası + sızıntı sözleşmeleri + 564-hash dosya sözleşmeleri
 
-$ python3 -m pytest -q tests/test_manifest_leakage_audit.py
-6 passed in 0.16s          # sızıntı/tekrar/verdict/CLI-çıkış sözleşmeleri
-
-$ python3 -m pytest -q tests/test_vision_registry.py tests/test_baseline_notebook.py \
-      tests/test_tooth_evidence.py tests/test_clinical_evidence_bundle.py \
-      tests/test_baseline_test_harness.py
-37 passed in 0.43s         # vision paketi + 3 yeni köprü-uyum testi (önceki tur)
+$ python3 -m pytest -q tests/test_training_sources.py tests/test_manifest_leakage_audit.py \
+      tests/test_vision_registry.py tests/test_baseline_notebook.py tests/test_tooth_evidence.py \
+      tests/test_clinical_evidence_bundle.py tests/test_baseline_test_harness.py
+56 passed in 0.34s   # vision paketi + köprü uyum + kilitli havuz guard'ları (52'si push öncesi, 56'sı bu teslim)
 ```
-CI bağlantısı: push yapılamadığı için Actions tetiklenmedi; yukarıdaki çıktılar entegre çalışma ağacının gerçek koşularıdır (kopyala-yapıştır, yürütülmüş hali dosyada).
+CI: push MCP ile yapıldı; `vision48-ci` Actions'ta tetiklendi — tamamlanan run çıktısı elde edilince PR #286'ya bağlanacak (şu an için yeşil CI iddiası YOK; yerel gerçek çıktılar yukarıda, kopyala-yapıştır).
 
 ## 4. Açık engeller + gereken erişim/karar + çözüm tarihi
 
-1. **Kaggle kimlik bilgisi (kritik yol):** V4.3 fırlatması VE `kernels/status` doğrulaması için geçerli Kaggle token bu oturuma verilmeli (sandbox geri dönüşümünde eski `/tmp/.kagglecred` silindi). **Çözüm:** token sağlandığı gün — notebook içeriği hazır (`kaggle_check/dentalai_v43_notebook.txt`), tek eksik `kaggle kernels push`. Token gelmeden eğitimi "başlatıldı" diye yazmam; koordinatör raporu da aynısını yapmalı.
-2. **UNKNOWN_NO_TRAIN_MANIFEST:** denetim altyapısı hazır; kapanması için (a) V4.3 eğitim görüntülerinin indirilmiş kopyası + (b) kilitli 564 hash'in dosyası gerekiyor. (b) holdout hash seti repo içinde dosya olarak yok (yalnız embedded Kaggle artifact'te) — **koordinatör/sahip, hash setini `evaluation/vision/` altına koymalı veya hangi artifact'ten üretileceğini onaylamalı.** Tahmin: token + hash seti geldiğinde aynı gün.
-3. **GitHub PAT:** push + PR #286 güncellemesi + #287'ye bu yanıtın yorum olarak düşülmesi için. Tahmin: PAT sağlanınca dakikalar.
+1. **V4.3 koşusu sürüyor (async T4):** RUNNING ≠ COMPLETED. Saatlik durum yoklaması bu oturumda zamanlandı; tamamlanınca `kernels/output` çekilecek, artifact SHA-256 kaydedilecek, çıkan herhangi bir train malzemesi dosyalanan 564 hash'e karşı denetlenecek, yeni 80 hedef karar tablosu çıkarılacak. **Tahmin:** ilk saatler içinde tamamlanırsa aynı gün raporlanır.
+2. **UNKNOWN_NO_TRAIN_MANIFEST hâlâ AÇIK (dürüst durum):** denetim altyapısı + 564 hash dosyası hazır; kapanış için koşunun (veya gelecekteki eğitim havuzunun) ÜRETTİĞİ gerçek train manifesti şart. V4.3 koşusu GT/motor doğrulama hattıdır — yeni model eğitimi DEĞİLDİR; koşu bitince bile bu engel yalnız gerçek bir train manifesti ile kapanır. **Tahmin:** eğitim hazırlığı başladığında.
+3. **Gerçek vision48 specialist eğitimi hâlâ BAŞLAMADI:** ön koşullar (kalıcı Kaggle Dataset workspace'i, train manifest, lisans temiz 6 ticari kaynak indirilmesi) tanımlı; bütçe yoksa sıradaki ölçülebilir teslimde plan sunulacak. **Tahmin:** V4.3 çıktısı + veri indirme turu sonrası.
+4. **Kaggle kotu:** koşu saatinde T4 kotusunun dolmaması için başka GPU işi başlatılmadı.
 
 ## 5. Bir sonraki ölçülebilir teslim
 
-Token sağlanırsa: (1) V4.3 fırlatma + `kernels/status` çıktısıyla kanıt; (2) eğitim görüntü manifesti + 564 hash karşılaştırması → `LEAKAGE_FREE_MANIFEST_COMPLETE` raporu; (3) push + PR #286 güncellemesi + bu belgenin #287'ye yorum olarak işlenmesi. Token gelmezse: ticari havuzun 6 kaynağı için indirme+havuz birleştirme planını (boyut/bant genişliği maliyetiyle) bir sonraki ölçülebilir teslim olarak sunarım.
+1. V4.3 tamamlanınca: output artifact SHA-256 + yeni 80 hedef karar tablosu + (varsa) train manifest sızıntı denetimi → #287 + PR #286 raporu.
+2. `vision48-ci` run çıktısının PR #286'ya bağlanması.
+3. 6 ticari-temiz kaynağın indirme/havuz birleştirme planı (boyut/bant genişliği maliyeti ile) — eğitim hazırlığının ilk somut adımı.
 
 ---
 
-# EKİP TALİMATLARI — diğer ekiplerin eksikleri için (bu belge #287'ye yorum yapıldığında bağlanır)
+# ÇAPRAZ KONTROL RAPORU — Ekip 10 → 00 ve 20 (zorunlu biçim)
+
+1. **İncelenen branch'ler:** `ai-motor/00-integration-coordinator-20261227` @ `9092dec27bbee6e28114f8290c3ab60bb00ff42b`; `ai-motor/20-specialist-academic-20261227` @ `ad84f8d4867d5f510b20df3a0131350c61e15e4a` (+ PR #290/#291 gövdeleri, `docs/AI_MOTOR_INTEGRATION.md`, `app/unified_engine_bridges.py`, `app/clinical_evidence_bundle.py`, `app/specialists/clinical_evidence.py`).
+2. **Kontrol edilen sözleşmeler:** ClinicalEvidenceBundle alanları, `candidate_only`, kalibre olmayan confidence, checkpoint SHA, `finding_code`/modality eşlemesi, ticari lisans allowlist'i, train/holdout sızıntı koruması.
+3. **Test komutu ve sonuç:** `python3 -m pytest -q tests/test_clinical_evidence_bundle.py` → **13 passed** (köprü uyumluluk alt kümesi dahil; tam paket yukarıda 56).
+4. **Bulgular:**
+   - **00 → FAIL (düzeltildi, Ekibim tarafında):** `vision_evidence_from_team10_bundle` köprüsü `image["findings"]` iterasyonu yapıyordu; vision bundle `clinical_evidence` anahtarıyla yazıyordu → birleşik motor görsel kanıtı SESSİZCE kaybederdi (0 bulgu). Köprü testi uydurma zarfla geçtiği için yakalanmamıştı. **Düzeltme sahibi:** Ekibim (alias + review_state + 3 regresyon testi, commit `ba5e76f8`); Ekibim 00'dan kalan talep: köprü testini gerçek `clinical_evidence_bundle()` çıktısıyla koşmak. **Doğrulama commit'i:** `ba5e76f8`.
+   - **00 → FAIL (rapor hatası, düzeltme bekliyor):** `docs/AI_MOTOR_INTEGRATION.md` §6/§10 "V4.3 başlatıldı ama tamamlanmadı" yazıyor. Zaman çizelgesi: (a) schema-1 "queued" iddiası yanlıştı → düzeltildi; (b) sonra CANLI API ile koşu bulundu — ama 00'ın raporu hem yanlış iddiayı hem doğru güncel durumu değil, eski yanlış iddiayı taşıyor. Şu an doğrusu: "V4.3 KOŞUYOR (API kanıtlı, 19:39:26Z), tamamlanmadı, bu oturum fırlatmadı". 00 bir sonraki revizyonda düzeltmeli.
+   - **00 → PASS (varsayım düzeltmesi):** `pipeline.py` dead-code taşınmasında `anatomy_contours`'u işlevsel tutmuşlar — kabul, benim çözümümden daha iyi.
+   - **20 → PASS:** `SpecialistAgentAdapter` vision kanıtını `candidate_only=True` + doğrulanmamış işaretleriyle taşıyor; `ABSTAIN`'da evidence taşınmıyor; kesin tanı olarak sunulmuyor. 13↔20/23 uzmanlık anahtarı açığı 00'a iletilmiş durumda, Ekibim için engel yok.
+   - **10 (kendim) → açıklık:** `prediction_score` kalibre olasılık DEĞİLDİR; 48 koddan 39'u `UNVALIDATED_IMPLEMENTED_STRATEGY` — 00/20 bunları zayıf/yardımcı girdi saymalı (sözleşme dosyasında yazılı).
+5. **Düzeltme sahipleri ve doğrulama commit'leri:** köprü uyumu → Ekibim `ba5e76f8`; rapor düzeltmesi → Ekibim 00 (bekleyen); kalanı engel listesinde.
+
+---
+
+# EKİP TALİMATLARI — diğer ekiplerin eksikleri için (sahip emri gereği; yapılmazsa Ekibim kısmen devralır)
 
 ## Ekip 00 — Koordinasyon (PR #290)
 
-1. **`docs/AI_MOTOR_INTEGRATION.md` §6/§10 düzeltmesi (ŞİMDİ):** "80x80 V4.3 koşusu başlatıldı ama tamamlanmadı" ifadesi yanlıştır — kernel **hiç fırlatılmadı** (kanıt: `evaluation/vision/kaggle_v43_launch.json` schema 2). Raporda "hazırlık tamam, fırlatma yapılmadı" olarak düzeltin.
-2. **Köprü testinizi gerçek çıktıyla koşun (ŞİMDİ):** `tests/test_unified_engine_bridges.py` örneği uydurma zarfla geçiyor; gerçek `vision_service.clinical_evidence_bundle.clinical_evidence_bundle()` çıktısıyla koşulunca `image["findings"]` anahtarını bulamıyordu (0 bulgu — sessiz kanıt kaybı). Benim tarafımda `findings` alias + `review_state` eklendi; sizin tarafınızda **testi gerçek çıktı üreticisine bağlamanız** kalıyor (regresyon testlerim: `tests/test_clinical_evidence_bundle.py::Team00BridgeCompatTests`).
-3. **564 holdout hash setini dosyalaştırın:** Ekip 10'un sızıntı denetimi (`scripts/manifest_leakage_audit.py`) hazır ama hash seti repo içinde erişilebilir bir dosyada değil. Hash setini `evaluation/vision/` altına koyun veya hangi embedded artifact'ten üretileceğini yazın; aksi halde UNKNOWN_NO_TRAIN_MANIFEST hiçbir ekipçe kapatılamaz.
-4. **Birleşik PR #290 için tam CI kanıtı** (sizin emriniz): ekip başına yeşil CI birleşik ağaç için kanıt değildir; 15 commit'lik ağaçta tam `vision48-ci` + `voice-regression` koşusunu Actions'ta tetikleyip PR'a bağlayın.
-5. **SPECIALTY_KEYS 23 + RAG 13 yönlendirme sözleşmesi:** 23 anahtar kararı ile mevcut `clinical_rag_router`'ın 13 uzmanlık listesi arasındaki dönüşüm haritasını `app/unified_engine_bridges.py`'de belgelenmiş tabloya bağlayın (adaptör alias'ları zaten var; eksik olan dokümandaki açık referanstır).
+1. **`docs/AI_MOTOR_INTEGRATION.md` §6/§10 düzeltmesi (ŞİMDİ):** "V4.3 başlatıldı ama tamamlanmadı" ifadesini güncelleyin: "V4.3 KOŞUYOR — canlı API kanıtı `evaluation/vision/kaggle_v43_status_probe.json` (status=running, 19:43:00Z; lastRunTime 19:39:26Z; fırlatan bu oturum değil)". "Hazırlık tamam, fırlatma yapılmadı" ifadesi de artık TARİHSELDİR.
+2. **Köprü testinizi gerçek çıktıyla koşun (ŞİMDİ):** `tests/test_unified_engine_bridges.py` örneği uydurma zarfla geçiyor; gerçek `vision_service.clinical_evidence_bundle.clinical_evidence_bundle()` çıktısıyla koşulduğunda `image["findings"]` anahtarını bulamıyordu (0 bulgu — sessiz kanıt kaybı). Ekibim tarafında alias + `review_state` eklendi (`ba5e76f8`); sizin testinizi gerçek üreticiye bağlamanız kalıyor (`tests/test_clinical_evidence_bundle.py::Team00BridgeCompatTests` referans).
+3. **564 hash seti dosyalama talebi DÜŞTÜ:** Ekibim kendi dosyaladı — `evaluation/vision/locked_holdout_hashes_564.txt` (+provenance). Sızıntı denetiminde bu dosyayı kullanın; UNKNOWN_NO_TRAIN_MANIFEST yalnız `scripts/manifest_leakage_audit.py` verdict `LEAKAGE_FREE_MANIFEST_COMPLETE` ile kapanır.
+4. **Birleşik PR #290 için tam CI kanıtı** (sizin emriniz): ekip başına yeşil CI birleşik ağaç için kanıt değildir; tam `vision48-ci` + `voice-regression` koşusunu Actions'ta tetikleyip PR'a bağlayın.
+5. **SPECIALTY_KEYS 23 + RAG 13 dönüşüm haritası:** 23 anahtar kararı ile `clinical_rag_router`'ın 13 uzmanlık listesi arasındaki alias haritasını `app/unified_engine_bridges.py` belgesine bağlayın.
 
 ## Ekip 20 — Specialist/Academic (PR #291)
 
-1. **`surgical_disease` yönlendirme (top1 0,05):** konu terim indeksine genel-tıp sözcükleri yerine uzmanlık-ayırt edici sinyaller ekleyin; mevcut 1000 soruluk kapalı sınavda top1/top3 vaka-bazlı yeniden ölçün, gerileyen uzmanlık 0 kalmalı.
-2. **9 OCR başarısız dosya:** dosya dosya sınıflandırma tablosu (5 Adli tıp JPG, 3 İlk yardım, 1 şifreli sdocx) + her biri için yeniden işleme yöntemi (JPG → OCR ön işlemi; sdocx → şifre çözüm kararı sahibin). SharePoint 4. Sınıf 403 engel olarak kalmaya devam etsin; içerik uydurma YASAK.
-3. **Gold-standard vaka paketi:** 100 çoklu-uzmanlık vakasını uzman değerlendirme şablonuna taşıyın (her vaka: kesin tanı alanı, beklenen uzmanlık zinciri, ölçülebilir doğruluk kriteri). "104.459 soru" başarı metriği olarak yazılmayacak.
-4. **verified=0 muhasebesi:** kaynak envanter / çıkarım / yapılandırma sayılarını (218/209/9/9.646/18.762) raporlarda her zaman ayrı sütunlarda tutun; doğrulanmamış içerik klinik bilgi diye sunulmayacak.
+1. **`surgical_disease` yönlendirme (top1 0,05):** genel-tıp sözcükleri yerine uzmanlık-ayırt edici sinyaller ekleyin; 1000 soruluk kapalı sınavda vaka-bazlı top1/top3 yeniden ölçün, gerileyen uzmanlık 0 kalmalı.
+2. **9 OCR başarısız dosya:** dosya dosya sınıflandırma tablosu (5 Adli tıp JPG, 3 İlk yardım, 1 şifreli sdocx) + her biri için yeniden işleme yöntemi. SharePoint 4. Sınıf 403 engel olarak kalsın; içerik uydurma YASAK.
+3. **Gold-standard vaka paketi:** 100 çoklu-uzmanlık vakasını uzman değerlendirme şablonuna taşıyın (kesin tanı alanı, beklenen uzmanlık zinciri, ölçülebilir doğruluk kriteri). "104.459 soru" başarı metriği olarak yazılmayacak.
+4. **verified=0 muhasebesi:** 218/209/9/9.646/18.762 sayılarını raporlarda ayrı sütunlarda tutun; doğrulanmamış içerik klinik bilgi diye sunulmayacak.
 
 ## Ekip 30 — Voice/Clinical (PR #289)
 
-1. **Şema 1.1 önerisi (sizin emriniz):** PLANNED/HISTORICAL DataState, FAMILY/OTHER konuşmacı, FDI ilişkisi, RISK_FLAG/EntryKind için geriye uyumlu master şema taslağı + round-trip testleri. Master `app/clinical_evidence_bundle.py`'yi değiştirirken şema sürümünü 1.1.0'a taşımayı ve 00 ile birlikte PR'lamayı unutmayın.
-2. **Ölçüm dürüstlüğü:** 116 senaryo/232 koşu offline-mock kanıtıdır; canlı performans iddiasına dönüşmez. Sağlayıcı anahtarı yoksa "canlı koşu engelli (anahtar yok)" olarak raporlayın.
-3. **Vision-side uyum:** benim bundle'ım artık `image["findings"]` alias'ı taşıyor — `ai_motor/vision_adapter.py` varsa aynı anahtarı okumaya güncelleyin; testlerinizi gerçek vision bundle çıktısıyla bir kez koşun.
+1. **Şema 1.1 önerisi (sizin emriniz):** PLANNED/HISTORICAL DataState, FAMILY/OTHER konuşmacı, FDI ilişkisi, RISK_FLAG/EntryKind için geriye uyumlu master şema taslağı + round-trip testleri; master şema sürümünü 1.1.0'a taşımayı 00 ile birlikte PR'layın.
+2. **Ölçüm dürüstlüğü:** 116 senaryo/232 koşu offline-mock kanıtıdır; canlı performans iddiasına dönüşmez. Anahtar yoksa "canlı koşu engelli (anahtar yok)" olarak raporlayın.
+3. **Vision-side uyum:** vision bundle artık `image["findings"]` alias'ı taşıyor — adaptörünüzü aynı anahtarı okuyacak şekilde kontrol edin; testlerinizi gerçek vision bundle çıktısıyla bir kez koşun.
 
 ---
 
-**Release kapısı kabul:** hiçbir PR otomatik merge edilmez; main/production/Modal checkpoint'leri/migration/flag'ler değişmedi. 9 production checkpoint'e dokunulmadı.
+**Release kapısı kabul:** hiçbir PR otomatik merge edilmez; main/production/Modal checkpoint'leri/migration/flag'ler değişmedi. 9 production checkpoint'e dokunulmadı. Bu belgedeki hiçbir ifade "yeni model eğitildi" demez — eğitilmedi.

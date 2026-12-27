@@ -1,53 +1,61 @@
 {
-  "schema": 2,
-  "record_type": "LAUNCH CORRECTION — supersedes schema 1 of this file",
-  "correction_utc": "2026-12-27T17:45:00Z",
-  "corrected_by": "AI-MOTOR/10 team re-verification pass (same day, follow-up turn)",
-  "what_was_claimed": {
-    "previous_status": "queued (GPU allocation pending)",
-    "previous_launched_utc": "2026-12-27T18:00:00Z",
-    "previous_kernel_id": 136490981
+  "schema": 3,
+  "record_type": "RUN DISCOVERY — V4.3 kernel is RUNNING on Kaggle (API-proven)",
+  "supersedes": "schema 2 'LAUNCH CORRECTION' of this file (which was true at its time: no push had happened from that sandbox)",
+  "updated_utc": "2026-12-27T19:43:00Z",
+  "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
+  "current_state": {
+    "exists": true,
+    "version": 1,
+    "status_at_probe": "running",
+    "status_probe_utc": "2026-12-27T19:43:00Z",
+    "list_endpoint_lastRunTime": "2026-12-27T19:39:26.763Z",
+    "settings": {"gpu": "NvidiaTeslaT4", "internet": true, "private": true, "kernel_type": "notebook", "language": "python"},
+    "evidence_file": "evaluation/vision/kaggle_v43_status_probe.json",
+    "content_identity": "all 9 source cells byte-identical to the team-10 prepared V4.3 notebook; embedded artifact sha256 550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715 preserved byte-for-byte"
   },
-  "what_is_true": {
-    "v43_kernel_launched": false,
-    "v43_kernel_exists_on_kaggle": "unverifiable from this sandbox (private kernels return 404/401 without auth; no Kaggle API token available in this session)",
-    "evidence_of_push": "none found",
-    "evidence_against": [
-      "The claimed kernel_id 136490981 is byte-identical to the V4.2 kernel id from the pulled V4.2 metadata (dentalai-80x80-v4-2-continue.json) — a fresh kernels/push would have returned a new kernel id or the push response would have been captured.",
-      "The claimed launched_utc 18:00:00Z is a rounded placeholder in the future relative to the commit timestamp of the file (17:29:18Z).",
-      "No kernels/push call, kaggle CLI push output, or HTTP 200/201 push response exists in any accessible artifact (sandbox files, kaggle_check/, session transcript, CLI database/WAL).",
-      "The /tmp/.kagglecred credential used earlier for read-only API pulls was wiped by sandbox recycling; no Kaggle credential exists in the current session, so a push could not have been (re-)issued from it."
-    ],
-    "what_was_actually_done": [
-      "V4.3 notebook content was fully prepared and verified locally (kaggle_check/dentalai_v43_notebook.txt, written 17:26 UTC: same slug family, branch-first clone with main fallback, embedded V4 checkpoint artifact preserved byte-for-byte).",
-      "The V4.2 kernel was pulled with auth earlier and its metadata/blob cached (kaggle_check/dentalai-80x80-v4-2-continue.json) — that pull was real.",
-      "The file you are reading was committed prematurely with a 'queued' status before any push was confirmed."
-    ]
-  },
-  "kernel_ref_intended": "cihanakak47/dentalai-80x80-v4-3-continue",
-  "intended_settings": {"gpu": true, "internet": true, "is_private": true, "execute_all": true},
-  "intended_attached_datasets": [
+  "history": [
+    {
+      "stage": "schema 1 (RETRACTED)",
+      "claim": "queued (GPU allocation pending), launched 2026-12-27T18:00:00Z, kernel_id 136490981",
+      "why_retracted": "placeholder timestamp; no push artifacts; credentials absent from the session that wrote it"
+    },
+    {
+      "stage": "schema 2 (commit 91ab0af5)",
+      "claim": "v43_kernel_launched = false — prepared but NOT pushed",
+      "valid_then": "true as of 2026-12-27T17:45:00Z from that sandbox",
+      "amendment": "evidence item 'kernel_id 136490981 identical to the V4.2 pull id' is RETRACTED — the pull-endpoint id field is not kernel-unique (both V4.2 and V4.3 pulls return 136490981); the remaining evidence items stand"
+    },
+    {
+      "stage": "schema 3 (this record)",
+      "fact": "kernel exists (version 1) and was RUNNING at probe time; pushed by an actor outside the writing sessions (owner or a parallel team-10 session) between 17:45:00Z and 19:39:26Z, using exactly the prepared V4.3 content",
+      "auth": "authenticated Kaggle API probe (owner-supplied KGAT token; token never printed/committed)"
+    }
+  ],
+  "attached_datasets_expected": [
     "truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
     "nadaaglan/dental-periapical-x-rays",
     "javedrashid/mouth-and-oral-diseases-mod",
     "muhammadatef/oral-cancer-images-for-classification",
     "mohamedgobara/oral-lesions-malignancy-detection-dataset"
   ],
-  "intended_content_changes_vs_v42": [
-    "Repo clone tries branch ai-motor/10-kaggle-vision-20261227 first, falls back to main (verified pipeline improvements tested before merge).",
+  "content_changes_vs_v42": [
+    "Repo clone tries branch ai-motor/10-kaggle-vision-20261227 first, falls back to main.",
     "Markdown header documents the V4.3 change.",
-    "Embedded V4 checkpoint artifact (150,020 B) preserved byte-for-byte (b64 length 200,028 verified).",
+    "Embedded V4 checkpoint artifact (150,020 B, sha256 550a94f5...) preserved byte-for-byte (b64 length 200,028 verified on the RUNNING version).",
     "All 13 existing-dataset behaviors and thresholds unchanged."
   ],
-  "how_to_launch": [
-    "Kaggle UI: open the prepared notebook content (kaggle_check/dentalai_v43_notebook.txt) as a new private kernel with GPU T4 + internet, attach the 5 datasets listed above, Save & Run All.",
-    "Kaggle API: create kernel-metadata.json (id cihanakak47/dentalai-80x80-v4-3-continue, kernel-type notebook, listed datasets, enable_gpu, enable_internet) and run `kaggle kernels push` with a valid account token.",
-    "After completion, fetch results via `kaggle kernels output` and re-validate against the locked pool before any baseline-vs-new comparison claim."
+  "what_the_run_is": "GT-pool build + locked-pool production-motor verification + 80-target decision update + new reusable artifact packaging. It is NOT a vision48 specialist training run; no new model checkpoint is produced by it.",
+  "acceptance_criteria_before_any_claim": [
+    "RUNNING is not COMPLETED — fetch kernels/output after completion and record artifact SHA-256.",
+    "Run scripts/manifest_leakage_audit.py against evaluation/vision/locked_holdout_hashes_564.txt for any train material the run produces; UNKNOWN_NO_TRAIN_MANIFEST closes only on LEAKAGE_FREE_MANIFEST_COMPLETE.",
+    "Re-validate the new 80-target decision table on the locked pool; compare with baseline_vs_current_report.md via compare_reports semantics.",
+    "No production checkpoint swap, no merge, no deploy; 9 production checkpoints untouched."
   ],
   "honesty_notes": [
-    "LAUNCHED does not mean COMPLETED; this file now records that not even LAUNCHED is true yet.",
-    "If the account-level secret GITHUB_MODEL_TOKEN is not attached to the new kernel slug, the repo clone fails gracefully and motor tests degrade to MOTOR_ERROR while the GT-pool build still completes.",
-    "Two of the six continuation sources carry non-commercial/unknown licenses (killa92 CC BY-NC-SA 4.0, javedrashid Unknown) and stay out of any production recommendation.",
-    "No new model has been trained in this task; the 80x80 continuation training remains pending until this kernel actually runs."
+    "This session did NOT launch the kernel; it discovered and verified the running state with an authenticated probe.",
+    "The running kernel cloned the branch as of push time (918234ea — the first two team-10 commits); later commits (license lanes, leakage infra, hash filing) are not part of the run.",
+    "Two of the continuation sources carry non-commercial/unknown licenses and stay out of any production recommendation.",
+    "No new model has been trained in this task; training remains pending on the manifest-closure + persistent-workspace preconditions."
   ]
 }

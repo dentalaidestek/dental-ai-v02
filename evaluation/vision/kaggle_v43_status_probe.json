@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "record_type": "LIVE_API_PROBE — V4.3 RUN DISCOVERY (supersedes the 'not launched' state of kaggle_v43_launch.json schema 2)",
+  "probed_utc": "2026-12-27T19:43:00Z",
+  "probe_auth": "Kaggle API Bearer token (KGAT) supplied by the project owner for team-10 use; used from /tmp/.kagglecred (0600). The token is NEVER printed, echoed, committed, or written to any repo/deliverable file.",
+  "probes": [
+    {
+      "endpoint": "GET /api/v1/kernels/status?userName=cihanakak47&kernelSlug=dentalai-80x80-v4-3-continue",
+      "http_status": 200,
+      "response": {"status": "running", "failureMessage": "", "hasFailureMessage": false},
+      "queried_utc": "2026-12-27T19:43:00Z"
+    },
+    {
+      "endpoint": "GET /api/v1/kernels/list?user=cihanakak47&pageSize=30",
+      "http_status": 200,
+      "kernel_inventory": [
+        {"ref": "cihanakak47/dentalai-80x80-v4-3-continue", "title": "DentalAI 80x80 V4.3 Continue", "lastRunTime": "2026-12-27T19:39:26.763Z"},
+        {"ref": "cihanakak47/notebook0727ac7298", "lastRunTime": "2026-10-07T19:10:21.96Z"},
+        {"ref": "cihanakak47/notebookdda2858330", "lastRunTime": "2026-09-30T06:46:06.27Z"},
+        {"ref": "cihanakak47/notebook63553c2d92", "lastRunTime": "2026-09-23T07:05:14.403Z"},
+        {"ref": "cihanakak47/notebook25db20b4a7", "lastRunTime": "2026-10-02T17:22:03.453Z"},
+        {"ref": "cihanakak47/notebookb310108292", "lastRunTime": "2026-09-22T22:27:21.897Z"}
+      ],
+      "note": "The V4.3 kernel is present in the account inventory; V4.2 (dentalai-80x80-v4-2-continue) does NOT appear in the list response — its earlier pull was cached at /home/z/my-project/kaggle_check/ during the 2026-12-27 17:04Z authenticated session."
+    },
+    {
+      "endpoint": "GET /api/v1/kernels/pull?userName=cihanakak47&kernelSlug=dentalai-80x80-v4-3-continue",
+      "http_status": 200,
+      "version_metadata": {
+        "id": 136490981,
+        "ref": "cihanakak47/dentalai-80x80-v4-3-continue",
+        "slug": "dentalai-80x80-v4-3-continue",
+        "title": "DentalAI 80x80 V4.3 Continue",
+        "currentVersionNumber": 1,
+        "kernelType": "notebook",
+        "language": "python",
+        "enableGpu": true,
+        "enableTpu": false,
+        "enableInternet": true,
+        "isPrivate": true,
+        "machineShape": "NvidiaTeslaT4",
+        "dockerImage": "gcr.io/kaggle-private-byod/python@sha256:37c64f7dd9c54116ecd1bcc88817c5469b88387388fade02bfa8bf3fc647d461",
+        "pullMetadataLastRunTime": "2026-12-24T19:43:44.9995648Z"
+      },
+      "endpoint_semantics_note": "kernels/list reports lastRunTime 2026-12-27T19:39:26.763Z for the same kernel while kernels/pull metadata reports 2026-12-24T19:43:44.9995648Z. Both raw values are recorded here as returned; the authoritative CURRENT state is the status endpoint: RUNNING at probe time. The discrepancy is documented, not silently resolved."
+    }
+  ],
+  "content_identity_verification": {
+    "running_notebook_vs_prepared_content": {
+      "prepared_at_utc": "2026-12-27T17:26:00Z",
+      "prepared_source": "kaggle_check/dentalai_v43_notebook.txt (session workspace, not committed — the committed equivalent lives in this branch's training/ notebook lineage)",
+      "cells_running": 9,
+      "cells_prepared": 9,
+      "all_source_cells_identical": true,
+      "full_json_identical": false,
+      "difference_scope": "notebook metadata/execution bookkeeping only; all 9 source cells are byte-identical",
+      "conclusion": "The RUNNING kernel executes exactly the team-10 prepared V4.3 content: branch-first clone (ai-motor/10-kaggle-vision-20261227 with main fallback), embedded V4 checkpoint artifact preserved byte-for-byte, 13 dataset behaviors unchanged."
+    },
+    "embedded_artifact_identity": {
+      "b64_length": 200028,
+      "decoded_bytes": 150020,
+      "sha256": "550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715",
+      "identical_to_local_v4_artifact_copy": true,
+      "holdout_hashes_extracted": 564,
+      "holdout_hashes_unique": 564,
+      "filed_as": "evaluation/vision/locked_holdout_hashes_564.txt (+ .provenance.json, extracted by scripts/extract_locked_holdout_hashes.py)"
+    }
+  },
+  "launch_actor_and_timeline": {
+    "who_pushed": "Not this session and not the 2026-12-27 17:xx sandbox (its credentials were wiped and no push artifacts exist there). Push happened between 17:45:00Z (schema-2 correction written; unauthenticated probes returned 401/404, which for a PRIVATE kernel cannot prove absence) and 19:39:26Z (list-endpoint lastRunTime). The content is byte-identical to this team's prepared notebook, so the push used the prepared V4.3 content; the actor was plausibly the owner or a parallel team-10 session. Reported as unknown — not claimed as this session's work.",
+    "honesty_chain": [
+      "schema 1 (retracted): claimed 'queued' with a placeholder timestamp — premature, unsupported by any push evidence.",
+      "schema 2 (commit 91ab0af5): corrected to 'NOT launched' — true for its time, and still true that no push happened from that sandbox.",
+      "this probe (2026-12-27T19:43:00Z): authenticated API proves the kernel NOW exists, version 1, and is RUNNING.",
+      "SCHEMA-2 EVIDENCE AMENDMENT: the schema-2 file listed 'kernel_id 136490981 is byte-identical to the V4.2 kernel id' as evidence AGAINST the launch. That inference is RETRACTED: an authenticated pull of BOTH kernels returns id 136490981 for each (the pull-endpoint id field is not kernel-unique). The other schema-2 evidence items (no push artifacts, wiped credentials, placeholder timestamp) stand."
+    ]
+  },
+  "what_this_does_NOT_mean": [
+    "RUNNING is not COMPLETED: this is an asynchronous multi-hour T4 run; no training or evaluation result may be claimed until kernels/output is fetched and re-validated.",
+    "The V4.3 run is the GT-pool/motor-verification pipeline continuation, NOT a vision48 specialist training run; no new model checkpoint will come out of it.",
+    "The running kernel cloned the branch as it was at push time (head 918234ea, the first two team-10 commits); the later local commits (license lanes, leakage-audit infra, hash filing) were pushed after and are NOT part of the run.",
+    "The kernel's production-motor test imports the private repo clone; without the account secret GITHUB_MODEL_TOKEN the clone degrades gracefully and the run records the reason instead of failing.",
+    "UNKNOWN_NO_TRAIN_MANIFEST is still OPEN: closing it requires the completed run's output (or a future training pool) hashed end-to-end and audited against evaluation/vision/locked_holdout_hashes_564.txt with verdict LEAKAGE_FREE_MANIFEST_COMPLETE (scripts/manifest_leakage_audit.py)."
+  ],
+  "follow_up": {
+    "poll_plan": "Hourly status polls (scheduled job in this session) using the same credential; on COMPLETE: fetch kernels/output, record artifact SHA-256, run the leakage audit against the filed 564-hash file, extract the new 80-target decision table, and report to issue #287 + PR #286 before any metric claim.",
+    "on_error": "If the credential is unavailable at poll time, ask the owner to re-supply the Kaggle token; never claim a status without an authenticated probe."
+  }
+}

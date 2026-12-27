@@ -89,5 +89,50 @@ class ManifestLeakageAuditTests(unittest.TestCase):
         self.assertFalse(report["leakage_free"])
 
 
+class FiledLockedHoldoutHashFileTests(unittest.TestCase):
+    """Repo'ya dosyalanan 564'lük kilitli holdout hash setinin sözleşmesi.
+
+    Kaynak: KOŞAN dentalai-80x80-v4-3-continue kernel'ının gömülü artifact'ı
+    (sha256 550a94f5...), scripts/extract_locked_holdout_hashes.py ile çıkarıldı —
+    provenance: evaluation/vision/locked_holdout_hashes_564.provenance.json.
+    """
+
+    REPO_ROOT = Path(__file__).resolve().parents[1]
+    HASH_FILE = REPO_ROOT / "evaluation" / "vision" / "locked_holdout_hashes_564.txt"
+    PROVENANCE = REPO_ROOT / "evaluation" / "vision" / "locked_holdout_hashes_564.provenance.json"
+
+    def test_hash_file_exists_and_parses_via_audit_loader(self):
+        self.assertTrue(self.HASH_FILE.is_file(), "locked holdout hash file must be committed")
+        hashes = load_holdout_hashes(self.HASH_FILE)          # audit tool must accept it as-is
+        self.assertEqual(len(hashes), 564)
+
+    def test_hash_file_is_564_unique_bare_hex_lines(self):
+        lines = [l.strip() for l in self.HASH_FILE.read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertEqual(len(lines), 564)
+        self.assertEqual(len(set(lines)), 564)                # unique: matches the 570-case/564-hash pool
+        for h in lines:
+            self.assertRegex(h, r"^[0-9a-f]{64}$")
+
+    def test_provenance_points_at_verified_artifact_and_file(self):
+        prov = json.loads(self.PROVENANCE.read_text(encoding="utf-8"))
+        self.assertEqual(prov["hash_count"], 564)
+        art = prov["source_artifact"]
+        self.assertEqual(art["sha256"], "550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715")
+        self.assertTrue(art["sha256_matches_known_embedded_artifact"])
+
+    def test_audit_against_filed_holdout_accepts_clean_manifest(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            train_dir = Path(td) / "train"
+            train_dir.mkdir()
+            (train_dir / "img.png").write_bytes(b"clean-team10-image")
+            out = td / "report.json"
+            rc = main(["--train-dir", str(train_dir), "--holdout", str(self.HASH_FILE), "--out", str(out)])
+            report = json.loads(out.read_text())
+        self.assertEqual(rc, 0)
+        self.assertEqual(report["verdict"], "LEAKAGE_FREE_MANIFEST_COMPLETE")
+        self.assertEqual(report["holdout_unique_hashes"], 564)
+
+
 if __name__ == "__main__":
     unittest.main()

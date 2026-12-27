@@ -63,3 +63,13 @@ Ekip 00'ün `app/unified_engine_bridges.py::vision_evidence_from_team10_bundle` 
 4. **Şema 1.1.0:** `review_state` alanının master'a resmen alınması + köprü testinin gerçek çıktıyla koşulması (B.1).
 
 **Güvenlik:** token/secret hiçbir dosyaya yazılmadı; main'e merge yok; Modal canlı değişim yok; kesin tanı iddiası yok (`is_definitive_diagnosis=false` her bulguda); ağır model dosyaları Git'te değil (Releases + SHA-256).
+
+---
+
+## E. REV 2 EKİ — 2026-12-28 (push + canlı Kaggle koşusu + 564 hash dosyalama)
+
+Bu raporun A ve D bölümleri rev 1'de yazılmıştı. Üç madde güncellendi:
+
+1. **V4.3 KOŞUYOR (D.1 kapandı):** Sahibin sağladığı KGAT token'ı ile kimlik doğrulamalı Kaggle API probe'u, `dentalai-80x80-v4-3-continue` kernel'ının **version 1, RUNNING** durumda bulundu (status=running @ 2026-12-27T19:43:00Z; list lastRunTime 19:39:26Z). Çalışan notebook'un 9 kaynak hücresi Ekibim'in hazırladığı içerikle **bayt-bayt aynı**; gömülü artifact (sha256 `550a94f5…`) yerel kopyayla birebir. Fırlatan bu oturum değil (17:45Z düzeltmesi ile 19:39:26Z arasında sahip/paralel oturum). Kanıt: `kaggle_v43_status_probe.json`; kayıt: `kaggle_v43_launch.json` (schema 3). **RUNNING ≠ COMPLETED** — tamamlanınca output çekilip kilitli havuzda yeniden doğrulanmadan hiçbir metrik yazılmayacak.
+2. **A bölümündeki kanıt maddesinden DÜRÜST GERİ ÇEKME:** rev 1 düzeltmesindeki "kernel_id 136490981 = V4.2 id'sinin kopyası → push kanıtı yok" çıkarımı **yanlıştı**: kimlik doğrulamalı pull, HEM V4.2 HEM V4.3 için aynı id'yi döndürüyor (pull-endpoint id alanı kernel-benzersiz değil). Düzeltmenin o zamanki SONUCU (bu oturum dışında push yapılmamıştı) ve diğer kanıt maddeleri (push artifact yokluğu, silinmiş kimlik bilgisi, placeholder zaman damgası) yerinde duruyor.
+3. **Push (C.9 kapandı) + 564 hash dosyalandı (D.2 önkoşulu):** 4 commit'lik zincir yetkili erişimle origin'e gönderildi; 564 kilitli holdout hash'i koşan kernel'ın artifact'ından çıkarılıp repoya dosyalandı (`locked_holdout_hashes_564.txt` + provenance + çıkarıcı script + 4 sözleşme testi; tam paket 56/56 yeşil). UNKNOWN_NO_TRAIN_MANIFEST yalnız gerçek bir train manifesti `LEAKAGE_FREE_MANIFEST_COMPLETE` verdiğinde kapanır — eğitimimiz hâlâ başlamadı, bu açık dürüstçe duruyor.

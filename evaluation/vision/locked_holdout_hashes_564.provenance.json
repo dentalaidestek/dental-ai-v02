@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "record_type": "LOCKED_HOLDOUT_HASH_FILE_PROVENANCE",
+ "created_utc": "2026-12-27T19:46:45Z",
+ "hash_file": "evaluation/vision/locked_holdout_hashes_564.txt",
+ "hash_count": 564,
+ "hash_file_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+ "source_artifact": {
+  "path_supplied": "/home/z/my-project/kaggle_v43_probe/v43_embedded_artifact.zip",
+  "sha256": "550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715",
+  "bytes": 150020,
+  "sha256_matches_known_embedded_artifact": true,
+  "member": "state/holdout_exclusion_sha256.txt"
+ },
+ "evidence_chain": [
+  "Kaggle kernel cihanakak47/dentalai-80x80-v4-3-continue (version 1) was probed live via the authenticated Kaggle API on 2026-12-27T19:43:00Z and found RUNNING (evaluation/vision/kaggle_v43_status_probe.json).",
+  "The running kernel's notebook embeds this artifact byte-for-byte (b64 length 200028; decoded 150020 B; sha256 550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715) — verified identical to the local V4.2 artifact copy.",
+  "state/holdout_exclusion_sha256.txt inside that artifact carries the locked holdout exclusion set (570 locked cases / 564 unique image hashes) used by the 80x80 GT-pool guards."
+ ],
+ "usage": "scripts/manifest_leakage_audit.py --holdout <this file> — verdict must be LEAKAGE_FREE_MANIFEST_COMPLETE before UNKNOWN_NO_TRAIN_MANIFEST may close.",
+ "rules": [
+  "These hashes are the LOCKED TEST POOL; they must never enter any training/validation pool.",
+  "assert_training_pool_clean / manifest_leakage_audit must be run against this file before any new-vs-old model comparison is published."
+ ]
+}
