@@ -31,6 +31,28 @@ Implications:
   (fingerprint cache, 32 entries) and the pipeline caches model instances
   (`CACHE_LIGHT_MODELS=1`), so repeated analysis of the same image does not re-infer.
 
+## 1b. Kaggle T4 full-pipeline run time (MEASURED — V4.3 v2, 2026-12-27)
+
+The complete baseline evaluation pipeline — 19 dataset mounts, GT-pool construction
+(570 locked cases / 564 hashes), 80-target sufficiency assessment and the 17
+strict-ready target evaluations through the production inference motors — ran
+**~69 minutes wall-clock** on a single Tesla T4 kernel session
+(run started ≈21:21Z UTC, `run_summary.json` written 22:29:44Z; decisions +
+embedded-artifact emission at log-time 4128 s).
+
+Evidence: authenticated kernel-status probes (running 21:33Z → complete 22:30:55Z) +
+`dentalai-80x80-v4-3-continue.log` timeline; artifacts SHA-256 in
+`kaggle_v43_v2_artifacts_sha256.json`.
+
+Run-time issues observed in the same log (unchanged blockers, no claim):
+- `alpha_dent` source failed: "Kaggle competition rules must be accepted and Input added"
+  (owner action required in the Kaggle UI; recorded in `source_status.json`).
+- `GITHUB_MODEL_TOKEN` not readable in-kernel (ConnectionError) → repo-clone motor tests
+  degraded; the previously documented secret is still missing.
+
+This number is the total pipeline wall-clock, NOT per-image inference latency; the
+isolated `infer_s` / `gpu_mem_allocated_mb` block in §6 remains to-measure.
+
 ## 2. Model weight sizes (verified assets)
 
 | Model | Size | SHA-256 (verified) |
