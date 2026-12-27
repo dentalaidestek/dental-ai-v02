@@ -67,6 +67,14 @@ SPECIALTY_KEYS = frozenset(
 
 SCHEMA_VERSION = "1.1.0"
 
+
+_FDI_TOOTH_RE = re.compile(r"^(?:[1-4][1-8]|[5-8][1-5])$")
+
+
+def is_fdi(value: Any) -> bool:
+    """Return whether value is a valid two-digit FDI tooth code."""
+    return isinstance(value, str) and bool(_FDI_TOOTH_RE.fullmatch(value.strip()))
+
 # ---------------------------------------------------------------------------
 # PII guard: bundle içinden doğrudan tanımlayıcı taşıyan metinleri reddet.
 # Eşleşme desenleri app.clinical_privacy ve clinical_rag_router._PROVIDER_PII_LABEL_RE
