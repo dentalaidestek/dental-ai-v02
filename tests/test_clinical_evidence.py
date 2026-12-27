@@ -245,10 +245,10 @@ def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch)
     monkeypatch.setattr(orchestrator, "generate_text", fake)
     facts = [ClinicalFact(
         id="f2", field="pain", value="sıcak hassasiyet", verification="model_generated",
-        speaker="family", speaker_attribution="model_inferred", data_state="historical",
+        speaker="family", speaker_attribution="MODEL_INFERRED", data_state="HISTORICAL",
         fdi_tooth="36", timestamp="turn:17", source_reference="voice-source-36",
         provenance_note="aile beyanı; hekim teyidi bekleniyor",
-        uncertainty_level="high", uncertainty_note="konuşmacı bağımsız doğrulanmadı",
+        uncertainty_level="HIGH", uncertainty_note="konuşmacı bağımsız doğrulanmadı",
     )]
     vision = [VisionEvidence(image_type="periapical", finding_code="PERIAPICAL_RADIOLUCENCY",
                              tooth_fdi=36, score=0.77, model_version="v1",
