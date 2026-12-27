@@ -23,7 +23,7 @@ function Section({title,open,onToggle,children}:{title:string;open:boolean;onTog
  {open&&<View style={{marginTop:10}}>{children}</View>}
 </View>;}
 
-export default function NativeFotoFikir({token,onInstagram}:{token:string;onInstagram?:()=>void}){
+export default function NativeFotoFikir({token}:{token:string}){
  const activeToken=useRef(token);if(activeToken.current!==token)activeToken.current=token;
  const[boot,setBoot]=useState<FFBootstrap|null>(null),[bootErr,setBootErr]=useState("");const[bootRetry,setBootRetry]=useState(0);
  const[step,setStep]=useState(1);
@@ -298,13 +298,6 @@ export default function NativeFotoFikir({token,onInstagram}:{token:string;onInst
     <Btn title="Fikir adımına dön" primary onPress={()=>setStep(1)}/>
    </View>}
   </View>}
-  <Pressable accessibilityRole="button" onPress={onInstagram} style={[card,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}>
-   <View style={{flex:1}}>
-    <Text style={s.title}>Instagram Profili</Text>
-    <Text style={s.meta}>Bio, öne çıkanlar ve 9 gönderilik hesap planı ayrı ekranda: fikir üret, kopyala, uygula.</Text>
-   </View>
-   <Text style={{color:C.navy,fontWeight:"800"}}>Aç</Text>
-  </Pressable>
   <Section title="Reels Çekim Planı" open={reelsOpen} onToggle={()=>setReelsOpen(v=>!v)}>
    <TextInput accessibilityLabel="Reels konusu" style={s.input} value={reelsTopic} onChangeText={setReelsTopic} placeholder="Reels konusu yazın" placeholderTextColor={C.muted} maxLength={200}/>
    <Btn title={reelsBusy?"Plan hazırlanıyor…":"Çekim planı hazırla"} disabled={reelsBusy||!reelsTopic.trim()} primary onPress={()=>void loadReels()}/>

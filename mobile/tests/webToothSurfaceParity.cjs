@@ -76,10 +76,12 @@ test('native surface selection matches web setSurface: same tap stays selected a
  assert.deepEqual(toothChartSurfaceSelection('BUCCAL'),['BUCCAL']);
 });
 
-test('native map pins clear the independent editor and show its active surface without stale highlights',()=>{
- assert.match(native,/const chosen=surfaceEditor\?surfaceEditor===actualCode:surfaces\.includes\(actualCode\)/);
- assert.match(native,/setSurfaceEditor\(null\);setSurfaces\(toothChartSurfaceSelection\(actualCode\)\)/);
- assert.match(native,/setSurfaceEditor\(null\);setSurfaces\(toothChartSurfaceSelection\(v\)\)/);
+test('native map pins select the shared surface state without stale highlights (V101: single editor)',()=>{
+ assert.match(native,/const chosen=surfaces\.includes\(actualCode\)/);
+ assert.match(native,/setDetailTab\("info"\);setSurfaces\(toothChartSurfaceSelection\(actualCode\)\)/);
+ assert.match(native,/onPress=\{\(\)=>\{setSurfaces\(toothChartSurfaceSelection\(v\)\)\}\}/);
+ // V101: kayıtlı yön diş açılınca geri yüklenir ('distalde kaydetmiştim' kök nedeni)
+ assert.match(native,/useEffect\(\(\)=>\{setSurfaces\(loadedToothSurfaces\(d,selected\)\)\},\[selected,patientId\]\)/);
 });
 
 

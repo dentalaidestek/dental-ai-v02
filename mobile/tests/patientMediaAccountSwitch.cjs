@@ -35,7 +35,7 @@ function mountMedia(getMedia, options={}){
  componentReact.default=componentReact;
  const source=fs.readFileSync(require.resolve('../src/NativePatientMedia.tsx'),'utf8');
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText;
- const native=Object.fromEntries(['ActivityIndicator','FlatList','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,x]));
+ const native={PanResponder:{create:()=>({panHandlers:{}})},...Object.fromEntries(['ActivityIndicator','FlatList','Image','Modal','Pressable','ScrollView','Text','TextInput','View'].map(x=>[x,x]))};
  const appStateListeners=options.appStateListeners||new Set();
  native.AppState={addEventListener:(_event,listener)=>{appStateListeners.add(listener);return{remove:()=>appStateListeners.delete(listener)}}};
  native.Alert={alert(...args){options.onAlert?.(...args)}};

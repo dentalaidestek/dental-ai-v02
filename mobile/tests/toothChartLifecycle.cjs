@@ -449,7 +449,9 @@ test('native tooth and surface writes carry the exact loaded observation revisio
  const chart=fs.readFileSync(require.resolve('../src/NativeToothChart.tsx'),'utf8');
  const api=fs.readFileSync(require.resolve('../src/api.ts'),'utf8');
  assert.match(chart,/expected_revision:currentTooth\?\.revision\?\?null/);
- assert.match(chart,/expected_revision:currentSurface\?\.revision\?\?null/);
+ // V101: bağımsız yüzey editörü kaldırıldı; yüzey sürümleri artık ana kaydın
+ // surface_revisions haritasıyla taşınır (aynı doğruluk sözleşmesi).
+ assert.match(chart,/surface_revisions:Object\.fromEntries\(surfaces\.map\(surface=>\[surface,d\?\.surfaces\.find\(item=>item\.tooth_number===tooth&&item\.surface===surface\)\?\.revision\?\?null\]\)\)/);
  assert.match(api,/expected_revision:string\|null/);
  assert.ok(api.includes('payload.expected_revision!==null&&!/^[a-f0-9]{64}$/.test'));
  assert.ok(api.includes('surface_revisions?:Record<string,string|null>'));
@@ -521,7 +523,7 @@ test('a late tooth-history response cannot appear after switching to another FDI
 test('every tooth-chart patient refresh explicitly requests FDI chart collections',()=>{
  const source=fs.readFileSync(require.resolve('../src/NativeToothChart.tsx'),'utf8');
  const chartReads=source.match(/getPatient\(token,patientId,true\)/g)||[];
- assert.equal(chartReads.length,7,'initial, foreground, realtime, post-mutation and explicit conflict-refresh reads must opt in');
+ assert.equal(chartReads.length,6,'initial, foreground, realtime, post-save and explicit conflict-refresh reads must opt in (V101: bağımsız yüzey kaydı kaldırıldı)');
  assert.doesNotMatch(source,/getPatient\(token,patientId\)(?!,true)/,'no chart refresh may silently receive the profile-only payload');
 });
 
@@ -607,18 +609,25 @@ test('a stale whole-tooth save requires an explicit refresh and preserves the cl
  await renderer.act(async()=>tree.unmount());
 });
 
-test('a stale surface save refreshes the correct FDI surface while retaining its independent draft',async()=>{
+test('V101 surface direction saves, survives conflicts and rehydrates when the tooth reopens',async()=>{
+ // Kullanıcı sözleşmesi: 'yön seçip kaydedince kesinlikle kaydedilmiyor, sürekli
+ // ortaya geliyor oysaki distalde kaydetmiştim' + 'yüzey seçimi iki yerde var,
+ // birisi yeter'. Bu test: (1) yüzey çipleri TEK yerdedir, (2) Distal seçimi ana
+ // kayıtla sunucuya gider, (3) 409 sonrası taze sürümle yeniden deneme, (4) diş
+ // yeniden açıldığında KAYITLI yön geri yüklenir (leke artık ortada değil).
  focused=false;lastEvent=null;appListeners=[];
  const initial=patient(8,'Ada','HEALTHY',35);
- initial.surfaces=[{id:4,tooth_number:'11',surface:'INCISAL',status:'HEALTHY',note:'Old surface note',revision:'c'.repeat(64)}];
- const remote=patient(8,'Ada','HEALTHY',35);
- remote.surfaces=[{id:4,tooth_number:'11',surface:'INCISAL',status:'FILLING',note:'Remote surface note',revision:'d'.repeat(64)}];
+ initial.teeth[0].revision='a'.repeat(64);
+ const remote=patient(8,'Ada','CARIES',35);
+ remote.teeth[0].note='';
+ remote.teeth[0].revision='b'.repeat(64);
+ remote.surfaces=[{id:4,tooth_number:'11',surface:'DISTAL',status:'CARIES',note:'Distal saved note',updated_at:'2026-12-27T09:00:00',revision:'d'.repeat(64)}];
  let reads=0;const writes=[];
  const Chart=chartComponent({
   getPatient:async()=>++reads===1?initial:remote,
-  updateToothSurface:async(...args)=>{
-   writes.push(args[4]);
-   if(writes.length===1)throw Object.assign(new Error('stale surface revision'),{status:409});
+  updateTooth:async(...args)=>{
+   writes.push(args[3]);
+   if(writes.length===1)throw Object.assign(new Error('Seçilen diş yüzeylerinden biri başka bir oturumda değiştirildi. Güncel şemayı yükleyip yeniden uygulayın.'),{status:409});
    return{ok:true};
   }
  });
@@ -631,35 +640,42 @@ test('a stale surface save refreshes the correct FDI surface while retaining its
   assert.ok(item,'missing control '+label);
   await renderer.act(async()=>item.props.onPress());
  };
+ const chipCount=label=>tree.root.findAllByType('Pressable').filter(node=>node.findAllByType('Text').some(child=>flat(child.children)===label)).length;
  await renderer.act(async()=>{tree=renderer.create(React.createElement(Chart,{token:'account-a',patientId:8}));await flush();await flush()});
+ assert.ok(!flat(tree.toJSON()).includes('Yüzeyleri bağımsız düzenle'),'V101: ikinci (bağımsız) yüzey editörü kaldırıldı');
+ assert.ok(!flat(tree.toJSON()).includes('Yüzeyi Kaydet'),'V101: bağımsız yüzey kaydet butonu kaldırıldı');
  await press('Diş 11, Sağlıklı');
- const incisal=tree.root.findAllByType('Pressable').filter(node=>node.findAllByType('Text').some(child=>flat(child.children)==='İnsizal')).at(-1);
- assert.ok(incisal,'independent incisal surface editor must be available for FDI 11');
- await renderer.act(async()=>incisal.props.onPress());
- const caries=tree.root.findAllByType('Pressable').filter(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Çürük')).at(-1);
- assert.ok(caries,'surface-specific status control must be available');
- await renderer.act(async()=>caries.props.onPress());
- const note=tree.root.findAllByType('TextInput').find(node=>node.props.accessibilityLabel==='Yüzey klinik notu');
- assert.ok(note);
- await renderer.act(async()=>note.props.onChangeText('Local surface draft'));
- await press('Yüzeyi Kaydet');
+ assert.equal(chipCount('Distal'),1,'yüzey seçimi yalnızca TEK yerde (V101 kullanıcı isteği)');
+ assert.equal(chipCount('İnsizal'),1,'insizal çipi de tek yerde');
+ const distalChip=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Distal'));
+ await renderer.act(async()=>distalChip.props.onPress());
+ await press('Diş durumu: Çürük');
+ await press('Durumu Kaydet');
  await renderer.act(async()=>{await flush();await flush()});
  assert.equal(writes.length,1);
- const save=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Yüzeyi Kaydet'));
- assert.ok(save);
- assert.equal(save.props.disabled,true,'stale surface revision must block another write');
+ assert.equal(writes[0].status,'CARIES');
+ assert.equal(JSON.stringify(writes[0].surfaces),JSON.stringify(['DISTAL']),'seçilen yön (Distal) ana diş kaydıyla birlikte gönderilir');
+ assert.equal(JSON.stringify(writes[0].surface_revisions),JSON.stringify({DISTAL:null}),'ilk kayıt yüklenen yüzey sürümünü (null) taşır');
+ assert.ok(tree.root.findAllByType('Pressable').some(node=>node.props.accessibilityLabel==='Güncel diş kaydını yükle'),'stale surface revision must surface the refresh gate');
  await press('Güncel diş kaydını yükle');
  await renderer.act(async()=>{await flush();await flush()});
- assert.equal(writes.length,1,'surface refresh must not write the local draft');
- assert.match(flat(tree.toJSON()),/Sunucudaki son durum: Dolgu\. Not: Remote surface note/);
- const preserved=tree.root.findAllByType('TextInput').find(node=>node.props.accessibilityLabel==='Yüzey klinik notu');
- assert.equal(preserved.props.value,'Local surface draft');
- const retry=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Yüzeyi Kaydet'));
- assert.equal(retry.props.disabled,false);
- await press('Yüzeyi Kaydet');
+ assert.equal(writes.length,1,'refresh must never auto-save or replay the draft');
+ const retry=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Durumu Kaydet'));
+ assert.equal(retry.props.disabled,false,'the explicit refresh enables a deliberate retry');
+ await press('Durumu Kaydet');
  await renderer.act(async()=>{await flush();await flush()});
  assert.equal(writes.length,2);
- assert.equal(writes[1].expected_revision,'d'.repeat(64),'surface retry must use the refreshed surface revision');
+ assert.equal(JSON.stringify(writes[1].surfaces),JSON.stringify(['DISTAL']));
+ assert.equal(JSON.stringify(writes[1].surface_revisions),JSON.stringify({DISTAL:'d'.repeat(64)}),'retry must use the refreshed surface revision');
+ await press('Diş panelini kapat');
+ await renderer.act(async()=>{await flush();await flush()});
+ await press('Diş 11, Çürük');
+ const reopenedChip=tree.root.findAllByType('Pressable').find(node=>node.findAllByType('Text').some(child=>flat(child.children)==='Distal'));
+ assert.equal(reopenedChip.props.accessibilityState.selected,true,'kayıtlı yön (Distal) diş yeniden açılınca SEÇİLİ gelmeli — V101 kök neden düzeltmesi');
+ const detailVisual=tree.root.findAllByType('Child').filter(node=>node.props.number==='11'&&node.props.height===180);
+ assert.equal(detailVisual.length,1,'seçili dişin büyük görseli render olmalı');
+ assert.equal(detailVisual[0].props.surface,'DISTAL','çürük lekesi KAYITLI yönde (distalde) durmalı, ortada değil');
+ assert.ok(flat(tree.toJSON()).includes('Distal saved note'),'kayıtlı yüzey listesi sunucu kaydını göstermeli');
  await renderer.act(async()=>tree.unmount());
 });
 

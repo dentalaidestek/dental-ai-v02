@@ -28,11 +28,14 @@ test('invalid or incomplete FDI numbers expose no writable surface options',()=>
  for(const value of ['', '9', '19', '49', '56', '89', 'abc']) assert.deepEqual(codes(value),[]);
 });
 
-test('native chart uses the same tooth-scoped options for selection, editing and pin labels',()=>{
+test('native chart uses the same tooth-scoped options for selection and pin labels (V101: single editor)',()=>{
  const chart=fs.readFileSync(require.resolve('../src/NativeToothChart.tsx'),'utf8');
  assert.match(chart,/toothSurfaceOptionsForTooth\(selected\)/);
- assert.equal((chart.match(/surfaceOptions\.map\(/g)||[]).length,2);
- assert.ok(chart.includes('surfaceOptions.find(x=>x[0]===surfaceEditor)?.[1]'));
+ // V101 (kullanıcı: 'yüzey seçimi iki yerde var, birisi yeter'): bağımsız yüzey
+ // editörü kaldırıldı; yüzey çipleri artık yalnızca ana Diş Bilgisi bölümünde.
+ assert.equal((chart.match(/surfaceOptions\.map\(/g)||[]).length,1);
  assert.ok(chart.includes('surfaceOptions.find(x=>x[0]===actualCode)?.[1]'));
+ assert.ok(!chart.includes('Yüzeyleri bağımsız düzenle'));
+ assert.ok(!chart.includes('Yüzeyi Kaydet'));
  assert.doesNotMatch(chart,/const SURFACES:/);
 });

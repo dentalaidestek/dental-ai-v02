@@ -172,12 +172,15 @@ test('ideas are selectable cards that drive one image per idea in a single call'
  assert.ok(src.screen.includes('slideList:FFSlide[]=[{headline:topic.trim().slice(0,120),body:""}]'),'a written topic alone renders as one image');
 });
 
-test('Instagram Profili is its own screen wired from the social category and the studio',()=>{
+test('Instagram Profili stays its own screen from the social category; the studio duplicate is removed (V101)',()=>{
  const igScreen=fs.readFileSync(root+'/mobile/src/NativeInstagramProfile.tsx','utf8');
  assert.ok(src.app.includes('import NativeInstagramProfile from"./src/NativeInstagramProfile"'),'screen imported');
  assert.ok(src.app.includes('name="InstagramProfile" options={{title:"Instagram Profili"}}'),'route registered');
  assert.ok(src.app.includes('target:"InstagramProfile"'),'social category entry exists');
- assert.ok(src.app.includes('onInstagram={()=>navigation.navigate("InstagramProfile")}'),'studio links to the Instagram screen');
+ // V101 (kullanıcı: 'fikir öner kısmından Instagram profili butonunu çıkar,
+ // zaten sosyal diş hekimliği kısmında var'): stüdyodaki kopya kart kaldırıldı.
+ assert.ok(!src.app.includes('onInstagram='),'studio no longer wires a duplicate Instagram entry');
+ assert.ok(!src.screen.includes('Instagram Profili'),'studio screen must not render the Instagram card');
  for(const label of ['Hesap planı','Gönderi fikirleri','Profil planı üret','Fikir üret','Kopyala','Kopyalandı','Bio önerisi','İlk 9 gönderi planı'])
   assert.ok(igScreen.includes(label),label);
  assert.ok(igScreen.includes('accessibilityLabel="Bio önerisini kopyala"'),'bio copy is accessible');
@@ -225,8 +228,9 @@ test('the new Foto Fikir TS/TSX files carry no emoji and keep Turkish labels',()
  const emoji=/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F02F}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}]/u;
  assert.ok(!emoji.test(src.ffApi),'emoji in fotoFikirApi.ts');
  assert.ok(!emoji.test(src.screen),'emoji in NativeFotoFikir.tsx');
- for(const label of ['Foto Fikir','Instagram Profili','Reels Çekim Planı','Son İşlemler','Kancalar','Senaryo','Kurgu adımları (CapCut)'])
+ for(const label of ['Foto Fikir','Reels Çekim Planı','Son İşlemler','Kancalar','Senaryo','Kurgu adımları (CapCut)'])
   assert.ok(src.screen.includes(label),label);
+ assert.ok(!src.screen.includes('Instagram Profili'),'V101: Instagram Profili kartı stüdyodan kaldırıldı (tek giriş Sosyal Diş Hekimliği kategorisinde)');
  for(const removed of ['Marka Kiti','Sahne görseli üret','Fotoğraf seç ve yükle'])assert.ok(!src.screen.includes(removed),'brand-kit screen code must stay removed: '+removed);
 });
 
