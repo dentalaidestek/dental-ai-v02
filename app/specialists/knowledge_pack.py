@@ -1,4 +1,4 @@
-"""Specialist knowledge pack loader and bounded retrieval.
+"""Specialist knowledge pack loader and bounded hybrid retrieval.
 
 Üç bilgi katmanı (kaynak önceliği sırasıyla):
 1. PRIMARY  — specialists_knowledge/specialties/<key>/units*.jsonl (ders notu bilgi birimleri;
@@ -7,8 +7,19 @@
 2. SHARED   — dental_rag/knowledge_base/<folder>/*.txt|md (ADA kaynaklı paylaşılan kanıt)
 3. RUNTIME  — SpecialistKnowledgeUnit tablosu (canlı öğrenme ile eklenen/güncellenen bilgi)
 
-Retrieval deterministiktir (kelime örtüşmesi + kavram paketi sinyali), yeni bağımlılık
-getirmez ve her bağlam için karakter bütçesiyle sınırlıdır.
+Hibrit retrieval (prompt madde ③, 2026-12-28):
+- SÖZCÜKSEL: kelime örtüşmesi + kavram paketi sinyali (diakritik katlamalı,
+  deterministik; birim token kümeleri yüklemede bir kez hesaplanır).
+- ANLAMSAL: app.specialists.embedding — Türkçe karakter n-gramlı hashing
+  embedding (blake2b, sağlayıcı çağrısız); SPECIALIST_SEMANTIC_WEIGHT=0 ile
+  hibrit tamamen kapatılabilir (salt sözcüksel davranışa birebir dönüş).
+- ÇELİŞKİ: app.specialists.contradictions.detect_unit_contradictions —
+  retrieval çıktısındaki birimler arası zıt yönlü/sayısal iddia adayları.
+- KAYNAK/SAYFA: her birim kaynak dosya/bölüm/sayfa referansı taşır (değişmedi);
+  klinik güven seviyesi (prompt madde ⑦) grading.py'den gelip evidence_tier
+  alanına hidratlanır (ders-notu önceliği EĞİTİM ekseninde değişmeden kalır).
+
+Yeni bağımlılık yoktur; numpy varsa matris araması kullanılır.
 """
 from __future__ import annotations
 
@@ -16,7 +27,7 @@ import glob
 import json
 import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import re
 
@@ -57,6 +68,11 @@ class KnowledgeItem:
     source_page: int | None
     origin: str  # notes | shared | runtime
     score: float = 0.0
+    # Hidratlanmış türetilmiş veriler (karşılaştırmaya/temsile girmez):
+    token_set: frozenset[str] | None = field(default=None, compare=False, repr=False)
+    concept_token_set: frozenset[str] | None = field(default=None, compare=False, repr=False)
+    embed_text: str = field(default="", compare=False, repr=False)
+    evidence_tier: str = field(default="", compare=False, repr=False)
 
     def as_context_line(self) -> str:
         page = f", sayfa {self.source_page}" if self.source_page else ""
@@ -70,16 +86,36 @@ class KnowledgeItem:
                 "page": self.source_page, "origin": self.origin}
 
 
-def _fold_tokens(text: str) -> set[str]:
+def item_text(item: KnowledgeItem) -> str:
+    """Sözcüksel skorun baktığı tam metin (hidrasyonla birebir aynı)."""
+    return f"{item.topic} {item.subtopic} {item.statement} {item.details}"
+
+
+def _hydrate(item: KnowledgeItem) -> KnowledgeItem:
+    """Türetilmiş alanları bir kez hesaplar (donmuş verisınıfı; geri döner).
+
+    token_set/concept_token_set: retrieval hız için bir kez hesaplanan
+    katlanmış token kümeleri. embed_text: anlamsal embedding girdisi.
+    evidence_tier: klinik güven seviyesi (grading.tier_for_unit, madde ⑦).
+    """
+    object.__setattr__(item, "token_set", _fold_tokens(item_text(item)))
+    object.__setattr__(item, "concept_token_set",
+                      _fold_tokens(f"{item.topic} {item.statement}"))
+    object.__setattr__(item, "embed_text", item_text(item))
+    from app.specialists import grading
+    object.__setattr__(item, "evidence_tier", grading.tier_for_unit(
+        unit_kind=item.unit_kind, source_file=item.source_file,
+        details=item.details, origin=item.origin))
+    return item
+
+
+def _fold_tokens(text: str) -> frozenset[str]:
     lowered = (text or "").casefold().translate(_TURKISH_MAP)
-    return set(_WORD.findall(lowered))
+    return frozenset(_WORD.findall(lowered))
 
 
-def _score_tokens(query_tokens: set[str], text: str) -> float:
-    if not query_tokens or not text:
-        return 0.0
-    tokens = _fold_tokens(text)
-    if not tokens:
+def _score_token_set(query_tokens: set[str], tokens: frozenset[str] | set[str]) -> float:
+    if not query_tokens or not tokens:
         return 0.0
     overlap = len(query_tokens & tokens)
     if not overlap:
@@ -89,11 +125,18 @@ def _score_tokens(query_tokens: set[str], text: str) -> float:
     return coverage * 2.0 + density
 
 
+def _score_tokens(query_tokens: set[str], text: str) -> float:
+    """Geriye dönük uyum: metinden hesaplar (hidratlanmamış öğeler için)."""
+    if not query_tokens or not text:
+        return 0.0
+    return _score_token_set(query_tokens, _fold_tokens(text))
+
+
 class _PackCache:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.notes: dict[str, list[KnowledgeItem]] = {}
-        self.shared: dict[str, list[tuple[str, str]]] = {}  # folder -> [(file, text)]
+        self.shared: dict[str, list[tuple[str, str, frozenset[str]]]] = {}  # folder -> [(file, text, tokens)]
         self.loaded = False
 
     def reset(self) -> None:
@@ -101,12 +144,17 @@ class _PackCache:
             self.notes.clear()
             self.shared.clear()
             self.loaded = False
+        # Türetilmiş indeksler paket önbelleğiyle birlikte yaşar.
+        from app.specialists import embedding as _embedding, grading as _grading
+        _embedding.reset_cache()
+        _grading._SOURCE_TIER_CACHE.clear()
 
 
 _CACHE = _PackCache()
 
 
 def _load_notes_units() -> None:
+    from app.specialists import grading
     specialties_dir = os.path.join(pack_root(), "specialties")
     if not os.path.isdir(specialties_dir):
         return
@@ -130,7 +178,7 @@ def _load_notes_units() -> None:
                             row = json.loads(line)
                         except ValueError:
                             continue
-                        items.append(KnowledgeItem(
+                        item = KnowledgeItem(
                             specialty=row.get("specialty") or key,
                             topic=row.get("topic") or "",
                             subtopic=row.get("subtopic") or "",
@@ -140,18 +188,26 @@ def _load_notes_units() -> None:
                             source_file=row.get("source_file") or "",
                             source_section=row.get("source_section") or "",
                             source_page=row.get("source_page"),
-                            origin="notes"))
+                            origin="notes")
+                        object.__setattr__(item, "token_set", _fold_tokens(item_text(item)))
+                        object.__setattr__(item, "concept_token_set",
+                                            _fold_tokens(f"{item.topic} {item.statement}"))
+                        object.__setattr__(item, "embed_text", item_text(item))
+                        object.__setattr__(item, "evidence_tier", grading.tier_for_unit(
+                            unit_kind=item.unit_kind, source_file=item.source_file,
+                            details=item.details, origin=item.origin))
+                        items.append(item)
             except OSError:
                 continue
         if found:
             _CACHE.notes[key] = items
 
 
-def _load_shared_folder(folder: str) -> list[tuple[str, str]]:
+def _load_shared_folder(folder: str) -> list[tuple[str, str, frozenset[str]]]:
     directory = os.path.join(rag_root(), folder)
     if not os.path.isdir(directory):
         return []
-    chunks: list[tuple[str, str]] = []
+    chunks: list[tuple[str, str, frozenset[str]]] = []
     for name in sorted(os.listdir(directory)):
         if not name.lower().endswith((".txt", ".md")):
             continue
@@ -163,7 +219,8 @@ def _load_shared_folder(folder: str) -> list[tuple[str, str]]:
             continue
         # Buyuk dosyalari sinirli parcalara bol (shared chunk budget).
         for start in range(0, min(len(text), 60000), _SHARED_CHUNK_CHARS):
-            chunks.append((name, text[start:start + _SHARED_CHUNK_CHARS]))
+            chunk = text[start:start + _SHARED_CHUNK_CHARS]
+            chunks.append((name, chunk, _fold_tokens(chunk[:2000])))
             if len(chunks) >= _MAX_SHARED_CHUNKS:
                 break
         if len(chunks) >= _MAX_SHARED_CHUNKS:
@@ -194,9 +251,14 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
              include_shared: bool = True, runtime_session=None) -> list[KnowledgeItem]:
     """Uzmanlık için soruyla en ilgili bilgi birimlerini döndürür (kaynak önceliği korunur).
 
+    Hibrit skor = sözcüksel örtüşme + kavram paketi bonusu + köken bonusu
+    + SPECIALIST_SEMANTIC_WEIGHT * anlamsal kosinüs (embedding). Ağırlık 0
+    yapıldığında sonuçlar salt sözcüksel davranışa birebir döner.
+
     runtime_session verilirse, canlı öğrenme tablosundaki en yeni birimler de katılır.
     """
     ensure_loaded()
+    from app.specialists import embedding
     query_tokens = _fold_tokens(question)
     spec = SPECIALTIES.get(specialty_key)
     if spec is None:
@@ -214,13 +276,8 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
         except Exception:
             pass
 
-    def score_item(item: KnowledgeItem) -> float:
-        base = _score_tokens(query_tokens, f"{item.topic} {item.subtopic} {item.statement} {item.details}")
-        concept_bonus = _score_tokens(boost_tokens, f"{item.topic} {item.statement}") * 0.5
-        origin_bonus = {"notes": 1.0, "runtime": 0.75, "shared": 0.5}.get(item.origin, 0.0)
-        return base + concept_bonus + origin_bonus
-
-    candidates: list[KnowledgeItem] = list(notes_units(specialty_key))
+    candidates: list[KnowledgeItem] = notes_units(specialty_key)
+    notes_count = len(candidates)
 
     if runtime_session is not None:
         try:
@@ -231,26 +288,49 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
                 SpecialistKnowledgeUnit.status != "retired")
                 .order_by(SpecialistKnowledgeUnit.updated_at.desc()).limit(400)).all()
             for row in rows:
-                candidates.append(KnowledgeItem(
+                candidates.append(_hydrate(KnowledgeItem(
                     specialty=row.specialty, topic=row.topic, subtopic=row.subtopic,
                     unit_kind=row.unit_kind, statement=row.statement, details=row.details,
                     source_file=row.source_file, source_section=row.source_section,
-                    source_page=row.source_page, origin="runtime"))
+                    source_page=row.source_page, origin="runtime")))
         except Exception:
             pass
 
-    scored_notes = sorted(((score_item(item), item) for item in candidates), key=lambda p: -p[0])
-    picked: list[KnowledgeItem] = [item for score, item in scored_notes[:top_k] if score > 0.15]
+    # Anlamsal benzerlikler: paket birimleri için önbellekli indeks,
+    # runtime birimleri için tekil kosinüs.
+    w_sem = embedding.semantic_weight()
+    sims: list[float] = [0.0] * len(candidates)
+    query_vec = embedding.embed(question) if w_sem > 0 else None
+    if query_vec is not None and notes_count:
+        sims[:notes_count] = embedding.similarities_for(
+            specialty_key, question, [item.embed_text for item in candidates[:notes_count]])
+        for idx in range(notes_count, len(candidates)):
+            sims[idx] = embedding._cosine_sparse(
+                query_vec, embedding.embed(candidates[idx].embed_text))
+
+    def score_item(index: int, item: KnowledgeItem) -> float:
+        tokens = item.token_set if item.token_set is not None else _fold_tokens(item_text(item))
+        base = _score_token_set(query_tokens, tokens)
+        concept_tokens = (item.concept_token_set if item.concept_token_set is not None
+                          else _fold_tokens(f"{item.topic} {item.statement}"))
+        concept_bonus = _score_token_set(boost_tokens, concept_tokens) * 0.5
+        origin_bonus = {"notes": 1.0, "runtime": 0.75, "shared": 0.5}.get(item.origin, 0.0)
+        return base + concept_bonus + origin_bonus + w_sem * sims[index]
+
+    scored_notes = sorted(((score_item(idx, item), idx, item)
+                           for idx, item in enumerate(candidates)),
+                          key=lambda triple: (-triple[0], triple[1]))
+    picked: list[KnowledgeItem] = [item for score, _idx, item in scored_notes[:top_k] if score > 0.15]
     if not picked and scored_notes and scored_notes[0][0] > 0:
-        picked = [scored_notes[0][1]]
+        picked = [scored_notes[0][2]]
 
     if include_shared and len(picked) < top_k:
         shared_items: list[KnowledgeItem] = []
         for folder in shared_folder_names(specialty_key):
             if folder not in _CACHE.shared:
                 _CACHE.shared[folder] = _load_shared_folder(folder)
-            for filename, text in _CACHE.shared[folder]:
-                score = _score_tokens(query_tokens, text[:2000]) * 0.6
+            for filename, text, chunk_tokens in _CACHE.shared[folder]:
+                score = _score_token_set(query_tokens, chunk_tokens) * 0.6
                 if score > 0.3:
                     shared_items.append(KnowledgeItem(
                         specialty=specialty_key, topic="Paylaşılan akademik kaynak",
@@ -307,3 +387,13 @@ def pack_stats() -> dict[str, int]:
     """Paketteki birim sayılarını döndürür (kapsam matrisi ve /status uç noktası için)."""
     ensure_loaded()
     return {key: len(items) for key, items in _CACHE.notes.items()}
+
+
+def detect_unit_contradictions(items) -> list[dict]:
+    """Retrieval çıktısındaki birimler arası çelişki adayları (madde ③).
+
+    Ayrıntılar app.specialists.contradictions docstring'inde; otomatik çözüm
+    uygulanmaz — adaylar bundle'a taşınır, karar hekimindir.
+    """
+    from app.specialists.contradictions import detect_unit_contradictions as _detect
+    return _detect(items)

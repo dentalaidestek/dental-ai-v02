@@ -31,14 +31,18 @@ _DRAFT_CONTRACT = (
 )
 
 
-def _build_context(specialty_key: str, queries, runtime_session) -> tuple[str, list[dict]]:
-    """queries: tek soru metni veya sorgu listesi (her biri ayrı aranır, birleşir)."""
+def _build_context(specialty_key: str, queries, runtime_session) -> tuple[str, list[dict], list]:
+    """queries: tek soru metni veya sorgu listesi (her biri ayrı aranır, birleşir).
+
+    Üçüncü dönüş değeri retrieval'in döndürdüğü KnowledgeItem listesidir; bilgi
+    düzeyi çelişki tespiti (madde ③) ve kaynak seviyesi (madde ⑦) bunları kullanır.
+    """
     items = knowledge_pack.retrieve_multi(specialty_key, queries, top_k=12,
                                            include_shared=True,
                                            runtime_session=runtime_session)
     lines = [item.as_context_line() for item in items]
     context = "\n".join(f"- {line}" for line in lines) or "(bu uzmanlık için pakette kaynak bulunamadı)"
-    return context, [item.citation() for item in items]
+    return context, [item.citation() for item in items], items
 
 
 def specialist_draft(specialty_key: str, question: str, runtime_session=None,
@@ -51,8 +55,8 @@ def specialist_draft(specialty_key: str, question: str, runtime_session=None,
     buraya gelir — soru metnini kirletmez, erişimi besler.
     """
     spec = specialty(specialty_key)
-    context, citations = _build_context(specialty_key,
-                                         retrieval_queries or [question], runtime_session)
+    context, citations, _items = _build_context(specialty_key,
+                                                 retrieval_queries or [question], runtime_session)
     return _draft_from_context(specialty_key, question, context, citations)
 
 
@@ -139,22 +143,43 @@ def detect_contradictions(drafts: list[dict]) -> list[dict]:
 
 
 def _resolve_with_source_precedence(contradictions: list[dict], drafts: list[dict]) -> list[dict]:
-    """Kaynak önceliği kuralı: ders notu kaynaklı taslak, paylaşılan kanıta baskındır."""
+    """Çelişki çözüm önceliği (madde ⑦ klinik güven ekseni + eğitim kökeni):
+
+    1) Klinik kanıt seviyesi (grading): resmi kılavuz > sistematik derleme >
+       düzey-1 > referans > ders notu — taslağın kaynak DOSYALARI paketten
+       seviyelenir.
+    2) Eşitlikte eğitim kökeni: ders notu > runtime > paylaşılan.
+
+    Bu çözüm OTOMATİK karar üretmez; yanıt metnine hangi görüşün esas
+    alındığına dair not düşer (hekim onayı delegasyonu yoktur).
+    """
+    from app.specialists import grading
     resolutions: list[dict] = []
     origin_rank = {"notes": 3, "runtime": 2, "shared": 1}
     for conflict in contradictions:
-        scores = {}
+        scores: dict[str, tuple[int, int]] = {}
         for draft in drafts:
             if draft["specialty"] not in conflict["specialties"]:
                 continue
-            best = max((origin_rank.get(source.get("origin"), 0)
-                        for source in draft.get("sources", ())), default=0)
-            scores[draft["specialty"]] = best
-        preferred = max(scores, key=scores.get) if scores else None
-        conflict["resolution"] = (
-            f"Kaynak önceliği kuralı uygulandı: '{preferred}' ajanının ders notu kaynaklı "
-            "değerlendirmesi esas alındı; farklı klinik yaklaşım olabilir." if preferred else
-            "Çelişki çözülemedi; her iki görüş de ayrı ayrı sunuldu.")
+            tier, tier_rank = grading.resolve_tier_precedence(
+                [str(source.get("file") or "") for source in draft.get("sources", ())])
+            origin = max((origin_rank.get(source.get("origin"), 0)
+                          for source in draft.get("sources", ())), default=0)
+            scores[draft["specialty"]] = (tier_rank, origin)
+        preferred = None
+        if scores:
+            preferred = min(scores, key=scores.get)
+            best_tier_rank = scores[preferred][0]
+            tier_name = grading.TIER_LABELS.get(
+                next((t for t in grading.TIERS if grading.tier_rank(t) == best_tier_rank), ""),
+                "bilinmeyen")
+            conflict["resolution"] = (
+                f"Kaynak önceliği kuralı uygulandı: '{preferred}' ajanının değerlendirmesi "
+                f"(en güçlü kaynak seviyesi: {tier_name}) esas alındı; farklı klinik "
+                "yaklaşım olabilir ve karar hekimindir.")
+        else:
+            conflict["resolution"] = "Çelişki çözülemedi; her iki görüş de ayrı ayrı sunuldu."
+        conflict["resolution_tier"] = preferred
         resolutions.append(conflict)
     return resolutions
 
@@ -191,10 +216,12 @@ def answer_question(session, owner_user_id: int, question: str,
         backbone_mode = "deterministic_fallback" if _backbone_flag_on() else "deterministic"
     drafts: list[dict] = []
     errors: list[str] = []
+    retrieved_items: list = []
     for target in decision.targets:
         try:
-            context, citations = _build_context(target.specialty,
-                                                 retrieval_queries or [question], session)
+            context, citations, items = _build_context(target.specialty,
+                                                        retrieval_queries or [question], session)
+            retrieved_items.extend(items)
             if not citations and drafts:
                 # Kaynak bağlamı boş hedef: sağlayıcı çağrısı israf olur ve
                 # kaynaksız taslak halüsinasyon riski taşır. Soru sahipsiz
@@ -214,6 +241,11 @@ def answer_question(session, owner_user_id: int, question: str,
     contradictions = detect_contradictions(drafts)
     if contradictions:
         contradictions = _resolve_with_source_precedence(contradictions, drafts)
+
+    # Bilgi düzeyi çelişki adayları (madde ③): retrieval'in döndürdüğü birimler
+    # arasında zıt yönlü/sayısal iddia çiftleri — otomatik çözüm YOK, adaylar
+    # bundle ve denetim kaydına taşınır; hekim değerlendirmesine sunulur.
+    knowledge_contradictions = knowledge_pack.detect_unit_contradictions(retrieved_items)
 
     synthesized: str | None = None
     if understanding is not None:
@@ -246,6 +278,7 @@ def answer_question(session, owner_user_id: int, question: str,
                    for t in decision.targets],
         "drafts": drafts,
         "contradictions": contradictions,
+        "knowledge_contradictions": knowledge_contradictions,
         "final_answer": final_answer,
         "specialties": [d["specialty"] for d in drafts],
         "errors": errors,
@@ -341,6 +374,10 @@ def public_answer(record: dict) -> dict:
         "contradictions": [{"between": [specialty(s).label for s in c["specialties"]],
                             "resolution": c.get("resolution", "")}
                            for c in record["contradictions"]],
+        "knowledge_contradictions": [
+            {"between": [f"{u.get('file', '')} > {u.get('section', '')}" for u in c.get("between", ())],
+             "kind": c.get("kind", ""), "note": c.get("note", "")}
+            for c in record.get("knowledge_contradictions", ())],
         "sources": sorted({(s.get("file") or "") + (f" > {s['section']}" if s.get("section") else "")
                            for d in record["drafts"] for s in d.get("sources", ())}),
         "reasoning": {"mode": backbone.get("mode") or "deterministic",
