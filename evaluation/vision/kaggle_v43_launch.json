@@ -1,18 +1,26 @@
 {
-  "schema": 4,
-  "record_type": "V4.3 RELAUNCH BY TEAM 10 — v1 failed on locked-pool guard; v2 pushed with 19 datasets attached",
-  "supersedes": "schema 3 RUN DISCOVERY record (same file, earlier today)",
-  "updated_utc": "2026-12-27T20:05:16Z",
+  "schema": 5,
+  "record_type": "V4.3 MONITORING STATE — last verified probe + probe-capability blocker (owner action needed to resume)",
+  "supersedes": "schema 4 RELAUNCH record (same file)",
+  "updated_utc": "2026-12-27T21:15:53Z",
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "current_state": {
     "version": 2,
-    "status_at_probe": "queued",
-    "status_probe_utc": "2026-12-27T20:05:16Z",
-    "pushed_by": "AI-MOTOR/10 team (this session) — kaggle CLI 2.2.6, owner-supplied KGAT token (never printed/committed)",
-    "push_output": "Kernel version 2 successfully pushed. https://www.kaggle.com/code/cihanakak47/dentalai-80x80-v4-3-continue",
-    "datasets_attached": 19,
-    "content": "byte-identical to the prepared V4.3 notebook (9/9 source cells unchanged; only the attachment list was fixed)",
-    "settings": {"gpu": true, "internet": true, "private": true, "kernel_type": "notebook", "language": "python"}
+    "last_verified_status": "queued",
+    "last_verified_probe_utc": "2026-12-27T20:51:01Z",
+    "probe_history_v2": [
+      "2026-12-27T20:05:16Z — queued (push-acknowledgement probe)",
+      "2026-12-27T20:38:34Z — queued",
+      "2026-12-27T20:51:01Z — queued (last verified probe)"
+    ],
+    "completion_claim": "NONE. queued/running is NOT completed; no metric, decision-table or model claim is published anywhere."
+  },
+  "probe_capability_blocker": {
+    "blocked_since_utc_approx": "2026-12-27T21:10Z",
+    "cause": "session sandbox recycle wiped /tmp/.kagglecred (owner-supplied KGAT bearer token). By design the token is never written to any repo file or persistent path, so it did not survive the recycle.",
+    "impact": "Authenticated kernels/status and kernels/output calls are unavailable from this session until the token is re-supplied.",
+    "resume_path": "The hourly scheduled monitor (cron job 'DentalAI V4.3 Kaggle run monitor (Team 10)', id 588870) re-checks /tmp/.kagglecred on every firing; once the token is re-supplied it resumes authenticated probing automatically. On COMPLETE it fetches kernels/output, records artifact SHA-256, extracts the 80-target decision table, runs scripts/manifest_leakage_audit.py against the filed 564 locked hashes, updates this file and missing_data_and_blockers.md, and reports to issue #287 and PR #286. On ERROR it records the failure and reports the blocker.",
+    "owner_action": "Re-supply the KGAT token in the chat. It will be placed at /tmp/.kagglecred and never printed, echoed, committed or written to any other file."
   },
   "version_1_outcome": {
     "pushed_utc_approx": "2026-12-27T19:39:26Z (by an actor outside this session — owner or a parallel session)",
@@ -26,7 +34,8 @@
     {"stage": "schema 1 (RETRACTED)", "claim": "queued at 18:00:00Z", "why_retracted": "placeholder timestamp; no push evidence existed in the writing session"},
     {"stage": "schema 2 (commit 91ab0af5)", "claim": "not launched from that sandbox", "amendment": "evidence item 'kernel_id 136490981 is a copy of the V4.2 id' retracted — the pull-endpoint id is not kernel-unique; other evidence stands"},
     {"stage": "schema 3 (commit 230beb8f)", "fact": "authenticated API discovery: version 1 RUNNING at 19:43:00Z; content identity 9/9 cells; artifact sha256 550a94f5… verified"},
-    {"stage": "schema 4 (this record)", "fact": "version 1 ended in error (locked-pool guard); team 10 fetched the output, diagnosed the missing 14 dataset attachments, and relaunched as version 2 with all 19 datasets attached at 20:04Z"}
+    {"stage": "schema 4 (commit afc0d83d)", "fact": "version 1 ended in error (locked-pool guard); team 10 fetched the output, diagnosed the missing 14 dataset attachments, and relaunched as version 2 with all 19 datasets attached at 20:04Z"},
+    {"stage": "schema 5 (this record)", "fact": "three queued probes (20:05/20:38/20:51Z) confirm v2 in the GPU queue; probe capability then lost to a sandbox recycle (token wiped); hourly monitor stands ready to resume on token re-supply"}
   ],
   "acceptance_criteria_before_any_claim": [
     "QUEUED/RUNNING is not COMPLETED — poll via authenticated API; on complete, fetch kernels/output and record artifact SHA-256.",
@@ -36,6 +45,7 @@
     "No production checkpoint swap, no merge, no deploy; the 9 production checkpoints stay untouched."
   ],
   "owner_actions_still_open": [
+    "Re-supply the KGAT Kaggle token in chat so authenticated probing can resume (see probe_capability_blocker).",
     "GITHUB_MODEL_TOKEN Kaggle account secret (UI-only) — enables the repo clone so the production motor test runs inside the kernel; without it the run completes GT-pool work and records the degradation.",
     "alpha-dent competition rules acceptance (UI-only) — optional 20th source; the September run succeeded without it."
   ],
