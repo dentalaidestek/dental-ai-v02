@@ -29,6 +29,23 @@ DB_PATH = os.environ.get("EXAMINER_LEARN_DB", os.path.join(REPO, ".examiner_lear
 os.environ["SPECIALIST_AGENTS_ENABLED"] = "1"
 os.environ["SPECIALIST_PACK_ROOT"] = os.path.join(REPO, "specialists_knowledge")
 
+# --- Sandbox uyum kaması (YALNIZCA bu ölçüm koşusu; üretim kodu/kayıt sözleşmesi değişmez) ---
+# Üretim memory.now() naive UTC datetime üretir (PostgreSQL'de sorunsuz). Sandbox
+# SQLite'ı sqlmodel 0.0.44 UTCDateTime'i ile naive değerleri reddediyor; ölçümün
+# akmasını sağlamak için değerleri UTC varsayarak bağlarız.
+from datetime import timezone as _tz
+
+from sqlmodel.sql.sqltypes import UTCDateTime as _UTCDT
+
+
+def _utc_assumed_bind_param(value, dialect):  # noqa: ANN001
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=_tz.utc)
+
+
+_UTCDT.process_bind_param = lambda self, value, dialect: _utc_assumed_bind_param(value, dialect)
+
 
 def setup_db():
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)

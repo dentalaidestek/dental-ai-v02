@@ -269,11 +269,12 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
     prompt = (
         f"UZMANLIK: {spec.label}\nKONU: {gap.topic}" + (f" / {gap.subtopic}" if gap.subtopic else "")
         + f"\nAJANIN EKSİĞİ: {gap.detail}\n\nKAYNAK BAĞLAMI:\n{teaching_context}\n\n"
-        "Bu eksikliği kapatacak öğretim içeriğini üret. Yalnızca JSON döndur: "
-        "{\"teaching_summary\": \"eksik bilgiyi açıklayan kısa öğretim metni\", "
-        "\"units\": [{\"unit_kind\", \"statement\", \"details\", \"source_file\", \"source_section\", "
-        "\"source_page\"}]}. units alanındaki her birim kanıttan türetilmiş olmalı; "
-        "kanıtta olmayan bilgi ekleme."
+        "Bu eksikliği kapatacak öğretim içeriğini üret. Yalnızca JSON döndur. Biçim (her alanı doldur):\n"
+        '{"teaching_summary": "eksik bilgiyi açıklayan kısa öğretim metni", '
+        '"units": [{"unit_kind": "definition", "statement": "tek cümlelik bilgi birimi — ZORUNLU", '
+        '"details": "açıklama", "source_file": "kaynak", "source_section": "bölüm", "source_page": 1}]}\n'
+        "units alanındaki her birim kanıttan türetilmiş olmalı; kanıtta olmayan bilgi ekleme. "
+        "Her unit'te 'statement' anahtarı mutlaka dolu olmalı."
     )
     budget.spend_provider()
     raw, _model = generate_text(system_prompt=(
@@ -288,7 +289,21 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
     for unit in (data.get("units") or ())[:6]:
         statement = str(unit.get("statement") or "").strip()
         if not statement:
-            continue
+            # Geri dönüş: model statement anahtarını atlayabilir (sınav 2026-12-28'de
+            # saptandı); öğretim içeriğini sessizce kaybetmek yerine en uzun metin alanını
+            # statement olarak al ve ayrıntıyı details'ta koru.
+            fallback = max(
+                (str(unit.get(k) or "").strip() for k in ("details", "text", "summary", "content")),
+                key=len, default="",
+            )
+            if not fallback:
+                continue
+            statement = fallback[:600]
+        details_text = str(unit.get("details") or "").strip()
+        if details_text == statement:
+            details_text = ""
+        if not details_text:
+            details_text = str(teaching["summary"])[:2000]
         source_file = str(unit.get("source_file") or
                           (items[0].source_file if items else ""))
         page = unit.get("source_page")
@@ -302,7 +317,7 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
             unit_kind = "definition"
         upsert_unit(session, specialty=gap.specialty, topic=gap.topic,
                     subtopic=gap.subtopic or "", unit_kind=unit_kind,
-                    statement=statement, details=str(unit.get("details") or "")[:4000],
+                    statement=statement, details=details_text[:4000],
                     source_file=source_file, source_section=str(unit.get("source_section") or ""),
                     source_page=page, origin="runtime", change_reason=f"teach gap {gap.id}")
         teaching["units"].append({"statement": statement, "source_file": source_file,
