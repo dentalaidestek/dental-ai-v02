@@ -110,6 +110,30 @@ def test_claim_support_never_uses_file_or_section_metadata():
     assert _claim_support("Diş taşı temizliği ilk adımdır", with_excerpt) == "sourced"
 
 
+def test_source_excerpt_is_resolved_from_local_knowledge_pack(monkeypatch):
+    from types import SimpleNamespace
+    from app.specialists import clinical_evidence as evidence, knowledge_pack
+
+    item = SimpleNamespace(
+        source_file="Periodontoloji/lect1.pdf",
+        source_section="Gingivitis Tedavisi",
+        source_page=12,
+        origin="notes",
+        statement="Diş taşı temizliği periodontal tedavinin ilk basamağıdır.",
+        details="",
+    )
+    monkeypatch.setattr(knowledge_pack, "_CACHE", SimpleNamespace(notes={"periodontology": [item]}))
+    monkeypatch.setattr(knowledge_pack, "ensure_loaded", lambda: None)
+    monkeypatch.setattr(knowledge_pack, "pack_root", lambda: "test-source-excerpt-root")
+    evidence.reset_source_excerpt_cache()
+    source = {"file": item.source_file, "section": item.source_section,
+              "page": item.source_page, "origin": item.origin}
+    enriched = evidence._with_knowledge_excerpts([source])
+    assert "Diş taşı temizliği" in enriched[0]["knowledge_excerpt"]
+    assert evidence._claim_support("Diş taşı temizliği ilk adımdır", enriched) == "sourced"
+    evidence.reset_source_excerpt_cache()
+
+
 def test_critical_claim_with_metadata_only_source_forces_zero_confidence():
     record = {
         "question": "Klorheksidin kullanımı nasıl olmalı?",
