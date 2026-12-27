@@ -103,7 +103,7 @@ class EngineTests(unittest.TestCase):
         from app.clinical_evidence_bundle import SpecialistAssessment
 
         class CaptureAgent:
-            specialty = "oral_medicine"
+            specialty = "oral_diagnosis_radiology"
 
             def __init__(self):
                 self.received_ids = []
@@ -132,7 +132,7 @@ class EngineTests(unittest.TestCase):
         agent = CaptureAgent()
         engine = UnifiedClinicalEngine(specialist_agents=[agent])
         result = engine.assess_case(
-            bundle, route={"ranked_specialties": [{"specialty": "oral_medicine"}]}
+            bundle, route={"ranked_specialties": [{"specialty": "oral_diagnosis_radiology"}]}
         )
         self.assertNotIn("risk-1", agent.received_ids)
         self.assertNotIn("question-1", agent.received_ids)
