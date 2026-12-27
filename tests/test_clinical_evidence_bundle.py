@@ -155,6 +155,8 @@ class BundleContractTests(unittest.TestCase):
         self.assertIn("clinician_verified", fact_verification["enum"])
         # Schema üretimi enum değerleriyle sürümleme yapar (pydantic v2).
         self.assertIn("verification", defs["ClinicalFact"]["properties"])
+        for key in ("data_state", "entry_kind", "speaker_attribution", "fdi_tooth", "timestamp", "source_reference", "verification_status", "uncertainty_level", "uncertainty_note", "provenance_note"):
+            self.assertIn(key, defs["ClinicalFact"]["properties"])
 
     def test_pii_phone_rejected(self):
         with self.assertRaises(BundlePIIError):
