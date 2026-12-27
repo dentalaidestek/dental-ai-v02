@@ -532,9 +532,14 @@ class SpecialistAgentAdapter:
         for item in items[:_MAX_EVIDENCE_UNITS]:
             source_id = _pack_unit_source_id(item.specialty, item.source_file,
                                              item.source_section, item.source_page)
+            item_tier = item.evidence_tier or grading.tier_for_unit(
+                unit_kind=item.unit_kind, source_file=item.source_file,
+                details=item.details, origin=item.origin)
+            item_tier_label = grading.TIER_LABELS.get(item_tier, "bilinmiyor")
             note = (f"dosya: {item.source_file} > {item.source_section}"
                     + (f", s.{item.source_page}" if item.source_page else "")
-                    + f" | köken: {item.origin}")[:800]
+                    + f" | köken: {item.origin}"
+                    + f" | evidence_tier: {item_tier} ({item_tier_label})")[:800]
             evidence.append(EvidenceUnit(source_id=source_id,
                                          source_quote=(item.statement or "")[:_SOURCE_QUOTE_LIMIT],
                                          note=note))
