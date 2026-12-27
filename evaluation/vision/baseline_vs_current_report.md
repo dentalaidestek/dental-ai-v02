@@ -88,7 +88,7 @@ Interpretation notes (facts, not excuses):
   rescued only by a second independent motor (same code, IoU ≥0.20, conf ≥0.05; FILLING
   additionally requires conf ≥0.30); scores are never averaged; derived motors consume only
   released evidence.
-- **Modal inference service is live** (cold 18.35 s, warm median 3.48 s/call —
+- **Modal inference service is live** (cold 18.35 s, warm median 3.41 s/call (calls 2–5; overall median incl. cold 3.48 s) —
   `evaluation/vision/modal_latency_measurements.json`). Wire envelope confirmed:
   `fdi / findings9 / oralguard4 / impacted / modality`.
 

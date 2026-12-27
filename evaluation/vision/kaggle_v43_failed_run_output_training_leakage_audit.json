@@ -1,0 +1,7 @@
+{
+  "status": "UNKNOWN_NO_TRAIN_MANIFEST",
+  "manifest_files": [],
+  "known_train_hashes": 0,
+  "locked_overlap_count": 0,
+  "overlap_hashes": []
+}

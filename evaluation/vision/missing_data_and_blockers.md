@@ -30,7 +30,7 @@ Verified live 2026-12-27:
 
 | Asset / source | License observed | Production rule |
 |---|---|---|
-| optional motors: liodon3, tvem11, tvem_bone_loss, tvem_canal_sinus, tvem_periapical3 | CC BY-NC 4.0 | research/control only (already enforced by `production_license_blockers()`) |
+| optional motors: liodon3, tvem11, tvem_bone_loss, tvem_canal_sinus, tvem_periapical3 | CC BY-NC 4.0 | research/control only (`production_license_blockers()` REPORTS these blockers; execution exclusion must be enforced by the caller — it is not a runtime gate) |
 | `dental_xray_seg64_80x80` (killa92/dental-x-ray-images-dataset) | CC BY-NC-SA 4.0 | research/test-track only |
 | `tl_pano` (Zenodo 18715533) | CC BY-NC-SA 2.0 | research/test-track only |
 | `oral_conditions_10735` (PMC13366888) | CC BY-NC-ND 4.0 | research/test-track only |
@@ -38,6 +38,7 @@ Verified live 2026-12-27:
 | `oral_diseases_attached` (salmansajid05/oral-diseases) | Unknown | written permission required before any commercial role |
 | `mouth_oral_diseases_80x80` (javedrashid/mouth-and-oral-diseases-mod) | Unknown | written permission required |
 | `prad_periapical` (github.com/nkicsl/PRAD) | **NO LICENSE FILE on the repo** | written permission required; treat as all-rights-reserved |
+| `intraoral_lesion_200` (PMC9696071) | **not observed at artifact** (publication-only; earlier "CC BY" note retracted 2026-12-28) | production-track use BLOCKED until a downloadable artifact + its own license are verified |
 | `memosa_oral_mucosa_30039` | mixed CC BY / CC BY-NC per cohort | must split cohorts by license before any commercial use |
 | optional motors yolo31 / insmile12 / panoreader_* | unverified (no license tag found) | license must be confirmed before any production role |
 | `bitewing_caries_748` (10.1038/s41597-025-05243-3) | DOI not resolvable (404 via handle API) | verify primary repo + license manually |
@@ -46,7 +47,7 @@ Commercial-clean verified sources (usable for production-track data):
 kaggle31 (Apache 2.0), zenodo14 (CC BY 4.0), children_pano_80x80 (CC0),
 periapical_extra_80x80 (Apache 2.0), oral_cancer_photo_80x80 (Apache 2.0),
 oral_lesion_malignancy_80x80 (Apache 2.0), oral_infection_attached (CC0),
-dentalopg1550 (CC BY 4.0), intraoral_lesion_200 (CC BY), periapical_lesions_450 /
+dentalopg1550 (CC BY 4.0), periapical_lesions_450 /
 intraoral_caries_6313_open / denpar_periapical / intraoral_crack_2026 / mio_periodontal /
 rct_pearl (CC BY 4.0 metadata; rct_pearl + intraoral_caries_6313 + boneloss_pan769 files
 RESTRICTED → approval required before use).
@@ -69,11 +70,14 @@ RESTRICTED → approval required before use).
 1. **No authoritative ClinicalEvidenceBundle schema in the repo** (search: 0 results) and no
    `ai-motor/00-*` branch / coordination issue existed at start of work. Vision contract
    shipped as PROPOSAL v1 (`vision_integration_contract_v1.md`); Team 00 must confirm.
-2. **Training-leakage audit gap:** `training_leakage_audit = UNKNOWN_NO_TRAIN_MANIFEST` in
-   the V4 artifact — the vision48 training line has never produced a train-hash manifest.
-   Obligation before any new model is compared on the locked pool: export a SHA-256 manifest
-   of every training image and run `assert_training_pool_clean` against the 564-hash
-   exclusion set.
+2. **Training-leakage audit gap — PARTIALLY CLOSED (2026-12-28):** the 564 locked holdout
+   hashes are now FILED in the repo (`locked_holdout_hashes_564.txt` + provenance, extracted
+   from the RUNNING V4.3 kernel's embedded artifact) and the machine audit is ready
+   (`scripts/manifest_leakage_audit.py`; verdict must be `LEAKAGE_FREE_MANIFEST_COMPLETE`).
+   What is still open: the vision48 training line has never produced a train-hash manifest —
+   `UNKNOWN_NO_TRAIN_MANIFEST` closes ONLY when a real training pool/manifest is hashed
+   end-to-end and audited against the filed 564-hash set. Until then no new-vs-old model
+   comparison may be published.
 3. **Training resumability gap:** `vision48_specialists.py` defaults its workspace to a
    Colab Drive path that is unreachable from Kaggle; before the next GPU session the
    workspace must be pinned to a persistent Kaggle Dataset (or the Drive must be attached).
@@ -87,9 +91,14 @@ RESTRICTED → approval required before use).
 ## 5. Immediately actionable next steps (priority order)
 
 1. Team 00 publishes the authoritative bundle schema → adapt adapter (single file + tests).
-2. Owner runs the V4.3 continuation notebook (prepared in this iteration) via Save & Run All
-   on Kaggle — the six new sources were verified accessible today; two carry non-commercial
-   or unknown licenses and stay out of any production recommendation.
+2. **V4.3 continuation: v1 FAILED on the locked-pool guard (~19:48Z, 17/525 cases preserved —
+   only 5/19 datasets were attached); team 10 relaunched v2 at 20:04Z with all 19 datasets
+   attached** (API-proven; `kaggle_v43_launch.json` schema 4, `kaggle_v43_failure_analysis_v1.md`).
+   On completion: fetch `kernels/output`, record artifact SHA-256, extract the new 80-target
+   decision table, and audit any train material against the filed 564-hash set. QUEUED/RUNNING
+   is not COMPLETED; no metric may be claimed before that. Owner actions still open:
+   GITHUB_MODEL_TOKEN account secret (repo clone inside the kernel) and alpha-dent competition
+   rules acceptance (optional 20th source).
 3. Run `vision48_specialists.py` on Kaggle GPU with a persistent workspace; export
    best.pt + SHA-256 + mAP50/mAP50-95 + train-hash manifest; re-run the SAME locked pool and
    use `compare_reports` for the old-vs-new comparison.

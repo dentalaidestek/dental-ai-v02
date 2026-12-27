@@ -39,6 +39,19 @@ from training.baseline_test_harness import (  # noqa: E402
 
 
 def _cleanup_harness_tmp() -> None:
+    # Safety guard (CodeRabbit #286 "Check the harness root before deleting test
+    # directories"): the harness reads DENTALAI_BASELINE_ROOT at first import; if a
+    # different test/plugin imported the harness BEFORE this module set the env var,
+    # the cached module root can point elsewhere. Never delete outside _HARNESS_TMP.
+    import training.baseline_test_harness as _h
+
+    cached_root = Path(_h.ROOT).resolve()
+    expected_root = _HARNESS_TMP.resolve()
+    if cached_root != expected_root:
+        raise RuntimeError(
+            f"Refusing destructive cleanup: harness ROOT {cached_root} does not match "
+            f"this module's temp dir {expected_root} (module imported elsewhere first?)"
+        )
     shutil.rmtree(_HARNESS_TMP, ignore_errors=True)
 
 
@@ -72,6 +85,14 @@ class HarnessGuardTests(unittest.TestCase):
 
     def tearDown(self):
         # Remove per-test artifacts but keep the temp ROOT for the next test.
+        # Same safety guard as _cleanup_harness_tmp: never delete outside this
+        # module's temp root if the harness was imported elsewhere first.
+        cached_root = Path(self.h.ROOT).resolve()
+        expected_root = _HARNESS_TMP.resolve()
+        if cached_root != expected_root:
+            raise RuntimeError(
+                f"Refusing destructive teardown: harness ROOT {cached_root} != {expected_root}"
+            )
         for sub in (self.h.POOL, self.h.STATE, self.h.REPORTS, self.h.RAW):
             if sub.exists():
                 shutil.rmtree(sub, ignore_errors=True)

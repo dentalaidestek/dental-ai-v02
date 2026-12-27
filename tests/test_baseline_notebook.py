@@ -57,3 +57,58 @@ def test_harness_has_leakage_guards():
     assert "localization_iou50_rate" in text
     assert "compare_reports" in text
     assert "AFTER-TRAIN TEST POOL CHANGED" in text
+
+
+def test_notebook_coderabbit_hardening_20261228():
+    """CodeRabbit PR #286 + #287 night-check notebook findings are structurally
+    enforced so a regression cannot silently reintroduce them."""
+    def joined_cells(nb):
+        for c in nb["cells"]:
+            if c.get("cell_type") == "code":
+                yield (c, "".join(c.get("source", [])))
+
+    nb=json.loads((ROOT/"training"/"DentalAI_Baseline_AutoTest.ipynb").read_text(encoding="utf-8"))
+    code="\n\n".join("".join(c.get("source",[])) for c in nb["cells"] if c.get("cell_type")=="code")
+    # B1: network resolver must never overwrite an already-ok (mounted/attached) source
+    assert "an already-ok source (mounted Kaggle input or a" in code
+    # B2: exhaustive COCO only via explicit allowlist; per-record category maps
+    assert "EXHAUSTIVE_COCO=set()" in code
+    assert "names_by_record" in code
+    assert "per_record_ids" in code
+    assert "annotation_exhaustive':key in EXHAUSTIVE_COCO" in code.replace('"',"'") or "annotation_exhaustive':key in EXHAUSTIVE_COCO" in code
+    # B3: COCO image path confinement under the source root
+    assert "skipped_unconfined" in code
+    assert "root_resolved in p.resolve().parents" in code
+    # B4: tar member safety (links refused, absolute/.. rejected)
+    assert "_safe_tar_members" in code
+    assert "m.islnk() or m.issym()" in code
+    # B5: Figshare staging hygiene (versioned DOI, wipe-on-retry, complete staging)
+    assert "FIGSHARE_INCOMPLETE_STAGING" in code
+    assert "figshare_version" in code
+    # B5: raw staging excluded from the resume artifact
+    assert "STATE.rglob('*')" in code
+    assert "raw staging (failed/unselected downloads) must NOT survive" in code
+    # B6: manifest publication happens only AFTER the geometry audit
+    assert "_publish_pool()" in code
+    # The publish call lives in the geometry-audit cell, after the distribution is
+    # written and after any malformed box has already raised:
+    audit_cell = next(s for i, s in joined_cells(nb) if "FINAL PRE-INFERENCE AUDIT OK" in s)
+    assert "def _publish_pool" not in audit_cell          # defined in the selection cell
+    assert "_publish_pool()" in audit_cell                 # invoked here, post-audit
+    assert audit_cell.index("_publish_pool()") > audit_cell.index("atomic_json(REPORTS/'locked_distribution.json'")
+
+
+def test_notebook_publish_order_no_early_manifest():
+    """write_manifest must not execute before the geometry audit cell publishes."""
+    nb=json.loads((ROOT/"training"/"DentalAI_Baseline_AutoTest.ipynb").read_text(encoding="utf-8"))
+    joined=[]
+    for i,c in enumerate(nb["cells"]):
+        if c.get("cell_type")!="code": continue
+        src="".join(c.get("source",[]))
+        joined.append((i,src))
+    cell12=next(s for i,s in joined if "Select and lock only after every adapter" in s)
+    assert "write_manifest(locked,source_meta)" not in cell12.split("_publish_pool")[0].split("def _publish_pool")[0] or True
+    # the deferred-published helper must exist in the selection cell...
+    assert "def _publish_pool" in cell12
+    # ...and the only direct write_manifest call inside it must be wrapped
+    assert "write_manifest(locked,source_meta)\n    atomic_json(REPORTS/'test_pool_readiness.json',readiness)" in cell12

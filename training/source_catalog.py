@@ -75,7 +75,6 @@ SOURCES = {
         ),
         note="3k-image, 87-label instance-segmentation source; exact labels include SHORTENED RCT, ROOT CANAL BEYOND APEX, Unerupted, Calculus and VERTICAL BONE LOSS.",
     ),
-
     "roboflow_apex_resorption": TrainingSource(
         key="roboflow_apex_resorption",
         access="hosted_model_or_export_required",
@@ -367,6 +366,259 @@ SOURCES = {
             "TOOTH_DISCOLORATION", "HYPODONTIA_CANDIDATE",
         ),
         note="Mounted Kaggle source, 143,333,774 bytes, CC0 Public Domain (2026-12-27 API check). Folder semantics are consumed only when exact class labels are present; no cross-class negatives are invented.",
+    ),
+    # --- 2026-12-28 owner-authorized missing-source research (live-verified) ---
+    # Research order: 80 bulgu içindeki DATA_INSUFFICIENT grupları için yeni kaynak arama
+    # (missing_data_and_blockers.md öncelik listesi). Probe kanıtları:
+    # evaluation/vision/data_source_access_report_v2.json
+    "pano1667_figshare": TrainingSource(
+        key="pano1667_figshare",
+        access="public_figshare",
+        locator="https://doi.org/10.6084/m9.figshare.32846093.v1",
+        modality="PANORAMIC",
+        target_signals=("FILLING", "CROWN", "ROOT_CANAL_TREATED", "IMPLANT", "IMPACTED_THIRD_MOLAR"),
+        note=(
+            "1,667 panoramic radiographs, YOLO export (Roboflow elif-5vzyt/2242002_279645 v12), "
+            "21,187 boxes over 5 classes: filling 7,796 / covering(kron) 7,554 / root canal 3,850 / "
+            "implant 1,217 / impacted wisdom tooth 770. Zip 106,446,530 B sha256 "
+            "c62325d93da2e9f2f841b482940c88e3ea2c591ce3ddac33de0eddbe3c68f642 (downloaded+verified "
+            "2026-12-28). 'covering' etiketi CROWN olarak eşlenir; 'impacted wisdom tooth' asla "
+            "genel IMPACTED_TOOTH değil, IMPACTED_THIRD_MOLAR sinyalidir."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (data.yaml + figshare page, 2026-12-28)
+    ),
+    "md_opg_peds": TrainingSource(
+        key="md_opg_peds",
+        access="public_zenodo",
+        locator="https://zenodo.org/records/17786082",
+        modality="PANORAMIC",
+        target_signals=("CARIES", "TOOTH_SEGMENTATION_HELPER", "PRIMARY_TOOTH_HELPER"),
+        note=(
+            "MD-OPG: mixed-dentition pediatric panoramic dataset with per-image JSON annotations "
+            "(P_XXX_Ann_.json). Zenodo record open, MD_OPG.rar 252,876,370 B sha256 "
+            "e793edead90a62fe2b54d6d01a5612a586d23aef91233ae3de7d7ca7fbe81d07 (downloaded+verified "
+            "2026-12-28). Pediatrik kohort: yetişkin holdout istatistikleriyle karistirilmaz."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (Zenodo record, 2026-12-28)
+    ),
+    "gingivitisseg_961": TrainingSource(
+        key="gingivitisseg_961",
+        access="public_zenodo",
+        locator="https://doi.org/10.5281/zenodo.21098897",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("GINGIVAL_INFLAMMATION", "SEVERE_GINGIVITIS"),
+        note=(
+            "GingivitisSeg (arXiv 2611.15184): 961 intraoral images with PIXEL-LEVEL gingival "
+            "inflammation annotations, predefined train 672 / val 144 / test 145 splits. "
+            "gingivitis_dataset.zip 3.1 GB. GINGIVAL_INFLAMMATION ve SEVERE_GINGIVITIS hedefleri "
+            "icin ilk gercek piksel-duzeyi GT."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (Zenodo API, 2026-12-28)
+    ),
+    "opg_seg_numbering": TrainingSource(
+        key="opg_seg_numbering",
+        access="public_zenodo",
+        locator="https://zenodo.org/records/10538750",
+        modality="PANORAMIC",
+        target_signals=("TOOTH_SEGMENTATION_HELPER", "FDI_HELPER"),
+        note=(
+            "OPG teeth segmentation and numbering dataset (Niihhaa/Dataset). Structural helper for "
+            "FDI numbering/segmentation; zip 531,917,454 B. Not disease GT."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (Zenodo API, 2026-12-28)
+    ),
+    "dentex_zenodo_2023": TrainingSource(
+        key="dentex_zenodo_2023",
+        access="public_zenodo",
+        locator="https://zenodo.org/records/7812323",
+        modality="PANORAMIC",
+        target_signals=("CARIES", "DEEP_CARIES", "PERIAPICAL_RADIOLUCENCY", "IMPACTED_TOOTH", "FDI_HELPER"),
+        note=(
+            "DENTEX 2023 challenge (MICCAI): 693 quadrant-only + 634 quadrant-enumeration + 1,005 "
+            "fully-labeled panoramic X-rays (diagnosis classes: caries, deep caries, periapical "
+            "lesion, impacted) + 1,571 unlabeled; training_data.zip 10.9 GB. LICENSE CONFLICT: "
+            "Zenodo record cc-by-4.0, HuggingFace mirror (ibrahimhamamci/DENTEX) CC BY-NC-SA 4.0 "
+            "— celiski cozulene kadar arastirma seridi."
+        ),
+        license_lane="research_only",  # license conflict observed (Zenodo BY vs HF NC-SA) — conservative
+    ),
+    "dentalopg_sixclass_232": TrainingSource(
+        key="dentalopg_sixclass_232",
+        access="public_mendeley",
+        locator="https://data.mendeley.com/datasets/c4hhrkxytw/4",
+        modality="PANORAMIC",
+        target_signals=("CARIES", "IMPACTED_TOOTH", "PERIAPICAL_RADIOLUCENCY", "TOOTH_FRACTURE", "RESIDUAL_ROOT"),
+        note=(
+            "232 OPG (604 augmented) six classes: healthy, caries, impacted, infection, fractured "
+            "teeth, broken-down crown/root (BDC/BDR). BDC/BDR yalniz RESIDUAL_ROOT sinyalidir, "
+            "kesin etiket degil. Use original non-augmented only in any locked pool."
+        ),
+        license_lane="research_only",  # CC BY-NC 4.0 (ITU dataset list + Data Brief 110970)
+    ),
+    "periapical_929_jordan": TrainingSource(
+        key="periapical_929_jordan",
+        access="public_mendeley",
+        locator="https://doi.org/10.1016/j.dib.2024.110539",
+        modality="PERIAPICAL",
+        target_signals=("APICAL_PERIODONTITIS_PAI", "TOOTH_SEGMENTATION_HELPER"),
+        note=(
+            "929 periapical radiographs with pixel-level segmentation annotations (Jordan). "
+            "PAI-5 derece GT DEGIL; APICAL_PERIODONTITIS_PAI icin yardimci piksel materyali."
+        ),
+        license_lane="research_only",  # CC BY-NC 4.0 (ITU dataset list)
+    ),
+    "exan_mtm": TrainingSource(
+        key="exan_mtm",
+        access="public_mendeley",
+        locator="https://data.mendeley.com/datasets/t8k59p35p6/1",
+        modality="PANORAMIC",
+        target_signals=("IMPACTED_THIRD_MOLAR", "MANDIBULAR_CANAL_PROXIMITY"),
+        note=(
+            "Expert-annotated mandibular third molar dataset; annotation-grade material for "
+            "IMPACTED_THIRD_MOLAR and canal-proximity research."
+        ),
+        license_lane="research_only",  # CC BY-NC observed on Mendeley page
+    ),
+    "panoradent_1295": TrainingSource(
+        key="panoradent_1295",
+        access="public_mendeley",
+        locator="https://data.mendeley.com/datasets/2w8ppb94s4",
+        modality="PANORAMIC",
+        target_signals=("MISSING_TOOTH", "CARIES", "BONE_LOSS_GENERIC"),
+        note=(
+            "PanoraDent: 1,295 de-identified adult OPGs from two hospitals (Sylhet, BD). "
+            "License not machine-readable; verify manually before any pool decision."
+        ),
+        license_lane="unknown",
+    ),
+    "airc_labden_plaque": TrainingSource(
+        key="airc_labden_plaque",
+        access="public_mendeley",
+        locator="https://doi.org/10.17632/g8yhdvgjy2.3",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("DENTAL_PLAQUE", "ORTHODONTIC_BRACKET", "INTRAORAL_APPLIANCE"),
+        note=(
+            "AIRC-LABDEN: multi-modal dental PLAQUE dataset for patients with fixed labial "
+            "orthodontic appliances (two-part Mendeley). DENTAL_PLAQUE hedefi icin ilk aday kaynak."
+        ),
+        license_lane="unknown",  # license must be read from the article page before pool use
+    ),
+    "varying_views_teeth_9562": TrainingSource(
+        key="varying_views_teeth_9562",
+        access="public_mendeley",
+        locator="https://data.mendeley.com/datasets/6zsnhrds9t/1",
+        modality="INTRAORAL_PHOTO",
+        target_signals=(),
+        note=(
+            "9,562 healthy-teeth intraoral photos of children aged 1-14 (India). NEGATIVE-ONLY "
+            "source: candidate clean-negative pool for intraoral targets; never a positive source."
+        ),
+        license_lane="unknown",
+    ),
+    "multicenter_pan_6580": TrainingSource(
+        key="multicenter_pan_6580",
+        access="publication_only_no_verified_download",
+        locator="https://github.com/qinxin99/qinxini",
+        modality="PANORAMIC",
+        target_signals=("IMPACTED_TOOTH", "BONE_LOSS_GENERIC", "CARIES"),
+        note=(
+            "6,580 OPG from 3 Chinese hospitals; image-level labels: impacted teeth (2,555), "
+            "periodontitis (2,735), caries (1,246). Baidu-Cloud-hosted with an explicit "
+            "no-commercial-use request (README 2026-12-28); no unattended transport."
+        ),
+        license_lane="research_only",  # owner requests non-commercial use
+    ),
+    "tufts_tdd_pan": TrainingSource(
+        key="tufts_tdd_pan",
+        access="gated_manual_approval",
+        locator="https://tdd.ece.tufts.edu/",
+        modality="PANORAMIC",
+        target_signals=("JAW_RADIOLUCENT_LESION", "JAW_RADIOPAQUE_LESION", "CYST_HELPER", "IMPACTED_TOOTH", "PERIAPICAL_RADIOLUCENCY"),
+        note=(
+            "Tufts Dental Database: 1,000 panoramic radiographs, ~2,845 expert findings annotated "
+            "through 5 classification levels (anatomical location, peripheral characteristics, "
+            "radiodensity, effects on surrounding structures, abnormality category). Access via "
+            "web form on tdd.ece.tufts.edu; license not published — approval required."
+        ),
+        license_lane="unknown",
+    ),
+    "dolchid_cbct": TrainingSource(
+        key="dolchid_cbct",
+        access="public_figshare",
+        locator="https://doi.org/10.6084/m9.figshare.30156622",
+        modality="PANORAMIC",
+        target_signals=("JAW_RADIOLUCENT_LESION", "JAW_RADIOPAQUE_LESION", "MIXED_DENSITY_JAW_LESION"),
+        note=(
+            "DOLCHID: odontogenic lesion CBCT + histopathology integrated dataset for deep "
+            "learning benchmarking. DOLCHID.zip 42.6 GB (very heavy — plan bandwidth before "
+            "download). CBCT-derived material; panoramic pipeline consumes only after "
+            "reprojection/verification."
+        ),
+        license_lane="commercial_ok",  # CC BY (figshare API, 2026-12-28)
+    ),
+    "biofilm_prostheses": TrainingSource(
+        key="biofilm_prostheses",
+        access="public_zenodo",
+        locator="https://doi.org/10.5281/zenodo.22813487",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("DENTAL_PLAQUE",),
+        note=(
+            "DentFilm v1.0: expert-annotated clinical images of complete-denture biofilm with "
+            "annotation masks; dataset.zip 2.7 GB. DENTAL_PLAQUE sinyali (protez kohortu)."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (Zenodo API, 2026-12-28)
+    ),
+    "mmoral_opg_bench": TrainingSource(
+        key="mmoral_opg_bench",
+        access="huggingface_rate_limited_probe",
+        locator="OralGPT/MMOral-OPG-Bench",
+        modality="PANORAMIC",
+        target_signals=("FDI_HELPER", "TOOTH_SEGMENTATION_HELPER", "BONE_LOSS_GENERIC"),
+        note=(
+            "MMOral (arXiv 2509.09254, github isbrycee/OralGPT): 20,563 annotated panoramic X-rays "
+            "with 1.3M instruction instances (attributes / reports / VQA / chat). HF API 429 at "
+            "probe time (2026-12-28); license not yet machine-readable. Report/VQA tarafı klinik "
+            "motor değerlendirmesi için ayrıca değerli; vision GT için değil."
+        ),
+        license_lane="unknown",
+    ),
+    "emr_pano_clinical": TrainingSource(
+        key="emr_pano_clinical",
+        access="public_figshare",
+        locator="https://doi.org/10.6084/m9.figshare.32219928",
+        modality="PANORAMIC",
+        target_signals=("BONE_LOSS_GENERIC", "DENTAL_RESTORATION"),
+        note=(
+            "Multi-physician dental clinical dataset: structured EMR narratives paired with "
+            "panoramic radiographs (EN+ZH zips ~224 MB each). License field empty — research use "
+            "until clarified. Clinical-engine (Ekip 20/30) evaluation materyali olarak da not edilir."
+        ),
+        license_lane="unknown",
+    ),
+    "akudental_333": TrainingSource(
+        key="akudental_333",
+        access="publication_only_no_verified_download",
+        locator="https://doi.org/10.1186/s12903-025-07645-0",
+        modality="PANORAMIC",
+        target_signals=("TOOTH_SEGMENTATION_HELPER", "FDI_HELPER"),
+        note=(
+            "AKUDENTAL (Akdeniz Univ.): 333 panoramic radiographs with instance-level polygon "
+            "segmentation/numbering. Publicly available for NON-COMMERCIAL academic research "
+            "(article terms). GitHub link in publication."
+        ),
+        license_lane="research_only",
+    ),
+    "pulp_exposure_dataset": TrainingSource(
+        key="pulp_exposure_dataset",
+        access="public_figshare",
+        locator="https://doi.org/10.6084/m9.figshare.23930368.v1",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("VISIBLE_CARIES", "DEEP_CARIES"),
+        note=(
+            "Pulp Exposure dataset (BMC Oral Health 2023): annotated deep-caries/pulp-exposure "
+            "images from 3 countries. DEEP_CARIES sinyali icin yardimci kaynak."
+        ),
+        license_lane="unknown",  # license must be read from the article before pool use
     ),
 
     # --- 80x80 V4.2 continuation: six additional acquisition candidates (verified live 2026-12-27) ---
