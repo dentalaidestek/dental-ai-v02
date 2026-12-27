@@ -18,7 +18,9 @@ dalda yeni yazılan deterministik maliyet modeli
 | Canlı koşu sonucu (n=17, kayıtlı) | yanıt 17/17 · altın kaynak taslaklarda %64,7 · kaynak gösterme %70,6 · içerik-F1 0,07 · erim %38,1 · uçuş gecikmesi p50 43 sn |
 
 Bu ortamda sağlayıcı anahtarı olmadığından **yeni canlı koşu yapılmadı**;
-yukarıdaki kayıt geçerlidir.
+yukarıdaki 333 çağrılık token kaydı 26.12 koşusudur. n=17 sonuç özeti bu
+kayıtla ilişkilidir; ayrı n=24 Z.ai CLI canlı raporu `eval/benchmark/examiner/live_results.json`
+içindedir. İki canlı koşu birleştirilmemiştir.
 
 ## 2) Offline katmanların maliyeti: SIFIR sağlayıcı çağrısı
 
@@ -41,7 +43,7 @@ zarfı (soru başına ≤5 çağrı: 3 uzman taslağı + 2 backbone) ile:
 | 1 çağrı (ölçülmüş ortalama) | 2.573 | 561 | `2.573·P_in + 561·P_out` (1M token başına fiyatlarla) |
 | 1 soru (en kötü zarf, 5 çağrı) | 12.866 | 2.805 | 5×(2.573·P_in + 561·P_out) |
 | 1.000 soru (en kötü zarf) | 12,87M | 2,81M | 5.000×(2.573·P_in + 561·P_out) |
-| 104.459 soru (tam sınav, canlı olsaydı) | ≈1,34M | ≈0,29M | 522.295×(2.573·P_in + 561·P_out) |
+| 104.459 soru (eski 18.762 birim baseline'ı; canlı olsaydı) | ≈1,344 milyar | ≈293 milyon | 522.295×(2.573·P_in + 561·P_out) |
 
 `P_in`/`P_out` = 1M token başına USD. Betik: `python scripts/eval/estimate_costs.py
 --price-in <USD> --price-out <USD>` (verilirse JSON'a çarpımı yazar).
@@ -62,7 +64,8 @@ zarfı (soru başına ≤5 çağrı: 3 uzman taslağı + 2 backbone) ile:
 
 - 110 başarısız çağrı kaydı `429 rate limited` — koşu günü günlük bütçe
   doldu; bu bir **kapasite bulgusu** değil, bilinçli bütçe davranışıdır.
-- Fiyat tablosu parametriktir; sahibin sağlayıcı fiyat listesi olmadan
-  dolar rakamı yazmak **uydurma** olur, yazılmadı.
+- Fiyat tablosu parametriktir; `cost_model.json` içindeki 0 USD fiyat
+  parametresi **ücretsiz kullanım anlamına gelmez**; yalnızca fiyat girdisi
+  sağlanmadığı için gerçek USD maliyeti hesaplanmamıştır.
 - 60-69 bin eşzamanlı kullanıcı gibi kapasite iddiaları bu raporun kapsamı
   dışındadır (yalnız gerçek yük testiyle yazılır — issue #287 kuralı).
