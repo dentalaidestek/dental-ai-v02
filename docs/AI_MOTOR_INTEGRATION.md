@@ -195,7 +195,7 @@ GET  /specialists/status (anonim): 401 · POST /specialists/learning/run: 401 ·
 1. **Kaggle model sonucu (ekip 10):** V4.3 80x80 koşusu asenkron başlatıldı, tamamlanmadı (`kaggle_v43_launch.json`: LAUNCHED != COMPLETED). 62/80 hedef TEST_DATA_INSUFFICIENT. Sonuç alınıp kilitli sette yeniden doğrulanmadan model üretime/analize AÇILMAZ; yeni motor sürümü `MODEL_ASSETS`'e eklenmez.
 2. **Specialist ajan canlı performansı (ekip 20):** offline yönlendirme/retrieval ölçümleri merge ağacında doğrulandı (71/71), ancak canlı sağlayıcılı uçtan uca kalite bu ortamda yenilenemedi (sağlayıcı anahtarı yok; kayıtlı n=17: pass 0 / partial 0,353). `surgical_disease` yönlendirme 0,05 zayıf; 9 dosya OCR başarısız + 1 SharePoint klasörü (403) eksik kaynak olarak duruyor. Production migration (`python -m app.migrate`) sahibin kararı — ÇALIŞTIRILMADI.
 3. **Voice shadow saha koşusu (ekip 30):** altyapı ve 116 sentetik senaryo hazır; canlı koşular `evaluation/ai_motor_shadow/runs/` altında lokal çalıştırılır (gitignore). Canlı sağlayıcı çağrısı bu raporda bilinçli yapılmadı (production bütçesi + canlı sağlayıcı yasağı sınırı).
-4. **Şema 1.1.0 — KODLANDI, test bekliyor:** `app/clinical_evidence_bundle.py` master sözleşmesine additive `ClinicalDataState`, `ClinicalEntryKind`, genişletilmiş `Speaker`, `SpeakerAttribution`, `fdi_tooth` ve `timestamp` eklendi. `app/unified_engine_bridges.py` tüm tanımlı voice değerlerini kayıpsız eşler; geçersiz enum/FDI için açık `unmapped` üretir. `tests/test_unified_engine_bridges.py` negation, HISTORICAL/PLANNED, FAMILY, FDI, RISK_FLAG, timestamp ve 1.0.0 geriye uyumluluk testlerini içerir. Bu yeni testlerin GitHub CI sonucu henüz alınmadı.
+4. **Şema 1.1.0 — KODLANDI, birleşik CI bekliyor:** Master bundle source_reference, verification_status, uncertainty_level/note ve provenance_note alanlarını da taşır. Voice köprüsü tanımlı alanları eşler; geçersiz enum/FDI için açık `unmapped` üretir. FACT dışı kayıtlar LLM/RAG uzmanlarına klinik olgu gibi verilmez; risk ve soru/eksik bilgi türleri kendi çıktılarında korunur. Yeni round-trip + motor izolasyon testleri eklendi; CI sonucu bekleniyor.
 5. **Gerçek yük testi:** yapılmadı; 60–69 bin kullanıcı gibi kapasite iddiaları yazılmadı.
 
 ## 11. Teslimat listesi
@@ -211,7 +211,7 @@ GET  /specialists/status (anonim): 401 · POST /specialists/learning/run: 401 ·
 - [x] Karşılaştırma kanıtı (offline, sentetik): `artifacts/unified_engine/case-shadow01.shadow-report.json`
 - [x] Doğruluk/klinik risk matrisi + maliyet izi modeli (§7, §8)
 - [x] Önceki regresyon/güvenlik testleri: merge sonrası gerçek çıktılar 71+79+69+14+27 passed + guard smoke (§9)
-- [ ] Yeni schema 1.1 voice round-trip testleri ve güncel HEAD full CI doğrulaması
+- [x] Schema 1.1 voice round-trip ve FACT dışı kayıtların uzman LLM izolasyon testleri eklendi (güncel HEAD CI sonucu bekleniyor)
 - [x] Ekip durum raporu: bu doküman §6 + issue #287
 - [x] Eksik işler ve nedenleri (§10)
 - [x] Taslak entegrasyon PR'ı: PR #290 (`ai-motor/00-integration-coordinator-20261227` → `main`, DRAFT; merge yok)
