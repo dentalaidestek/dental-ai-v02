@@ -1094,13 +1094,21 @@ def test_native_tooth_chart_blocks_all_clinical_writes_until_treatment_intent_re
     presentation = (root / "mobile/src/toothChartPresentation.ts").read_text(encoding="utf-8")
     assert "toothChartClinicalMutationBlocked" in component
     assert "hasPendingTreatment:pendingTreatment!==null" in component
-    assert component.count("if(clinicalMutationBlocked){setErr(") == 3
+    # V101: bağımsız yüzey editörü (saveSurface) kaldırıldı — kalan iki yazma
+    # yolu (selectTooth + save) kilitli kalır; yüzey sürümleri artık ana kaydın
+    # surface_revisions haritasıyla taşınır.
+    assert component.count("if(clinicalMutationBlocked){setErr(") == 2
     assert "editable={!busy&&!clinicalMutationBlocked} value={note}" in component
     assert "editable={!clinicalMutationBlocked} value={note}" in component
     assert "disabled={treatmentBusy||clinicalMutationBlocked}" in component
     assert component.count("if(result.patient.id!==patientId)") == 2
-    # Includes the explicit 409 conflict-snapshot read in addition to the four mutation responses.
-    assert component.count("if(updated.patient.id!==patientId)") == 5
+    # Includes the explicit 409 conflict-snapshot read in addition to the three mutation responses.
+    assert component.count("if(updated.patient.id!==patientId)") == 4
+    # V101 (kullanıcı: 'yön seçip kaydedince kaydedilmiyor, iki yerde var, biri yeter'):
+    # kayıtlı yüzeyler diş paneli açılınca geri yüklenir; tek yüzey editörü kalır.
+    assert "setSurfaces(loadedToothSurfaces(d,selected))" in component
+    assert "Yüzeyleri bağımsız düzenle" not in component
+    assert "Yüzeyi Kaydet" not in component
     assert "disabled={busy||surfaceBusy||treatmentBusy||clinicalMutationBlocked}" in component
     assert "Güvenli tedavi kaydı kontrol ediliyor." in component
     assert "Bekleyen tedavi taslağı okunamadı." in component
