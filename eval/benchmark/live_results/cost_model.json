@@ -9,7 +9,7 @@
   "max_calls_per_question_if_full_eight_question_batch": 3,
   "live_run_recorded": "2026-12-26 (calls.log; 17-case sample)"
  },
- "measured_cases": 17,
+ "measured_cases": null,
  "measured_calls": {
   "calls_total": 333,
   "calls_ok": 223,
@@ -62,13 +62,7 @@
    "output_tokens": 13461.6,
    "cost_usd": null
   },
-  "observed_sample_average_per_case": {
-   "cases": 17,
-   "calls_per_case": 19.59,
-   "input_tokens_per_case": 33754.6,
-   "output_tokens_per_case": 7357.7,
-   "note": "calls.log case_id taşımıyor; vaka başına ortalama toplam örneklemden türetilmiştir"
-  },
+  "observed_sample_average_per_case": null,
   "projected_per_1000_questions": {
    "nominal_5_calls": {
     "input_tokens": 12866000,
@@ -87,7 +81,7 @@
    }
   },
   "measured_live_run_cost_usd": null,
-  "note": "USD fiyatı verilmedi; maliyet null. 5 çağrı nominal tasarımdır, 24 çağrı run tavanıdır; 333/17 gözlemi 5 çağrıyı aşıyor."
+  "note": "USD fiyatı verilmedi; maliyet null. calls.log case_id/run_id taşımıyor; vaka başına çağrı veya token ortalaması hesaplanamaz. 5 çağrı nominal tasarım, 24 çağrı run tavanıdır."
  },
  "offline_layers": {
   "routing_provider_calls": 0,
@@ -102,5 +96,6 @@
   "SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN": 24,
   "SPECIALIST_MAX_QUESTIONS_PER_RUN": 8,
   "SPECIALIST_ASK_DAILY_LIMIT": "render.yaml sabiti"
- }
+ },
+ "calls_log_case_linkage_verified": false
 }
