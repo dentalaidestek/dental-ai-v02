@@ -7,20 +7,24 @@ Girdi : /home/z/my-project/notes_raw/<root>/<klasör>/<dosya>
          slide_titles:[...], headings:[...], method, notes}
 
 Kurallar:
-- PDF: pypdfium2 metin katmanı; ortalama metin çok düşükse sayfa başına sınırlı OCR
-  (tesseract tur+eng, repo tessdata'sı ile; OCR_PAGE_LIMIT üst sınırı).
+- PDF: pypdfium2 metin katmanı; ortalama metin çok düşükse sayfa başına sınırlı OCR.
 - PPTX: python-pptx (slayt başlıkları + gövde metni; başlık = title placeholder veya
   ilk/üst metin kutusu).
 - PPT: soffice ile pptx'e çevir (başarısızsa txt'ye).
 - DOCX: python-docx (Heading stilleri korunur). DOC: soffice ile docx/txt.
-- JPG/PNG: tesseract OCR (tur+eng).
 - SDOCX: zip içinde document.xml dene (Yandex OOXML türevi); başarısızsa 'failed'.
+
+OCR YENİDEN KULLANIMI (AI-MOTOR 20, madde ④ — ikinci OCR hattı YASAK):
+tüm OCR (PDF sayfası + JPG/PNG) Academic V2'nin `app.study_local_ocr`
+modülünden gider: sürümlü motor (adaptive dental tur+eng), diş sözlük
+listesi, sınırlı dpi/piksel/zaman, kalite yeniden denemesi. Bu betik OCR
+yapmaz — yalnızca study_local_ocr'u çağırır; o modül çalışmazsa OCR gerektiren
+dosyalar gürültülü biçimde 'failed' işaretlenir (sessiz yedek YOK).
 """
 from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -29,10 +33,13 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 RAW = "/home/z/my-project/notes_raw"
 OUT = "/home/z/my-project/extracted"
-TESSDATA = "/home/z/my-project/repo/app/tessdata"
 OCR_PAGE_LIMIT = 30
 OCR_MIN_CHARS_PER_PAGE = 40
 PPT_TIMEOUT = 120
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 os.makedirs(OUT, exist_ok=True)
 
@@ -45,15 +52,39 @@ def out_path(rel: str) -> str:
     return os.path.join(OUT, rel.replace("/", "__") + ".json")
 
 
-def _ocr_image(pil_image) -> str:
-    import pytesseract
-    with tempfile.TemporaryDirectory() as tmp:
-        png = os.path.join(tmp, "p.png")
-        pil_image.save(png)
-        result = subprocess.run(
-            ["tesseract", png, "stdout", "--tessdata-dir", TESSDATA, "-l", "tur+eng", "--psm", "3"],
-            capture_output=True, text=True, timeout=120)
-        return result.stdout or ""
+def _ocr_engine():
+    """Academic V2 yerel OCR modülü (app.study_local_ocr) — tek OCR motoru.
+
+    İkinci bir OCR yolu YOKTUR: modül import edilemezse burada patlar; çağıran
+    yer dosyayı 'failed' olarak işaretler ve ilerleme kaybolmaz.
+    """
+    from app import study_local_ocr
+    return study_local_ocr
+
+
+def ocr_pdf_page(path: str, page_number: int, document) -> str:
+    """PDF sayfasını study_local_ocr ile tanır (sürümlü, diş sözlüklü, sınırlı)."""
+    from pathlib import Path
+    try:
+        engine = _ocr_engine()
+        result = engine.ocr_material_page(Path(path), mime_type="application/pdf",
+                                          page_number=page_number, pdf_document=document)
+        return result.text or ""
+    except Exception as exc:
+        raise RuntimeError(f"study_local_ocr PDF sayfa OCR başarısız: {type(exc).__name__}") from exc
+
+
+def ocr_image_file(path: str) -> str:
+    """JPG/PNG dosyasını study_local_ocr ile tanır (tek sayfa)."""
+    from pathlib import Path
+    mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+            ".webp": "image/webp"}.get(os.path.splitext(path)[1].lower(), "image/jpeg")
+    try:
+        engine = _ocr_engine()
+        result = engine.ocr_material_page(Path(path), mime_type=mime, page_number=1)
+        return result.text or ""
+    except Exception as exc:
+        raise RuntimeError(f"study_local_ocr görsel OCR başarısız: {type(exc).__name__}") from exc
 
 
 def extract_pdf(path: str) -> dict:
@@ -71,21 +102,27 @@ def extract_pdf(path: str) -> dict:
     total_chars = sum(len(p["text"]) for p in page_texts)
     needs_ocr = total_chars < OCR_MIN_CHARS_PER_PAGE * max(1, len(page_texts))
     method = "pdf-text"
+    ocr_note = ""
     if needs_ocr and len(doc) > 0:
         method = "pdf-ocr"
         limit = min(len(doc), OCR_PAGE_LIMIT)
+        ocr_failures = 0
         for index in range(limit):
             if len(page_texts[index]["text"].strip()) > 20:
                 continue
             try:
-                page = doc[index]
-                bitmap = page.render(scale=2.0)
-                text = _ocr_image(bitmap.to_pil())
+                text = ocr_pdf_page(path, index + 1, doc)
                 if text.strip():
                     page_texts[index]["text"] = text
-            except Exception:
-                continue
+                else:
+                    ocr_failures += 1
+            except Exception as exc:
+                ocr_failures += 1
+                ocr_note = str(exc)[:160]
+                break  # OCR motoru kullanılamıyorsa kalan sayfalarda tekrar deneme
         note = f"OCR ilk {limit} sayfa ile sınırlı; toplam {len(doc)} sayfa" if len(doc) > limit else ""
+        if ocr_note:
+            note = (note + " | " if note else "") + f"OCR motoru hata verdi: {ocr_note}"
     else:
         note = ""
     doc.close()
@@ -196,9 +233,14 @@ def extract_docx(path: str) -> dict:
 
 
 def extract_image(path: str) -> dict:
-    from PIL import Image
-    with Image.open(path) as image:
-        text = _ocr_image(image.convert("RGB"))
+    try:
+        text = ocr_image_file(path)
+    except Exception as exc:
+        text = ""
+        note = f"OCR motoru hata verdi: {str(exc)[:160]}"
+        return {"kind": "image", "pages": 1, "chars": 0, "text": "",
+                "page_texts": [], "slide_titles": [], "headings": [],
+                "method": "failed", "notes": note}
     return {"kind": "image", "pages": 1, "chars": len(text), "text": text,
             "page_texts": [{"page": 1, "text": text}], "slide_titles": [], "headings": [],
             "method": "image-ocr", "notes": "" if text.strip() else "OCR metin vermedi"}
