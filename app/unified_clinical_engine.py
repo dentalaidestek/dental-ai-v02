@@ -113,7 +113,7 @@ SINIRLAR:
 - Kesin tanı veya tedavi kararı verme; değerlendirme hekim onayına sunulacak ADAYDIR.
 - Görsel kanıt motor çıktısıdır: candidate_only=true bulgu kesin tanı değildir; görüntüyü
   "gördüğünü" asla iddia etme.
-- MODEL_GENERATED olgular hasta/hekim onaylı DEĞİLDİR; değerlendirmede bu ayrımı belirt.
+- MODEL_GENERATED olgular hasta/hekim onaylı DEĞİLDİR; değerlendirmede bu ayrımı belirt.\n- FAMILY/OTHER_PERSON/UNKNOWN konuşmacılarını hastaya ait doğrulanmış olgu gibi yorumlama.\n- HISTORICAL güncel değildir; PLANNED yapılmış işlem değildir; NEGATED olguyu olumluya çevirme. FDI diş numarasını ve zaman damgasını koru.
 - Yalnız verilen kaynaklardan birebir alıntı yap (source_id + source_quote). Kaynakta olmayan
   bilgiyle support durumu üretme; dayanak yoksa uncertain veya abstain ol.
 - clinical_use=false kaynakları klinik dayanak yapma.
@@ -146,20 +146,59 @@ class LLMSpecialistAgent:
     ) -> str:
         verified = [f for f in facts if f.verification in
                     {FactVerification.PATIENT_STATED, FactVerification.CLINICIAN_VERIFIED}]
-        generated = [f for f in facts if f.verification == FactVerification.MODEL_GENERATED]
+        unverified = [f for f in facts if f.verification == FactVerification.MODEL_GENERATED]
+
+        def render_fact(f: ClinicalFact) -> str:
+            speaker = getattr(f.speaker, "value", str(f.speaker))
+            state = getattr(f.data_state, "value", str(f.data_state))
+            kind = getattr(f.entry_kind, "value", str(f.entry_kind))
+            attribution = getattr(f.speaker_attribution, "value", str(f.speaker_attribution))
+            verification_status = getattr(f.verification_status, "value", str(f.verification_status))
+            uncertainty = getattr(f.uncertainty_level, "value", str(f.uncertainty_level))
+            tags = [
+                f"speaker={speaker}",
+                f"data_state={state}",
+                f"entry_kind={kind}",
+                f"verification={f.verification.value}",
+                f"verification_status={verification_status}",
+                f"speaker_attribution={attribution}",
+                f"uncertainty={uncertainty}",
+            ]
+            if f.negated or state == "NEGATED":
+                tags.append("OLUMSUZ BEYAN — pozitif bulguya çevrilmez")
+            if state == "HISTORICAL":
+                tags.append("GEÇMİŞ — güncel durum olarak kabul edilmez")
+            elif state == "PLANNED":
+                tags.append("PLANLANMIŞ — yapılmış işlem olarak kabul edilmez")
+            elif state == "UNKNOWN":
+                tags.append("ZAMANSAL DURUM BELİRSİZ")
+            if speaker == "family":
+                tags.append("AİLE KONUŞMACISI — hastanın kendi beyanı değildir")
+            elif speaker == "other_person":
+                tags.append("DİĞER KİŞİ KONUŞMACISI — hastaya ait olgu değildir")
+            elif speaker == "unknown":
+                tags.append("KONUŞMACI BELİRSİZ — hastaya atfedilmez")
+            if f.fdi_tooth:
+                tags.append(f"FDI={f.fdi_tooth}")
+            if f.timestamp:
+                tags.append(f"zaman={f.timestamp}")
+            if f.source_reference:
+                tags.append(f"source_reference={f.source_reference}")
+            if f.uncertainty_note:
+                tags.append(f"belirsizlik_notu={f.uncertainty_note}")
+            if f.provenance_note:
+                tags.append(f"provenance={f.provenance_note}")
+            return f"- {f.field}: {f.value} | " + " | ".join(tags) + (f" | birebir alıntı: {f.quote}" if f.quote else "")
+
         lines: list[str] = []
-        lines.append("DOĞRULANMIŞ OLGULAR (hasta/hekim onaylı):")
+        lines.append("DOĞRULANMIŞ OLGULAR (yalnız hasta/hekim doğrulama statüsü taşıyanlar):")
         if verified:
-            for f in verified:
-                lines.append(
-                    f"- {f.field}: {f.value}" + (" (OLUMSUZ BEYAN)" if f.negated else "")
-                    + (f" | alıntı: {f.quote}" if f.quote else "")
-                )
+            lines.extend(render_fact(f) for f in verified)
         else:
             lines.append("- (yok)")
-        if generated:
-            lines.append("MODEL_ÜRETMİ OLGULAR (onaysız — ihtiyatla ele al):")
-            lines.extend(f"- {f.field}: {f.value}" for f in generated)
+        if unverified:
+            lines.append("ONAYSIZ / MODEL-ÇIKIMLI OLGULAR (hasta/hekim onayı değildir; ihtiyatla ele al):")
+            lines.extend(render_fact(f) for f in unverified)
         if vision:
             lines.append("GÖRSEL MOTOR BULGULARI (candidate_only kesin tanı değildir):")
             for v in vision:
@@ -170,7 +209,7 @@ class LLMSpecialistAgent:
                 )
         else:
             lines.append("GÖRSEL MOTOR BULGULARI: yok")
-        lines.append("KAYNAKLAR (yalnız bunlardan birebir alıntı yapabilirsin):")
+        lines.append("KAYNAKLAR (yalnız clinical_use=true kaynaklardan birebir alıntı yapabilirsin):")
         for item in literature:
             if not item.usable_for_clinical_use:
                 continue
