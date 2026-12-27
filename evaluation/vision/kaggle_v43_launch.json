@@ -1,7 +1,7 @@
 {
- "schema": 8,
+ "schema": 9,
  "record_type": "V4.3 COMPLETE + CORRECTION: metric/table reproduction identical, but pool IDENTITY drifts 6/564 (dentex substitution) — recorded with case detail; ordered leakage audit: no train material in output",
- "updated_utc": "2026-12-27T23:00:01Z",
+ "updated_utc": "2026-12-27T23:40:00Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -37,7 +37,7 @@
   "current_version": 2,
   "version_1": "ERROR at 2026-12-27T22:21Z — kagglehub BackendError (cannot attach new datasets in non-interactive sessions); root cause + fix: evaluation/vision/kaggle_specialists_v1_failure_analysis.md",
   "version_2_pushed_utc": "2026-12-27T22:35:30Z",
-  "version_2_status_at_write_time": "queued",
+  "version_2_status_at_write_time": "running (since 2026-12-27T22:54:08Z, authenticated probe)",
   "v2_fix": "dataset attached at push (dataset_sources) + DENTALAI_KAGGLE31_INPUT_DIR attached-input env override (fail-closed) — branch 749da9bb, tests 80/80 green",
   "embedded_provenance_v2": {
    "vision48_specialists_py_sha256": "65857f998343ebbe9f1b94e6a889f2de8c159b8e861f8590971342e5df897e85",
@@ -46,7 +46,22 @@
   },
   "leakage_discipline": "fail-closed without holdout; per-image SHA-256 exclusion; per-track train manifest; inline audit refuses training on intersection>0; regression tests 5 (80/80 green)",
   "expected_outputs_on_complete": "vision48_core31_best.pt + vision48_zenodo14_best.pt + per-track mAP50/50-95 + train_manifest_track_A/B.json + holdout_exclusions + vision48_training_manifest.json",
-  "completion_claim": "NONE until verified COMPLETE via authenticated API + artifacts hashed"
+  "completion_claim": "NONE until verified COMPLETE via authenticated API + artifacts hashed",
+  "version_2_probe_history": [
+   "2026-12-27T22:35:30Z — queued (push acknowledgement)",
+   "2026-12-27T22:38:57Z — queued",
+   "2026-12-27T22:47:01Z — queued",
+   "2026-12-27T22:54:08Z — RUNNING (GPU slot granted after V4.3 v2 completed 22:30:55Z)"
+  ],
+  "v2_metadata_verified": {
+   "datasetDataSources": [
+    "lokisilvres/dental-disease-panoramic-detection-dataset"
+   ],
+   "enableGpu": true,
+   "enableInternet": true,
+   "machineShape": "NvidiaTeslaT4",
+   "currentVersionNumber": 2
+  }
  },
  "unknown_no_train_manifest": "OPEN — closes only when a real TRAIN manifest from the specialists kernel passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE (564 locked hashes). No metric publication before that.",
  "release_gates": "no main merge; no production/Modal/migration/feature-flag change; PR #290 DRAFT",
@@ -55,5 +70,11 @@
    "stage": "schema 8 (this record, commit follow-up to a80770b3)",
    "fact": "Independent re-audit of the fetched v2 output: pool identity 558/564 (6 dentex DEEP_CARIES positives substituted by dataset variant drift), none of the 6 filed-lock hashes anywhere in the output, no train material at all; ordered tool audit recorded; metrics/table 'zero drift' claim preserved but scoped to table+metrics only. Evidence: kaggle_v43_v2_pool_identity_audit.json, kaggle_v43_v2_leakage_audit.json, kaggle_v43_v2_artifacts_sha256.json."
   }
- ]
+ ],
+ "continuation_protocol": {
+  "probe": "scripts/kaggle_team10_probe.sh (Bearer KGAT from sandbox env store; token never printed/committed)",
+  "on_complete": "scripts/kaggle_kernel_completion_handler.py <slug> <outdir>: status verify + output download + SHA-256 + manifest audits vs filed 564 holdout",
+  "session_recycle_note": "If this session is recycled: token re-supply needed from owner; kernel keeps running on Kaggle; all evidence files live in this repo and /home/z/my-project/work; branch ai-motor/10-kaggle-vision-20261227 carries the full history",
+  "unknown_no_train_manifest": "OPEN — closes only when a specialists TRAIN manifest passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE against evaluation/vision/locked_holdout_hashes_564.txt (note the 6-hash v2 pool identity nuance recorded in kaggle_v43_v2_pool_identity_audit.json — training exclusion uses the FILED 564; the 6 substituted hashes are dentex images, not present in either specialist training source by construction)"
+ }
 }
