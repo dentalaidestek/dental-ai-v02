@@ -94,3 +94,7 @@ zarfı (soru başına ≤5 çağrı: 3 uzman taslağı + 2 backbone) ile:
   dolar rakamı yazmak **uydurma** olur, yazılmadı.
 - 60-69 bin eşzamanlı kullanıcı gibi kapasite iddiaları bu raporun kapsamı
   dışındadır (yalnız gerçek yük testiyle yazılır — issue #287 kuralı).
+
+
+### Bilgi paketi sayım notu
+18.762 çekirdek klinik bilgi birimine ek olarak 72 doğrulanmış tedavi referansı yalnız bibliyografik künye olarak aktiftir. Bunlar tam metin değildir, `clinical_use=false` olarak işaretlenir ve klinik kanıt/güven hesabına dahil edilmez.
