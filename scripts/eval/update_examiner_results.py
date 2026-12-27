@@ -51,13 +51,13 @@ readme = (EX / "README.md").read_text(encoding="utf-8")
 lines = readme.splitlines()
 if lines:
     lines[0] = f"# Sınayıcı Seti — {fmt(question_count)} Soru (mevcut dosya)"
-readme = "\\n".join(lines) + "\\n"
+readme = "\n".join(lines) + "\n"
 readme = re.sub(
-    r"\\| Soru \\| .*? \\|",
+    r"\| Soru \| .*? \|",
     f"| Soru | **{fmt(question_count)}** (ID: S000001–S{question_count:06d}; mevcut dosya) |",
     readme, count=1)
 readme = re.sub(
-    r"\\| (?:Kanıtlanmış üretim tabanı|Benchmark kapsamı|Kapsanan bilgi birimi) \\| .*? \\|",
+    r"\| (?:Kanıtlanmış üretim tabanı|Benchmark kapsamı|Kapsanan bilgi birimi) \| .*? \|",
     f"| Aktif bilgi paketi | **{fmt(active_units)} birim**; soru satırı {fmt(question_count)}; per-unit coverage ayrıca doğrulanmalıdır. |",
     readme, count=1)
 
