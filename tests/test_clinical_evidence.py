@@ -243,8 +243,13 @@ def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch)
         return (_DRAFT_OK, "stub:endo")
 
     monkeypatch.setattr(orchestrator, "generate_text", fake)
-    facts = [ClinicalFact(id="f2", field="pain", value="sıcak hassasiyet",
-                          verification="model_generated")]
+    facts = [ClinicalFact(
+        id="f2", field="pain", value="sıcak hassasiyet", verification="model_generated",
+        speaker="family", speaker_attribution="model_inferred", data_state="historical",
+        fdi_tooth="36", timestamp="turn:17", source_reference="voice-source-36",
+        provenance_note="aile beyanı; hekim teyidi bekleniyor",
+        uncertainty_level="high", uncertainty_note="konuşmacı bağımsız doğrulanmadı",
+    )]
     vision = [VisionEvidence(image_type="periapical", finding_code="PERIAPICAL_RADIOLUCENCY",
                              tooth_fdi=36, score=0.77, model_version="v1",
                              candidate_only=True)]
@@ -255,7 +260,13 @@ def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch)
 
     prompt = captured["prompt"]
     assert "GÖRSEL MOTOR BULGULARI" in prompt and "PERIAPICAL_RADIOLUCENCY" in prompt
-    assert "[aday]" in prompt  # candidate_only görsel kesin tanı değil
+    assert "[aday]" in prompt  # candidate_only görsel
+    for expected in ("speaker=family", "speaker_attribution=model_inferred",
+                     "data_state=historical", "FDI=36", "timestamp=turn:17",
+                     "source_reference=voice-source-36",
+                     "uncertainty_note=konuşmacı bağımsız doğrulanmadı",
+                     "provenance_note=aile beyanı; hekim teyidi bekleniyor"):
+        assert expected in prompt kesin tanı değil
     assert "LİTERATÜR" in prompt and "lit-1" in prompt
     assert "clinical_use=false" in prompt  # klinik dışı kaynak uyarısı
     assert "MODEL_ÜRETMİ OLGULAR" in prompt
