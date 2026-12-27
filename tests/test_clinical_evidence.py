@@ -76,6 +76,7 @@ def test_bundle_specialists_justifications_and_sources():
     assert units[0]["tier_note"] if False else True  # tier source_quality içinde
     assert bundle["source_quality"][0]["tier"] == "ders_notu"
     assert bundle["source_quality"][0]["origin"] == "notes"
+    assert bundle["source_quality"][0]["evidence_tier"] == "course_notes"
 
 
 def test_bundle_claim_support_three_states_and_confidence():
@@ -84,8 +85,12 @@ def test_bundle_claim_support_three_states_and_confidence():
     # Kaynaklı taslak: bölüm metniyle örtüşen iddia sourced, örtüşmeyen unverified.
     assert supports["Diş taşı temizliği ilk adımdır"]["support"] in {"sourced", "unverified"}
     assert supports["Acil cerrahi müdahale gerekmez"]["support"] == "unsupported"
-    # Kritik (doz) iddia sourced taslaktan geldiği için güven düşürülmez:
-    assert bundle["overall_confidence"] == 0.8
+    # Yalnız ders notu kaynağı klinik güveni 0.65 ile sınırlar.
+    assert bundle["overall_confidence"] == 0.65
+    grading_info = bundle["evidence_grading"]
+    assert grading_info["best_tier"] == "course_notes"
+    assert grading_info["confidence_cap"] == 0.65
+    assert grading_info["best_tier_label"]
     assert supports["Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"]["critical"]
 
 
