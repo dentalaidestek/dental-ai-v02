@@ -200,6 +200,59 @@ def _claim_tokens(text: str) -> set[str]:
             if len(token) > 3 and token not in _CLAIM_STOPWORDS}
 
 
+_SOURCE_EXCERPT_CACHE: dict[str, dict[tuple[str, str, str, str], list[str]]] = {}
+
+
+def reset_source_excerpt_cache() -> None:
+    _SOURCE_EXCERPT_CACHE.clear()
+
+
+def _source_excerpt_for(source: dict) -> str:
+    """Resolve actual retrieval-unit text by citation coordinates; metadata alone is not evidence."""
+    from app.specialists import knowledge_pack
+
+    root = knowledge_pack.pack_root()
+    mapping = _SOURCE_EXCERPT_CACHE.get(root)
+    if mapping is None:
+        knowledge_pack.ensure_loaded()
+        mapping = {}
+        for specialty_key in knowledge_pack._CACHE.notes:
+            for item in knowledge_pack.notes_units(specialty_key):
+                key = (
+                    item.source_file or "",
+                    item.source_section or "",
+                    str(item.source_page or ""),
+                    item.origin or "notes",
+                )
+                excerpt = " ".join(
+                    part.strip() for part in (item.statement, item.details)
+                    if part and part.strip()
+                )
+                if excerpt:
+                    bucket = mapping.setdefault(key, [])
+                    if len(bucket) < 3:
+                        bucket.append(excerpt[:600])
+        _SOURCE_EXCERPT_CACHE[root] = mapping
+
+    key = (
+        str(source.get("file") or ""),
+        str(source.get("section") or ""),
+        str(source.get("page") or ""),
+        str(source.get("origin") or "notes"),
+    )
+    return " ".join(mapping.get(key, ()))[:1800]
+
+
+def _with_knowledge_excerpts(sources: list[dict]) -> list[dict]:
+    enriched = []
+    for source in sources:
+        item = dict(source)
+        if not item.get("knowledge_excerpt"):
+            item["knowledge_excerpt"] = _source_excerpt_for(item)
+        enriched.append(item)
+    return enriched
+
+
 def _claim_support(claim: str, sources: list[dict]) -> str:
     """Yalnız retrieval bilgi metniyle iddia ankrajı arar; dosya/bölüm adı kanıt değildir.
 
@@ -249,10 +302,9 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
     seen_units: set[tuple] = set()
     unit_tier_map = grading.source_file_tier_map()
     for draft in drafts:
-        for source in draft.get("sources") or []:
-            knowledge_excerpt = str(source.get("knowledge_excerpt") or "")[:900]
+        for source in _with_knowledge_excerpts(draft.get("sources") or []):
             key = (source.get("file"), source.get("section"), source.get("page"),
-                   source.get("origin"), knowledge_excerpt)
+                   source.get("origin"))
             if key in seen_units:
                 continue
             seen_units.add(key)
@@ -263,7 +315,6 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
                 "page": source.get("page"),
                 "origin": source.get("origin") or "notes",
                 "origin_rank": _ORIGIN_RANK.get(source.get("origin") or "notes", 0),
-                "knowledge_excerpt": knowledge_excerpt,
                 "evidence_tier": unit_tier,
                 "evidence_tier_label": grading.TIER_LABELS.get(unit_tier, "bilinmiyor"),
             })
@@ -273,7 +324,7 @@ def to_clinical_evidence_bundle(record: dict, *, question: str | None = None) ->
     uncertainties: list[str] = []
     critical_unsupported: list[str] = []
     for draft in drafts:
-        draft_sources = draft.get("sources") or []
+        draft_sources = _with_knowledge_excerpts(draft.get("sources") or [])
         for point in draft.get("key_points") or []:
             support = _claim_support(point, draft_sources)
             critical = any(hint in (point or "").casefold() for hint in _CRITICAL_CLAIM_HINTS)
