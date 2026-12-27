@@ -114,13 +114,17 @@ class KnowledgeItem:
         tier = self.evidence_tier or grading.tier_for_unit(
             unit_kind=self.unit_kind, source_file=self.source_file,
             details=self.details, origin=self.origin)
-        return {"file": self.source_file, "section": self.source_section,
-                "page": self.source_page, "origin": self.origin,
-                "evidence_tier": tier,
-                "evidence_tier_label": grading.TIER_LABELS.get(tier, "bilinmiyor"),
-                "clinical_use": self.clinical_use,
-                "full_text_available": self.full_text_available,
-                "reference_verification_status": self.reference_verification_status}
+        citation = {"file": self.source_file, "section": self.source_section,
+                    "page": self.source_page, "origin": self.origin,
+                    "evidence_tier": tier,
+                    "evidence_tier_label": grading.TIER_LABELS.get(tier, "bilinmiyor"),
+                    "clinical_use": self.clinical_use,
+                    "full_text_available": self.full_text_available,
+                    "reference_verification_status": self.reference_verification_status}
+        if self.is_bibliographic_only:
+            citation["title"] = (self.statement or "")[:500]
+            citation["bibliographic_details"] = (self.details or "")[:1000]
+        return citation
 
 
 def item_text(item: KnowledgeItem) -> str:
