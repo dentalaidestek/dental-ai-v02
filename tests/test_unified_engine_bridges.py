@@ -4,6 +4,8 @@ import unittest
 from app.clinical_evidence_bundle import (
     ClinicalDataState,
     ClinicalEntryKind,
+    ClinicalVerificationStatus,
+    ClinicalUncertaintyLevel,
     EncounterContext,
     FactSource,
     FactVerification,
@@ -164,7 +166,10 @@ class Team30BridgeTests(unittest.TestCase):
         bundle = self._bundle([
             _team30_entry(entry_id="e:risk", field="allergies",
                           entry_kind=EntryKind.RISK_FLAG,
-                          quote="Penisilin alerjisi riski bildirildi"),
+                          quote="Penisilin alerjisi riski bildirildi",
+                          source_reference="voice_exam.extraction",
+                          uncertainty_level=__import__("ai_motor.contracts", fromlist=["UncertaintyLevel"]).UncertaintyLevel.HIGH,
+                          uncertainty_note="Hekim teyidi gerekli"),
             _team30_entry(entry_id="e:family", field="family_history",
                           speaker=SpeakerKind.FAMILY,
                           quote="Ailemde diyabet öyküsü var"),
@@ -183,6 +188,10 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(unmapped, [])
         by_id = {fact.id: fact for fact in facts}
         self.assertEqual(by_id["e:risk"].entry_kind, ClinicalEntryKind.RISK_FLAG)
+        self.assertEqual(by_id["e:risk"].source_reference, "voice_exam.extraction")
+        self.assertEqual(by_id["e:risk"].uncertainty_level, ClinicalUncertaintyLevel.HIGH)
+        self.assertEqual(by_id["e:risk"].uncertainty_note, "Hekim teyidi gerekli")
+        self.assertEqual(by_id["e:risk"].verification_status, ClinicalVerificationStatus.QUOTE_ANCHORED)
         self.assertEqual(by_id["e:family"].speaker, Speaker.FAMILY)
         self.assertEqual(by_id["e:planned"].data_state, ClinicalDataState.PLANNED)
         self.assertEqual(by_id["e:planned"].timestamp, "00:01:23")
