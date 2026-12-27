@@ -74,27 +74,57 @@ class KnowledgeItem:
     embed_text: str = field(default="", compare=False, repr=False)
     evidence_tier: str = field(default="", compare=False, repr=False)
 
+    @property
+    def is_bibliographic_only(self) -> bool:
+        return (self.unit_kind == "reference"
+                and self.source_file.startswith("literadent.app — Tedavi Yöntemleri modülü referans listesi"))
+
+    @property
+    def clinical_use(self) -> bool:
+        return not self.is_bibliographic_only
+
+    @property
+    def full_text_available(self) -> bool:
+        return not self.is_bibliographic_only
+
+    @property
+    def reference_verification_status(self) -> str:
+        match = re.search(r"\((DOGRULANDI|KISMEN_DOGRULANDI|DOGRULANAMADI)\)\s*$",
+                          self.source_section or "")
+        return match.group(1) if match else ""
+
     def as_context_line(self) -> str:
         page = f", sayfa {self.source_page}" if self.source_page else ""
         section = f" > {self.source_section}" if self.source_section else ""
-        return (f"[{self.origin}|{self.unit_kind}] {self.statement}"
+        from app.specialists import grading
+        tier = self.evidence_tier or grading.tier_for_unit(
+            unit_kind=self.unit_kind, source_file=self.source_file,
+            details=self.details, origin=self.origin)
+        tier_label = grading.TIER_LABELS.get(tier, "bilinmiyor")
+        bibliography_warning = (
+            " | BIBLİYOGRAFİK KAYIT ONLY — tam metin yok; klinik iddia/öneri dayanağı değildir"
+            if self.is_bibliographic_only else "")
+        return (f"[{self.origin}|{self.unit_kind}|evidence_tier={tier}:{tier_label}] {self.statement}"
                 + (f" — {self.details}" if self.details else "")
+                + bibliography_warning
                 + f" (KAYNAK: {self.source_file}{section}{page})")
 
-    def citation(self, *, include_text: bool = False) -> dict:
-        """Kaynak konumunu döndür; istenirse sınırlı bilgi-birimi metnini ekle.
-
-        knowledge_excerpt orijinal yayından birebir alıntı iddiası değildir;
-        retrieval paketindeki statement/details metnidir ve yalnızca iddia
-        desteği için denetlenebilir metin ankrajı sağlar.
-        """
-        result = {"file": self.source_file, "section": self.source_section,
-                  "page": self.source_page, "origin": self.origin}
-        if include_text:
-            excerpt = " ".join(part.strip() for part in (self.statement, self.details) if part and part.strip())
-            if excerpt:
-                result["knowledge_excerpt"] = excerpt[:900]
-        return result
+    def citation(self) -> dict:
+        from app.specialists import grading
+        tier = self.evidence_tier or grading.tier_for_unit(
+            unit_kind=self.unit_kind, source_file=self.source_file,
+            details=self.details, origin=self.origin)
+        citation = {"file": self.source_file, "section": self.source_section,
+                    "page": self.source_page, "origin": self.origin,
+                    "evidence_tier": tier,
+                    "evidence_tier_label": grading.TIER_LABELS.get(tier, "bilinmiyor"),
+                    "clinical_use": self.clinical_use,
+                    "full_text_available": self.full_text_available,
+                    "reference_verification_status": self.reference_verification_status}
+        if self.is_bibliographic_only:
+            citation["title"] = (self.statement or "")[:500]
+            citation["bibliographic_details"] = (self.details or "")[:1000]
+        return citation
 
 
 def item_text(item: KnowledgeItem) -> str:
@@ -407,4 +437,5 @@ def detect_unit_contradictions(items) -> list[dict]:
     uygulanmaz — adaylar bundle'a taşınır, karar hekimindir.
     """
     from app.specialists.contradictions import detect_unit_contradictions as _detect
-    return _detect(items)
+    clinical_items = [item for item in items if item.clinical_use]
+    return _detect(clinical_items)
