@@ -39,7 +39,8 @@ _RECORD = {
          "key_points": ["Diş taşı temizliği ilk adımdır",
                         "Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"],
          "sources": [{"file": "Periodontoloji/lect1.pdf", "section": "Gingivitis Tedavisi",
-                      "page": 12, "origin": "notes"}],
+                      "page": 12, "origin": "notes",
+                      "knowledge_excerpt": "Diş taşı temizliği periodontal tedavinin ilk basamağıdır. Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır."}],
          "confidence": 0.8, "caveats": ["6 haftada kontrol önerilir"], "model": "stub"},
         {"specialty": "oral_surgery", "label": "Cerrahi",
          "answer": "Cerrahi açıdan acil durum yok.",
@@ -73,6 +74,7 @@ def test_bundle_specialists_justifications_and_sources():
     units = bundle["sourced_knowledge_units"]
     assert len(units) == 1
     assert units[0]["file"] == "Periodontoloji/lect1.pdf"
+    assert "Diş taşı temizliği" in units[0]["knowledge_excerpt"]
     assert units[0]["tier_note"] if False else True  # tier source_quality içinde
     assert bundle["source_quality"][0]["tier"] == "ders_notu"
     assert bundle["source_quality"][0]["origin"] == "notes"
@@ -82,7 +84,7 @@ def test_bundle_specialists_justifications_and_sources():
 def test_bundle_claim_support_three_states_and_confidence():
     bundle = to_clinical_evidence_bundle(_RECORD)
     supports = {c["claim"]: c for c in bundle["clinical_claims"]}
-    # Kaynaklı taslak: bölüm metniyle örtüşen iddia sourced, örtüşmeyen unverified.
+    # Yalnız retrieval bilgi metniyle örtüşen iddia sourced; dosya/bölüm adı kanıt değil.
     assert supports["Diş taşı temizliği ilk adımdır"]["support"] in {"sourced", "unverified"}
     assert supports["Acil cerrahi müdahale gerekmez"]["support"] == "unsupported"
     # Yalnız ders notu kaynağı klinik güveni 0.65 ile sınırlar.
@@ -92,6 +94,39 @@ def test_bundle_claim_support_three_states_and_confidence():
     assert grading_info["confidence_cap"] == 0.65
     assert grading_info["best_tier_label"]
     assert supports["Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"]["critical"]
+
+
+def test_claim_support_never_uses_file_or_section_metadata():
+    from app.specialists.clinical_evidence import _claim_support
+
+    metadata_only = [{"file": "Acil_Cerrahi.pdf", "section": "Acil cerrahi"}]
+    assert _claim_support("Acil cerrahi müdahale gerekmez", metadata_only) == "unverified"
+    assert _claim_support("Acil cerrahi müdahale gerekmez", []) == "unsupported"
+    with_excerpt = [{
+        "file": "Periodontoloji/lect1.pdf",
+        "section": "Gingivitis Tedavisi",
+        "knowledge_excerpt": "Diş taşı temizliği periodontal tedavinin ilk basamağıdır.",
+    }]
+    assert _claim_support("Diş taşı temizliği ilk adımdır", with_excerpt) == "sourced"
+
+
+def test_critical_claim_with_metadata_only_source_forces_zero_confidence():
+    record = {
+        "question": "Klorheksidin kullanımı nasıl olmalı?",
+        "routed": [{"specialty": "periodontology", "score": 2.0, "reasons": ["test"]}],
+        "drafts": [{
+            "specialty": "periodontology", "label": "Periodontoloji",
+            "answer": "Günde iki kez kullanılmalıdır.",
+            "key_points": ["Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"],
+            "sources": [{"file": "klorheksidin.pdf", "section": "Farmakoloji"}],
+            "confidence": 0.95, "caveats": [], "model": "stub",
+        }],
+        "contradictions": [], "errors": [], "backbone": {},
+    }
+    bundle = to_clinical_evidence_bundle(record)
+    assert bundle["clinical_claims"][0]["support"] == "unverified"
+    assert bundle["overall_confidence"] == 0.0
+    assert any("doğrulanmamış kritik iddia" in item for item in bundle["missing_information"])
 
 
 def test_bundle_confidence_zero_when_critical_claim_unsourced():
