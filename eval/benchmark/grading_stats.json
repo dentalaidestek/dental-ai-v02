@@ -1,0 +1,173 @@
+{
+ "total": 18762,
+ "by_tier": {
+  "official": 978,
+  "systematic": 709,
+  "level_1": 18,
+  "reference": 6610,
+  "course_notes": 10447
+ },
+ "by_specialty": {
+  "endodontics": {
+   "official": 2,
+   "systematic": 8,
+   "level_1": 0,
+   "reference": 68,
+   "course_notes": 331
+  },
+  "pharmacology": {
+   "official": 12,
+   "systematic": 6,
+   "level_1": 0,
+   "reference": 2382,
+   "course_notes": 743
+  },
+  "occlusion": {
+   "official": 2,
+   "systematic": 3,
+   "level_1": 0,
+   "reference": 24,
+   "course_notes": 406
+  },
+  "public_health": {
+   "official": 32,
+   "systematic": 5,
+   "level_1": 0,
+   "reference": 16,
+   "course_notes": 99
+  },
+  "prosthodontics": {
+   "official": 0,
+   "systematic": 0,
+   "level_1": 0,
+   "reference": 72,
+   "course_notes": 842
+  },
+  "pedodontics": {
+   "official": 5,
+   "systematic": 4,
+   "level_1": 0,
+   "reference": 23,
+   "course_notes": 650
+  },
+  "oral_diagnosis_radiology": {
+   "official": 7,
+   "systematic": 6,
+   "level_1": 0,
+   "reference": 336,
+   "course_notes": 1763
+  },
+  "implantology": {
+   "official": 8,
+   "systematic": 13,
+   "level_1": 0,
+   "reference": 28,
+   "course_notes": 1
+  },
+  "emergency_first_aid": {
+   "official": 0,
+   "systematic": 1,
+   "level_1": 0,
+   "reference": 20,
+   "course_notes": 255
+  },
+  "oral_surgery": {
+   "official": 18,
+   "systematic": 32,
+   "level_1": 1,
+   "reference": 210,
+   "course_notes": 405
+  },
+  "dental_anesthesiology": {
+   "official": 25,
+   "systematic": 1,
+   "level_1": 0,
+   "reference": 8,
+   "course_notes": 85
+  },
+  "laser_dentistry": {
+   "official": 9,
+   "systematic": 1,
+   "level_1": 0,
+   "reference": 11,
+   "course_notes": 63
+  },
+  "restorative": {
+   "official": 5,
+   "systematic": 9,
+   "level_1": 0,
+   "reference": 43,
+   "course_notes": 1070
+  },
+  "dental_materials": {
+   "official": 0,
+   "systematic": 0,
+   "level_1": 0,
+   "reference": 8,
+   "course_notes": 15
+  },
+  "periodontology": {
+   "official": 5,
+   "systematic": 16,
+   "level_1": 0,
+   "reference": 99,
+   "course_notes": 654
+  },
+  "forensic_dentistry": {
+   "official": 7,
+   "systematic": 2,
+   "level_1": 0,
+   "reference": 14,
+   "course_notes": 98
+  },
+  "surgical_disease": {
+   "official": 824,
+   "systematic": 580,
+   "level_1": 17,
+   "reference": 3104,
+   "course_notes": 186
+  },
+  "orthodontics": {
+   "official": 0,
+   "systematic": 7,
+   "level_1": 0,
+   "reference": 18,
+   "course_notes": 2241
+  },
+  "oral_pathology": {
+   "official": 17,
+   "systematic": 15,
+   "level_1": 0,
+   "reference": 126,
+   "course_notes": 540
+  }
+ },
+ "labels": {
+  "official": "resmi kılavuz / kurumsal bildiri",
+  "systematic": "sistematik derleme",
+  "level_1": "düzey-1 kanıt (meta-analiz)",
+  "reference": "literatür referansı",
+  "course_notes": "ders notu / öğrenme hafızası"
+ },
+ "caps": {
+  "official": 0.95,
+  "systematic": 0.9,
+  "level_1": 0.85,
+  "reference": 0.75,
+  "course_notes": 0.65
+ },
+ "rules": [
+  "unit_kind=official_statement → official (resmi kurumsal bildiri)",
+  "literadent.com kaynakçası: yayın tipi kılavuz/uzlaşı raporu → official",
+  "literadent.com kaynakçası: yayın tipi sistematik derleme → systematic",
+  "literadent.com kaynakçası: yayın tipi meta-analiz → level_1",
+  "literadent.com kaynakçası: diğer yayın tipleri → reference",
+  "origin=shared (dental_rag ADA katmanı) → reference",
+  "kalan tüm birimler (ders notu, öğrenme hafızası) → course_notes",
+  "güven tavanı official = 0.95",
+  "güven tavanı systematic = 0.90",
+  "güven tavanı level_1 = 0.85",
+  "güven tavanı reference = 0.75",
+  "güven tavanı course_notes = 0.65"
+ ]
+}

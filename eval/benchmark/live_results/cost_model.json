@@ -1,0 +1,65 @@
+{
+ "envelope": {
+  "max_targets_per_question": 3,
+  "backbone_calls": 2,
+  "max_calls_per_question": 5,
+  "draft_max_output_tokens": 2200,
+  "live_run_recorded": "2026-12-26 (kayıt: live_results/calls.log)"
+ },
+ "measured_calls": {
+  "calls_total": 333,
+  "calls_ok": 223,
+  "calls_failed": 110,
+  "failure_kinds": [
+   "429 rate limited"
+  ],
+  "prompt_tokens": {
+   "sum": 573828,
+   "mean": 2573.2,
+   "max": 11430
+  },
+  "completion_tokens": {
+   "sum": 125081,
+   "mean": 560.9,
+   "max": 4095
+  },
+  "latency_sec": {
+   "mean": 5.8,
+   "p90": 11.04,
+   "max": 38.34
+  },
+  "tokens_total": 698909
+ },
+ "cost": {
+  "price_in_per_1m_usd": 0.0,
+  "price_out_per_1m_usd": 0.0,
+  "measured_per_call": {
+   "input_tokens": 2573.2,
+   "output_tokens": 560.9,
+   "cost_usd": 0.0
+  },
+  "projected_per_question_worst_case": {
+   "calls": 5,
+   "input_tokens": 12866.0,
+   "output_tokens": 2804.5,
+   "cost_usd": 0.0
+  },
+  "projected_per_1000_questions_worst_case_usd": 0.0,
+  "measured_live_run_cost_usd": 0.0,
+  "note": "fiyat parametreleri çağıran tarafından sağlanmalı; varsayılan 0 = yalnızca token envanteri"
+ },
+ "offline_layers": {
+  "routing_provider_calls": 0,
+  "retrieval_provider_calls": 0,
+  "embedding_provider_calls": 0,
+  "grading_provider_calls": 0,
+  "contradiction_provider_calls": 0,
+  "proof": "tests/test_specialists_hybrid.py::test_retrieval_and_routing_make_no_provider_calls"
+ },
+ "budget_guards": {
+  "SPECIALIST_AGENTS_ENABLED": "0 (varsayılan KAPALI)",
+  "SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN": 24,
+  "SPECIALIST_MAX_QUESTIONS_PER_RUN": 8,
+  "SPECIALIST_ASK_DAILY_LIMIT": "render.yaml sabiti"
+ }
+}

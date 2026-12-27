@@ -6,7 +6,7 @@ Tarih: 2026-12-27 · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026,
 
 Kullanıcı kuralı: *"yaklaşık 100000 tane soru üret cevaplarını önce sen bil sonra sistemden
 geçir bakalım hepsine doğru yanıt geliyor mu günlük yazım hatalari günlük
-dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
+dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"
 
 ## Setin yapısı
 
@@ -43,6 +43,11 @@ python scripts/eval/build_examiner_100k.py --key-out /repo-dışı/answer_key_10
 python scripts/eval/run_examiner_100k.py --phase offline \
   --key /gizli/yol/answer_key_100k.jsonl --sample 4200
 
+# 1b) TAM 104.459 soru koşusu (satır sonuçları repo DIŞINDA kalır):
+python scripts/eval/run_examiner_100k.py --phase offline \
+  --key /gizli/yol/answer_key_100k.jsonl --sample 104459 --metrics-only \
+  --out offline_full_104k_metrics.json --results-out /repo-dışı/satir_sonuclari.json
+
 # 2) Canlı uçtan uca (GLM köprüsü, uzmanlık başına örnekleme):
 python scripts/eval/run_examiner_100k.py --phase live \
   --key /gizli/yol/answer_key_100k.jsonl --live-n 24
@@ -54,29 +59,53 @@ python scripts/eval/run_examiner_100k.py --phase learn \
 
 ## Sonuçlar
 
-### Offline erişim denetimi (n=4.201, 2026-12-27, 18.762 birimlik yapı)
+### TAM offline koşu — 104.459/104.459 soru (2026-12-28, hibrit retrieval w=1.6)
+
+**İlk kez TAM set koşuldu** (önceki turda yalnız 4.201'lik örneklem vardı).
+Tek düzlem ~36 dk; sağlayıcı çağrısı 0 (testle kanıtlı). Ayrıntı:
+`offline_full_104k_metrics.json`. Satır bazlı sonuçlar (4.201 örneklem ve
+104k tam koşu) repo DIŞINDA `--results-out` ile üretilir (boyut koruması;
+üretici deterministik, seed=2027).
 
 | Ölçüm | Değer |
 |---|---|
-| Altın birim top-12'de (altın uzmanlıkta) | **%86,3** |
-| Düz soru | %86,5 |
-| Doğrulama sorusu | %100,0 |
-| Ayrıntı sorusu | %98,9 |
-| Yazım hatalı soru | %78,9 |
-| Günlük konuşma dili sorusu | **%71,3** |
-| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %12,6 |
+| Altın birim top-12'de (altın uzmanlıkta) | **%87,73** |
+| Düz soru | %86,34 |
+| Doğrulama sorusu | %99,81 |
+| Ayrıntı sorusu | %98,82 |
+| Yazım hatalı soru | **%84,71** (salt sözcüksel 4201 örnekleminde %78,85 idi) |
+| Günlük konuşma dili sorusu | **%73,88** (4201'de %71,25 idi) |
+| Vaka çerçeveli | %88,94 |
+| Deterministik yönlendirme altın uzmanlığı top-3'te buluyor | %49,98 |
+| En zayıf uzmanlık | surgical_disease %78,11 (n=27.188) · pharmacology %83,08 (n=18.220) |
 
-Yorum: bilgi PAKETİNDE cevap var ve erişim katmanı onu büyük oranda buluyor;
-zayıf halka (1) günlük dilde terim örtüşmesi kaybı, (2) deterministik yönlendirme.
-LLM backbone'un zenginleştirilmiş arama sorguları tam (1)'i hedefler; canlı faz
-bu etkisini ölçer. En zayıf paketler: surgical_disease (%75,7) ve
-pharmacology (%80,5) — birim yoğunluğu en yüksek iki uzmanlık.
+### Offline örneklem — n=4.201 (2026-12-28, hibrit retrieval w=1,6; aynı seed=2027)
+
+| Ölçüm | Salt sözcüksel (eski) | Hibrit (yeni) |
+|---|---|---|
+| Altın birim top-12'de (altın uzmanlıkta) | %86,29 | **%88,10** |
+| Yazım hatalı | %78,85 | **%84,07** (+5,22pp) |
+| Günlük konuşma dili | %71,25 | **%74,66** (+3,41pp) |
+| Doğrulama / ayrıntı | %100,0 / %98,9 | aynen (gerileme yok) |
+| Yönlendirme top-3 | %12,59* | **%51,04** |
+
+(*yönlendirme kazanımı 0,1259→0,5104 önceki turun konu-terim sinyali
+iyileştirmesinden gelir — 2026-12-27 routing-retrieval dokümanında ölçüldü;
+hibrit retrieval yönlendirmeyi değiştirmez.)
+
+Yorum: 104.459 soruluk TAM kapalı sınavda erişim katmanı altın birimi %87,7
+oranda top-12 içinde buluyor; yazım hatalı/günlük dil stilleri hibrit
+embedding ile en büyük kazancı aldı. Kalan zayıf halka: surgical_disease
+(soruları genel tıbbi başlıklardan türeyen 27 bin soruluk en büyük havuz) ve
+pharmacology (birim yoğunluğu en yüksek ikinci paket). Canlı (sağlayıcılı)
+uçtan uca kalite ölçümü bu ortamda yapılamıyor (anahtar yok); kayıtlı canlı
+sonuç `live_results/` içinde geçerlidir.
 
 Bu klasördeki dosyalar:
 | Dosya | İçerik |
 |---|---|
 | `questions_100k.jsonl` | 104.459 soru (cevap YOK; PAT'li push ile girer) |
-| `offline_metrics.json` | offline denetim metrikleri (18.762 birimlik yapı) |
-| `offline_results.json` | offline denetim satır bazlı sonuçlar (koşulduğunda) |
+| `offline_full_104k_metrics.json` | **TAM 104.459 soru koşusunun metrikleri** (2026-12-28) |
+| `offline_metrics.json` | 4.201'lik örneklem metrikleri (hibrit sonrası) |
 | `live_results.json` | canlı faz sonuçları (koşulduğunda) |
 | `learn_results.json` | öğrenme döngüsü doğrulaması (koşulduğunda) |
