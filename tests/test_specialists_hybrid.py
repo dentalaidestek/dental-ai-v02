@@ -138,6 +138,24 @@ def test_literadent_disease_name_routes_to_surgical_disease(tmp_path, monkeypatc
         knowledge_pack._CACHE.reset()
 
 
+def test_expert_review_form_has_all_cases_and_no_autofilled_gold_labels():
+    root = Path(__file__).resolve().parents[1]
+    cases = [json.loads(line) for line in
+             (root / "eval/benchmark/cases_multi.jsonl").read_text(encoding="utf-8").splitlines()
+             if line.strip()]
+    form = [json.loads(line) for line in
+            (root / "eval/benchmark/cases_expert_review_form.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    assert len(cases) == len(form) == 100
+    assert [row["id"] for row in form] == [row["id"] for row in cases]
+    for row in form:
+        assert row["expert_review"]["expected_answer"] == ""
+        assert row["expert_review"]["expected_primary_specialty"] == ""
+        assert row["system_output"]["final_answer"] == ""
+        assert row["system_output"]["routed_specialties"] == []
+        assert row["verdict"] == "" and row["verdict_rationale"] == ""
+
+
 def test_evidence_tiers_hydrated(fixture_pack):
     items = knowledge_pack.notes_units("endodontics")
     def tier_of(fragment):
