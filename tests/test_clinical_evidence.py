@@ -234,6 +234,36 @@ def test_agent_assess_uncertain_on_low_confidence(monkeypatch):
     assert assessment.evidence  # kaynak var, güven düşük → uncertain (abstain değil)
 
 
+def test_agent_prompt_preserves_voice_temporality_speaker_fdi_and_provenance(monkeypatch):
+    monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
+    captured = {}
+
+    def fake(system_prompt, prompt, **kw):
+        captured["prompt"] = prompt
+        return (_DRAFT_OK, "stub:endo")
+
+    monkeypatch.setattr(orchestrator, "generate_text", fake)
+    fact = ClinicalFact(
+        id="voice-family-36", field="family_history",
+        value="Annemde diyabet var", speaker="family",
+        data_state="HISTORICAL", speaker_attribution="MODEL_INFERRED",
+        entry_kind="FACT", fdi_tooth="36", timestamp="00:12.4",
+        source_reference="voice_exam:entry-42",
+        verification_status="UNVERIFIED", uncertainty_level="HIGH",
+        uncertainty_note="Aile öyküsü hekim tarafından teyit edilmeli",
+        verification="model_generated",
+    )
+    SpecialistAgentAdapter("endodontics").assess([fact], [], [])
+    prompt = captured["prompt"]
+    assert "konuşmacı=family" in prompt
+    assert "zaman_durumu=HISTORICAL" in prompt
+    assert "FDI=36" in prompt
+    assert "zaman=00:12.4" in prompt
+    assert "source_ref=voice_exam:entry-42" in prompt
+    assert "belirsizlik=HIGH" in prompt
+    assert "Aile öyküsü hekim tarafından teyit edilmeli" in prompt
+
+
 def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch):
     monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
     captured = {}
