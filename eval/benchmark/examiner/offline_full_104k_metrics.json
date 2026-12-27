@@ -113,5 +113,8 @@
  "dataset_scope": "historical 18,762-unit / 104,459-question baseline before 72 verified treatment references were added",
  "current_active_pack_units": 18834,
  "verified_treatment_reference_units_added_after_snapshot": 72,
- "current_active_pack_coverage": false
+ "current_active_pack_coverage": false,
+ "disease_index_scope": "historical run included all 2,114 disease index rows; current routing only uses 1,903 rows with kapsama=checkmark",
+ "current_routing_metrics_after_verified_only_filter": false,
+ "current_routing_filter": "kapsama starts with checkmark; partial/unknown rows excluded"
 }
