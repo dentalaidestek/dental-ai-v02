@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Ölçülmüş maliyet modeli (madde ⑧) — token/call/latency envanteri.
 
-VERİ KAYNAĞI (gerçek ölçüm): eval/benchmark/live_results/calls.log — 2026-12-26
-canlı koşusunun sağlayıcı çağrı kayıtları (333 çağrı). Bu betik o
-ölçümleri özetler ve BÜTÇE ZARFLARI içinde parametrik maliyet tablosu üretir.
+VERİ KAYNAĞI: eval/benchmark/live_results/calls.log (2026-12-26, 333 çağrı).
+Bu log case_id taşımadığı için vaka başına ölçüm, live_results.json'daki n=17
+vaka üzerinden ortalamadır; tek tek vakaya atfedilmiş kesin maliyet değildir.
 
 Dürüstlük kuralları:
-- Sağlayıcı FİYATLARI bilinçli olarak PARAMETRİK bırakılır (--price-in/--price-out,
-  1M token başına USD). Betik varsayılan olarak fiyat 0 kabul eder ve yalnızca
-  TOKEN/envanter yazar; fiyat verilirse çarpım yapar. Uydurulmuş fiyat YOK.
-- Offline katmanların (yönlendirme, hibrit retrieval, embedding, grading,
-  çelişki tespiti) sağlayıcı maliyeti SIFIRDIR — birim testi kanıtlar
-  (tests/test_specialists_hybrid.py::test_retrieval_and_routing_make_no_provider_calls).
-- Sınav koşusunun offline fazı sağlayıcı çağırmaz; canlı faz günlük bütçe
-  sınırlarıyla (SPECIALIST_ASK_DAILY_LIMIT, çağrı/run tavanları) çalışır.
+- Sağlayıcı fiyatı verilmezse USD maliyeti null kalır; 0 USD yazılmaz.
+- 5 çağrı/soru yalnızca nominal tasarım yoludur (3 uzman + 2 backbone).
+  Bu, hard cap veya ölçülmüş çağrı sayısı değildir.
+- Gerçek bütçe muhafızı 24 çağrı/run ve en çok 8 soru/run'dır. Tam batch'te
+  teorik ortalama tavan 3 çağrı/soru; tek soruluk run'da 24'e kadar çıkabilir.
+- Ölçülmüş 333 çağrı / 17 vaka = 19,6 çağrı/vaka; nominal 5 çağrı varsayımını
+  aşıyor. Log'da case_id olmadığı için bunun retry/çoklu çağrı dağılımı ayrıca
+  enstrümante edilmelidir.
+- Offline routing/retrieval/embedding/grading/contradiction katmanları testte
+  sağlayıcı çağırmaz; bu katmanların provider token maliyeti 0'dır.
 
 Çıktı: eval/benchmark/live_results/cost_model.json + stdout özeti.
 """
@@ -27,17 +29,18 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CALLS_LOG = os.path.join(REPO, "eval", "benchmark", "live_results", "calls.log")
+LIVE_RESULTS = os.path.join(REPO, "eval", "benchmark", "live_results.json")
 OUT = os.path.join(REPO, "eval", "benchmark", "live_results", "cost_model.json")
 
-# Bütçe zarfı (render.yaml + provider katmanlarından sabit üst sınırlar):
-# uzman taslağı başına 1 çağrı, en fazla 3 hedef (routing max_targets=3) +
-# backbone anlama + sentez = en kötü durumda 5 çağrı/soru.
 ENVELOPE = {
     "max_targets_per_question": 3,
-    "backbone_calls": 2,          # understand + synthesize (LLM modda)
-    "max_calls_per_question": 5,  # 3 taslak + 2 backbone
-    "draft_max_output_tokens": 2200,
-    "live_run_recorded": "2026-12-26 (kayıt: live_results/calls.log)",
+    "backbone_calls": 2,
+    "nominal_calls_per_question": 5,
+    "max_calls_per_run": 24,
+    "max_questions_per_run": 8,
+    "max_calls_per_question_if_single_question_run": 24,
+    "max_calls_per_question_if_full_eight_question_batch": 3,
+    "live_run_recorded": "2026-12-26 (calls.log; 17-case sample)",
 }
 
 
@@ -66,6 +69,7 @@ def summarize_calls(rows: list[dict]) -> dict:
         "calls_total": len(rows),
         "calls_ok": len(ok),
         "calls_failed": len(failed),
+        "failure_rate": round(len(failed) / len(rows), 4) if rows else 0,
         "failure_kinds": sorted({str(r.get("error") or "unknown") for r in failed}),
         "prompt_tokens": {
             "sum": sum(prompt), "mean": round(statistics.mean(prompt), 1) if prompt else 0,
@@ -85,53 +89,118 @@ def summarize_calls(rows: list[dict]) -> dict:
     return summary
 
 
-def cost_table(measured: dict, price_in: float, price_out: float) -> dict:
-    """Ölçülmüş çağrı ortalamalarıyla parametrik maliyet tablosu.
+def _usd(input_tokens: float, output_tokens: float,
+         price_in: float | None, price_out: float | None) -> float | None:
+    if price_in is None or price_out is None:
+        return None
+    return round(input_tokens * price_in / 1_000_000
+                 + output_tokens * price_out / 1_000_000, 6)
 
-    price_in/price_out: 1M token başına USD. 0 verilirse yalnızca token envanteri.
+
+def cost_table(measured: dict, case_count: int | None,
+               price_in: float | None = None,
+               price_out: float | None = None) -> dict:
+    """Nominal, run-budget, and observed-sample projections.
+
+    price_in/price_out are USD per 1M tokens. If either is missing, all USD
+    fields remain null instead of falsely implying zero cost.
     """
     mean_in = measured["prompt_tokens"]["mean"]
     mean_out = measured["completion_tokens"]["mean"]
-    per_call_in = mean_in * price_in / 1_000_000
-    per_call_out = mean_out * price_out / 1_000_000
-    envelope_calls = ENVELOPE["max_calls_per_question"]
-    measured_run_in = measured["prompt_tokens"]["sum"] * price_in / 1_000_000
-    measured_run_out = measured["completion_tokens"]["sum"] * price_out / 1_000_000
+
+    def per_question(calls: int) -> dict:
+        in_tok, out_tok = mean_in * calls, mean_out * calls
+        return {
+            "calls": calls,
+            "input_tokens": round(in_tok, 1),
+            "output_tokens": round(out_tok, 1),
+            "cost_usd": _usd(in_tok, out_tok, price_in, price_out),
+        }
+
+    nominal = per_question(ENVELOPE["nominal_calls_per_question"])
+    batch_cap = per_question(ENVELOPE["max_calls_per_question_if_full_eight_question_batch"])
+    single_cap = per_question(ENVELOPE["max_calls_per_question_if_single_question_run"])
+    per_1000 = {
+        "nominal_5_calls": {
+            "input_tokens": round(nominal["input_tokens"] * 1000),
+            "output_tokens": round(nominal["output_tokens"] * 1000),
+            "cost_usd": _usd(nominal["input_tokens"] * 1000,
+                             nominal["output_tokens"] * 1000, price_in, price_out),
+        },
+        "full_8_question_batch_budget": {
+            "input_tokens": round(batch_cap["input_tokens"] * 1000),
+            "output_tokens": round(batch_cap["output_tokens"] * 1000),
+            "cost_usd": _usd(batch_cap["input_tokens"] * 1000,
+                             batch_cap["output_tokens"] * 1000, price_in, price_out),
+        },
+        "single_question_run_hard_cap": {
+            "input_tokens": round(single_cap["input_tokens"] * 1000),
+            "output_tokens": round(single_cap["output_tokens"] * 1000),
+            "cost_usd": _usd(single_cap["input_tokens"] * 1000,
+                             single_cap["output_tokens"] * 1000, price_in, price_out),
+        },
+    }
+
+    observed = None
+    if case_count and case_count > 0:
+        observed = {
+            "cases": case_count,
+            "calls_per_case": round(measured["calls_total"] / case_count, 2),
+            "input_tokens_per_case": round(measured["prompt_tokens"]["sum"] / case_count, 1),
+            "output_tokens_per_case": round(measured["completion_tokens"]["sum"] / case_count, 1),
+            "note": "calls.log case_id taşımıyor; vaka başına ortalama toplam örneklemden türetilmiştir",
+        }
+
     return {
+        "price_mode": "provided" if price_in is not None and price_out is not None else "not_provided",
         "price_in_per_1m_usd": price_in,
         "price_out_per_1m_usd": price_out,
         "measured_per_call": {
             "input_tokens": mean_in, "output_tokens": mean_out,
-            "cost_usd": round(per_call_in + per_call_out, 6)},
-        "projected_per_question_worst_case": {
-            "calls": envelope_calls,
-            "input_tokens": round(mean_in * envelope_calls, 1),
-            "output_tokens": round(mean_out * envelope_calls, 1),
-            "cost_usd": round((per_call_in + per_call_out) * envelope_calls, 6)},
-        "projected_per_1000_questions_worst_case_usd": round(
-            (per_call_in + per_call_out) * envelope_calls * 1000, 4),
-        "measured_live_run_cost_usd": round(measured_run_in + measured_run_out, 6),
-        "note": ("fiyat parametreleri çağıran tarafından sağlanmalı; "
-                 "varsayılan 0 = yalnızca token envanteri"),
+            "cost_usd": _usd(mean_in, mean_out, price_in, price_out),
+        },
+        "nominal_per_question": nominal,
+        "budget_per_question_if_full_batch": batch_cap,
+        "hard_cap_per_question_if_single_run": single_cap,
+        "observed_sample_average_per_case": observed,
+        "projected_per_1000_questions": per_1000,
+        "measured_live_run_cost_usd": _usd(
+            measured["prompt_tokens"]["sum"], measured["completion_tokens"]["sum"],
+            price_in, price_out),
+        "note": ("USD fiyatı verilmedi; maliyet null. 5 çağrı nominal tasarımdır, "
+                 "24 çağrı run tavanıdır; 333/17 gözlemi 5 çağrıyı aşıyor."),
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--price-in", type=float, default=0.0, help="USD / 1M girdi token")
-    parser.add_argument("--price-out", type=float, default=0.0, help="USD / 1M çıktı token")
+    parser.add_argument("--price-in", type=float, default=None, help="USD / 1M girdi token")
+    parser.add_argument("--price-out", type=float, default=None, help="USD / 1M çıktı token")
     parser.add_argument("--out", default=OUT)
     args = parser.parse_args()
+    if (args.price_in is None) != (args.price_out is None):
+        parser.error("--price-in ve --price-out birlikte verilmelidir")
+    if args.price_in is not None and (args.price_in < 0 or args.price_out < 0):
+        parser.error("fiyatlar negatif olamaz")
 
     rows = load_calls(CALLS_LOG)
     if not rows:
         print("calls.log boş/eksik:", CALLS_LOG, file=sys.stderr)
         return 1
+    case_count = None
+    try:
+        with open(LIVE_RESULTS, encoding="utf-8") as handle:
+            live = json.load(handle)
+        case_count = len(live.get("results") or [])
+    except (OSError, ValueError, TypeError):
+        pass
+
     measured = summarize_calls(rows)
     model = {
         "envelope": ENVELOPE,
+        "measured_cases": case_count,
         "measured_calls": measured,
-        "cost": cost_table(measured, args.price_in, args.price_out),
+        "cost": cost_table(measured, case_count, args.price_in, args.price_out),
         "offline_layers": {
             "routing_provider_calls": 0, "retrieval_provider_calls": 0,
             "embedding_provider_calls": 0, "grading_provider_calls": 0,
@@ -147,7 +216,7 @@ def main() -> int:
     }
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(model, handle, ensure_ascii=False, indent=1)
-    print(json.dumps(model, ensure_ascii=False, indent=1)[:2200])
+    print(json.dumps(model, ensure_ascii=False, indent=1)[:3200])
     print("yaz:", os.path.abspath(args.out))
     return 0
 
