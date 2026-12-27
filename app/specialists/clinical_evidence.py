@@ -356,12 +356,12 @@ def _fact_lines(facts: list) -> list[str]:
             parts.append(f"FDI={fdi}")
         timestamp = getattr(fact, "timestamp", None)
         if timestamp:
-            parts.append(f"zaman={timestamp}")
+            parts.append(f"timestamp={timestamp}")
         source_reference = getattr(fact, "source_reference", None)
         if source_reference:
-            parts.append(f"source_ref={source_reference}")
+            parts.append(f"source_reference={source_reference}")
         if uncertainty and uncertainty != "UNKNOWN":
-            parts.append(f"belirsizlik={uncertainty}")
+            parts.append(f"uncertainty_level={uncertainty}")
         uncertainty_note = getattr(fact, "uncertainty_note", None)
         if uncertainty_note:
             parts.append(f"belirsizlik_notu={uncertainty_note}")
