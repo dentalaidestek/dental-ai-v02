@@ -58,6 +58,29 @@ olarak sabitler (postinstall'da VE `npm run test:beta` içinde koşar).
 - **Kural 4:** "Bildirimleri bozmadım" demenin kanıtı: derlemenin log'unda
   `notificationGuard` testlerinin yeşil geçmesidir.
 
+## V99 ek: canlı doğrulama (kullanıcı talimatının işletme ayağı)
+
+- **Yönetim Merkezi → "Bildirim Zinciri (cihaz push)"** paneli zincirin her
+  halkasını CANLI gösterir (FCM servis hesabı durumu + env adı, MOBILE_PUSH_ENABLED,
+  EXPO_ACCESS_TOKEN, kayıtlı cihazlar + ham FCM anahtarı var mı, son teslimler
+  taşıyıcı/durum/hata ile). **"Uçtan Uca Test"** butonu gerçek üretim yoluyla
+  (rezervasyon → taşıyıcı → teslim defteri) yöneticinin kendi cihazlarına test
+  bildirimi gönderir ve sonucu satır satır basar. Hangi halka kırıksa panel
+  kırmızı gösterir — görünmez hata kalmaz.
+- **V99 kök onarım:** cihaz yeniden kaydolurken ham FCM anahtarı
+  GETİREMEDİYSE (geçici Firebase başlatma hatası vb.) önceki anahtar ARTIK
+  SİLİNMEZ (`app/mobile_api.py` — aynı kurulumdan anahtar taşınır; farklı
+  kurulumdan asla devralınmaz). V97→V98 geçişinde bildirimlerin ölüm
+  mekanizması buydu: anahtarsız yeniden kayıt kayıtlı anahtarı silip Android'i
+  ölü Expo taşıyıcısına düşürüyordu.
+- **DAĞITIM TUZAĞI (27.12.2026 dersi):** Render hesabı FREE plandadır —
+  aylık derleme dakikası kotası TÜKENDİĞİNDE her push'un build'u her iki
+  serviste de ANINDA `build_failed` olur (kodla ilgisi yok; eski commit bile
+  düşer) ve backend değişiklikleri CANLIYA GİTMEZ. Canlı servis çalışmaya
+  devam eder. Çözüm: Render panelinden kotayı/plânı kontrol edip manuel
+  deploy tetiklemek. "Backend'e gitti" varsayımı DEĞİL — deploy'un "live"
+  durumu panelle DOĞRULANMALI.
+
 ## İlgili: klavye sistemi (V99, aynı türevli kural)
 
 Klavye çözümü `mobile/src/useKeyboardOverlap.ts` kancasındadır (V99: kökün
