@@ -84,8 +84,15 @@ def test_bundle_claim_support_three_states_and_confidence():
     # Kaynaklı taslak: bölüm metniyle örtüşen iddia sourced, örtüşmeyen unverified.
     assert supports["Diş taşı temizliği ilk adımdır"]["support"] in {"sourced", "unverified"}
     assert supports["Acil cerrahi müdahale gerekmez"]["support"] == "unsupported"
-    # Kritik (doz) iddia sourced taslaktan geldiği için güven düşürülmez:
-    assert bundle["overall_confidence"] == 0.8
+    # Kritik (doz) iddia sourced taslaktan geldiği için güven sıfırlanmaz; ancak
+    # madde ⑦ seviye tavanı uygulanır: yalnız ders notu seviyesinde kaynakla
+    # desteklenen klinik değerlendirme en fazla 0.65 güven taşır (draft 0.8 → 0.65).
+    assert bundle["overall_confidence"] == 0.65
+    grading_info = bundle["evidence_grading"]
+    assert grading_info["best_tier"] == "course_notes"
+    assert grading_info["confidence_cap"] == 0.65
+    assert grading_info["best_tier_label"]
+    assert bundle["source_quality"][0]["evidence_tier"] == "course_notes"
     assert supports["Klorheksidin 0.2% gargara günde iki defa kullanılmalıdır"]["critical"]
 
 
@@ -297,7 +304,7 @@ def test_non_canonical_specialty_still_produces_assessment(monkeypatch):
     monkeypatch.setenv("SPECIALIST_AGENTS_ENABLED", "1")
     monkeypatch.setattr(orchestrator, "generate_text", lambda **kw: (_DRAFT_OK, "stub"))
     # public_health paketi gerçek repoda var (79 alt başlık) ama endodontics taslağı
-    # döndürülüyor — burada yalnız TİP uyumu sınanır, içerik değil.
+    # döndürüyor — burada yalnız TİP uyumu sınanır, içerik değil.
     agent = SpecialistAgentAdapter("forensic_dentistry")
     facts = [ClinicalFact(id="f1", field="olgu", value="kimliklendirme", verification="model_generated")]
     assessment = agent.assess(facts, [], [])
