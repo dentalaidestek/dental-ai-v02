@@ -1,0 +1,142 @@
+{
+  "kaggle31": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dental-disease-panoramic-detection-dataset",
+    "modality": "PANORAMIC",
+    "score": 3,
+    "folder": "dental-disease-panoramic-detection-dataset"
+  },
+  "periapical_endo_perio_534": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/periapical-xrays",
+    "modality": "PERIAPICAL",
+    "score": 2,
+    "folder": "periapical-xrays"
+  },
+  "oral_diseases": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/oral-diseases",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 2,
+    "folder": "oral-diseases"
+  },
+  "oral_infection_5563": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/oral-infection",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 2,
+    "folder": "oral-infection"
+  },
+  "opg_orvile": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/opg-orvile",
+    "modality": "PANORAMIC",
+    "score": 2,
+    "folder": "opg-orvile"
+  },
+  "opg_multiclinic": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/opg-multiclinic",
+    "modality": "PANORAMIC",
+    "score": 2,
+    "folder": "opg-multiclinic"
+  },
+  "dental_cavity_418": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dental-cavity-418",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 3,
+    "folder": "dental-cavity-418"
+  },
+  "panoramic_caries": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/panoramic-caries",
+    "modality": "PANORAMIC",
+    "score": 2,
+    "folder": "panoramic-caries"
+  },
+  "dentex": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dentex",
+    "modality": "PANORAMIC",
+    "score": 1,
+    "folder": "dentex"
+  },
+  "dual_labeled": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dual-labeled",
+    "modality": "PANORAMIC",
+    "score": 2,
+    "folder": "dual-labeled"
+  },
+  "adult_caries": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/adult-caries",
+    "modality": "PANORAMIC",
+    "score": 2,
+    "folder": "adult-caries"
+  },
+  "bitewing_public": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/bitewing",
+    "modality": "BITEWING",
+    "score": 1,
+    "folder": "bitewing"
+  },
+  "periapical_public": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/periapical-radiographs",
+    "modality": "PERIAPICAL",
+    "score": 2,
+    "folder": "periapical-radiographs"
+  },
+  "children_pano": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/children-dental-panoramic",
+    "modality": "PANORAMIC",
+    "score": 3,
+    "folder": "children-dental-panoramic"
+  },
+  "periapical_extra": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dental-periapical-extra",
+    "modality": "PERIAPICAL",
+    "score": 2,
+    "folder": "dental-periapical-extra"
+  },
+  "dental_xray_seg64": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/dental-xray-images-64",
+    "modality": "RADIOGRAPH_UNSPECIFIED",
+    "score": 3,
+    "folder": "dental-xray-images-64"
+  },
+  "oral_cancer_photo": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/oral-cancer-photo",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 2,
+    "folder": "oral-cancer-photo"
+  },
+  "mouth_oral_diseases": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/mouth-oral-diseases",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 3,
+    "folder": "mouth-oral-diseases"
+  },
+  "oral_lesion_malignancy": {
+    "ok": true,
+    "path": "/kaggle/working/dentalai_auto_inputs/oral-lesion-malignancy",
+    "modality": "INTRAORAL_PHOTO",
+    "score": 3,
+    "folder": "oral-lesion-malignancy"
+  },
+  "alpha_dent": {
+    "ok": false,
+    "path": null,
+    "modality": "INTRAORAL_PHOTO",
+    "score": 0,
+    "folder": "alpha-dent"
+  }
+}

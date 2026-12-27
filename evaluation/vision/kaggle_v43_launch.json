@@ -1,47 +1,36 @@
 {
- "schema": 6,
- "record_type": "V4.3 + SPECIALISTS DUAL-KERNEL MONITORING STATE (Team 10) — authenticated probing ACTIVE",
- "supersedes": "schema 5 probe-blocked record",
- "updated_utc": "2026-12-27T21:50:00Z",
- "kernels": {
-  "baseline_v43": {
-   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
-   "version": 2,
-   "last_verified_status": "running",
-   "last_verified_probe_utc": "2026-12-27T21:40:49Z",
-   "probe_history_v2": [
-    "2026-12-27T20:05:16Z — queued (push-acknowledgement probe)",
-    "2026-12-27T20:38:34Z — queued",
-    "2026-12-27T20:51:01Z — queued (last probe before session recycle)",
-    "2026-12-27T21:33:36Z — running (probe capability RESTORED: owner re-supplied KGAT in chat 28.12 ~00:33 TRT)",
-    "2026-12-27T21:40:49Z — running (output files: 0)"
-   ],
-   "completion_claim": "NONE. running is NOT completed; no metric/decision-table/model claim is published."
+ "schema": 7,
+ "record_type": "V4.3 COMPLETE (baseline reproduction verified) + specialists v2 running pipeline state",
+ "updated_utc": "2026-12-27T22:40:00Z",
+ "baseline_v43": {
+  "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
+  "version": 2,
+  "final_status": "complete",
+  "completed_probe_utc": "2026-12-27T22:30:55Z",
+  "run_created_utc": "2026-12-27T22:29:44Z",
+  "output_files": 17,
+  "artifacts_sha256_file": "evaluation/vision/kaggle_v43_v2_artifacts_sha256.json",
+  "reproduction_verdict": "IDENTICAL to V4.2 historical artifact: 80 targets, 17 strict_ready, decisions 1/1/62/16, locked pool 570/564, per-target metrics 17/17 equal, zero drift",
+  "sources_accessible": "19/20 (alpha_dent failed)",
+  "training_leakage_audit": "UNKNOWN_NO_TRAIN_MANIFEST (baseline never trains; run's own audit: manifest_files=[], known_train_hashes=0, locked_overlap_count=0)",
+  "analysis_file": "evaluation/vision/kaggle_v43_v2_baseline_reproduction.md"
+ },
+ "specialists_v1": {
+  "kernel_ref": "cihanakak47/dentalai-vision48-specialists-v1",
+  "current_version": 2,
+  "version_1": "ERROR at 2026-12-27T22:21Z — kagglehub BackendError (cannot attach new datasets in non-interactive sessions); root cause + fix: evaluation/vision/kaggle_specialists_v1_failure_analysis.md",
+  "version_2_pushed_utc": "2026-12-27T22:35:30Z",
+  "version_2_status_at_write_time": "queued",
+  "v2_fix": "dataset attached at push (dataset_sources) + DENTALAI_KAGGLE31_INPUT_DIR attached-input env override (fail-closed) — branch 749da9bb, tests 80/80 green",
+  "embedded_provenance_v2": {
+   "vision48_specialists_py_sha256": "65857f998343ebbe9f1b94e6a889f2de8c159b8e861f8590971342e5df897e85",
+   "repo_branch": "ai-motor/10-kaggle-vision-20261227 @ 749da9bb",
+   "locked_holdout_hashes_564_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
   },
-  "specialists_v1": {
-   "kernel_ref": "cihanakak47/dentalai-vision48-specialists-v1",
-   "version": 1,
-   "pushed_utc": "2026-12-27T21:39:30Z",
-   "last_verified_status": "queued",
-   "last_verified_probe_utc": "2026-12-27T21:40:50Z",
-   "embedded_provenance": {
-    "vision48_specialists_py_sha256": "61758dcdf0e163550e2f47bbabc50504f54170f9f83cd8f314b01e2f33d887fd",
-    "repo_branch": "ai-motor/10-kaggle-vision-20261227 @ aec3df24",
-    "locked_holdout_hashes_564_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
-   },
-   "leakage_discipline": "fail-closed without holdout; per-image SHA-256 exclusion of locked pool; per-track train manifest; inline audit refuses training on intersection>0; regression tests 4 (79/79 green)",
-   "completion_claim": "NONE. queued/running is NOT completed."
-  }
+  "leakage_discipline": "fail-closed without holdout; per-image SHA-256 exclusion; per-track train manifest; inline audit refuses training on intersection>0; regression tests 5 (80/80 green)",
+  "expected_outputs_on_complete": "vision48_core31_best.pt + vision48_zenodo14_best.pt + per-track mAP50/50-95 + train_manifest_track_A/B.json + holdout_exclusions + vision48_training_manifest.json",
+  "completion_claim": "NONE until verified COMPLETE via authenticated API + artifacts hashed"
  },
- "probe_capability": {
-  "status": "ACTIVE",
-  "method": "authenticated Kaggle API (Bearer KGAT, owner re-supplied 2026-12-28 ~00:33 TRT) + kaggle CLI 2.2.6 (KAGGLE_API_TOKEN)",
-  "notes": "Token is never printed/written to any repo file; kept in sandbox-only env store."
- },
- "completion_protocol": {
-  "on_complete": "scripts/handle_kernel_complete.py <slug> <outdir>: kernels/output download, artifact SHA-256, manifest_leakage_audit vs 564 locked hashes (LEAKAGE_FREE_MANIFEST_COMPLETE required), decision-table/metrics extraction, repo file updates, results PR to integration branch",
-  "on_error": "failure record + root-cause from real API output + relaunch decision"
- },
- "unknown_no_train_manifest": "OPEN until a real train manifest arrives from the kernels and passes manifest_leakage_audit with LEAKAGE_FREE_MANIFEST_COMPLETE. No metric may be published before that.",
- "next_check_utc": "rolling, ~15 min cadence"
+ "unknown_no_train_manifest": "OPEN — closes only when a real TRAIN manifest from the specialists kernel passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE (564 locked hashes). No metric publication before that.",
+ "release_gates": "no main merge; no production/Modal/migration/feature-flag change; PR #290 DRAFT"
 }
