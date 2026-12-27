@@ -77,13 +77,24 @@ class KnowledgeItem:
     def as_context_line(self) -> str:
         page = f", sayfa {self.source_page}" if self.source_page else ""
         section = f" > {self.source_section}" if self.source_section else ""
-        return (f"[{self.origin}|{self.unit_kind}] {self.statement}"
+        from app.specialists import grading
+        tier = self.evidence_tier or grading.tier_for_unit(
+            unit_kind=self.unit_kind, source_file=self.source_file,
+            details=self.details, origin=self.origin)
+        tier_label = grading.TIER_LABELS.get(tier, "bilinmiyor")
+        return (f"[{self.origin}|{self.unit_kind}|evidence_tier={tier}:{tier_label}] {self.statement}"
                 + (f" — {self.details}" if self.details else "")
                 + f" (KAYNAK: {self.source_file}{section}{page})")
 
     def citation(self) -> dict:
+        from app.specialists import grading
+        tier = self.evidence_tier or grading.tier_for_unit(
+            unit_kind=self.unit_kind, source_file=self.source_file,
+            details=self.details, origin=self.origin)
         return {"file": self.source_file, "section": self.source_section,
-                "page": self.source_page, "origin": self.origin}
+                "page": self.source_page, "origin": self.origin,
+                "evidence_tier": tier,
+                "evidence_tier_label": grading.TIER_LABELS.get(tier, "bilinmiyor")}
 
 
 def item_text(item: KnowledgeItem) -> str:
