@@ -96,6 +96,7 @@ def run_cases(cases: list[dict[str, Any]], *, execute: bool, max_targets: int) -
         if os.getenv("SPECIALIST_AGENTS_ENABLED", "0").strip().lower() not in {"1", "true", "yes", "on"}:
             raise RuntimeError("Set SPECIALIST_AGENTS_ENABLED=1 before --execute.")
         from app.specialists.orchestrator import answer_question
+        from app.specialists.clinical_evidence import to_clinical_evidence_bundle
 
         session = _NoPersistenceSession()
     else:
@@ -121,6 +122,13 @@ def run_cases(cases: list[dict[str, Any]], *, execute: bool, max_targets: int) -
                     "backbone": record.get("backbone", {}),
                     "debate": (record.get("debate") or {}).get("mode", "off"),
                     "challenger": bool(record.get("challenger")),
+                    "clinical_evidence_bundle": to_clinical_evidence_bundle(
+                        record, question=prompt
+                    ),
+                    "sources_by_specialist": {
+                        draft.get("specialty", "unknown"): draft.get("sources", [])
+                        for draft in (record.get("drafts") or [])
+                    },
                 })
             except Exception as exc:
                 row.update({"status": "error", "error": type(exc).__name__})
