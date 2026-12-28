@@ -73,3 +73,15 @@ def test_dry_run_prepares_without_provider_output():
     }]
     assert "answer" not in rows[0]
     assert rows[0]["prompt_chars"] > 0
+
+
+def test_large_live_run_requires_separate_confirmation(monkeypatch):
+    import sys
+    import pytest
+
+    monkeypatch.setattr(sys, "argv", [
+        "run_real_clinical_cases.py", "--execute", "--max-cases", "51"
+    ])
+    with pytest.raises(SystemExit) as error:
+        RUNNER.main()
+    assert error.value.code == 2
