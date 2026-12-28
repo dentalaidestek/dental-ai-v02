@@ -1,11 +1,10 @@
-# Gerçek Klinik Vaka Değerlendirme Seti — 500 PubMed Vakası (`evaluation/real_clinical_cases/`)
+# Klinik Vaka Değerlendirme Seti — 500 PubMed Bağlantılı Vaka Adayı (`evaluation/real_clinical_cases/`)
 
 Branch `ai-motor/real-eval-cases-20261228` · base `origin/main` @ `adcfe0601b` (V102) · 2026-12-28
 
 ## Amaç
 
-Birleşik Klinik Motor'un (ve Ekip 20 uzman ajanlarının) **gerçek yayımlanmış vakalarla**
-ölçülmesi için sahip emriyle üretilen değerlendirme seti. Sahibin kuralı:
+Birleşik Klinik Motor'un (ve uzman ajanlarının) vaka girdileriyle sınanması için hazırlanan 500 kayıtlık değerlendirme seti. Kayıtlar PubMed PMID bağlantıları taşır; kaynakların tamamı bu PR çalışmasında canlı olarak bağımsız doğrulanmamıştır. Sahibin kuralı:
 
 > "PubMed gibi yerlerde paylaşılmış vakalardan test vakaları oluştur — kesinlikle
 > tedavi yöntemi/teşhis kısmı girmeyecek; gerçek vakanın yaşı, cinsiyeti,
@@ -25,20 +24,13 @@ Makale başlıkları tanıyı veya tedaviyi doğrudan ele verebildiği için tes
 | `stats.json` | Seçim istatistikleri: uzmanlık dağılımı, yaş/cinsiyet, MeSH sorgu dağılımı, vision kodu kapsamı, elenme nedenleri | **EVET** |
 | **Cevap anahtarı** (teşhis/tedavi/diferansiyel/uzmanlık/vision kodları) | `gold` kayıtları | **HAYIR — repoya asla işlenmez** (held-out disiplini; aşağıda) |
 
-### Cevap anahtarı (gold) nerede?
+### Cevap anahtarı (gold) ve sızıntı sınırı
 
-- `eval/benchmark` held-out disipliniyle birebir: **anahtar repoya commit edilmez**
-  (`tests/test_real_clinical_cases.py::test_gold_key_never_committed_to_repo` bunu denetler).
-- Anahtar sahibine ayrı olarak teslim edilir (`real_cases_gold_key.jsonl`, değerlendiricide
-  tutulur) ve her kayıt PMID'sini taşıdığı için kaynaktan her zaman geri getirilebilir:
-  `source.url` → PubMed sayfası.
-- Kullanım sırası: (1) `python scripts/run_real_clinical_cases.py` ile varsayılan
-  10 vaka için sıfır-provider-çağrılı kuru hazırlık yapılır; (2) motor sağlayıcıları
-  açıkça etkinleştirildikten sonra `--execute` seçeneği gerçek uzman orkestratörünü
-  çağırır; (3) üretilen yanıtlar, ayrı ve hekimce doğrulanmış gold anahtarla kıyaslanır.
-  **PMID/DOI/dergi/kaynak metaverisi ve tanı sızdırabilecek özgün makale başlığı
-  motor promptuna gönderilmez.** Gold anahtarı bu PR'da bulunmadığından bu PR tek
-  başına doğruluk/duyarlılık/özgüllük puanı üretmez.
+- Bu PR'da, repo branch'inde veya eklenen dosyalarda gold cevap anahtarı yoktur.
+- Önceki açıklamada anahtarın ayrıca teslim edildiği ve `real_cases_gold_key.jsonl` adıyla tutulduğu yazıyordu; bu çalışmada böyle bir dosya veya teslim kanıtı bulunamadı. Bu nedenle ayrı teslim edildiği doğrulanmış kabul edilmez.
+- PMID kaynağına dönülebilmesi, PubMed kaydının hâlen mevcut olduğunu veya özetin klinik gold olarak doğru olduğunu tek başına kanıtlamaz.
+- Kullanım sırası: (1) `python scripts/run_real_clinical_cases.py` ile varsayılan 10 vaka için sağlayıcı çağrısı yapmayan kuru hazırlık yapılır; (2) sağlayıcı çağrısı ancak `--execute` ile açılır; (3) motor yanıtı yalnız ayrı, klinisyenlerce doğrulanmış gold anahtarla kıyaslanır.
+- **PMID/DOI/dergi/kaynak URL'si ve özgün makale başlığı motor promptuna gönderilmez.** Gold anahtarı bu PR'da bulunmadığından doğruluk/duyarlılık/özgüllük puanı üretilemez.
 
 ## Üretim yöntemi
 
@@ -100,24 +92,12 @@ Denetlenenler: tam 500 vaka; tekil id/PMID; zorunlu alanlar; vaka kayıtlarında
 `gold/diagnosis/treatment` anahtarı YOK; repoda gold-benzeri dosya YOK; yaş 1-100;
 cinsiyet M/F; PubMed kaynak URL'i.
 
-## 2026-12-29 canlı doğrulama turu (sahip emri: "bilgiler tek tek açılıp işlensin ve sınansın")
+## Kaynak ve üretim beyanlarının doğrulama durumu
 
-- **1.510/1.510 aday kayıt tek tek açılıp işlendi** (50 batch ajanı + onarım turları;
-  0 işlenmemiş). Kural motoru: 1.290 geçerli, sızıntı 0
-  (retler: 191 haklı `ok=false` + 29 cinsiyetsiz).
-- **500/500 seçili vakanın PubMed kaynağı canlı doğrulandı** (NCBI E-utilities,
-  her PMID tek tek): PMID mevcut, dergi 500/500, yıl 500/500, başlık 495 otomatik +
-  5 kısa başlık birebir önek eşleşmesi → kanıt:
-  `source_verification_20261229.json`.
-- **Bilgi havuzu kayıt-bazlı denetimi**: `study-1000` (1.000 kayıt / 18.967 bilgi
-  parçası) dahil 9 dosya / **53.841 bilgi parçası tek tek denetlendi** — 0 boş
-  kayıt, 0 eksik id → `tests/academic_v2/knowledge_audit_20261229.json`.
-- **Kaynak kataloğu bağlantı turu** (10-kaggle dalındaki 62 kaynaklı katalog
-  temelinde): 46/62 HTTP ile açıldı; 9'u tam-sayfa ikinci turda içerik düzeyinde
-  doğrulandı; 3 gerçek bulgu (Mendeley `3p6rbrp8yb` ölü → canlı yedek
-  `kx52tk2ddj`; Roboflow `apex-detection-resorption` kaldırılmış olabilir;
-  MMOral HF artifact'ı 100-pano alt küme) →
-  `../vision/source_link_probe_20261229.json`.
+- Önceki branch'te bulunan kaynak doğrulama manifesti `2026-12-29` tarihi taşıyordu. Bu tarih 2026-12-28 değerlendirme tarihinden ileride olduğu için manifest silindi; 500/500 canlı PubMed doğrulaması iddiası geri çekildi.
+- Bu PR çalışmasında bağımsız yeniden yapılan yapısal kontroller: 500 kayıt, 500 tekil vaka ID'si, 500 tekil PMID, 500 nötr başlık, boş PMID yok ve `diagnosis/treatment/gold/answer_key` alanı yok.
+- PMID'nin PubMed'de mevcut olması, dergi/yılın eşleşmesi ve makale özetinin kaynakla birebir doğrulanması henüz yeniden yapılmadı. Güncel durum: `source_verification_status_20261228.json`.
+- 1.510 aday, 1.290 kural-geçer ve uzmanlık dağılımı gibi üretim sayıları önceki hazırlama sürecinin beyanlarıdır; ham NCBI cevapları, batch günlükleri ve klinik anotatör imzalı kayıtlar bu PR'a dahil değildir. Bu sayılar bağımsız doğrulama yerine üretici provenance bilgisi olarak okunmalıdır.
 
 ## Kullanım (Ekip 20 / 00 için)
 
