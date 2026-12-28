@@ -170,3 +170,18 @@ Fail-closed garantiler: checkpoint ve train manifest SHA-256 doğrulaması (uyu�
 durdurulur), kilitli havuz ∩ train manifest kesişimi 0 olmalı, model sınıf kümeleri doğrulanır.
 QUEUED ≠ COMPLETED — çıktı çekilip denetlenene kadar hiçbir karşılaştırma metriği
 yayımlanmayacak. Devam izleme: saatlik cron `DentalAI V4.3 Kaggle run monitor (Team 10)`.
+**SONUÇ — KERNEL ERROR, guard başarısız (2026-12-28T16:31Z probe; çıktı 16:34Z'de çekildi).**
+Kernel kendi fail-closed self-check'inde durdu: `In[8]` hücresinde
+`AssertionError: Önceki 525 kilitli vaka korunamadı` — yeniden kurulan kilitli havuz
+**435 case / 426 benzersiz hash** (beklenen: V4.3 v2 ile aynı 564-hash havuz). Sızıntı
+denetimi ve checkpoint SHA-256 eşleşmeleri artifact düzeyinde GEÇTİ (train-overlap=0,
+manifest doğrulandı; 32d56db6… ve 5e1cf003… birebir), ancak **herhangi-bir-guard-fail**
+kuralı gereği **hiçbir karşılaştırma metriği yayımlanmadı**; comparison JSON'ında
+track_A/track_B hücreleri null (eski-yeni sayı üretilmedi). Yan gözlemler: 19 havuz
+dataset'i sorunsuz bağlandı; `competition:alpha-dent` kurallar kabul edilmediği için
+eklenemedi (manuel yüksek-değer grubu, kısalığın kanıtlanmış nedeni DEĞİL); kernel içi
+repo erişimi `GITHUB_MODEL_TOKEN okunamadı: ConnectionError` dedi (pool-rebuild farkı için
+aday hipotez, kanıtlanmadı). Yeniden koşu öncesi şart: pool-rebuild hücrelerinin V4.3 v2
+kopyasıyla birebir diff'i ve havuz kısalığının kaynağının bulunması. Kanıt dosyaları
+SHA-256 ile `kaggle_v43_launch.json` (şema 12) içine işlendi.
+

@@ -1,7 +1,7 @@
 {
- "schema": 11,
+ "schema": 12,
  "record_type": "V4.3 COMPLETE + specialists training COMPLETE + LOCKED-POOL EVAL LAUNCHED (dentalai-vision48-specialists-eval-v1 v1, queued at 2026-12-28T07:36Z) — old-vs-new comparison pending; no metric published until the eval run completes",
- "updated_utc": "2026-12-28T07:36:32Z",
+ "updated_utc": "2026-12-28T16:37:08Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -148,6 +148,10 @@
   {
    "stage": "schema 11 (this record)",
    "fact": "Locked-pool evaluation kernel pushed (v1, notebook): 19 datasets + specialists kernel output attached; fail-closed checkpoint/manifest hash guards embedded; covered targets = the four baseline-zero specialist classes. QUEUED at first probe."
+  },
+  {
+   "stage": "schema 12 (this record)",
+   "fact": "specialists-eval-v1 kernel ended ERROR: its own fail-closed guard aborted the run (locked pool 435 cases / 426 unique hashes < 525 required; V4.3 v2 pool was 564 hashes). train-overlap=0 and both checkpoint SHA-256 matches verified at artifact level, but the ANY-guard-fail rule blocks all metric publication. Old-vs-new comparison NOT produced (track cells null). Blocker reported to issue #287."
   }
  ],
  "continuation_protocol": {
@@ -197,6 +201,75 @@
    "dentalai_80_control_artifact_after_specialists.zip"
   ],
   "completion_claim": "NONE — queued is not complete; no comparison metric is published until the output is fetched and audited",
-  "build_script": "scripts/build_specialists_eval_kernel.py (work copy; kernel payload at work/kernel_specialists_eval/)"
+  "build_script": "scripts/build_specialists_eval_kernel.py (work copy; kernel payload at work/kernel_specialists_eval/)",
+  "status": "ERROR",
+  "first_error_probe": "2026-12-28T16:31:07Z",
+  "probe_history": [
+   {
+    "utc": "2026-12-28T07:36:13Z",
+    "status": "queued"
+   },
+   {
+    "utc": "2026-12-28T16:31:07Z",
+    "status": "error",
+    "failureMessage": ""
+   },
+   {
+    "utc": "2026-12-28T16:31:20Z",
+    "status": "error",
+    "failureMessage": ""
+   }
+  ],
+  "failure": {
+   "kaggle_status": "error (empty failureMessage; hasFailureMessage=false; 2 probes concur)",
+   "exception": "papermill.exceptions.PapermillExecutionError at cell In[8] (log t~3181s, ~53 min runtime)",
+   "assertion": "assert len(load_json(STATE_DIR/'locked_manifest.json',{}).get('cases',[])) >= 525",
+   "assertion_message": "Önceki 525 kilitli vaka korunamadı",
+   "abort_time_derived_from_log": "approx 2026-12-28T09:34:19Z (run_summary created_utc 09:34:16Z + ~3s to traceback)"
+  },
+  "guard_evaluation": {
+   "locked_pool_ge_525": {
+    "result": "FAIL",
+    "observed_locked_cases": 435,
+    "observed_unique_locked_hashes": 426,
+    "expected": "SAME 564-hash pool as V4.3 v2; kernel guard requires >=525 cases",
+    "note": "kernel fail-closed self-check aborted the run; 435-426 gap also implies 9 duplicate hashes inside the rebuilt pool"
+   },
+   "train_overlap_eq_0": {
+    "result": "PASS (artifact-level only; run still invalid overall)",
+    "audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+    "overlap_count": 0,
+    "train_manifest_hashes": 3977,
+    "manifest_sha256_verified": true
+   },
+   "checkpoint_sha256_match": {
+    "result": "PASS",
+    "vision48_core31_best.pt": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad (match)",
+    "vision48_zenodo14_best.pt": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771 (match)"
+   },
+   "overall": "FAIL — ANY-guard-fail rule applied: comparison metric NOT published, old-vs-new claim not made"
+  },
+  "comparison_produced": false,
+  "comparison_note": "specialists_locked_pool_comparison.json downloaded but track_A/track_B cells are null (no old-vs-new numbers were computed before the guard abort); run_summary counts are run-internal evidence of invalidity, not publishable results",
+  "secondary_observations": [
+   "competition:alpha-dent could not attach inside the kernel: 'Kaggle yarışma kuralları kabul edilip Input eklenmeli' (group manual_high_value); the 19 pool datasets themselves all reported attached=True/ok=True, so this is NOT the proven cause of the 435<525 shortfall",
+   "kernel-side repo fetch failed: Repo {'available': False, 'reason': 'GITHUB_MODEL_TOKEN okunamadı: ConnectionError'} — recorded as a candidate factor for the pool-rebuild divergence (hypothesis, not proven)",
+   "pool-rebuild cells 2-6 were supposed to be verbatim from the V4.3 v2 notebook, yet the rebuilt pool is 435 cases / 426 unique hashes vs the 564-hash locked pool — divergence source not yet identified; requires a pool-rebuild diff before any re-run"
+  ],
+  "evidence": {
+   "downloaded_utc": "2026-12-28T16:34Z",
+   "download_dir": "work/specialists_eval_v1_error/download (outside repo; hashes below)",
+   "sha256": {
+    "kernel_log": "24dacd14bd417210b9b709cbf3ccb874367955c6e0204ec538c07c59bfaa89e7",
+    "run_summary_specialists_eval.json": "86711eebb6267d5d9f5e81bb60b3c1481e8689d0f0b1cf17a09514d8a0a42764",
+    "locked_manifest.json": "14741889e1574fde43a02868b70a0ac1ccfc7d68e24bc882a61ff4cc16d42257",
+    "specialists_locked_pool_comparison.json": "4e6b7a2b8da02e510c45401a3c8cd5dd8ef376f16f99af0b145da9a0f903ebac",
+    "specialists_leakage_audit.json": "d5bdbfc55d88f6eabbf202c79234a5d77c34eaf44b66e5813f84390a38ae2c0a",
+    "final_80_status_after_specialists.json": "a4d5eb150085115199d53c82fe5a379f0eb952d36fd6a63d69e6da66d27ada43",
+    "specialists_eval_skips.json": "0e08d10c1ef1360c478bb3519aca7d84db35ae645bd3525d1f7cda2fe1b2846e",
+    "target_results_specialists.json": "64fa085bd745a61975aa20d3e5c10d7bd123b70fc875523d1be238675b3f5f98"
+   }
+  },
+  "metric_publication": "BLOCKED — fail-closed: locked pool guard failed; no TP/FN/recall/specificity number is published from this run"
  }
 }
