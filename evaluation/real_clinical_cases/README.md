@@ -123,7 +123,8 @@ cinsiyet M/F; PubMed kaynak URL'i.
 
 - Gerçek motor koşucusu: `python scripts/run_real_clinical_cases.py --max-cases 10`
   kuru hazırlık; yapılandırılmış `input` alanları ve hasta sunumu güvenli prompta
-  dönüştürülür. `--execute` gerçek uzman orkestratör çağrısını etkinleştirir.
+  dönüştürülür. `--execute --max-cases 10` gerçek uzman orkestratör çağrısını
+  etkinleştirir; 50'den fazla canlı vaka için ayrıca `--confirm-large-run` gerekir.
 - Test seti kontrolü: `python -m pytest -q tests/test_real_clinical_cases.py tests/test_real_clinical_case_runner.py`.
 - Bu koşucu, motor yanıtlarını, uzmanlık bazlı kaynakları ve
   `ClinicalEvidenceBundle` (iddia destek durumu, kaynak seviyesi, belirsizlikler,
