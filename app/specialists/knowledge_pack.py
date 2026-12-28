@@ -115,7 +115,8 @@ class KnowledgeItem:
         tier = self.evidence_tier or grading.tier_for_unit(
             unit_kind=self.unit_kind, source_file=self.source_file,
             details=self.details, origin=self.origin)
-        citation = {"file": self.source_file, "section": self.source_section,
+        citation = {"source_id": self.source_id or None,
+                    "file": self.source_file, "section": self.source_section,
                     "page": self.source_page, "origin": self.origin,
                     "evidence_tier": tier,
                     "evidence_tier_label": grading.TIER_LABELS.get(tier, "bilinmiyor"),
