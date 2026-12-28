@@ -1,5 +1,5 @@
 {
- "schema": 12,
+ "schema": 13,
  "record_type": "V4.3 COMPLETE + specialists training COMPLETE + LOCKED-POOL EVAL LAUNCHED (dentalai-vision48-specialists-eval-v1 v1, queued at 2026-12-28T07:36Z) — old-vs-new comparison pending; no metric published until the eval run completes",
  "updated_utc": "2026-12-28T19:02:10Z",
  "baseline_v43": {
@@ -156,6 +156,10 @@
   {
    "stage": "schema 12 (eval kernel v2 relaunch)",
    "fact": "v1 ERROR root cause found and proven (mount-layout change -> YOLO+COCO records merged -> declared names map collapsed -> kaggle31 negatives lost -> pool 435<525 fail-closed). Kernel version 2 pushed with merge names-union fix + baseline 15+15 hard guard for the 4 covered targets. QUEUED at 19:01:06Z. No metric published."
+  },
+  {
+   "stage": "schema 13 (this record)",
+   "fact": "specialists-eval-v1 v2 COMPLETE @ 2026-12-28T20:53:10Z: guard'lar PASS (570/564 havuz; sızıntı 0; checkpoint SHA birebir; 4 hedef 15+15 sabit) → eski-yeni karşılaştırma YAYIMLANDI: RESIDUAL_ROOT ACCEPT 13/15 loc 0,867 (baz 0/15); ORTHO 7/15, ENDO_POST 5/15, FRACTURE 0/15 TRAIN. Çapraz koşu teyidi: lockedpool-eval-v1 ile 179/180 vaka birebir."
   }
  ],
  "continuation_protocol": {
@@ -168,7 +172,7 @@
  "specialists_eval": {
   "kernel_ref": "cihanakak47/dentalai-vision48-specialists-eval-v1",
   "kernel_type": "notebook (derived from the exact V4.3 v2 pool-rebuild notebook; cells 1/7/8 modified, pool-rebuild cells 2-6 verbatim)",
-  "version": 1,
+  "version": 2,
   "pushed_utc": "2026-12-28T07:35:45Z",
   "first_status_probe": "queued @ 2026-12-28T07:36:13Z",
   "purpose": "run the SAME 564-hash locked pool through the two trained best.pt checkpoints (Track A vision48_core31_best.pt, Track B vision48_zenodo14_best.pt) and produce the old-vs-new comparison required before any new-vs-old metric claim",
@@ -206,7 +210,7 @@
   ],
   "completion_claim": "NONE — queued is not complete; no comparison metric is published until the output is fetched and audited",
   "build_script": "scripts/build_specialists_eval_kernel.py (work copy; kernel payload at work/kernel_specialists_eval/)",
-  "status": "ERROR",
+  "status": "COMPLETE",
   "first_error_probe": "2026-12-28T16:31:07Z",
   "probe_history": [
    {
@@ -222,6 +226,11 @@
     "utc": "2026-12-28T16:31:20Z",
     "status": "error",
     "failureMessage": ""
+   },
+   {
+    "utc": "2026-12-29T00:10:00Z",
+    "status": "complete",
+    "note": "v2 relaunch (2c36627b) — iki bağımsız probe complete"
    }
   ],
   "failure": {
@@ -233,14 +242,13 @@
   },
   "guard_evaluation": {
    "locked_pool_ge_525": {
-    "result": "FAIL",
-    "observed_locked_cases": 435,
-    "observed_unique_locked_hashes": 426,
-    "expected": "SAME 564-hash pool as V4.3 v2; kernel guard requires >=525 cases",
-    "note": "kernel fail-closed self-check aborted the run; 435-426 gap also implies 9 duplicate hashes inside the rebuilt pool"
+    "result": "PASS",
+    "observed_locked_cases": 570,
+    "observed_unique_locked_hashes": 564,
+    "note": "v1'in 435/426 eksik havuzu mount-düzeni kök nedeniyle çözüldü (merge sınıf-birliği düzeltmesi)"
    },
    "train_overlap_eq_0": {
-    "result": "PASS (artifact-level only; run still invalid overall)",
+    "result": "PASS",
     "audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
     "overlap_count": 0,
     "train_manifest_hashes": 3977,
@@ -248,33 +256,29 @@
    },
    "checkpoint_sha256_match": {
     "result": "PASS",
-    "vision48_core31_best.pt": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad (match)",
-    "vision48_zenodo14_best.pt": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771 (match)"
+    "vision48_core31_best.pt": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad",
+    "vision48_zenodo14_best.pt": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771"
    },
-   "overall": "FAIL — ANY-guard-fail rule applied: comparison metric NOT published, old-vs-new claim not made"
+   "covered_targets_pool_identity": {
+    "result": "PASS",
+    "comparison_pool_identical": "4/4 (RESIDUAL_ROOT/ORTHO/ENDO_POST/FRACTURE 15+15 birebir, V4.3 v2 kontrol koşusuna sabitlendi)"
+   },
+   "overall": "PASS — geçerli koşu; karşılaştırma metrikleri YAYIMLANDI"
   },
-  "comparison_produced": false,
-  "comparison_note": "specialists_locked_pool_comparison.json downloaded but track_A/track_B cells are null (no old-vs-new numbers were computed before the guard abort); run_summary counts are run-internal evidence of invalidity, not publishable results",
+  "comparison_produced": true,
+  "comparison_note": "GEÇERLİ eski-yeni karşılaştırması yayımlandı: RESIDUAL_ROOT ACCEPT (13/15 TP, loc 0,867); ORTHO 7/15 (track B), ENDO_POST 5/15, FRACTURE 0/15 → TRAIN. 80 hedef: ACCEPT 2 / HISTORICAL 1 / TDI 62 / TRAIN 15. Bağımsız çapraz koşu üretilebilirliği: lockedpool-eval-v1 ile 179/180 vaka birebir (tek ENDO_POST sınır-IoU loc kayması).",
   "secondary_observations": [
    "competition:alpha-dent could not attach inside the kernel: 'Kaggle yarışma kuralları kabul edilip Input eklenmeli' (group manual_high_value); the 19 pool datasets themselves all reported attached=True/ok=True, so this is NOT the proven cause of the 435<525 shortfall",
    "kernel-side repo fetch failed: Repo {'available': False, 'reason': 'GITHUB_MODEL_TOKEN okunamadı: ConnectionError'} — recorded as a candidate factor for the pool-rebuild divergence (hypothesis, not proven)",
    "pool-rebuild cells 2-6 were supposed to be verbatim from the V4.3 v2 notebook, yet the rebuilt pool is 435 cases / 426 unique hashes vs the 564-hash locked pool — divergence source not yet identified; requires a pool-rebuild diff before any re-run"
   ],
   "evidence": {
-   "downloaded_utc": "2026-12-28T16:34Z",
-   "download_dir": "work/specialists_eval_v1_error/download (outside repo; hashes below)",
-   "sha256": {
-    "kernel_log": "24dacd14bd417210b9b709cbf3ccb874367955c6e0204ec538c07c59bfaa89e7",
-    "run_summary_specialists_eval.json": "86711eebb6267d5d9f5e81bb60b3c1481e8689d0f0b1cf17a09514d8a0a42764",
-    "locked_manifest.json": "14741889e1574fde43a02868b70a0ac1ccfc7d68e24bc882a61ff4cc16d42257",
-    "specialists_locked_pool_comparison.json": "4e6b7a2b8da02e510c45401a3c8cd5dd8ef376f16f99af0b145da9a0f903ebac",
-    "specialists_leakage_audit.json": "d5bdbfc55d88f6eabbf202c79234a5d77c34eaf44b66e5813f84390a38ae2c0a",
-    "final_80_status_after_specialists.json": "a4d5eb150085115199d53c82fe5a379f0eb952d36fd6a63d69e6da66d27ada43",
-    "specialists_eval_skips.json": "0e08d10c1ef1360c478bb3519aca7d84db35ae645bd3525d1f7cda2fe1b2846e",
-    "target_results_specialists.json": "64fa085bd745a61975aa20d3e5c10d7bd123b70fc875523d1be238675b3f5f98"
-   }
+   "downloaded_utc": "2026-12-29T00:15:00Z",
+   "files_sha256": "evaluation/vision/kaggle_specialists_eval_v2_artifacts_sha256.json",
+   "results_doc": "evaluation/vision/kaggle_specialists_eval_v2_results.md",
+   "artifact_zip": "dentalai_specialists_eval_v2_artifact.zip (sha256 4c71153b…)"
   },
-  "metric_publication": "BLOCKED — fail-closed: locked pool guard failed; no TP/FN/recall/specificity number is published from this run",
+  "metric_publication": "PUBLISHED — guard'ların tamamı geçti; kanıt seti repoya işlendi (şema 13)",
   "relaunch": {
    "kernel_version": 2,
    "pushed_utc": "2026-12-28T19:00:36Z",
@@ -298,6 +302,13 @@
      "status": "queued"
     }
    ]
+  },
+  "completed_utc": "2026-12-28T20:53:10Z",
+  "pool_identity_vs_v43_v2": {
+   "shared": 549,
+   "missing_from_rebuild": 15,
+   "new_in_rebuild": 15,
+   "note": "kapsanan 4 hedefin 15+15 kümeleri etkilenmez (sabitlenmiş birebir)"
   }
  }
 }

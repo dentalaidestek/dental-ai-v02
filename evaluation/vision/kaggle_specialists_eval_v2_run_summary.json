@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "run_type": "SPECIALISTS_LOCKED_POOL_EVAL",
+  "targets_total": 80,
+  "strict_ready": 17,
+  "covered_targets": 4,
+  "evaluated_targets": 4,
+  "decisions": {
+    "ACCEPT": 2,
+    "HISTORICAL_TESTED_ARTIFACT_REQUIRED": 1,
+    "TEST_DATA_INSUFFICIENT": 62,
+    "TRAIN": 15
+  },
+  "locked_cases": 570,
+  "unique_locked_hashes": 564,
+  "training_leakage_audit": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+  "known_train_overlap": 0,
+  "pool_vs_v2_run": {
+    "v2_hashes": 564,
+    "shared": 549,
+    "missing_from_rebuild": 15,
+    "new_in_rebuild": 15
+  },
+  "after_training": true,
+  "training_revision": 2,
+  "checkpoints": {
+    "vision48_core31_best.pt": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad",
+    "vision48_zenodo14_best.pt": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771"
+  },
+  "created_utc": "2026-12-28T20:53:10Z"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+  "train_manifest_hashes": 3977,
+  "locked_hashes": 564,
+  "overlap_count": 0,
+  "manifest_sha256_verified": true,
+  "checked_utc": "2026-12-28T20:52:45Z"
+}

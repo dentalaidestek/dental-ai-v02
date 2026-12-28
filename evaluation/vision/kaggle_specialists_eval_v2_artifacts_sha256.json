@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "kernel": "cihanakak47/dentalai-vision48-specialists-eval-v1",
+ "version": 2,
+ "downloaded_utc": "2026-12-29T00:15:00Z",
+ "files": {
+  "kaggle_specialists_eval_v2_run_summary.json": {
+   "sha256": "e354a722f2275acee1d6e97e311fca19c95e9d98fce150b5eb852fdfa26f4885",
+   "bytes": 878
+  },
+  "kaggle_specialists_eval_v2_old_vs_new_comparison.json": {
+   "sha256": "2d8c2d214db500a5bdcef9e37b65d372cd96c13e30d1e9fb1c861847ff59aaeb",
+   "bytes": 7015
+  },
+  "kaggle_specialists_eval_v2_target_results.json": {
+   "sha256": "4a22d22fb81435d4a59ad8f7dcc8490dbedc99355b25374a4338ba2d9420fa14",
+   "bytes": 6551
+  },
+  "kaggle_specialists_eval_v2_skips.json": {
+   "sha256": "bc6a8886182e1462a97a74d6874a46761f339b0c82ea3d4ad42710093f65dd3e",
+   "bytes": 1678
+  },
+  "kaggle_specialists_eval_v2_leakage_audit.json": {
+   "sha256": "a0bcacb2181d5f69d3ca903d66ffc700943eae7d3fccda0d4164fdd5b7638a49",
+   "bytes": 204
+  },
+  "kaggle_specialists_eval_v2_case_records.jsonl": {
+   "sha256": "31994e990cdea35cae64ee5fed0ec5e974dcc87ff50cfee9e908487aade82723",
+   "bytes": 58934
+  }
+ },
+ "artifact": {
+  "name": "dentalai_80_control_artifact_after_specialists.zip",
+  "sha256": "4c71153b72f3a531e30ca5d574f721f461ea6918bfd334ed7e9d28fba2c1d9a5",
+  "bytes": 174226
+ }
+}

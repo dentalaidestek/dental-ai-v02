@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "record_type": "SPECIALISTS_LOCKED_POOL_OLD_VS_NEW",
+  "baseline_run": "V4.2 tarihsel baz çizgisi (run_tag=baseline, 2026-09-23)",
+  "after_training": true,
+  "training_revision": 2,
+  "covered_targets": [
+    {
+      "modality": "PANORAMIC",
+      "finding_code": "RESIDUAL_ROOT",
+      "baseline": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      },
+      "comparison_pool_identical": true,
+      "tracks": [
+        "track_A",
+        "track_B"
+      ],
+      "track_A": {
+        "TP": 13,
+        "FN": 2,
+        "TN": 15,
+        "FP": 0,
+        "decision": "ACCEPT",
+        "localization_rate": 0.8666666666666667,
+        "recall": 0.8666666666666667,
+        "specificity": 1.0
+      },
+      "track_B": {
+        "TP": 3,
+        "FN": 12,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.2,
+        "recall": 0.2,
+        "specificity": 1.0
+      },
+      "designated_track": "track_A",
+      "designated": {
+        "TP": 13,
+        "FN": 2,
+        "TN": 15,
+        "FP": 0,
+        "decision": "ACCEPT",
+        "localization_rate": 0.8666666666666667,
+        "recall": 0.8666666666666667,
+        "specificity": 1.0
+      }
+    },
+    {
+      "modality": "PANORAMIC",
+      "finding_code": "ORTHODONTIC_APPLIANCE",
+      "baseline": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      },
+      "comparison_pool_identical": true,
+      "tracks": [
+        "track_A",
+        "track_B"
+      ],
+      "track_A": {
+        "TP": 4,
+        "FN": 11,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.26666666666666666,
+        "recall": 0.26666666666666666,
+        "specificity": 1.0
+      },
+      "track_B": {
+        "TP": 7,
+        "FN": 8,
+        "TN": 14,
+        "FP": 1,
+        "decision": "TRAIN",
+        "localization_rate": 0.4666666666666667,
+        "recall": 0.4666666666666667,
+        "specificity": 0.9333333333333333
+      },
+      "designated_track": "track_A",
+      "designated": {
+        "TP": 4,
+        "FN": 11,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.26666666666666666,
+        "recall": 0.26666666666666666,
+        "specificity": 1.0
+      }
+    },
+    {
+      "modality": "PANORAMIC",
+      "finding_code": "ENDO_POST",
+      "baseline": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      },
+      "comparison_pool_identical": true,
+      "tracks": [
+        "track_A"
+      ],
+      "track_A": {
+        "TP": 5,
+        "FN": 10,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.26666666666666666,
+        "recall": 0.3333333333333333,
+        "specificity": 1.0
+      },
+      "designated_track": "track_A",
+      "designated": {
+        "TP": 5,
+        "FN": 10,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.26666666666666666,
+        "recall": 0.3333333333333333,
+        "specificity": 1.0
+      }
+    },
+    {
+      "modality": "PANORAMIC",
+      "finding_code": "TOOTH_FRACTURE",
+      "baseline": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      },
+      "comparison_pool_identical": true,
+      "tracks": [
+        "track_A"
+      ],
+      "track_A": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      },
+      "designated_track": "track_A",
+      "designated": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "decision": "TRAIN",
+        "localization_rate": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0
+      }
+    }
+  ],
+  "comparison_validity": {
+    "PANORAMIC:RESIDUAL_ROOT": {
+      "locked_pairs_current": 30,
+      "locked_pairs_baseline": 30,
+      "identical": true
+    },
+    "PANORAMIC:ORTHODONTIC_APPLIANCE": {
+      "locked_pairs_current": 30,
+      "locked_pairs_baseline": 30,
+      "identical": true
+    },
+    "PANORAMIC:ENDO_POST": {
+      "locked_pairs_current": 30,
+      "locked_pairs_baseline": 30,
+      "identical": true
+    },
+    "PANORAMIC:TOOTH_FRACTURE": {
+      "locked_pairs_current": 30,
+      "locked_pairs_baseline": 30,
+      "identical": true
+    }
+  },
+  "not_model_covered": [
+    {
+      "key": "PANORAMIC:MISSING_TOOTH",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:SUPERNUMERARY_TOOTH",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:IMPACTED_TOOTH",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:FILLING",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:CROWN",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:IMPLANT",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:ROOT_CANAL_TREATED",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:CARIES",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "PANORAMIC:PERIAPICAL_RADIOLUCENCY",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "INTRAORAL_PHOTO:VISIBLE_CARIES",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "INTRAORAL_PHOTO:GINGIVAL_INFLAMMATION",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    },
+    {
+      "key": "INTRAORAL_PHOTO:ORAL_ULCER_CANDIDATE",
+      "reason": "NO_SPECIALIST_MODEL_CLASS",
+      "previous_decision": "TRAIN"
+    }
+  ],
+  "eval_skipped": [],
+  "designated_track": "track_A",
+  "designated_rationale": "Track A dört kapsanan sınıfın tamamını içerir ve RESIDUAL_ROOT (0.735 vs 0.626) ile ORTHODONTIC_APPLIANCE (0.640 vs 0.453) için daha yüksek validasyon mAP50sine sahiptir; ENDO_POST ve TOOTH_FRACTURE yalnız Track Ada vardır.",
+  "thresholds": {
+    "conf": 0.5,
+    "iou": 0.3,
+    "min_correct_pos": 13,
+    "min_correct_neg": 13,
+    "min_localization": 0.8
+  },
+  "created_utc": "2026-12-28T20:53:10Z"
+}
