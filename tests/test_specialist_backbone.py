@@ -154,6 +154,16 @@ def test_orchestrator_llm_first_flow_routes_and_synthesizes(engine, monkeypatch)
     monkeypatch.setattr(backbone, "generate_text", fake_backbone)
     monkeypatch.setattr(orchestrator, "generate_text",
                         lambda **kw: (DRAFT_JSON, "stub:draft"))
+    # Only retrieved, allowlisted note sources may appear as citations.
+    monkeypatch.setattr(
+        orchestrator, "_build_context",
+        lambda specialty_key, *args, **kwargs: (
+            "kaynak metin",
+            [{"file": f"{specialty_key}.pdf", "section": "Travma",
+              "page": 12, "origin": "notes"}],
+            [],
+        ),
+    )
 
     question = "21 numaralı diş darbe sonrası karardı, ne yapmalıyım?"
     deterministic = route_question(question)
@@ -184,6 +194,16 @@ def test_orchestrator_backbone_failure_falls_back_cleanly(engine, monkeypatch):
     monkeypatch.setattr(backbone, "generate_text", boom)
     monkeypatch.setattr(orchestrator, "generate_text",
                         lambda **kw: (DRAFT_JSON, "stub:draft"))
+    # Source citations must come from retrieved notes, never the model output.
+    monkeypatch.setattr(
+        orchestrator, "_build_context",
+        lambda specialty_key, *args, **kwargs: (
+            "kaynak metin",
+            [{"file": f"{specialty_key}.pdf", "section": "Travma",
+              "page": 12, "origin": "notes"}],
+            [],
+        ),
+    )
 
     question = "21 numaralı diş darbe sonrası karardı, ne yapmalıyım?"
     with Session(engine) as session:
