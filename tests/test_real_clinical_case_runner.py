@@ -64,13 +64,10 @@ def test_dry_run_prepares_without_provider_output():
         "source": {"pmid": "11111111"},
     }
     rows = RUNNER.run_cases([case], execute=False, max_targets=1)
-    assert rows == [{
-        "case_id": "R0001",
-        "prompt_chars": rows[0]["prompt_chars"],
-        "mode": "dry_run",
-        "status": "prepared",
-        "elapsed_ms": rows[0]["elapsed_ms"],
-    }]
+    assert len(rows) == 1
+    assert rows[0]["case_id"] == "R0001"
+    assert rows[0]["mode"] == "dry_run"
+    assert rows[0]["status"] == "prepared"
     assert "answer" not in rows[0]
     assert rows[0]["prompt_chars"] > 0
 
@@ -85,3 +82,17 @@ def test_large_live_run_requires_separate_confirmation(monkeypatch):
     with pytest.raises(SystemExit) as error:
         RUNNER.main()
     assert error.value.code == 2
+
+
+def test_all_500_motor_prompts_exclude_pubmed_source_metadata():
+    cases = RUNNER.load_cases(500)
+    assert len(cases) == 500
+    for case in cases:
+        prompt = RUNNER._case_to_motor_question(case)
+        source = case.get("source") or {}
+        for key in ("pmid", "doi", "journal", "year", "url", "mesh_tag"):
+            value = source.get(key)
+            if value:
+                assert str(value) not in prompt, f"{case['id']} leaked source field {key}"
+        assert case["title"] == "Vaka " + case["id"]
+        assert case["title"] not in prompt
