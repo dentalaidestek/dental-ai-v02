@@ -6,22 +6,27 @@ import tempfile
 from datetime import timezone
 
 from sqlmodel import Session, create_engine, select
-from sqlmodel.sql.sqltypes import UTCDateTime
+
+try:
+    from sqlmodel.sql.sqltypes import UTCDateTime
+except ImportError:  # sqlmodel 0.0.44 UTCDateTime kaldırdı; memory modelleri bu tipi kullanmıyor
+    UTCDateTime = None
 
 
 def _teach_gap_with(monkeypatch, payload: dict):
     import app.specialists.examiner as examiner
     import app.specialists.memory as memory
 
-    monkeypatch.setattr(
-        UTCDateTime,
-        "process_bind_param",
-        lambda self, value, dialect: (
-            None if value is None else (
-                value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-            )
-        ),
-    )
+    if UTCDateTime is not None:  # tip mevcut değilse yamaya gerek yok (yama yalnız eski sqlmodel içindi)
+        monkeypatch.setattr(
+            UTCDateTime,
+            "process_bind_param",
+            lambda self, value, dialect: (
+                None if value is None else (
+                    value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+                )
+            ),
+        )
     monkeypatch.setattr(
         examiner,
         "generate_text",

@@ -153,10 +153,14 @@ def _teach_gap_with(monkeypatch, teach_payload: dict):
     import sys
     from datetime import timezone
 
-    from sqlmodel.sql.sqltypes import UTCDateTime
+    try:
+        from sqlmodel.sql.sqltypes import UTCDateTime
+    except ImportError:  # sqlmodel 0.0.44'te yok; memory modelleri bu tipi kullanmıyor
+        UTCDateTime = None
 
-    UTCDateTime.process_bind_param = lambda self, value, dialect: (
-        None if value is None else (value if value.tzinfo else value.replace(tzinfo=timezone.utc)))
+    if UTCDateTime is not None:
+        UTCDateTime.process_bind_param = lambda self, value, dialect: (
+            None if value is None else (value if value.tzinfo else value.replace(tzinfo=timezone.utc)))
 
     import app.specialists.examiner as examiner
 
