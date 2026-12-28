@@ -77,14 +77,6 @@ def test_pmids_are_unique_and_well_formed():
         assert 7 <= len(p) <= 9, f"suspicious PMID: {p}"
 
 
-if __name__ == "__main__":
-    for fn in (test_exactly_500_unique_cases, test_required_fields_present,
-               test_no_answer_material_in_case_records,
-               test_gold_key_never_committed_to_repo, test_pmids_are_unique_and_well_formed):
-        fn()
-        print("PASS", fn.__name__)
-    print("all real-clinical-cases integrity tests passed")
-
 
 def test_pubmed_manifest_does_not_overclaim_live_verification():
     manifest_path = CASES_DIR / "source_verification_status_20261228.json"
@@ -135,3 +127,17 @@ def test_target_diagnosis_terms_do_not_leak_into_case_presentation():
             assert not pattern.search(presentation), (
                 f"possible diagnosis leakage in {case['id']}: {pattern.pattern}"
             )
+
+if __name__ == "__main__":
+    for fn in (
+        test_exactly_500_unique_cases,
+        test_required_fields_present,
+        test_no_answer_material_in_case_records,
+        test_gold_key_never_committed_to_repo,
+        test_pmids_are_unique_and_well_formed,
+        test_pubmed_manifest_does_not_overclaim_live_verification,
+        test_target_diagnosis_terms_do_not_leak_into_case_presentation,
+    ):
+        fn()
+        print("PASS", fn.__name__)
+    print("all real-clinical-cases integrity tests passed")
