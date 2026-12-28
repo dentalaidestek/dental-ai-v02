@@ -41,8 +41,6 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-os.makedirs(OUT, exist_ok=True)
-
 
 def safe_rel(path: str) -> str:
     return os.path.relpath(path, RAW).replace(os.sep, "/")
@@ -310,6 +308,7 @@ def extract_one(path: str) -> dict:
                 "notes": "desteklenmeyen tür"}
     data["rel"] = rel
     data["status"] = "extracted" if (data["chars"] >= 200 or data.get("slide_titles")) else "failed"
+    os.makedirs(OUT, exist_ok=True)
     with open(out_path(rel), "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False)
     return {"rel": rel, "status": data["status"], "kind": data["kind"],
@@ -318,6 +317,7 @@ def extract_one(path: str) -> dict:
 
 
 def main() -> None:
+    os.makedirs(OUT, exist_ok=True)
     files = []
     for root, _dirs, names in os.walk(RAW):
         for name in names:
