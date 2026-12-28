@@ -99,13 +99,17 @@ RESTRICTED → approval required before use).
    `alpha_dent` failed: Kaggle competition-rules acceptance needed — owner UI action, still open).
    GITHUB_MODEL_TOKEN account secret still missing (repo-clone motor tests in-kernel degraded) —
    owner action, unchanged.
-3. **Specialist training RUNNING on Kaggle GPU** (`cihanakak47/dentalai-vision48-specialists-v1`
-   v2, running since 22:54:08Z): leakage-safe (`DENTALAI_KAGGLE31_INPUT_DIR` attached-input
-   override + 564-hash fail-closed exclusion + per-track train manifest + inline audit).
-   On completion: export best.pt + SHA-256 + mAP50/mAP50-95 + train manifests audited against
-   the 564 locked hashes (`LEAKAGE_FREE_MANIFEST_COMPLETE` required to close
-   UNKNOWN_NO_TRAIN_MANIFEST); then re-run the SAME locked pool and use `compare_reports` for
-   the old-vs-new comparison. QUEUED/RUNNING is NOT completed; no metric claimed yet.
+3. **Specialist training COMPLETE and leakage-audited** (`cihanakak47/dentalai-vision48-specialists-v1`
+   v2, complete ~2026-12-28T01:40Z, 165 min): vision48_core31_best.pt (mAP50 0.509 /
+   mAP50-95 0.252; SHA-256 `32d56db6…`) and vision48_zenodo14_best.pt (mAP50 0.376 /
+   mAP50-95 0.161; SHA `5e1cf003…`); **347 locked-pool images excluded pre-training**; both
+   per-track train manifests passed the repo audit with **LEAKAGE_FREE_MANIFEST_COMPLETE
+   (overlap=0)** → **UNKNOWN_NO_TRAIN_MANIFEST is CLOSED for the training line.**
+   Evidence in-repo: `kaggle_specialists_v2_*` (manifests, exclusions, audits, artifact
+   hashes, results doc). HONEST per-class gaps remain: 7 of 10 Track-A classes and 2 of 6
+   Track-B classes are DATA_INSUFFICIENT (1–36 images) — no per-class claim for those.
+   NEXT: run the SAME 564-hash locked pool through the two new best.pt files and produce the
+   old-vs-new comparison (`compare_reports`); then source new data for the insufficient classes.
 4. Secure approvals for the 3 restricted/gated high-value sources (PRAD, RCT-PEARL,
    boneloss_pan769, MouthCare) — they unblock 3 of the biggest DATA_INSUFFICIENT groups.
 
