@@ -9,7 +9,6 @@
  "unresolvable_now": [
   "roboflow_apex_resorption",
   "roboflow_tmj_morphology",
-  "panoramic_apical_3926",
   "oral_mamba_3365",
   "bitewing_caries_748",
   "pandent",
@@ -847,7 +846,6 @@
   "still_unreachable": [
    "roboflow_apex_resorption",
    "roboflow_tmj_morphology",
-   "panoramic_apical_3926",
    "oral_mamba_3365",
    "bitewing_caries_748",
    "pandent",
