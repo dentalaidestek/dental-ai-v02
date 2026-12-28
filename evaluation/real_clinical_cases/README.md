@@ -16,6 +16,9 @@ Birleşik Klinik Motor'un (ve Ekip 20 uzman ajanlarının) **gerçek yayımlanm�
 
 ## Setin yapısı
 
+Makale başlıkları tanıyı veya tedaviyi doğrudan ele verebildiği için test kayıtlarında kullanılmaz; her vaka yalnızca `Vaka R0001` gibi nötr bir etiket taşır. Kaynağın izlenebilirliği PMID, DOI, dergi, yıl ve PubMed URL'si ile korunur.
+
+
 | Dosya | İçerik | Repoda mı |
 |---|---|---|
 | `cases_500.jsonl` | 500 gerçek vakanın TEST GİRDİSİ: `id`, `title`, `question` (Türkçe hasta anlatımı, `eval/benchmark/cases_multi.jsonl` ile aynı form), `patient` (yaş/cinsiyet), `input` (yapılandırılmış sunum: şikayet, öykü, klinik bulgular, görüntüleme bulguları, endikasyon, tıbbi öykü/ilaç/alerji), `source` (PMID/DOI/journal/yıl) | **EVET** |
