@@ -93,6 +93,25 @@ Denetlenenler: tam 500 vaka; tekil id/PMID; zorunlu alanlar; vaka kayıtlarında
 `gold/diagnosis/treatment` anahtarı YOK; repoda gold-benzeri dosya YOK; yaş 1-100;
 cinsiyet M/F; PubMed kaynak URL'i.
 
+## 2026-12-29 canlı doğrulama turu (sahip emri: "bilgiler tek tek açılıp işlensin ve sınansın")
+
+- **1.510/1.510 aday kayıt tek tek açılıp işlendi** (50 batch ajanı + onarım turları;
+  0 işlenmemiş). Kural motoru: 1.290 geçerli, sızıntı 0
+  (retler: 191 haklı `ok=false` + 29 cinsiyetsiz).
+- **500/500 seçili vakanın PubMed kaynağı canlı doğrulandı** (NCBI E-utilities,
+  her PMID tek tek): PMID mevcut, dergi 500/500, yıl 500/500, başlık 495 otomatik +
+  5 kısa başlık birebir önek eşleşmesi → kanıt:
+  `source_verification_20261229.json`.
+- **Bilgi havuzu kayıt-bazlı denetimi**: `study-1000` (1.000 kayıt / 18.967 bilgi
+  parçası) dahil 9 dosya / **53.841 bilgi parçası tek tek denetlendi** — 0 boş
+  kayıt, 0 eksik id → `tests/academic_v2/knowledge_audit_20261229.json`.
+- **Kaynak kataloğu bağlantı turu** (10-kaggle dalındaki 62 kaynaklı katalog
+  temelinde): 46/62 HTTP ile açıldı; 9'u tam-sayfa ikinci turda içerik düzeyinde
+  doğrulandı; 3 gerçek bulgu (Mendeley `3p6rbrp8yb` ölü → canlı yedek
+  `kx52tk2ddj`; Roboflow `apex-detection-resorption` kaldırılmış olabilir;
+  MMOral HF artifact'ı 100-pano alt küme) →
+  `../vision/source_link_probe_20261229.json`.
+
 ## Kullanım (Ekip 20 / 00 için)
 
 - Uzman yönlendirme + uçtan uca değerlendirme: `question` alanı

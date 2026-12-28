@@ -1,0 +1,839 @@
+{
+ "catalog_ref": "training/source_catalog.py @ ai-motor/10-kaggle-vision-20261227 (772fdeb)",
+ "probe_date": "2026-12-29",
+ "method": "HTTP GET (512 bytes) + WebFetch full-page second pass for bot-guarded pages",
+ "total_sources": 62,
+ "http_opened_2xx": 46,
+ "webfetch_content_verified": 9,
+ "total_opened_or_verified": 55,
+ "unresolvable_now": [
+  "roboflow_apex_resorption",
+  "roboflow_tmj_morphology",
+  "panoramic_apical_3926",
+  "oral_mamba_3365",
+  "bitewing_caries_748",
+  "pandent",
+  "akudental_333"
+ ],
+ "dead_links_with_finding": [
+  "roboflow_apex_resorption",
+  "panoramic_apical_3926",
+  "bitewing_caries_748"
+ ],
+ "findings": [
+  "Mendeley 3p6rbrp8yb olmus; ayni set canli: data.mendeley.com/datasets/kx52tk2ddj (3,926 pano) — katalog locator guncellenmeli.",
+  "Roboflow 'apex-detection-resorption' projesi kaldirilmis olabilir ('Proje Bulunamadi') — katalog notu guncellenmeli.",
+  "MMOral-OPG-Bench HF artifact'i 100-pano benchmark alt kumesi; katalogdaki 20,563 pano arXiv makalesindeki tam koleksiyon — katalog notuna fark islenmeli.",
+  "bitewing_caries_748 DOI (10.1038/s41597-025-05243-3) cozumlenmiyor — 'verify primary' seridi dogru karardi."
+ ],
+ "results": [
+  {
+   "key": "kaggle31",
+   "access": "automatic_kagglehub",
+   "locator": "lokisilvres/dental-disease-panoramic-detection-dataset",
+   "url": "https://www.kaggle.com/datasets/lokisilvres/dental-disease-panoramic-detection-dataset",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/lokisilvres/dental-disease-panoramic-detection-dataset",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "zenodo14",
+   "access": "automatic_http",
+   "locator": "https://zenodo.org/records/15487430/files/panoramic_radiography_yolo_dataset_14_classes.zip?download=1",
+   "url": "https://zenodo.org/records/15487430/files/panoramic_radiography_yolo_dataset_14_classes.zip?download=1",
+   "http_status": 200,
+   "opens": true,
+   "error": "The read operation timed out",
+   "final_url": "https://zenodo.org/records/15487430/files/panoramic_radiography_yolo_dataset_14_classes.zip?download=1",
+   "content_type": "application/octet-stream",
+   "content_length": null,
+   "head_bytes": 512,
+   "attempts": 2
+  },
+  {
+   "key": "roboflow_rvg18",
+   "access": "public_dataset_export_required",
+   "locator": "https://universe.roboflow.com/x-f3gb6/rvg-v1",
+   "url": "https://universe.roboflow.com/x-f3gb6/rvg-v1",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "rvg-v1; 1,073 goruntu, 18 sinif: object, Abscess, Attrition, Bone loss, Calculus, Caries, Crown, Cyst, Filling, Fracture line, Furcation, Impacted, Implant, Nerve, Root canal treated, Root piece, Sinus, Unerupted. Katalog notuyla birebir uyusuyor (1.1k / 18-class)."
+   }
+  },
+  {
+   "key": "roboflow_caries87",
+   "access": "public_dataset_export_required",
+   "locator": "https://universe.roboflow.com/dental-xray-analysis/caries-tsrca-jmwwl",
+   "url": "https://universe.roboflow.com/dental-xray-analysis/caries-tsrca-jmwwl",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "'CaRies Computer Vision Dataset'; 3,000 goruntu; 87 sinif. Katalog notuyla uyumlu (3k-image, 87-label)."
+   }
+  },
+  {
+   "key": "roboflow_apex_resorption",
+   "access": "hosted_model_or_export_required",
+   "locator": "https://universe.roboflow.com/tooth-g5ed6/apex-detection-resorption",
+   "url": "https://universe.roboflow.com/tooth-g5ed6/apex-detection-resorption",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "PAGE_NOT_FOUND",
+    "webfetch_detail": "Roboflow sayfasi 'Proje Bulunamadi' hatasi veriyor — proje kaldirlmis olabilir. Katalog zaten 'hosted_model_or_export_required' (arastirma adayi) seridinde; katalog notuna kaldirilma riski islenmeli."
+   }
+  },
+  {
+   "key": "roboflow_lamina_pdl",
+   "access": "hosted_model_or_export_required",
+   "locator": "https://universe.roboflow.com/ld-1rvyz/lamina-dura-loss-5-mx-and-mn-2jxyv",
+   "url": "https://universe.roboflow.com/ld-1rvyz/lamina-dura-loss-5-mx-and-mn-2jxyv",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "lamina-dura-loss-5-Mx and Mn; etiketler: AP, Furcation bone loss, W, W Mn, W Mx."
+   }
+  },
+  {
+   "key": "roboflow_furcation_detection",
+   "access": "hosted_model_or_export_required",
+   "locator": "https://universe.roboflow.com/m-owrxi/furcation-detection",
+   "url": "https://universe.roboflow.com/m-owrxi/furcation-detection",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "furcation detection; ~1,700 goruntu; etiketler: severe, mild."
+   }
+  },
+  {
+   "key": "roboflow_tmj_morphology",
+   "access": "hosted_model_or_export_required",
+   "locator": "https://universe.roboflow.com/tesis-lana/tmj-anotation-all-zl04j",
+   "url": "https://universe.roboflow.com/tesis-lana/tmj-anotation-all-zl04j",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "RETRY_BLOCKED",
+    "webfetch_detail": "HTTP 403 (bot guard); tam sayfa denemesi web araci gunluk limitine takildi. Katalogtaki 2026-12-27 canli dogrulama gecerli; tarayici acilmasi owner tarafindan teyit edilmeli."
+   }
+  },
+  {
+   "key": "prad_periapical",
+   "access": "gated_application",
+   "locator": "https://github.com/nkicsl/PRAD",
+   "url": "https://github.com/nkicsl/PRAD",
+   "http_status": 200,
+   "final_url": "https://github.com/nkicsl/PRAD",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "mouthcare_intraoral_sample",
+   "access": "gated_huggingface_auto_approval",
+   "locator": "hf:MouthCare/intraoral-sample",
+   "url": "https://huggingface.co/datasets/MouthCare/intraoral-sample",
+   "http_status": 429,
+   "opens": false,
+   "error": "HTTPError 429",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "HF sayfasi acildi: 'MouthCare intraoral dataset' — ornek: 480 intraoral foto / 80 hasta; tam koleksiyon 30,000 foto / 5,000 hasta, 18,000 foto / 3,000 hasta piksel-duzeyi anotasyonlu, 122,877 poligon (HF + mouthcare.fr; katalog notuyla birebir uyumlu). Gated erisim."
+   }
+  },
+  {
+   "key": "intraoral_caries_6313",
+   "access": "restricted_zenodo",
+   "locator": "https://zenodo.org/records/14769743",
+   "url": "https://zenodo.org/records/14769743",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/14769743",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "79654",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "gingivitis_caption_1096",
+   "access": "public_research_dataset",
+   "locator": "https://doi.org/10.1016/j.dib.2024.110960",
+   "url": "https://doi.org/10.1016/j.dib.2024.110960",
+   "http_status": 200,
+   "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S2352340924009223",
+   "content_type": "text/html;charset=UTF-8",
+   "content_length": "2682",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "panoramic_apical_3926",
+   "access": "public_mendeley",
+   "locator": "https://doi.org/10.17632/3p6rbrp8yb.2",
+   "url": "https://doi.org/10.17632/3p6rbrp8yb.2",
+   "http_status": 404,
+   "opens": false,
+   "error": "HTTPError 404",
+   "webfetch": {
+    "webfetch_status": "DEAD_LINK_REPLACEMENT_FOUND",
+    "webfetch_detail": "Mendeley '3p6rbrp8yb' (v2) sayfasi 'Dataset Not Found'. Ayni veri seti canli olarak yeni ID'de: data.mendeley.com/datasets/kx52tk2ddj — 'Panoramic radiographs with periapical lesions', 3,926 radyograf (PMC11103410, Do HV 2024 ile uyumlu). Katalog locator'u guncellenmeli."
+   }
+  },
+  {
+   "key": "oral_mamba_3365",
+   "access": "publication_verify_download",
+   "locator": "https://doi.org/10.1186/s12903-024-05072-1",
+   "url": "https://doi.org/10.1186/s12903-024-05072-1",
+   "http_status": 503,
+   "opens": false,
+   "error": "HTTPError 503",
+   "webfetch": {
+    "webfetch_status": "RETRY_BLOCKED",
+    "webfetch_detail": "Springer/BMC 503 (gecici servis hatasi); DOI cozumlemesi yapiliyor ama yayinci 503 veriyor; tam sayfa denemesi web araci gunluk limitine takildi. Katalog dogrulamasi gecerli."
+   }
+  },
+  {
+   "key": "rct_pearl",
+   "access": "restricted_zenodo",
+   "locator": "https://zenodo.org/records/20284981",
+   "url": "https://zenodo.org/records/20284981",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/20284981",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "102485",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "mouthcare_full",
+   "access": "gated_huggingface_auto_approval",
+   "locator": "hf:MouthCare/intraoral-sample",
+   "url": "https://huggingface.co/datasets/MouthCare/intraoral-sample",
+   "http_status": 429,
+   "opens": false,
+   "error": "HTTPError 429",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "Ayni kaynagin tam koleksiyon bilgisi: 30,000 foto / 5,000 hasta (6 standart goruntu/hasta); 18,000 anotasyonlu / 122,877 poligon; 12,000 anotasyon bekliyor."
+   }
+  },
+  {
+   "key": "mio_periodontal",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/22047269",
+   "url": "https://zenodo.org/records/22047269",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/22047269",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "106834",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "roboflow_lesi_intraoral",
+   "access": "public_dataset_export_required",
+   "locator": "https://universe.roboflow.com/oelya-s/lesi_intraoral_rgb",
+   "url": "https://universe.roboflow.com/oelya-s/lesi_intraoral_rgb",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "Lesi_Intraoral_RGB Computer Vision Dataset; siniflar: Calculus, Caries, Gingivitis, Ulcer. Katalog notuyla birebir uyusuyor."
+   }
+  },
+  {
+   "key": "brar_pan_periodontal",
+   "access": "public_figshare",
+   "locator": "https://doi.org/10.6084/m9.figshare.30155974.v3",
+   "url": "https://doi.org/10.6084/m9.figshare.30155974.v3",
+   "http_status": 202,
+   "final_url": "https://figshare.com/articles/dataset/BRAR-anchored_multimodal_dataset/30155974/3",
+   "content_type": "text/html; charset=UTF-8",
+   "content_length": "1995",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "boneloss_pan769",
+   "access": "restricted_zenodo",
+   "locator": "https://zenodo.org/records/21114193",
+   "url": "https://zenodo.org/records/21114193",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/21114193",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "94748",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "bitewing_caries_100_multiannotator",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/4fbdxs7s7w/1",
+   "url": "https://data.mendeley.com/datasets/4fbdxs7s7w/1",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/4fbdxs7s7w/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "periapical_lesions_450",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/13772918",
+   "url": "https://zenodo.org/records/13772918",
+   "http_status": 200,
+   "opens": true,
+   "error": "The read operation timed out",
+   "final_url": "https://zenodo.org/records/13772918",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "84120",
+   "head_bytes": 512,
+   "attempts": 2
+  },
+  {
+   "key": "intraoral_caries_6313_open",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/14827784",
+   "url": "https://zenodo.org/records/14827784",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/14827784",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "99409",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "intraoral_lesion_200",
+   "access": "publication_only_no_verified_download",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9696071/",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9696071/",
+   "http_status": 200,
+   "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9696071/",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "203571",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "bitewing_caries_124",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/f8kr8m5d2v/1",
+   "url": "https://data.mendeley.com/datasets/f8kr8m5d2v/1",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/f8kr8m5d2v/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "bitewing_caries_748",
+   "access": "public_research_dataset",
+   "locator": "https://doi.org/10.1038/s41597-025-05243-3",
+   "url": "https://doi.org/10.1038/s41597-025-05243-3",
+   "http_status": 404,
+   "opens": false,
+   "error": "HTTPError 404",
+   "webfetch": {
+    "webfetch_status": "DOI_NOT_RESOLVING",
+    "webfetch_detail": "doi.org/10.1038/s41597-025-05243-3 cozumlenmiyor (404); web aramasinda da bulunamadi. Kaynak katalogda zaten 'verify primary' seridinde; makale-DOI dogrulamasi owner eylemi olarak acik kalmali."
+   }
+  },
+  {
+   "key": "periapical_endo_perio_534",
+   "access": "public_kaggle_research",
+   "locator": "https://www.kaggle.com/dsv/2664831",
+   "url": "https://www.kaggle.com/dsv/2664831",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/muhammadsajad/periapical-xrays/versions/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "memosa_oral_mucosa_30039",
+   "access": "workbench_gated_mixed_cc",
+   "locator": "https://workbench.memosa.my",
+   "url": "https://workbench.memosa.my",
+   "http_status": 200,
+   "final_url": "https://workbench.memosa.my",
+   "content_type": "text/html",
+   "content_length": "683",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "oral_conditions_10735",
+   "access": "public_research_dataset_verify_primary",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13366888/",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13366888/",
+   "http_status": 200,
+   "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13366888/",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "165913",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "denpar_periapical",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/16645076",
+   "url": "https://zenodo.org/records/16645076",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/16645076",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "92919",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "mopg7_pan",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/r43v452t29/4",
+   "url": "https://data.mendeley.com/datasets/r43v452t29/4",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/r43v452t29/4",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "dentalopg1550",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/rtt726b26d/1",
+   "url": "https://data.mendeley.com/datasets/rtt726b26d/1",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/rtt726b26d/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "tl_pano",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/18715533",
+   "url": "https://zenodo.org/records/18715533",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/18715533",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "148787",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "intraoral_crack_2026",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/21921437",
+   "url": "https://zenodo.org/records/21921437",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/21921437",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "74843",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "pandent",
+   "access": "gated_manual_approval",
+   "locator": "hf:Desperado1103/Pandent",
+   "url": "https://huggingface.co/datasets/Desperado1103/Pandent",
+   "http_status": 429,
+   "opens": false,
+   "error": "HTTPError 429",
+   "webfetch": {
+    "webfetch_status": "RETRY_BLOCKED",
+    "webfetch_detail": "HF 429 (rate limit); tam sayfa denemesi web araci gunluk limitine takildi; gated-manual kaynak zaten. Katalog dogrulamasi gecerli."
+   }
+  },
+  {
+   "key": "oral_diseases_attached",
+   "access": "attached_kaggle_input",
+   "locator": "kaggle:salmansajid05/oral-diseases",
+   "url": "https://www.kaggle.com/datasets/salmansajid05/oral-diseases",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/salmansajid05/oral-diseases",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "oral_infection_attached",
+   "access": "attached_kaggle_input",
+   "locator": "kaggle:sizlingdhairya1/oral-infection",
+   "url": "https://www.kaggle.com/datasets/sizlingdhairya1/oral-infection",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/sizlingdhairya1/oral-infection",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "pano1667_figshare",
+   "access": "public_figshare",
+   "locator": "https://doi.org/10.6084/m9.figshare.32846093.v1",
+   "url": "https://doi.org/10.6084/m9.figshare.32846093.v1",
+   "http_status": 202,
+   "final_url": "https://figshare.com/articles/dataset/Annotated_Dental_Panoramic_Radiograph_Dataset/32846093/1",
+   "content_type": "text/html; charset=UTF-8",
+   "content_length": "1995",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "md_opg_peds",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/17786082",
+   "url": "https://zenodo.org/records/17786082",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/17786082",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "87919",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "gingivitisseg_961",
+   "access": "public_zenodo",
+   "locator": "https://doi.org/10.5281/zenodo.21098897",
+   "url": "https://doi.org/10.5281/zenodo.21098897",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/21098897",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "84950",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "opg_seg_numbering",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/10538750",
+   "url": "https://zenodo.org/records/10538750",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/10538750",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "62401",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "dentex_zenodo_2023",
+   "access": "public_zenodo",
+   "locator": "https://zenodo.org/records/7812323",
+   "url": "https://zenodo.org/records/7812323",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/7812323",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "106479",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "dentalopg_sixclass_232",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/c4hhrkxytw/4",
+   "url": "https://data.mendeley.com/datasets/c4hhrkxytw/4",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/c4hhrkxytw/4",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "periapical_929_jordan",
+   "access": "public_mendeley",
+   "locator": "https://doi.org/10.1016/j.dib.2024.110539",
+   "url": "https://doi.org/10.1016/j.dib.2024.110539",
+   "http_status": 200,
+   "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S2352340924005067",
+   "content_type": "text/html;charset=UTF-8",
+   "content_length": "2703",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "exan_mtm",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/t8k59p35p6/1",
+   "url": "https://data.mendeley.com/datasets/t8k59p35p6/1",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/t8k59p35p6/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "panoradent_1295",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/2w8ppb94s4",
+   "url": "https://data.mendeley.com/datasets/2w8ppb94s4",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/2w8ppb94s4/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "airc_labden_plaque",
+   "access": "public_mendeley",
+   "locator": "https://doi.org/10.17632/g8yhdvgjy2.3",
+   "url": "https://doi.org/10.17632/g8yhdvgjy2.3",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/g8yhdvgjy2/3",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "varying_views_teeth_9562",
+   "access": "public_mendeley",
+   "locator": "https://data.mendeley.com/datasets/6zsnhrds9t/1",
+   "url": "https://data.mendeley.com/datasets/6zsnhrds9t/1",
+   "http_status": 200,
+   "final_url": "https://data.mendeley.com/datasets/6zsnhrds9t/1",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "multicenter_pan_6580",
+   "access": "publication_only_no_verified_download",
+   "locator": "https://github.com/qinxin99/qinxini",
+   "url": "https://github.com/qinxin99/qinxini",
+   "http_status": 200,
+   "final_url": "https://github.com/qinxin99/qinxini",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "tufts_tdd_pan",
+   "access": "public_kaggle_research",
+   "locator": "https://tdd.ece.tufts.edu/",
+   "url": "https://tdd.ece.tufts.edu/",
+   "http_status": 200,
+   "final_url": "https://tdd.ece.tufts.edu/",
+   "content_type": "text/html; charset=UTF-8",
+   "content_length": "2307",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "dolchid_cbct",
+   "access": "public_figshare",
+   "locator": "https://doi.org/10.6084/m9.figshare.30156622",
+   "url": "https://doi.org/10.6084/m9.figshare.30156622",
+   "http_status": 202,
+   "final_url": "https://springernature.figshare.com/articles/dataset/Dental_Odontogenic_Lesion_CBCT_and_Histopathology_Integrated_Dataset_for_Benchmarking_Deep_Learning_Algorithms/30156622",
+   "content_type": "text/html; charset=UTF-8",
+   "content_length": "1995",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "biofilm_prostheses",
+   "access": "public_zenodo",
+   "locator": "https://doi.org/10.5281/zenodo.22813487",
+   "url": "https://doi.org/10.5281/zenodo.22813487",
+   "http_status": 200,
+   "final_url": "https://zenodo.org/records/22813487",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": "91452",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "mmoral_opg_bench",
+   "access": "huggingface_rate_limited_probe",
+   "locator": "hf:OralGPT/MMOral-OPG-Bench",
+   "url": "https://huggingface.co/datasets/OralGPT/MMOral-OPG-Bench",
+   "http_status": 429,
+   "opens": false,
+   "error": "HTTPError 429",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT_MISMATCH_DETAIL",
+    "webfetch_detail": "HF sayfasi acildi: 'MMOral-OPG-Bench' — sayfada 100 panoramik radyograf, 491 kapali-ucu + 578 acik-ucu soru (NeurIPS'25 benchmark alt kumesi). Katalog notundaki '20,563 pano + 1.3M ornek' arXiv 2509.09254 tam koleksiyonunu anlatiyor; HF artifact'i tam koleksiyonun alt kumesi. Katalog notuna bu fark islenmeli."
+   }
+  },
+  {
+   "key": "emr_pano_clinical",
+   "access": "public_figshare",
+   "locator": "https://doi.org/10.6084/m9.figshare.32219928",
+   "url": "https://doi.org/10.6084/m9.figshare.32219928",
+   "http_status": 403,
+   "opens": false,
+   "error": "HTTPError 403",
+   "webfetch": {
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "figshare sayfasi acildi: 'dental_clinical_dataset' — EMR kayitlari ile panoramik radyograf esleri, katalog notuyla uyumlu."
+   }
+  },
+  {
+   "key": "akudental_333",
+   "access": "publication_only_no_verified_download",
+   "locator": "https://doi.org/10.1186/s12903-025-07645-0",
+   "url": "https://doi.org/10.1186/s12903-025-07645-0",
+   "http_status": 503,
+   "opens": false,
+   "error": "HTTPError 503",
+   "webfetch": {
+    "webfetch_status": "RETRY_BLOCKED",
+    "webfetch_detail": "Springer/BMC 503 (gecici); tam sayfa denemesi web araci gunluk limitine takildi. Katalog dogrulamasi gecerli."
+   }
+  },
+  {
+   "key": "pulp_exposure_dataset",
+   "access": "public_figshare",
+   "locator": "https://doi.org/10.6084/m9.figshare.23930368.v1",
+   "url": "https://doi.org/10.6084/m9.figshare.23930368.v1",
+   "http_status": 202,
+   "final_url": "https://springernature.figshare.com/articles/dataset/Additional_file_1_of_Detection_of_the_pathological_exposure_of_pulp_using_an_artificial_intelligence_tool_a_multicentric_study_over_periapical_radiographs/23930368/1",
+   "content_type": "text/html; charset=UTF-8",
+   "content_length": "1995",
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "children_pano_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+   "url": "https://www.kaggle.com/datasets/truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "periapical_extra_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:nadaaglan/dental-periapical-x-rays",
+   "url": "https://www.kaggle.com/datasets/nadaaglan/dental-periapical-x-rays",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/nadaaglan/dental-periapical-x-rays",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "dental_xray_seg64_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:killa92/dental-x-ray-images-dataset",
+   "url": "https://www.kaggle.com/datasets/killa92/dental-x-ray-images-dataset",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/killa92/dental-x-ray-images-dataset",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "oral_cancer_photo_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:muhammadatef/oral-cancer-images-for-classification",
+   "url": "https://www.kaggle.com/datasets/muhammadatef/oral-cancer-images-for-classification",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/muhammadatef/oral-cancer-images-for-classification",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "mouth_oral_diseases_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:javedrashid/mouth-and-oral-diseases-mod",
+   "url": "https://www.kaggle.com/datasets/javedrashid/mouth-and-oral-diseases-mod",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/javedrashid/mouth-and-oral-diseases-mod",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  },
+  {
+   "key": "oral_lesion_malignancy_80x80",
+   "access": "automatic_kagglehub",
+   "locator": "kaggle:mohamedgobara/oral-lesions-malignancy-detection-dataset",
+   "url": "https://www.kaggle.com/datasets/mohamedgobara/oral-lesions-malignancy-detection-dataset",
+   "http_status": 200,
+   "final_url": "https://www.kaggle.com/datasets/mohamedgobara/oral-lesions-malignancy-detection-dataset",
+   "content_type": "text/html; charset=utf-8",
+   "content_length": null,
+   "head_bytes": 512,
+   "opens": true,
+   "attempts": 1
+  }
+ ]
+}
