@@ -2,10 +2,11 @@ name: vision48-ci
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "ai-motor/**"]
   push:
     branches:
       - main
+      - "ai-motor/**"
       - "work/**"
       - "coderabbit/**"
       - "jules/**"
