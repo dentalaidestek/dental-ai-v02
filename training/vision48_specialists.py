@@ -133,6 +133,43 @@ def load_holdout_hashes(path: Path) -> tuple[set[str], str]:
     return hashes, file_sha
 
 
+def load_active_holdout(path: Path, manifest_path: Path) -> tuple[set[str], str, str]:
+    """Load only the manifest-declared ACTIVE locked pool, fail-closed.
+
+    Historical lock_v1_564 remains in the repository for reproducing old runs;
+    all new training must use the active lock_v2_654 and match its exact SHA-256.
+    """
+    if not manifest_path.is_file():
+        raise RuntimeError(f"ACTIVE HOLDOUT MANIFEST REQUIRED: {manifest_path}")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise RuntimeError("ACTIVE HOLDOUT MANIFEST is not valid JSON") from exc
+    versions = manifest.get("versions") or {}
+    active = [
+        (key, value) for key, value in versions.items()
+        if str((value or {}).get("status", "")).startswith("ACTIVE")
+    ]
+    if len(active) != 1:
+        raise RuntimeError(f"Expected exactly one ACTIVE holdout version, found {len(active)}")
+    version, spec = active[0]
+    expected_name = Path(str(spec.get("file") or "")).name
+    if not expected_name or path.name != expected_name:
+        raise RuntimeError(
+            f"STALE HOLDOUT REFUSED: active version {version} requires {expected_name}; got {path.name}"
+        )
+    hashes, file_sha = load_holdout_hashes(path)
+    expected_count = int(spec.get("unique_hashes") or 0)
+    expected_sha = str(spec.get("sha256") or "").lower()
+    if len(hashes) != expected_count or not expected_sha or file_sha.lower() != expected_sha:
+        raise RuntimeError(
+            "ACTIVE HOLDOUT INTEGRITY FAILURE: "
+            f"version={version} expected_count={expected_count} actual_count={len(hashes)} "
+            f"expected_sha256={expected_sha or 'missing'} actual_sha256={file_sha}"
+        )
+    return hashes, file_sha, version
+
+
 def yolo_line_to_bbox(parts):
     if len(parts) < 5:
         return None
