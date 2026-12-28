@@ -12,15 +12,6 @@ def _teach_gap_with(monkeypatch, payload: dict):
     import app.specialists.memory as memory
 
     monkeypatch.setattr(
-        UTCDateTime,
-        "process_bind_param",
-        lambda self, value, dialect: (
-            None if value is None else (
-                value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-            )
-        ),
-    )
-    monkeypatch.setattr(
         examiner,
         "generate_text",
         lambda *args, **kwargs: (json.dumps(payload, ensure_ascii=False), "test"),
