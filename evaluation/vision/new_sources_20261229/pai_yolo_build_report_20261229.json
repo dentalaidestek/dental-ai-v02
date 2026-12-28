@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "PAI_YOLO_BUILD_REPORT",
+ "pinned_kaggle_dataset": "cihanakak47/dentalai-apical3926-pai-training",
+ "dataset_zip_sha256": "56082d152dc2759a2eb099b86c79a0c5d5827226c78220d9fb2a6769901da1ce",
+ "source": {
+  "mendeley_dataset": "kx52tk2ddj v3",
+  "doi": "10.17632/kx52tk2ddj.3",
+  "originals_rar_sha256": "e0aa741e436c7e29046c26a126b0d2dbd8af922dec1ff87f162fda5881cd1111",
+  "annots_rar_sha256": "b263c7be186787884d0f2edb76bd9f6b60fa29f9166748ab1e9fd3a760a74f5e",
+  "license": "CC BY 4.0 (observed live on Mendeley v3 page)"
+ },
+ "mapping_evidence": {
+  "rule": "image id == anchor xml id (ids == 1 mod 10); full annotations = all xmls sharing the anchor inner filename",
+  "expected_originals": 3926,
+  "extracted_images": 3924,
+  "missing_image_ids": [
+   16091,
+   16131
+  ],
+  "unique_inner_names": 3926,
+  "xml_count": 17004,
+  "anchor_dims_verified_all_images": 3924,
+  "excluded_derivative_xmls": 3035,
+  "annotator_files_per_image": {
+   "3": 2021,
+   "4": 1609,
+   "5": 294
+  }
+ },
+ "leakage_audit": {
+  "lock_v1_564_intersections": 0,
+  "lock_v2_654_intersections": 0,
+  "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE"
+ },
+ "counts": {
+  "train_images": 3532,
+  "val_images": 392,
+  "boxes_PAI3": 13836,
+  "boxes_PAI4": 5671,
+  "boxes_PAI5": 2326,
+  "bad_boxes_skipped": 2198
+ },
+ "split_rule": "deterministic: images sorted by inner filename, first 10% -> val (seed-independent slice)"
+}

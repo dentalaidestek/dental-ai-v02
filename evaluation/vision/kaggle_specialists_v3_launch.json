@@ -1,0 +1,64 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "SPECIALISTS_V3_TRAINING_LAUNCH",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-v3",
+ "kernel_type": "script",
+ "gpu": true,
+ "internet": true,
+ "status_at_push": "QUEUED",
+ "purpose": "ezberletmek yerine mantigi ogret protokulunun ilk gercek v3 egitimi (next_training_protocol_20261229.md)",
+ "tracks": {
+  "T_tufts_research": {
+   "targets": [
+    "JAW_RADIOPAQUE_LESION",
+    "JAW_RADIOLUCENT_LESION",
+    "PERIAPICAL_RADIOPACITY"
+   ],
+   "lane": "research_only (CC BY-NC-SA 3.0 IGO)",
+   "data": "tommyngx/the-tufts-dental-database-2022 + embedded tufts_yolo_labels_research.zip (sha b7ffc38bdce94f1a9479fed84dc1ba3e1b44699f0c688e08f609f8c974c83e64)",
+   "crosswalk": "docs/tufts_crosswalk_approval_20261228.md (43/78/58 pozitif; 168 yalnız-dışı-sınıf görüntüsü ne pozitif ne negatif)",
+   "lock_exclusion": "v2 (654) fail-closed; kilit test görüntüleri eğitim havuzundan hash ile çıkarılır",
+   "negative_source": "expert.json none-görüntüleri (bulgu nesnesi olmayan kayıtlar)"
+  },
+  "I_implant_brand_prototype": {
+   "targets": [
+    "Astra",
+    "Bego",
+    "Bicon",
+    "ITI",
+    "mis",
+    "nobel"
+   ],
+   "lane": "commercial_ok (CC BY 4.0)",
+   "data": "cihanakak47/dentalai-implant-system-300 (300 jpg + 300 xml, 397 kutu)",
+   "note": "yeni kabiliyet prototipi; 80-hedef klinik listesinin üyesi değil; PERI_IMPLANT_BONE_LOSS kapanmadı"
+  },
+  "P_apical3926_pai_ordinal": {
+   "targets": [
+    "PERIAPICAL_RADIOLUCENCY + PAI 3<4<5 ordinal"
+   ],
+   "lane": "commercial_ok (CC BY 4.0)",
+   "data": "cihanakak47/dentalai-apical3926-pai-training (3.532/392 split; 21.833 kutu; LEAKAGE_FREE)",
+   "calibration": "val üzerinde expected-PAI + multiclass Brier + 3x3 şiddet karışıklık matrisi raporlanır"
+  }
+ },
+ "embedded_fail_closed_assets": {
+  "lock_v1_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+  "lock_v2_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "tufts_labels_zip_sha256": "b7ffc38bdce94f1a9479fed84dc1ba3e1b44699f0c688e08f609f8c974c83e64"
+ },
+ "acceptance_chain": "pinned veri + manifest -> in-kernel rehash sızıntı denetimi -> eğitim -> checkpoint SHA-256 -> AYNI kilitli havuzda eski-yeni karşılaştırma (eval kerneli, OOD matrisiyle) -> guard'lar geçtiyse yayın",
+ "honest_limits": [
+  "RUNNING/QUEUED != COMPLETED; tamamlanmadan hiçbir metrik iddiası yok",
+  "Tufts hedefleri same-institution kısıtı taşır (hasta kimliği yok; dosya-düzeyi ayrıklık)",
+  "ENDO_POST yeniden eğitilmedi (kaggle31 havuzu değişmedi); OOD sınaması eval kernelinde mevcut checkpoint ile"
+ ],
+ "naming_clarification": "BU KERNEL YENİ SLUG'dur: cihanakak47/dentalai-vision48-specialists-v3. KARISTIRILMAMALI: cihanakak47/dentalai-vision48-specialists-v1 v3 VERSİYONU (ff8adce; başka hat: apico_715 sınıf0 ile ENDO_POST takviyesi + apico test bölmesi OOD havuzu). İki koşu EŞDEĞER DEĞİLDİR ve hedefleri veri tabanında ayrışıktır: v1-v3=Track A/ENDO_POST; v3-slug=T(Tufts 3 hedef)+I(implant marka)+P(PAI ordinal/PERIAPICAL_RADIOLUCENCY). Paralel koşu kuralına uygun (aynı iş çoğaltılmadı).",
+ "division_of_labor": {
+  "ENDO_POST": "specialists-v1 v3 versiyonu (ff8adce) — apico train bölmesi eğitim havuzunda; apico TEST bölmesi (138) OOD ölçümü",
+  "PERIAPICAL_RADIOLUCENCY_PAI": "bu kernel (Track P) — apical3926 tek-kurum eğitimi; OOD apico_715 sınıf1 (68 dosya, başka kurum) + kilitli havuz 15+15 (eval kerneli)",
+  "tufts_3_hedef": "bu kernel (Track T) — v2 kilit 90 vaka üzerinde 15+15x3 eski-yeni (eval kerneli)",
+  "implant_marka": "bu kernel (Track I) — prototip; PERI_IMPLANT_BONE_LOSS kapanmadı"
+ }
+}
