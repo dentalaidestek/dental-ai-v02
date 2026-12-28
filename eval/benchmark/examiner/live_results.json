@@ -1,0 +1,429 @@
+{
+  "metrics": {
+    "n": 24,
+    "answered": 23,
+    "golden_src_rate": 0.2609,
+    "cited_rate": 0.913,
+    "recall_avg": 0.2743,
+    "latency_avg": 112,
+    "mode_llm_rate": 0.9565,
+    "failures": [
+      "S002461"
+    ],
+    "by_style": {
+      "colloquial": {
+        "n": 9,
+        "golden_src": 0.2222,
+        "recall_avg": 0.2524
+      },
+      "typo": {
+        "n": 14,
+        "golden_src": 0.2857,
+        "recall_avg": 0.2883
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "S094194",
+      "specialty": "surgical_disease",
+      "style": "typo",
+      "form": "explain",
+      "question": "PMID29254695 hakkinda bilgi verin hocam?",
+      "answered": true,
+      "latency_s": 12.2,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0
+    },
+    {
+      "id": "S067513",
+      "specialty": "prosthodontics",
+      "style": "colloquial",
+      "form": "list",
+      "question": "Hocam ANATOMİK ÖLÇÜ TEKNİĞİ ile ilgili maddeleri sıralayın yani",
+      "answered": true,
+      "latency_s": 36,
+      "backbone_mode": "llm",
+      "routed": [
+        "surgical_disease",
+        "general_dentistry",
+        "oral_surgery"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.0968
+    },
+    {
+      "id": "S014072",
+      "specialty": "oral_diagnosis_radiology",
+      "style": "typo",
+      "form": "definition",
+      "question": " Atom cekirdeginde “proton” adi kavramini tanimlayin ya?",
+      "answered": true,
+      "latency_s": 10,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.1463
+    },
+    {
+      "id": "S043679",
+      "specialty": "periodontology",
+      "style": "colloquial",
+      "form": "treatment",
+      "question": "Şey bi' de diş eti hastalıkları: Diş Eti Sağlığının Bilimi tedavisinde hangi yaklaşım izlenir",
+      "answered": true,
+      "latency_s": 46.4,
+      "backbone_mode": "llm",
+      "routed": [
+        "periodontology",
+        "general_dentistry",
+        "oral_pathology"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 0.3571
+    },
+    {
+      "id": "S000736",
+      "specialty": "dental_materials",
+      "style": "typo",
+      "form": "classification",
+      "question": "Sofan ve ark nasil siniflandirilir acep?",
+      "answered": true,
+      "latency_s": 19.5,
+      "backbone_mode": "llm",
+      "routed": [
+        "oral_diagnosis_radiology",
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.1333
+    },
+    {
+      "id": "S007677",
+      "specialty": "occlusion",
+      "style": "colloquial",
+      "form": "definition",
+      "question": "(2) Benzer şekilde maksiller posterior dişlerin lingual nedir anlatabilir misin? hasta sordu da",
+      "answered": true,
+      "latency_s": 24.5,
+      "backbone_mode": "llm",
+      "routed": [
+        "restorative",
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.1739
+    },
+    {
+      "id": "S021392",
+      "specialty": "oral_pathology",
+      "style": "typo",
+      "form": "list",
+      "question": "Yararli hizmetleri sona eren hucrelerin; ortadan ile ilgili maddeleri siralayin ya?",
+      "answered": true,
+      "latency_s": 213.7,
+      "backbone_mode": "llm",
+      "routed": [
+        "oral_pathology",
+        "general_dentistry",
+        "surgical_disease"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 0.5862
+    },
+    {
+      "id": "S030831",
+      "specialty": "orthodontics",
+      "style": "colloquial",
+      "form": "definition",
+      "question": "Dostum Üst köpek dişinin palatinal yüzündeki mesial üçgen alt köpek dişinin nedir ya",
+      "answered": true,
+      "latency_s": 16.7,
+      "backbone_mode": "llm",
+      "routed": [
+        "restorative",
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.7
+    },
+    {
+      "id": "S071014",
+      "specialty": "public_health",
+      "style": "typo",
+      "form": "symptoms",
+      "question": "yas grubu klinik bulgulari nelerdir hocam?",
+      "answered": true,
+      "latency_s": 50.4,
+      "backbone_mode": "llm",
+      "routed": [
+        "pedodontics",
+        "oral_pathology",
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.125
+    },
+    {
+      "id": "S075333",
+      "specialty": "restorative",
+      "style": "colloquial",
+      "form": "definition",
+      "question": "Ayrıca sitotoksisite sertleşme derecesine de nedir anlatabilir misin? hasta sordu da",
+      "answered": true,
+      "latency_s": 28.8,
+      "backbone_mode": "llm",
+      "routed": [
+        "dental_materials",
+        "restorative",
+        "general_dentistry"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 0.7647
+    },
+    {
+      "id": "S004996",
+      "specialty": "forensic_dentistry",
+      "style": "typo",
+      "form": "treatment",
+      "question": "ADLi BiLiMLER nasil tedavi edilir acep?",
+      "answered": true,
+      "latency_s": 343,
+      "backbone_mode": "llm",
+      "routed": [
+        "forensic_dentistry",
+        "oral_pathology",
+        "oral_diagnosis_radiology"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 0.3012
+    },
+    {
+      "id": "S005842",
+      "specialty": "laser_dentistry",
+      "style": "typo",
+      "form": "explain",
+      "question": "Monopolar Elektrokoterler konusunu aciklayin ya?",
+      "answered": true,
+      "latency_s": 39.2,
+      "backbone_mode": "llm",
+      "routed": [
+        "dental_anesthesiology",
+        "oral_surgery",
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.3333
+    },
+    {
+      "id": "S041420",
+      "specialty": "pedodontics",
+      "style": "typo",
+      "form": "definition",
+      "question": "Gum padlerin iliskileri kavramini tanimlayin?",
+      "answered": true,
+      "latency_s": 38,
+      "backbone_mode": "llm",
+      "routed": [
+        "periodontology",
+        "restorative",
+        "prosthodontics"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.2727
+    },
+    {
+      "id": "S005547",
+      "specialty": "implantology",
+      "style": "colloquial",
+      "form": "explain",
+      "question": "Dostum PMID30621986 konusunu açıklayın ya ödev için lazım",
+      "answered": true,
+      "latency_s": 312.8,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.0227
+    },
+    {
+      "id": "S025862",
+      "specialty": "oral_surgery",
+      "style": "typo",
+      "form": "definition",
+      "question": "09 als 7 kavramini tanimlayin ya?",
+      "answered": true,
+      "latency_s": 314.2,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0
+    },
+    {
+      "id": "S002112",
+      "specialty": "emergency_first_aid",
+      "style": "typo",
+      "form": "symptoms",
+      "question": "Kisi Bayilma Hissi Tarif Ediyor veya Bayilma klinik bulgulari nelerdir ya?",
+      "answered": true,
+      "latency_s": 227.4,
+      "backbone_mode": "llm",
+      "routed": [
+        "emergency_first_aid",
+        "general_dentistry",
+        "pharmacology"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 0.3095
+    },
+    {
+      "id": "S000122",
+      "specialty": "dental_anesthesiology",
+      "style": "typo",
+      "form": "explain",
+      "question": "Local Anesthetic Overdose ile ilgili temel bilgileri aktarin ya?",
+      "answered": true,
+      "latency_s": 237.4,
+      "backbone_mode": "llm",
+      "routed": [
+        "dental_anesthesiology",
+        "pharmacology",
+        "emergency_first_aid"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0
+    },
+    {
+      "id": "S056065",
+      "specialty": "pharmacology",
+      "style": "colloquial",
+      "form": "explain",
+      "question": "Hocam Fluorometolon (Göz Damlası) ile ilgili temel bilgileri aktarın yani",
+      "answered": true,
+      "latency_s": 9.1,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.1111
+    },
+    {
+      "id": "S095849",
+      "specialty": "surgical_disease",
+      "style": "colloquial",
+      "form": "explain",
+      "question": "Bak şimdi PMID25480661 hakkında bilgi verin yani",
+      "answered": true,
+      "latency_s": 13.1,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.0455
+    },
+    {
+      "id": "S084311",
+      "specialty": "surgical_disease",
+      "style": "colloquial",
+      "form": "explain",
+      "question": "Şey bi' de PMID40263647 hakkında bilgi verin",
+      "answered": true,
+      "latency_s": 6.8,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": false,
+      "recall": 0
+    },
+    {
+      "id": "S035854",
+      "specialty": "orthodontics",
+      "style": "typo",
+      "form": "definition",
+      "question": "Stomion (St): Dudaklar kapali iken alt ve ust dudak arasinda olusan nedir hocam?",
+      "answered": true,
+      "latency_s": 8.4,
+      "backbone_mode": "llm",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": true,
+      "recall": 0.4
+    },
+    {
+      "id": "S004468",
+      "specialty": "endodontics",
+      "style": "typo",
+      "form": "explain",
+      "question": "Cerrahi Sonrasi iyilesmeyen Periapikal Lezyon konusunu aciklayin la?",
+      "answered": true,
+      "latency_s": 76.5,
+      "backbone_mode": "llm",
+      "routed": [
+        "endodontics",
+        "oral_surgery",
+        "oral_diagnosis_radiology"
+      ],
+      "golden_src": true,
+      "cited": true,
+      "recall": 1
+    },
+    {
+      "id": "S002461",
+      "specialty": "emergency_first_aid",
+      "style": "colloquial",
+      "form": "diagnosis",
+      "question": "Hocam Yanıkta Sıvı Replasmanı ve Havayolu tanısı nasıl konur hasta sordu da",
+      "answered": false
+    },
+    {
+      "id": "S035920",
+      "specialty": "orthodontics",
+      "style": "typo",
+      "form": "definition",
+      "question": "Porion (pr): Meatus acusticus externus’un ust kenarinin nedir?",
+      "answered": true,
+      "latency_s": 492.4,
+      "backbone_mode": "deterministic_fallback",
+      "routed": [
+        "general_dentistry"
+      ],
+      "golden_src": false,
+      "cited": false,
+      "recall": 0.4286
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+ "n": 4202,
+ "build": "18.871 benchmark birimi / 105.004 soru (v3, 109 referans). Güncel aktif paket: 18.834 birim / 72 doğrulanmış referans; v3 metrikleri aktif paket için yeniden üretilmeli.",
+ "golden_in_top12_golden_spec": 0.861,
+ "golden_specialty_in_routed_top3": 0.1297,
+ "by_style": {
+  "case": 0.7826,
+  "colloquial": 0.696,
+  "detail": 0.9895,
+  "plain": 0.8638,
+  "typo": 0.7891,
+  "verify": 1
+ },
+ "by_specialty": {
+  "dental_anesthesiology": {
+   "n": 26,
+   "hit12": 0.9231,
+   "routed": 0.4615
+  },
+  "dental_materials": {
+   "n": 9,
+   "hit12": 1,
+   "routed": 0.1111
+  },
+  "emergency_first_aid": {
+   "n": 64,
+   "hit12": 1,
+   "routed": 0.25
+  },
+  "endodontics": {
+   "n": 92,
+   "hit12": 0.9457,
+   "routed": 0.2283
+  },
+  "forensic_dentistry": {
+   "n": 28,
+   "hit12": 0.8929,
+   "routed": 0.1786
+  },
+  "implantology": {
+   "n": 15,
+   "hit12": 1,
+   "routed": 0.2667
+  },
+  "laser_dentistry": {
+   "n": 19,
+   "hit12": 0.9474,
+   "routed": 0.1053
+  },
+  "occlusion": {
+   "n": 102,
+   "hit12": 0.9804,
+   "routed": 0.1373
+  },
+  "oral_diagnosis_radiology": {
+   "n": 457,
+   "hit12": 0.9015,
+   "routed": 0.1488
+  },
+  "oral_pathology": {
+   "n": 153,
+   "hit12": 0.9739,
+   "routed": 0.1961
+  },
+  "oral_surgery": {
+   "n": 144,
+   "hit12": 0.8958,
+   "routed": 0.1597
+  },
+  "orthodontics": {
+   "n": 478,
+   "hit12": 0.9603,
+   "routed": 0.1255
+  },
+  "pedodontics": {
+   "n": 152,
+   "hit12": 0.9539,
+   "routed": 0.1447
+  },
+  "periodontology": {
+   "n": 177,
+   "hit12": 0.887,
+   "routed": 0.3503
+  },
+  "pharmacology": {
+   "n": 729,
+   "hit12": 0.8052,
+   "routed": 0.0576
+  },
+  "prosthodontics": {
+   "n": 190,
+   "hit12": 0.8737,
+   "routed": 0.2684
+  },
+  "public_health": {
+   "n": 35,
+   "hit12": 1,
+   "routed": 0.2286
+  },
+  "restorative": {
+   "n": 248,
+   "hit12": 0.9032,
+   "routed": 0.3185
+  },
+  "surgical_disease": {
+   "n": 1084,
+   "hit12": 0.75,
+   "routed": 0.0231
+  }
+ }
+}

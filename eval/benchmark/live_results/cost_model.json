@@ -1,0 +1,101 @@
+{
+ "envelope": {
+  "max_targets_per_question": 3,
+  "backbone_calls": 2,
+  "nominal_calls_per_question": 5,
+  "max_calls_per_run": 24,
+  "max_questions_per_run": 8,
+  "max_calls_per_question_if_single_question_run": 24,
+  "max_calls_per_question_if_full_eight_question_batch": 3,
+  "live_run_recorded": "2026-12-26 (calls.log; 17-case sample)"
+ },
+ "measured_cases": null,
+ "measured_calls": {
+  "calls_total": 333,
+  "calls_ok": 223,
+  "calls_failed": 110,
+  "failure_rate": 0.3303,
+  "failure_kinds": [
+   "429 rate limited"
+  ],
+  "prompt_tokens": {
+   "sum": 573828,
+   "mean": 2573.2,
+   "max": 11430
+  },
+  "completion_tokens": {
+   "sum": 125081,
+   "mean": 560.9,
+   "max": 4095
+  },
+  "latency_sec": {
+   "mean": 5.8,
+   "p90": 11.04,
+   "max": 38.34
+  },
+  "tokens_total": 698909
+ },
+ "cost": {
+  "price_mode": "not_provided",
+  "price_in_per_1m_usd": null,
+  "price_out_per_1m_usd": null,
+  "measured_per_call": {
+   "input_tokens": 2573.2,
+   "output_tokens": 560.9,
+   "cost_usd": null
+  },
+  "nominal_per_question": {
+   "calls": 5,
+   "input_tokens": 12866,
+   "output_tokens": 2804.5,
+   "cost_usd": null
+  },
+  "budget_per_question_if_full_batch": {
+   "calls": 3,
+   "input_tokens": 7719.6,
+   "output_tokens": 1682.7,
+   "cost_usd": null
+  },
+  "hard_cap_per_question_if_single_run": {
+   "calls": 24,
+   "input_tokens": 61756.8,
+   "output_tokens": 13461.6,
+   "cost_usd": null
+  },
+  "observed_sample_average_per_case": null,
+  "projected_per_1000_questions": {
+   "nominal_5_calls": {
+    "input_tokens": 12866000,
+    "output_tokens": 2804500,
+    "cost_usd": null
+   },
+   "full_8_question_batch_budget": {
+    "input_tokens": 7719600,
+    "output_tokens": 1682700,
+    "cost_usd": null
+   },
+   "single_question_run_hard_cap": {
+    "input_tokens": 61756800,
+    "output_tokens": 13461600,
+    "cost_usd": null
+   }
+  },
+  "measured_live_run_cost_usd": null,
+  "note": "USD fiyatı verilmedi; maliyet null. calls.log case_id/run_id taşımıyor; vaka başına çağrı veya token ortalaması hesaplanamaz. 5 çağrı nominal tasarım, 24 çağrı run tavanıdır."
+ },
+ "offline_layers": {
+  "routing_provider_calls": 0,
+  "retrieval_provider_calls": 0,
+  "embedding_provider_calls": 0,
+  "grading_provider_calls": 0,
+  "contradiction_provider_calls": 0,
+  "proof": "tests/test_specialists_hybrid.py::test_retrieval_and_routing_make_no_provider_calls"
+ },
+ "budget_guards": {
+  "SPECIALIST_AGENTS_ENABLED": "0 (varsayılan KAPALI)",
+  "SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN": 24,
+  "SPECIALIST_MAX_QUESTIONS_PER_RUN": 8,
+  "SPECIALIST_ASK_DAILY_LIMIT": "render.yaml sabiti"
+ },
+ "calls_log_case_linkage_verified": false
+}

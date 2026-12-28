@@ -1,0 +1,50 @@
+{
+  "cycles": [
+    {
+      "id": "S094194",
+      "specialty": "surgical_disease",
+      "question": "PMID29254695 hakkinda bilgi verin hocam?",
+      "before": {
+        "golden_src": false,
+        "recall": 0
+      },
+      "gap_status_open": "open",
+      "gap_status_taught": "teaching",
+      "retest_verdict": "wrong",
+      "gap_status_after_retest": "open",
+      "runtime_unit_now_retrievable": true,
+      "seconds": 31.6
+    },
+    {
+      "id": "S067513",
+      "specialty": "prosthodontics",
+      "question": "Hocam ANATOMİK ÖLÇÜ TEKNİĞİ ile ilgili maddeleri sıralayın yani",
+      "before": {
+        "golden_src": false,
+        "recall": 0.0968
+      },
+      "gap_status_open": "open",
+      "gap_status_taught": "teaching",
+      "retest_verdict": "correct",
+      "gap_status_after_retest": "closed",
+      "runtime_unit_now_retrievable": true,
+      "seconds": 32.3
+    },
+    {
+      "id": "S014072",
+      "specialty": "oral_diagnosis_radiology",
+      "question": " Atom cekirdeginde “proton” adi kavramini tanimlayin ya?",
+      "before": {
+        "golden_src": false,
+        "recall": 0.1463
+      },
+      "gap_status_open": "open"
+    }
+  ],
+  "summary": {
+    "cycles": 3,
+    "taught": 2,
+    "gap_closed_or_retest": 1,
+    "taught_unit_now_retrievable": 2
+  }
+}
