@@ -107,9 +107,10 @@ def run_learn(questions: list[dict], key: dict, out: str) -> None:
                     SpecialistKnowledgeUnit.specialty == spec,
                     SpecialistKnowledgeUnit.origin == "runtime").order_by(
                     SpecialistKnowledgeUnit.id.desc()).limit(6)).all()
-                cyc["taught_units"] = [{"statement": u.statement[:160],
-                                        "topic": u.topic[:80],
-                                        "status": u.status} for u in taught_units]
+                # HELD-OUT DISİPLİNİ: öğretim birimlerinin İÇERİĞİ (statement) repoya
+                # yazılmaz (test_examiner_integrity); yalnız sayı/öznitelik kalır.
+                cyc["taught_unit_count"] = len(taught_units)
+                cyc["taught_topics"] = [u.topic[:80] for u in taught_units[:6]]
             except Exception as exc:
                 cyc["teach_error"] = f"{type(exc).__name__}: {exc}"[:200]
                 report["cycles"].append(cyc)
@@ -120,7 +121,8 @@ def run_learn(questions: list[dict], key: dict, out: str) -> None:
                 session.commit()
                 cyc.update({
                     "retest_verdict": getattr(record, "verdict", None),
-                    "retest_answer": (getattr(record, "agent_answer", "") or getattr(record, "answer", "") or "")[:400],
+                    # HELD-OUT: retest yanıtı (öğretilen anahtar içeriğinin
+                    # yansıması olabilir) repoda tutulmaz — yalnız hüküm.
                     "gap_status_after_retest": gap.status,
                 })
             except Exception as exc:
@@ -133,7 +135,9 @@ def run_learn(questions: list[dict], key: dict, out: str) -> None:
                                                 runtime_session=session)
                 runtime_hits = [it for it in items if it.origin == "runtime"]
                 cyc["runtime_unit_now_retrievable"] = bool(runtime_hits)
-                cyc["runtime_hit_statements"] = [it.statement[:120] for it in runtime_hits[:3]]
+                # HELD-OUT: erişilen birim metinleri (runtime_hit_statements) repoda
+                # tutulmaz — yalnızca erişilebilirlik gerçeği kalır.
+                cyc["runtime_hit_count"] = len(runtime_hits)
             except Exception as exc:
                 cyc["verify_error"] = f"{type(exc).__name__}: {exc}"[:200]
             cyc["seconds"] = round(time.time() - t0, 1)
