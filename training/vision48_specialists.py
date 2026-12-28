@@ -541,35 +541,114 @@ def main():
     p.add_argument("--epochs", type=int, default=80)
     p.add_argument("--imgsz", type=int, default=960)
     p.add_argument("--batch", type=int, default=4)
-    p.add_argument("--holdout", default=str(Path(__file__).resolve().parent.parent / "evaluation" / "vision" / "locked_holdout_hashes_564.txt"),
-                   help="locked holdout SHA-256 file (fail-closed: training refuses to start without it)")
+    repo_root = Path(__file__).resolve().parent.parent
+    p.add_argument(
+        "--holdout",
+        default=str(repo_root / "evaluation" / "vision" / "locked_holdout_hashes_654_v2.txt"),
+        help="active 654-image locked holdout hash file; historical lock_v1_564 is rejected",
+    )
+    p.add_argument(
+        "--holdout-manifest",
+        default=str(repo_root / "evaluation" / "vision" / "locked_holdout_version_manifest.json"),
+        help="version manifest used to prove that --holdout is the active locked pool",
+    )
     args = p.parse_args()
 
     random.seed(42)
     holdout_path = Path(args.holdout)
+    holdout_manifest_path = Path(args.holdout_manifest)
     if not holdout_path.is_file():
-        raise SystemExit(f"HOLDOUT REQUIRED: {holdout_path} not found — the 564 locked test-pool hashes must be supplied; training is refused (leakage discipline, issue #287)")
-    holdout, holdout_file_sha = load_holdout_hashes(holdout_path)
+        raise SystemExit(f"HOLDOUT REQUIRED: active lock file {holdout_path} not found; training is refused (issue #287)")
+    try:
+        holdout, holdout_file_sha, holdout_version = load_active_holdout(
+            holdout_path, holdout_manifest_path
+        )
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from exc
     ws = Path(args.workspace); data_out = ws/"prepared_datasets"; runs = ws/"runs"; export = ws/"export"; cache = ws/"cache"
     for d in (data_out, runs, export, cache): d.mkdir(parents=True, exist_ok=True)
-    manifest = {"workspace": str(ws), "holdout_file": str(holdout_path), "holdout_file_sha256": holdout_file_sha, "holdout_hash_count": len(holdout), "tracks": {}}
+    manifest = {
+        "workspace": str(ws),
+        "holdout_file": str(holdout_path),
+        "holdout_file_sha256": holdout_file_sha,
+        "holdout_hash_count": len(holdout),
+        "holdout_version": holdout_version,
+        "holdout_status": "ACTIVE",
+        "tracks": {},
+    }
 
     if args.track in {"A", "all"}:
         exclusions_a: list = []
         apico_ood: list = []
         yaml_a, stats_a = prepare_31(data_out, holdout=holdout, exclusions=exclusions_a)
-        stats_apico = prepare_apico(data_out / "track_A_core31", holdout=holdout, exclusions=exclusions_a, ood_holdout=apico_ood)
-        yaml_a = write_yaml(data_out / "track_A_core31", NAMES31)  # apico birleşimi sonrası yeniden yaz
-        rows_a = build_train_manifest(data_out/"track_A_core31")
+        apico_ood_root = data_out / "track_A_apico_ood"
+        stats_apico = prepare_apico(
+            data_out / "track_A_core31",
+            holdout=holdout,
+            exclusions=exclusions_a,
+            ood_holdout=apico_ood,
+            ood_root=apico_ood_root,
+        )
+        yaml_a = write_yaml(data_out / "track_A_core31", NAMES31)
+        rows_a = build_train_manifest(data_out / "track_A_core31")
         verdict_a = assert_no_holdout_leak(rows_a, holdout, label="track_A_core31")
-        (export/"train_manifest_track_A.json").write_text(json.dumps(rows_a, ensure_ascii=False), encoding="utf-8")
-        (export/"holdout_exclusions_track_A.json").write_text(json.dumps(exclusions_a, ensure_ascii=False, indent=1), encoding="utf-8")
-        (export/"apico_ood_holdout.json").write_text(json.dumps({
-            "note": "apico_715 test split — ASLA eğitime girmedi; ENDO_POST OOD doğrulama havuzu (GT kutulu)",
-            "class_map": {"0": "ENDO_POST"}, "rows": apico_ood,
+        ood_manifest = build_train_manifest(apico_ood_root)
+        ood_verdict = assert_no_holdout_leak(ood_manifest, holdout, label="apico_715_ood")
+        train_hashes = {row["sha256"] for row in rows_a}
+        ood_hashes = {row["sha256"] for row in ood_manifest}
+        train_ood_overlap = sorted(train_hashes & ood_hashes)
+        if train_ood_overlap:
+            raise RuntimeError(
+                f"OOD_LEAK: {len(train_ood_overlap)} apico_715 test image(s) also occur in Track A train/valid/test"
+            )
+        if len(ood_manifest) != stats_apico["ood_holdout_images"]:
+            raise RuntimeError("OOD_MANIFEST_COUNT_MISMATCH: OOD copied-image count does not match its manifest")
+        (export / "train_manifest_track_A.json").write_text(
+            json.dumps(rows_a, ensure_ascii=False), encoding="utf-8"
+        )
+        (export / "apico_ood_manifest.json").write_text(
+            json.dumps(ood_manifest, ensure_ascii=False), encoding="utf-8"
+        )
+        (export / "holdout_exclusions_track_A.json").write_text(
+            json.dumps(exclusions_a, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+        (export / "apico_ood_holdout.json").write_text(json.dumps({
+            "note": "apico_715 original test split; kept outside training data and scored separately",
+            "class_map": {"0": "ENDO_POST"},
+            "rows": apico_ood,
+            "leakage_verdict": ood_verdict,
+            "train_ood_overlap": len(train_ood_overlap),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
-        train_or_resume(yaml_a, runs/"vision48_core31_v3", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
-        manifest["tracks"]["A"] = {"stats": stats_a, "apico": stats_apico, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v3", export, "vision48_core31v3_best.pt", yaml_a, args.imgsz)}
+        ood_yaml = write_ood_yaml(apico_ood_root, NAMES31)
+
+        train_or_resume(
+            yaml_a, runs / "vision48_core31_v3",
+            epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
+        )
+        train_result = export_run(
+            runs / "vision48_core31_v3", export, "vision48_core31v3_best.pt", yaml_a, args.imgsz
+        )
+        best_checkpoint = train_result.get("export_best")
+        if best_checkpoint and Path(best_checkpoint).is_file():
+            ood_result = evaluate_ood_checkpoint(
+                Path(best_checkpoint), ood_yaml, imgsz=args.imgsz,
+                image_count=len(ood_manifest), annotation_count=stats_apico["ood_boxes"],
+            )
+            (export / "apico_ood_metrics.json").write_text(
+                json.dumps(ood_result, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        else:
+            ood_result = {"status": "not_evaluated_no_best_checkpoint"}
+        manifest["tracks"]["A"] = {
+            "stats": stats_a,
+            "apico": stats_apico,
+            "leakage_verdict": verdict_a,
+            "ood_leakage_verdict": ood_verdict,
+            "train_ood_overlap": len(train_ood_overlap),
+            "excluded_holdout_images": len(exclusions_a),
+            "result": train_result,
+            "apico_ood_evaluation": ood_result,
+        }
 
     if args.track in {"B", "all"}:
         exclusions_b: list = []
