@@ -170,9 +170,10 @@ SOURCES = {
             "Catalog locator corrected from unrelated/stale DOI 10.17632/3p6rbrp8yb.2. "
             "FILE_DOWNLOADED, annotation counts and SHA-256 are still unverified; do not "
             "mark TRAIN_ELIGIBLE until the exact v3 archive, XML labels, license and hashes "
-            "are audited."
+            "are audited. The artifact license has not been independently reconciled with "
+            "the conflicting secondary catalog metadata; keep the lane UNKNOWN meanwhile."
         ),
-        license_lane="commercial_ok",
+        license_lane="unknown",
     ),
     "oral_mamba_3365": TrainingSource(
         key="oral_mamba_3365",
