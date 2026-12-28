@@ -144,13 +144,27 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
             lane = VALIDATION_TARGETS[code].lane
             self.assertIn(lane, {"pinned_direct", "ready_candidate", "composed_candidate", "train_required"})
             payload = {"status": "ok", "images": [{"ok": True, "modality": "PANORAMIC", "engine": "e",
-                        "findings": [{"finding_code": code, "confidence": 0.6}]}]}
+                        "source_image_id": "panoramic:1:p.jpg",
+                        "findings": [{"finding_code": code, "confidence": 0.6, "source_motor": "findings9"}]}]}
             bundle = clinical_evidence_bundle(payload)
             status = bundle["images"][0]["clinical_evidence"][0]["verification_status"]
             if lane == "pinned_direct":
+                # findings9 pinned checkpoint + PANORAMIC → PINNED yalnız provenance
+                # eşleşmesiyle (_v2 sözleşmesiyle aynı; sahte motor UNVALIDATED +
+                # withheld reason döner, CodeRabbit #286 madde 5 sertleştirmesi).
                 self.assertEqual(status, "PINNED_DIRECT_BASELINE")
             else:
                 self.assertEqual(status, "UNVALIDATED_IMPLEMENTED_STRATEGY")
+            # Negatif savunma (koordinatör eklemesi): pinned_direct lane'inde motor
+            # provenance'ı YOKSA durum asla PINNED_DIRECT_BASELINE olamaz — motor adı
+            # yürütme kanıtı değildir; UNVALIDATED döner.
+            payload_no_motor = {"status": "ok", "images": [{"ok": True, "modality": "PANORAMIC",
+                                "engine": "e", "source_image_id": "panoramic:1:p.jpg",
+                                "findings": [{"finding_code": code, "confidence": 0.6}]}]}
+            bundle_no_motor = clinical_evidence_bundle(payload_no_motor)
+            item = bundle_no_motor["images"][0]["clinical_evidence"][0]
+            if lane == "pinned_direct":
+                self.assertEqual(item["verification_status"], "UNVALIDATED_IMPLEMENTED_STRATEGY")
 
     def test_license_gate_reports_non_commercial_blockers(self):
         gate = commercial_license_gate()

@@ -2222,13 +2222,23 @@ def init_db():
                     conn.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN vision_snapshot_json TEXT')
         # Sorgulama katmanı (challenger) denetim kayıtları: mevcut satırları
         # bozmayan ek sütun (SpecialistConsultation.challenger_json).
+        # Guard: tablo bu aşamada henüz YOKSA (minimal dağıtım/fixture DB'lerinde
+        # specialists migration'ı çalışmamış olabilir) sütun eklenmez ve init_db
+        # patlamaz; tabloyu specialist migrate'i oluşturur, sonraki init_db
+        # turunda sütun sorunsuz eklenir.
         if dialect == "postgresql":
-            conn.exec_driver_sql('ALTER TABLE "specialistconsultation" ADD COLUMN IF NOT EXISTS challenger_json TEXT')
+            challenger_table = conn.exec_driver_sql(
+                "SELECT to_regclass('public.specialistconsultation')").fetchone()
+            if challenger_table and challenger_table[0]:
+                conn.exec_driver_sql('ALTER TABLE "specialistconsultation" ADD COLUMN IF NOT EXISTS challenger_json TEXT')
         else:
-            challenger_cols = {row[1] for row in conn.exec_driver_sql(
-                'PRAGMA table_info("specialistconsultation")').fetchall()}
-            if "challenger_json" not in challenger_cols:
-                conn.exec_driver_sql('ALTER TABLE specialistconsultation ADD COLUMN challenger_json TEXT')
+            challenger_table = conn.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='specialistconsultation'").fetchone()
+            if challenger_table:
+                challenger_cols = {row[1] for row in conn.exec_driver_sql(
+                    'PRAGMA table_info("specialistconsultation")').fetchall()}
+                if "challenger_json" not in challenger_cols:
+                    conn.exec_driver_sql('ALTER TABLE specialistconsultation ADD COLUMN challenger_json TEXT')
         if dialect == "postgresql":
             conn.exec_driver_sql('ALTER TABLE "supportticket" ADD COLUMN IF NOT EXISTS source_type VARCHAR NOT NULL DEFAULT \'SUPPORT\'')
             conn.exec_driver_sql('ALTER TABLE "supportticket" ADD COLUMN IF NOT EXISTS source_id INTEGER')

@@ -222,12 +222,32 @@ class Team30BridgeTests(unittest.TestCase):
         self.assertEqual(by_id["e:history"].data_state, ClinicalDataState.HISTORICAL)
 
     def test_diarization_verified_is_blocked_not_fabricated(self):
+        # İki katmanlı savunmanın bütünü doğrulanır:
+        # (1) PYDANTİC YAPIM-ANI validator'ü DIARIZATION_VERIFIED'ı reddeder
+        #     (ai_motor/contracts.py — aynı iddia test_schema11_integrity'te ayrıca
+        #     sabittir; burada tekrar kanıtlanır).
+        # (2) Girdi herhangi bir doğrulamasız yoldan (ör. deserializasyon/dict)
+        #     bundle'a sızarsa KÖPRÜ katmanı kendisi savunur: fact üretmez,
+        #     gerekçeyle unmapped listesine yazar.
+        from pydantic import ValidationError
+
         from ai_motor.contracts import SpeakerAttribution
 
-        bundle = self._bundle([_team30_entry(
-            speaker_attribution=SpeakerAttribution.DIARIZATION_VERIFIED,
-        )])
-        facts, _, unmapped = facts_from_team30_bundle(bundle)
+        with self.assertRaises(ValidationError):
+            _team30_entry(speaker_attribution=SpeakerAttribution.DIARIZATION_VERIFIED)
+
+        entry_dict = dict(
+            entry_id="voice_exam.extraction:0",
+            source="VOICE_EXAM_EXTRACTION",
+            field="medications",
+            entry_kind="FACT",
+            quote="warfarin kullanıyorum",
+            speaker="PATIENT",
+            speaker_attribution="DIARIZATION_VERIFIED",
+            data_state="CURRENT",
+            verification_status="QUOTE_ANCHORED",
+        )
+        facts, _, unmapped = facts_from_team30_bundle({"entries": [entry_dict]})
         self.assertEqual(facts, [])
         self.assertEqual(len(unmapped), 1)
         self.assertIn("speaker_attribution", unmapped[0])

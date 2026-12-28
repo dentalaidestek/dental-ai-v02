@@ -30,7 +30,8 @@ class SpecialistFactContextTests(unittest.TestCase):
         )
         rendered = "\n".join(_fact_lines([fact]))
         for expected in (
-            "speaker=family", "GEÇMİŞ", "AİLE KONUŞMACISI",
+            # 00'ın kanıt-bağlamı etiketleri (clinical_evidence._fact_lines):
+            "konuşmacı=family", "GEÇMİŞ", "AİLE KONUŞMACISI",
             "FDI=36", "timestamp=00:12.4", "source_reference=voice_exam:entry-42", "uncertainty_level=HIGH",
             "belirsizlik_notu=Hekim teyidi gerekli", "provenance=Aile öyküsü beyanı",
             "ONAYSIZ / MODEL-ÇIKIMLI",
