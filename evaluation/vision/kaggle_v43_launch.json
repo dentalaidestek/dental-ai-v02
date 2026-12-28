@@ -1,7 +1,7 @@
 {
  "schema": 12,
  "record_type": "V4.3 COMPLETE + specialists training COMPLETE + LOCKED-POOL EVAL LAUNCHED (dentalai-vision48-specialists-eval-v1 v1, queued at 2026-12-28T07:36Z) — old-vs-new comparison pending; no metric published until the eval run completes",
- "updated_utc": "2026-12-28T16:37:08Z",
+ "updated_utc": "2026-12-28T19:02:10Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -152,6 +152,10 @@
   {
    "stage": "schema 12 (this record)",
    "fact": "specialists-eval-v1 kernel ended ERROR: its own fail-closed guard aborted the run (locked pool 435 cases / 426 unique hashes < 525 required; V4.3 v2 pool was 564 hashes). train-overlap=0 and both checkpoint SHA-256 matches verified at artifact level, but the ANY-guard-fail rule blocks all metric publication. Old-vs-new comparison NOT produced (track cells null). Blocker reported to issue #287."
+  },
+  {
+   "stage": "schema 12 (eval kernel v2 relaunch)",
+   "fact": "v1 ERROR root cause found and proven (mount-layout change -> YOLO+COCO records merged -> declared names map collapsed -> kaggle31 negatives lost -> pool 435<525 fail-closed). Kernel version 2 pushed with merge names-union fix + baseline 15+15 hard guard for the 4 covered targets. QUEUED at 19:01:06Z. No metric published."
   }
  ],
  "continuation_protocol": {
@@ -270,6 +274,30 @@
     "target_results_specialists.json": "64fa085bd745a61975aa20d3e5c10d7bd123b70fc875523d1be238675b3f5f98"
    }
   },
-  "metric_publication": "BLOCKED — fail-closed: locked pool guard failed; no TP/FN/recall/specificity number is published from this run"
+  "metric_publication": "BLOCKED — fail-closed: locked pool guard failed; no TP/FN/recall/specificity number is published from this run",
+  "relaunch": {
+   "kernel_version": 2,
+   "pushed_utc": "2026-12-28T19:00:36Z",
+   "first_status_probe": "queued @ 2026-12-28T19:01:06Z",
+   "root_cause_diagnosis": "evaluation/vision/kaggle_specialists_eval_v1_pool_rebuild_diagnosis.md",
+   "fixes": [
+    "cell 4 merge_annotation_records: names artik birlesen kayitlarin BILDIRILEN sinif haritalarinin birliginden kurulur (v1: yalniz kutusu olan siniflar -> kaggle31 negatifleri sifirlandi)",
+    "cell 8: 4 kapsanan hedefin havuzu V4.3 v2 kontrol kosusu manifestinden sabitlendi (15+15 polarity,sha256 cifti birebir olmak ZORUNDA; degilse fail-closed)",
+    "cell 8: run_summary pool_vs_v2_run shared/missing/new bilgisel raporu (DENTEX kaymasi dürüstçe kaydedilir)"
+   ],
+   "guards_unchanged": [
+    "locked>=525",
+    "train-overlap=0",
+    "checkpoint SHA-256 fail-closed"
+   ],
+   "unit_test": "local synthetic merge test: v1 behavior loses CROWN negative (ids=0), v2 fix restores it; positives and labels unchanged",
+   "expected": "pool ~570 cases / ~564 unique; 4 covered targets exactly baseline 15+15; metric publication still blocked until guards verified",
+   "probe_history": [
+    {
+     "utc": "2026-12-28T19:01:06Z",
+     "status": "queued"
+    }
+   ]
+  }
  }
 }

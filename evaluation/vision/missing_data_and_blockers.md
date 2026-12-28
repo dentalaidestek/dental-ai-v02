@@ -185,3 +185,16 @@ aday hipotez, kanıtlanmadı). Yeniden koşu öncesi şart: pool-rebuild hücrel
 kopyasıyla birebir diff'i ve havuz kısalığının kaynağının bulunması. Kanıt dosyaları
 SHA-256 ile `kaggle_v43_launch.json` (şema 12) içine işlendi.
 
+**GÜNCELLEME — KÖK NEDEN BULUNDU + v2 Fırlatıldı (2026-12-28T19:00Z).** Pool-rebuild kodu
+V4.3 v2 ile bayt bayt aynıydı; fark dataset MOUNT düzenindeydi (`/kaggle/input/<slug>/` →
+`/kaggle/input/datasets/<owner>/<slug>/`). Yeni düzende kaggle31'in YOLO+COCO kayıtları aynı
+görüntülere çözümlendi; merge `names` haritasını yalnız kutusu olan sınıflara daraltınca
+kaggle31'in 12 PANORAMIC hedefteki negatif katkısı sıfırlandı (v2: 27.864 kayıt → eval: 13.932;
+"Unique Case" 179.291 → 52.711; NEG 12.857→0 vb.) → havuz 435 → guard durdurdu (fail-closed
+çalıştı). Düzeltme: **kernel sürüm 2** fırlatıldı — merge bildirilen sınıf BİRLİĞİNİ koruyor +
+4 kapsanan hedefin havuzu V4.3 v2 manifestinden sabitlendi (15+15 birebir değilse yine
+fail-closed). Yerel birim testi geçti; çekirdek vision paketi 26/26 yeşil. Kanıt:
+`kaggle_specialists_eval_v1_pool_rebuild_diagnosis.md`. Sürüm 2 kuyrukta (19:01:06Z); sonuç
+guard'lar doğrulanmadan metrik yayımlanmayacak. Ayrıca not: DENTEX yine kaymış (v2'deki 15
+DEEP_CARIES pozitifi birebir değişmiş) — kapsanan 4 hedefi etkilemiyor, bilgi amaçlı raporlanacak.
+
