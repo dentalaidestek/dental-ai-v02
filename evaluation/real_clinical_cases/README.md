@@ -20,8 +20,9 @@ Makale başlıkları tanıyı veya tedaviyi doğrudan ele verebildiği için tes
 
 | Dosya | İçerik | Repoda mı |
 |---|---|---|
-| `cases_500.jsonl` | 500 gerçek vakanın TEST GİRDİSİ: `id`, `title`, `question` (Türkçe hasta anlatımı, `eval/benchmark/cases_multi.jsonl` ile aynı form), `patient` (yaş/cinsiyet), `input` (yapılandırılmış sunum: şikayet, öykü, klinik bulgular, görüntüleme bulguları, endikasyon, tıbbi öykü/ilaç/alerji), `source` (PMID/DOI/journal/yıl) | **EVET** |
+| `cases_500.jsonl` | 500 PubMed bağlantılı vaka adayının TEST GİRDİSİ: `id`, `title`, `question` (Türkçe hasta anlatımı, `eval/benchmark/cases_multi.jsonl` ile aynı form), `patient` (yaş/cinsiyet), `input` (yapılandırılmış sunum: şikayet, öykü, klinik bulgular, görüntüleme bulguları, endikasyon, tıbbi öykü/ilaç/alerji), `source` (PMID/DOI/journal/yıl) | **EVET** |
 | `stats.json` | Seçim istatistikleri: uzmanlık dağılımı, yaş/cinsiyet, MeSH sorgu dağılımı, vision kodu kapsamı, elenme nedenleri | **EVET** |
+| `source_verification_status_20261228.json` | Yapısal kontrol durumu ve canlı PubMed doğrulamasının yeniden yapılmadığına ilişkin manifest | **EVET** |
 | **Cevap anahtarı** (teşhis/tedavi/diferansiyel/uzmanlık/vision kodları) | `gold` kayıtları | **HAYIR — repoya asla işlenmez** (held-out disiplini; aşağıda) |
 
 ### Cevap anahtarı (gold) ve sızıntı sınırı
