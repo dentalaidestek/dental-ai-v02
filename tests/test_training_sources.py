@@ -45,6 +45,14 @@ class TrainingSourceTests(unittest.TestCase):
                     "oral_lesion_malignancy_80x80"):
             self.assertIn(key, commercial)
 
+    def test_mendeley_panorama_candidate_stays_out_of_commercial_pool_until_audited(self):
+        source = SOURCES["panoramic_apical_3926"]
+        self.assertEqual(source.license_lane, "unknown")
+        self.assertNotIn("panoramic_apical_3926",
+                         {item.key for item in commercial_training_sources()})
+        self.assertNotIn("panoramic_apical_3926",
+                         {item.key for item in automatic_sources()})
+
     def test_specialist_tracks_do_not_retrain_existing_nine_as_outputs(self):
         pinned = {
             "MISSING_TOOTH", "IMPACTED_TOOTH", "FILLING", "CROWN", "BRIDGE",
