@@ -1,7 +1,7 @@
 {
- "schema": 9,
+ "schema": 10,
  "record_type": "V4.3 COMPLETE + CORRECTION: metric/table reproduction identical, but pool IDENTITY drifts 6/564 (dentex substitution) — recorded with case detail; ordered leakage audit: no train material in output",
- "updated_utc": "2026-12-27T23:40:00Z",
+ "updated_utc": "2026-12-28T02:15:00Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -37,7 +37,7 @@
   "current_version": 2,
   "version_1": "ERROR at 2026-12-27T22:21Z — kagglehub BackendError (cannot attach new datasets in non-interactive sessions); root cause + fix: evaluation/vision/kaggle_specialists_v1_failure_analysis.md",
   "version_2_pushed_utc": "2026-12-27T22:35:30Z",
-  "version_2_status_at_write_time": "running (since 2026-12-27T22:54:08Z, authenticated probe)",
+  "version_2_status_at_write_time": "COMPLETE",
   "v2_fix": "dataset attached at push (dataset_sources) + DENTALAI_KAGGLE31_INPUT_DIR attached-input env override (fail-closed) — branch 749da9bb, tests 80/80 green",
   "embedded_provenance_v2": {
    "vision48_specialists_py_sha256": "65857f998343ebbe9f1b94e6a889f2de8c159b8e861f8590971342e5df897e85",
@@ -61,9 +61,84 @@
    "enableInternet": true,
    "machineShape": "NvidiaTeslaT4",
    "currentVersionNumber": 2
+  },
+  "final_status": "complete",
+  "completed_utc_approx": "2026-12-28T01:40Z",
+  "wall_clock_minutes": 165,
+  "probe_history_v2_final": [
+   "2026-12-27T22:35:30Z — queued (push)",
+   "2026-12-27T22:54:08Z — RUNNING",
+   "2026-12-28T01:40:02Z — COMPLETE (authenticated probe)"
+  ],
+  "results": {
+   "track_A": {
+    "run": "vision48_core31_v2",
+    "best_pt": "vision48_core31_best.pt",
+    "best_pt_sha256": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad",
+    "map50": 0.509,
+    "map50_95": 0.252,
+    "map75": 0.216,
+    "valid_images": 404,
+    "valid_boxes": 1118,
+    "per_class_map50": {
+     "RESIDUAL_ROOT": 0.735,
+     "ORTHODONTIC_APPLIANCE": 0.64,
+     "BONE_LOSS_GENERIC": 0.492
+    },
+    "data_insufficient_classes": [
+     "TOOTH_FRACTURE(5)",
+     "ROOT_RESORPTION_GENERIC(3)",
+     "CYST_HELPER(4)",
+     "BONE_DEFECT_HELPER(1)",
+     "PRIMARY_TOOTH_HELPER",
+     "MANDIBULAR_CANAL_HELPER",
+     "ENDO_POST"
+    ],
+    "excluded_holdout_images": 347,
+    "train_manifest": "evaluation/vision/kaggle_specialists_v2_train_manifest_track_A.json",
+    "train_manifest_sha256": "ee710982f43fee4a0ede8a480fddce0b2a97273d0499701642136e4c8368a914",
+    "leakage_verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE (2958 hashed / 2952 unique / 6 internal duplicates / overlap=0)"
+   },
+   "track_B": {
+    "run": "vision48_zenodo14_v2",
+    "best_pt": "vision48_zenodo14_best.pt",
+    "best_pt_sha256": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771",
+    "map50": 0.376,
+    "map50_95": 0.161,
+    "map75": 0.114,
+    "valid_images": 94,
+    "valid_boxes": 546,
+    "per_class_map50": {
+     "RESIDUAL_ROOT": 0.626,
+     "ORTHODONTIC_APPLIANCE": 0.453,
+     "FURCATION_BONE_LOSS": 0.338,
+     "APICAL_SURGERY": 0.352,
+     "BONE_LOSS_GENERIC": 0.142
+    },
+    "data_insufficient_classes": [
+     "ROOT_RESORPTION_GENERIC (0 valid boxes)",
+     "APICAL_SURGERY (1 valid image - not a claim)"
+    ],
+    "excluded_holdout_images": 0,
+    "train_manifest": "evaluation/vision/kaggle_specialists_v2_train_manifest_track_B.json",
+    "train_manifest_sha256": "2443ed2a50a37edf8ee739a2c2201d2251ecfd02ec7a611a87e9356c4560df97",
+    "leakage_verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE (1152 hashed / 1025 unique / 127 source-internal duplicates / overlap=0)"
+   }
+  },
+  "training_run_facts": {
+   "epochs": 80,
+   "both_tracks_full_epochs": true,
+   "early_stop": false,
+   "gpu": "Tesla T4 (14912 MiB visible)",
+   "cpu_cores": 4,
+   "torch": "2.11.0+cu130",
+   "ultralytics": "8.4.263",
+   "python": "3.13.16",
+   "track_a_train_minutes": 88,
+   "track_b_train_minutes": 48
   }
  },
- "unknown_no_train_manifest": "OPEN — closes only when a real TRAIN manifest from the specialists kernel passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE (564 locked hashes). No metric publication before that.",
+ "unknown_no_train_manifest": "CLOSED FOR THE SPECIALIST TRAINING LINE (2026-12-28T02:15Z): both per-track train manifests passed scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE (overlap=0 vs the filed 564 locked hashes; audit reports filed). Any FUTURE training material must still be audited the same way before metrics are published.",
  "release_gates": "no main merge; no production/Modal/migration/feature-flag change; PR #290 DRAFT",
  "history": [
   {
@@ -76,5 +151,6 @@
   "on_complete": "scripts/kaggle_kernel_completion_handler.py <slug> <outdir>: status verify + output download + SHA-256 + manifest audits vs filed 564 holdout",
   "session_recycle_note": "If this session is recycled: token re-supply needed from owner; kernel keeps running on Kaggle; all evidence files live in this repo and /home/z/my-project/work; branch ai-motor/10-kaggle-vision-20261227 carries the full history",
   "unknown_no_train_manifest": "OPEN — closes only when a specialists TRAIN manifest passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE against evaluation/vision/locked_holdout_hashes_564.txt (note the 6-hash v2 pool identity nuance recorded in kaggle_v43_v2_pool_identity_audit.json — training exclusion uses the FILED 564; the 6 substituted hashes are dentex images, not present in either specialist training source by construction)"
- }
+ },
+ "next_measurable_deliverable": "Locked-pool re-run: run the SAME 564-hash locked pool through the two new best.pt checkpoints and produce the old-vs-new comparison via compare_reports; then per-class data-gap closing (7 Track-A classes + 2 Track-B classes are DATA_INSUFFICIENT)."
 }
