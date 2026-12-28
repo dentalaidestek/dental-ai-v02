@@ -75,6 +75,8 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
             row = json.loads(line)
             item = KnowledgeItem(
                 specialty=file.parent.name,
+                topic=row.get("topic") or "",
+                subtopic=row.get("subtopic") or "",
                 unit_kind=row["unit_kind"],
                 source_file=row["source_file"],
                 source_section=row["source_section"],
@@ -82,7 +84,6 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
                 statement=row["statement"],
                 details=row.get("details") or "",
                 origin=row.get("origin") or "notes",
-                source_id=row.get("source_id") or "",
             )
             assert item.is_bibliographic_only
             assert item.clinical_use is False
