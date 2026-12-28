@@ -1,7 +1,7 @@
 """Ekip 10 — vision48_specialists.py holdout-leakage guards (regression tests).
 
-Coordination order (issue #287, 2026-12-27): the 564 locked holdout image hashes
-are the LOCKED TEST POOL and must never enter any training/validation pool.
+Coordination order (issue #287, 2026-12-28): lock_v2_654 is the ACTIVE locked
+holdout. lock_v1_564 is archived and must be rejected for all new training.
 vision48_specialists.py must (1) exclude holdout images during split remapping,
 (2) fail-closed when the holdout file is missing, and (3) refuse to train when
 the prepared train manifest still intersects the holdout set.
@@ -20,6 +20,7 @@ from PIL import Image
 
 from training.vision48_specialists import (
     assert_no_holdout_leak,
+    load_active_holdout,
     load_holdout_hashes,
     remap_split,
 )
@@ -139,6 +140,24 @@ if __name__ == "__main__":
 
 
 
+class ActiveHoldoutVersionTests(unittest.TestCase):
+    def test_new_training_uses_manifest_pinned_active_654_pool(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        holdout_path = repo_root / "evaluation" / "vision" / "locked_holdout_hashes_654_v2.txt"
+        manifest_path = repo_root / "evaluation" / "vision" / "locked_holdout_version_manifest.json"
+        hashes, file_sha, version = load_active_holdout(holdout_path, manifest_path)
+        self.assertEqual(version, "lock_v2_654")
+        self.assertEqual(len(hashes), 654)
+        self.assertEqual(file_sha, "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034")
+
+    def test_archived_564_pool_is_rejected_for_new_training(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        old_path = repo_root / "evaluation" / "vision" / "locked_holdout_hashes_564.txt"
+        manifest_path = repo_root / "evaluation" / "vision" / "locked_holdout_version_manifest.json"
+        with self.assertRaisesRegex(RuntimeError, "STALE HOLDOUT REFUSED"):
+            load_active_holdout(old_path, manifest_path)
+
+
 class ApicoAugmentationTests(unittest.TestCase):
     """v3 eğitim takviyesi (apico_715 → ENDO_POST) sözleşme testleri."""
 
@@ -171,11 +190,14 @@ class ApicoAugmentationTests(unittest.TestCase):
             (track_out / "train" / "images").mkdir(parents=True)
             (track_out / "train" / "labels").mkdir(parents=True)
             ood: list = []
+            ood_root = root / "track_A_apico_ood"
             env = {"DENTALAI_APICO_INPUT_DIR": str(src)}
             old = {k: os.environ.get(k) for k in env}
             os.environ.update(env)
             try:
-                stats = v48.prepare_apico(track_out, holdout=set(), exclusions=[], ood_holdout=ood)
+                stats = v48.prepare_apico(
+                    track_out, holdout=set(), exclusions=[], ood_holdout=ood, ood_root=ood_root
+                )
             finally:
                 for k, v in old.items():
                     if v is None:
@@ -199,6 +221,12 @@ class ApicoAugmentationTests(unittest.TestCase):
                 self.assertNotIn(f"apico_{row['image']}", train_names,
                                  "OOD (test bölmesi) görüntüsü eğitim havuzunda olmamalı")
             self.assertEqual(stats["ood_holdout_images"], 2)
+            # OOD images/labels materialize outside Track A's training tree.
+            self.assertEqual(len(list((ood_root / "test" / "images").glob("*.jpg"))), 2)
+            self.assertEqual(len(list((ood_root / "test" / "labels").glob("*.txt"))), 2)
+            self.assertFalse((track_out / "test" / "images" / "te_case0.jpg").exists())
+            # One test negative remains as an empty label file; it is not silently dropped.
+            self.assertEqual((ood_root / "test" / "labels" / "te_case1.txt").read_text(), "")
             # sınıf-0 kutulu OOD satırları GT taşır
             pos_ood = [r for r in ood if r["boxes_yolo"]]
             self.assertTrue(pos_ood and all(b[0] == 3 for r in pos_ood for b in r["boxes_yolo"]))
