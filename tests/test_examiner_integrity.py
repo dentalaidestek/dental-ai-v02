@@ -151,13 +151,6 @@ def _teach_gap_with(monkeypatch, teach_payload: dict):
     """teach_gap'i sahte generate_text ile çalıştırıp DB satırlarını döndürür."""
     import os
     import sys
-    from datetime import timezone
-
-    from sqlmodel.sql.sqltypes import UTCDateTime
-
-    UTCDateTime.process_bind_param = lambda self, value, dialect: (
-        None if value is None else (value if value.tzinfo else value.replace(tzinfo=timezone.utc)))
-
     import app.specialists.examiner as examiner
 
     # examiner.generate_text doğrudan import edilir (from ... import) —
