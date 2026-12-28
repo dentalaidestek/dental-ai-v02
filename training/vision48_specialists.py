@@ -7,8 +7,8 @@ public panoramic sources and trains only missing specialist/helper outputs. Ever
 run writes checkpoints into a persistent workspace and resumes from last.pt.
 
 Leakage discipline (AI-MOTOR/10, order of 2026-12-27 in issue #287):
-    the 564 locked holdout image hashes (evaluation/vision/locked_holdout_hashes_564.txt)
-    are the LOCKED TEST POOL and must never enter any training/validation pool.
+    the ACTIVE 654-image holdout (evaluation/vision/locked_holdout_hashes_654_v2.txt)
+    is the LOCKED TEST POOL. lock_v1_564 is archived and rejected for new training.
     This script fail-closes unless a holdout hash file is supplied, excludes any
     prepared image whose SHA-256 is in the holdout set, writes a full SHA-256 train
     manifest per track, and refuses to train if the manifest still intersects the
