@@ -143,8 +143,15 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
         for code in FINDING_CATALOG:
             lane = VALIDATION_TARGETS[code].lane
             self.assertIn(lane, {"pinned_direct", "ready_candidate", "composed_candidate", "train_required"})
+            from vision_service.readiness import PINNED_DIRECT_FINDINGS
+
+            finding = {"finding_code": code, "confidence": 0.6}
+            # A pinned status requires this result to carry the actual producing
+            # motor identity; a bare finding code is not execution provenance.
+            if code in PINNED_DIRECT_FINDINGS:
+                finding["source_motor"] = PINNED_DIRECT_FINDINGS[code]
             payload = {"status": "ok", "images": [{"ok": True, "modality": "PANORAMIC", "engine": "e",
-                        "findings": [{"finding_code": code, "confidence": 0.6}]}]}
+                        "findings": [finding]}]}
             bundle = clinical_evidence_bundle(payload)
             status = bundle["images"][0]["clinical_evidence"][0]["verification_status"]
             if lane == "pinned_direct":
