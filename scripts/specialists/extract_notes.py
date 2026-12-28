@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Tüm ders notlarından metin çıkarımı (konu envanteri ve matris için temel).
 
-Girdi : /home/z/my-project/notes_raw/<root>/<klasör>/<dosya>
-Çıktı : /home/z/my-project/extracted/<safe_rel>.json
+Girdi : EXTRACT_NOTES_RAW (veya --raw) — örn. <raw_kökü>/<klasör>/<dosya>
+Çıktı : EXTRACT_NOTES_OUT (veya --out) — <safe_rel>.json
         {rel, kind, pages, chars, text, page_texts:[{page,text}],
          slide_titles:[...], headings:[...], method, notes}
+
+Taşınabilirlik sözleşmesi (sahip talimatı 8146521188, Ekip 20 madde ④ — 28.12.2026):
+SABİT KİŞİSEL DİZİN YOKTUR. RAW/OUT yalnızca açık kaynaklardan gelir:
+1) --raw / --out CLI argümanları, 2) EXTRACT_NOTES_RAW / EXTRACT_NOTES_OUT
+ortam değişkenleri. Modül İMPORT edilince hiçbir dizine dokunulmaz (CI
+runner'larında /home gibi yollara yazma izni yoktur); dizinler yalnızca main()
+çalışınca oluşturulur.
 
 Kurallar:
 - PDF: pypdfium2 metin katmanı; ortalama metin çok düşükse sayfa başına sınırlı OCR.
@@ -31,10 +38,18 @@ import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-# Paths are configurable; never assume the original Termux user's home on CI/Render.
+# Yollar yapılandırılabilir; CI/Render'da özgün Termux kullanıcısının evini varsayma.
+# Öncelik: EXTRACT_NOTES_RAW/OUT (bu betiğin adları) → SPECIALIST_RAW/EXTRACTED_ROOT
+# (00 hattının adları) → koşucunun KENDİ evi altında taşınabilir varsayılan.
+# Sabit kişisel dizin (özellikle eski kullanıcının ev kökü) asla geçmez
+# (sahip talimatı 8146521188).
 _PROJECT_ROOT = os.path.join(os.path.expanduser("~"), "my-project")
-RAW = os.getenv("SPECIALIST_RAW_ROOT", os.path.join(_PROJECT_ROOT, "notes_raw"))
-OUT = os.getenv("SPECIALIST_EXTRACTED_ROOT", os.path.join(_PROJECT_ROOT, "extracted"))
+RAW = (os.environ.get("EXTRACT_NOTES_RAW")
+       or os.getenv("SPECIALIST_RAW_ROOT")
+       or os.path.join(_PROJECT_ROOT, "notes_raw"))
+OUT = (os.environ.get("EXTRACT_NOTES_OUT")
+       or os.getenv("SPECIALIST_EXTRACTED_ROOT")
+       or os.path.join(_PROJECT_ROOT, "extracted"))
 OCR_PAGE_LIMIT = 30
 OCR_MIN_CHARS_PER_PAGE = 40
 PPT_TIMEOUT = 120
@@ -42,6 +57,12 @@ PPT_TIMEOUT = 120
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
+
+def configure_paths(raw: str, out: str) -> None:
+    """RAW/OUT'u açıkça ayarlar (CLI bağımsız değişkenlerinden)."""
+    global RAW, OUT
+    RAW = raw
+    OUT = out
 
 
 def safe_rel(path: str) -> str:
@@ -310,7 +331,7 @@ def extract_one(path: str) -> dict:
                 "notes": "desteklenmeyen tür"}
     data["rel"] = rel
     data["status"] = "extracted" if (data["chars"] >= 200 or data.get("slide_titles")) else "failed"
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(os.path.dirname(out_path(rel)) or ".", exist_ok=True)
     with open(out_path(rel), "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False)
     return {"rel": rel, "status": data["status"], "kind": data["kind"],
@@ -319,6 +340,19 @@ def extract_one(path: str) -> dict:
 
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="Ders notu metin çıkarımı (taşınabilir yollar)")
+    parser.add_argument("--raw", default=RAW,
+                        help="girdi kökü (veya EXTRACT_NOTES_RAW / SPECIALIST_RAW_ROOT)")
+    parser.add_argument("--out", default=OUT,
+                        help="çıktı kökü (veya EXTRACT_NOTES_OUT / SPECIALIST_EXTRACTED_ROOT)")
+    args = parser.parse_args()
+    configure_paths(args.raw, args.out)
+    # ProcessPoolExecutor işçileri modülü yeniden import eder (fork/pickle); CLI
+    # argümanları onlara taşınmaz. Yolları ENV'e de yaz — işçiler modül seviyesinde
+    # ENV'den okur (yukarıdaki RAW/OUT tanımı).
+    os.environ["EXTRACT_NOTES_RAW"] = RAW
+    os.environ["EXTRACT_NOTES_OUT"] = OUT
     os.makedirs(OUT, exist_ok=True)
     files = []
     for root, _dirs, names in os.walk(RAW):

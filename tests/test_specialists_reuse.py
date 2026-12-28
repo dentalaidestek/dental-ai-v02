@@ -72,6 +72,56 @@ def test_provider_bridge_reuses_academic_v2_chain():
     assert "provider_budget" in source or "reservation" in source
 
 
+def test_extract_notes_paths_are_portable(tmp_path, monkeypatch):
+    """Sabit kişisel dizin YOK; import dizinlere dokunmaz; yollar ENV/CLI'den gelir.
+
+    Sahip talimatı 8146521188: '/home/z/... sabit yollarını kaldırın; CLI/env ile
+    RAW/OUT yolu verilebilir olsun. Testler tmp_path ile farklı runner dizinlerinde
+    çalışmalı.' CI kanıtı: 768f684e koşusunda shard-2, module-level
+    os.makedirs('/home/z/...') yüzünden PermissionError: '/home/z' ile DÜŞTÜ.
+    """
+    import importlib.util
+    import os
+
+    # 1) ENV temizken import — hiçbir dizine dokunmadan, hata olmadan yüklenmeli;
+    #    varsayılan koşucunun KENDİ evi altındadır (~/my-project/...), /home/z gibi
+    #    sabit kişisel dizin DEĞİLDİR.
+    monkeypatch.delenv("EXTRACT_NOTES_RAW", raising=False)
+    monkeypatch.delenv("EXTRACT_NOTES_OUT", raising=False)
+    monkeypatch.delenv("SPECIALIST_RAW_ROOT", raising=False)
+    monkeypatch.delenv("SPECIALIST_EXTRACTED_ROOT", raising=False)
+    spec = importlib.util.spec_from_file_location(
+        "extract_notes_portability", REPO_ROOT / "scripts" / "specialists" / "extract_notes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # PermissionError OLMAMALI (CI koşucusunda /home/z yok)
+    assert module.RAW and module.OUT  # varsayılan taşınabilir ev kökü
+    assert os.path.expanduser("~") in module.RAW  # koşucunun kendi evi, sabit yol değil
+
+    # 2) Kaynakta sabit kişisel dizin kalmamalı
+    source = (REPO_ROOT / "scripts" / "specialists" / "extract_notes.py").read_text(
+        encoding="utf-8")
+    assert "/home/z" not in source
+
+    # 3) ENV ile yol verme (iki env adı da destekli)
+    monkeypatch.setenv("EXTRACT_NOTES_RAW", str(tmp_path / "env_raw"))
+    monkeypatch.setenv("EXTRACT_NOTES_OUT", str(tmp_path / "env_out"))
+    spec2 = importlib.util.spec_from_file_location(
+        "extract_notes_env", REPO_ROOT / "scripts" / "specialists" / "extract_notes.py")
+    module2 = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(module2)
+    assert module2.RAW.endswith("env_raw") and module2.OUT.endswith("env_out")
+
+    # 4) tmp_path üzerinde uçtan uca: configure_paths + extract_one → çıktı tmp içinde
+    raw = tmp_path / "raw"; raw.mkdir()
+    out = tmp_path / "out"
+    (raw / "notlar.txt").write_text("x", encoding="utf-8")
+    module.configure_paths(str(raw), str(out))
+    summary = module.extract_one(str(raw / "notlar.txt"))
+    assert summary["rel"] == "notlar.txt"
+    out_file = out / "notlar.txt.json"
+    assert out_file.is_file() and out_file.parent == out
+
+
 def test_shared_layer_reads_from_dental_rag_root(tmp_path, monkeypatch):
     """Paylaşılan kanıt katmanı dental_rag kökünden okunur (ikinci kopya kurulmaz)."""
     default_root = knowledge_pack.rag_root().rstrip("/")
