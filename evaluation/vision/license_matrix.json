@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_utc": "2026-12-27T20:33:01Z",
+ "generated_utc": "2026-12-28T14:33:20Z",
  "team": "AI-MOTOR/10 Kaggle Vision",
  "order_reference": "#287 2026-12-27 koordinasyon müdahalesi, Ekip 10 madde 4",
  "policy": {
@@ -557,12 +557,12 @@
   },
   {
    "key": "tufts_tdd_pan",
-   "access": "gated_manual_approval",
-   "acquisition_layer": "gated_manual_approval",
+   "access": "public_kaggle_research",
+   "acquisition_layer": "downloadable_after_manual_fetch",
    "modality": "PANORAMIC",
    "automatic_transport": false,
-   "license_observed": "not observed at artifact",
-   "license_lane": "unknown",
+   "license_observed": "CC BY-NC-SA 3.0 IGO (Kaggle mirror tommyngx, uploader-declared 2026-12-28; official site publishes no license)",
+   "license_lane": "research_only",
    "pool": "non_automatic",
    "locator": "https://tdd.ece.tufts.edu/"
   },

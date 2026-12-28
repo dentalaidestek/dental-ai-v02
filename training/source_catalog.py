@@ -451,7 +451,14 @@ SOURCES = {
         note=(
             "232 OPG (604 augmented) six classes: healthy, caries, impacted, infection, fractured "
             "teeth, broken-down crown/root (BDC/BDR). BDC/BDR yalniz RESIDUAL_ROOT sinyalidir, "
-            "kesin etiket degil. Use original non-augmented only in any locked pool."
+            "kesin etiket degil. Use original non-augmented only in any locked pool. "
+            "CONTENT-VERIFIED 2026-12-28 (dentalopg_232_content_verification.json): 2187/2187 "
+            "dosya SHA-256 API ile birebir; orijinal tespit klasoru 231 etiketli goruntu — "
+            "sinif eslemesi sayisal kanitla cozuldu: 0=caries(118 dosya), 1=infection(23), "
+            "2=impacted(87), 3=FRACTURED(13 dosya/14 kutu), 4=BDC_BDR(51 dosya/98 kutu), "
+            "5=healthy(222); 604 artirilmis etiket 558+23+23 ile teyit. LISANS CATISMASI: "
+            "Mendeley kurumu CC BY 4.0 beyan ediyor, ITU listesi/Data Brief NC — katalog "
+            "muhafazakar siritte kalir, cozum sahibin karari."
         ),
         license_lane="research_only",  # CC BY-NC 4.0 (ITU dataset list + Data Brief 110970)
     ),
