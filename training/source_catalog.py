@@ -158,11 +158,21 @@ SOURCES = {
     ),
     "panoramic_apical_3926": TrainingSource(
         key="panoramic_apical_3926",
-        access="public_mendeley",
-        locator="https://doi.org/10.17632/3p6rbrp8yb.2",
+        access="public_mendeley_download_required",
+        locator="https://data.mendeley.com/datasets/kx52tk2ddj/3",
         modality="PANORAMIC",
         target_signals=("PERIAPICAL_RADIOLUCENCY",),
-        note="3,926 original panoramic radiographs with XML lesion localization, selected from 16,519 radiographs and annotated by three experienced dentists. Use originals only; never mix augmented derivatives into locked holdout.",
+        note=(
+            "Viet Do et al. (2024), Mendeley Data v3, DOI 10.17632/kx52tk2ddj.3. "
+            "Publisher data descriptor reports 3,926 original panoramic JPGs, XML lesion "
+            "annotations and 13,078 augmented derivatives; use originals only and never "
+            "mix augmented derivatives into locked holdout. Mendeley page reports CC BY 4.0. "
+            "Catalog locator corrected from unrelated/stale DOI 10.17632/3p6rbrp8yb.2. "
+            "FILE_DOWNLOADED, annotation counts and SHA-256 are still unverified; do not "
+            "mark TRAIN_ELIGIBLE until the exact v3 archive, XML labels, license and hashes "
+            "are audited."
+        ),
+        license_lane="commercial_ok",
     ),
     "oral_mamba_3365": TrainingSource(
         key="oral_mamba_3365",
