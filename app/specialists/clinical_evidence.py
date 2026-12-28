@@ -197,7 +197,7 @@ def _claim_support(claim: str, sources: list[dict]) -> str:
         return "unsupported"
 
     def _normalized(text: str) -> str:
-        return " ".join(
+        return "".join(
             char if char.isalnum() else " "
             for char in (text or "").casefold()
         ).split()

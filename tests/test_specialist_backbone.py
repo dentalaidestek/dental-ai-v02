@@ -229,6 +229,15 @@ def test_orchestrator_synthesis_failure_uses_legacy_merge(engine, monkeypatch):
     monkeypatch.setattr(backbone, "generate_text", fake_backbone)
     monkeypatch.setattr(orchestrator, "generate_text",
                         lambda **kw: (DRAFT_JSON, "stub:draft"))
+    monkeypatch.setattr(
+        orchestrator, "_build_context",
+        lambda specialty_key, *args, **kwargs: (
+            "kaynak metin",
+            [{"file": f"{specialty_key}.pdf", "section": "Travma",
+              "page": 12, "origin": "notes"}],
+            [],
+        ),
+    )
 
     question = "21 numaralı diş darbe sonrası karardı, ne yapmalıyım?"
     with Session(engine) as session:
