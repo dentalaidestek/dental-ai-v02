@@ -31,8 +31,10 @@ import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-RAW = "/home/z/my-project/notes_raw"
-OUT = "/home/z/my-project/extracted"
+# Paths are configurable; never assume the original Termux user's home on CI/Render.
+_PROJECT_ROOT = os.path.join(os.path.expanduser("~"), "my-project")
+RAW = os.getenv("SPECIALIST_RAW_ROOT", os.path.join(_PROJECT_ROOT, "notes_raw"))
+OUT = os.getenv("SPECIALIST_EXTRACTED_ROOT", os.path.join(_PROJECT_ROOT, "extracted"))
 OCR_PAGE_LIMIT = 30
 OCR_MIN_CHARS_PER_PAGE = 40
 PPT_TIMEOUT = 120
