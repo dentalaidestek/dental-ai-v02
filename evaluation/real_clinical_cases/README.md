@@ -1,0 +1,95 @@
+# Gerçek Klinik Vaka Değerlendirme Seti — 500 PubMed Vakası (`evaluation/real_clinical_cases/`)
+
+Branch `ai-motor/real-eval-cases-20261228` · base `origin/main` @ `adcfe0601b` (V102) · 2026-12-28
+
+## Amaç
+
+Birleşik Klinik Motor'un (ve Ekip 20 uzman ajanlarının) **gerçek yayımlanmış vakalarla**
+ölçülmesi için sahip emriyle üretilen değerlendirme seti. Sahibin kuralı:
+
+> "PubMed gibi yerlerde paylaşılmış vakalardan test vakaları oluştur — kesinlikle
+> tedavi yöntemi/teşhis kısmı girmeyecek; gerçek vakanın yaşı, cinsiyeti,
+> endikasyonları, şikayeti, tespit edilmiş problemleri... şeklinde örneklerle.
+> Aynı vakanın teşhis/tedavi kısmını da al ama onları testte kullanmayacağız;
+> en son bizim sistemin bulduğu yanıt ile kıyaslayacağız. 500 tane o şekilde
+> gerçek vaka olsun."
+
+## Setin yapısı
+
+| Dosya | İçerik | Repoda mı |
+|---|---|---|
+| `cases_500.jsonl` | 500 gerçek vakanın TEST GİRDİSİ: `id`, `title`, `question` (Türkçe hasta anlatımı, `eval/benchmark/cases_multi.jsonl` ile aynı form), `patient` (yaş/cinsiyet), `input` (yapılandırılmış sunum: şikayet, öykü, klinik bulgular, görüntüleme bulguları, endikasyon, tıbbi öykü/ilaç/alerji), `source` (PMID/DOI/journal/yıl) | **EVET** |
+| `stats.json` | Seçim istatistikleri: uzmanlık dağılımı, yaş/cinsiyet, MeSH sorgu dağılımı, vision kodu kapsamı, elenme nedenleri | **EVET** |
+| **Cevap anahtarı** (teşhis/tedavi/diferansiyel/uzmanlık/vision kodları) | `gold` kayıtları | **HAYIR — repoya asla işlenmez** (held-out disiplini; aşağıda) |
+
+### Cevap anahtarı (gold) nerede?
+
+- `eval/benchmark` held-out disipliniyle birebir: **anahtar repoya commit edilmez**
+  (`tests/test_real_clinical_cases.py::test_gold_key_never_committed_to_repo` bunu denetler).
+- Anahtar sahibine ayrı olarak teslim edilir (`real_cases_gold_key.jsonl`, değerlendiricide
+  tutulur) ve her kayıt PMID'sini taşıdığı için kaynaktan her zaman geri getirilebilir:
+  `source.url` → PubMed sayfası.
+- Kullanım sırası: (1) motor `question`/`input` ile beslenir; (2) motor yanıtı üretilir;
+  (3) jüri motor yanıtını gold `diagnosis/treatment/specialty/vision_finding_codes`
+  ile karşılaştırır. **Anahtar sisteme asla verilmez.**
+
+## Üretim yöntemi
+
+1. **Toplama** — PubMed E-utilities, 10+13 diş-hekimliği MeSH/tam-metin sorgusu
+   (`Case Reports[ptyp]` + English; diş hastalıkları, periodontal, ağız hastalıkları,
+   çene hastalıkları, dental travma, diş anomalileri, TME, peri-implantitis, ortodonti,
+   çene kistleri, dental anestezi, implantoloji, pedodonti, okluzyon, tükürük,
+   orofasiyal ağrı, malzeme + geniş tarih aralıkları). 5.000+ tekil PMID tarandı;
+   yaş+cinsiyet+ağız-diş içeriği filtresiyle **1.510 aday**.
+2. **Yapılandırma** — GLM-4-Plus çıkarımı, vaka başına: girdi alanları (Türkçe,
+   sızıntı yasaklı), `question` (Türkçe birinci-ağız hasta anlatımı), gold
+   (teşhis/tedavi/diferansiyel/sonuç/uzmanlık/vision kodları).
+3. **Doğrulama ve seçim** — kurallar:
+   - `ok=true` + yaş + cinsiyet + şikayet + en az 60 karakter soru + dolu gold;
+   - **girdi-teşhis/tedavi sızıntısı yasak**: gold'un ayırt edici tokenları (≥6 karakter,
+     Türkçe aksan katlamasıyla normalize) girdi ve soruda geçemez; anatomi/konum/
+     niteleyici ve hastanın kendi bildiği durumlar (travma, gömülü diş, çekilme öyküsü,
+     miniscrew vb.) beyaz listededir; ayrıca yüksek riskli tanı leksikonu (granulom,
+     ameloblastom, sarkom, ankiloz, rezorpsiyon, periimplantitis vb.) hem girdi hem
+     gold'da geçerse vaka düşer;
+   - sızıntı taşan girdiler için LLM onarım turu: girdi yalnız gözlem diline yeniden
+     yazılır, aynı denetimden tekrar geçmek zorundadır;
+   - izinli uzmanlık anahtarları (22 + alias) ve izinli vision kodları (80) dışındakiler elenir;
+   - aynı (yaş, cinsiyet, teşhis) üçlüsünden en fazla 3; aynı teşhisten en fazla 10;
+   - uzmanlık başına en fazla 60 (dağılım dengesi); PMID tekil.
+4. **Sonuç** — 500 vaka seçildi (istatistikler `stats.json`).
+
+## Dürüst sınırlar
+
+- **Kaynak, özet düzeyi**: yapılandırma vaka RAPORU ÖZETİNDEN yapıldı; tam metin
+  ayrıntısı (ölçümler, takip tabloları) taşınmamıştır. Kaynak doğruluğu PMID ile
+  doğrulanabilir.
+- **Tek vaka raporlarının doğası**: bazı raporlar tanıyı sunumla iç içe anlatır; onarım
+  turuna rağmen ayrılamayan vakalar elenmiştir (sayılar `stats.json.rejected` içinde).
+- **Türkçe girdi**: `question` ve `input` alanları LLM çıkarımıyla üretildi (kaynak
+  İngilizce). Hasta adı/soyadı/telefon gibi kimlik yoktur (PubMed vaka raporları
+  zaten tanımsızdır; PII taraması yapıldı).
+- Bu set **klinik doğrulama değil, sistem karşılaştırma setidir**; jüri kararı
+  hekim onayı ister (release kapısı kuralı değişmez).
+
+## Bütünlük testleri
+
+```
+python -m pytest -q tests/test_real_clinical_cases.py
+```
+
+Denetlenenler: tam 500 vaka; tekil id/PMID; zorunlu alanlar; vaka kayıtlarında
+`gold/diagnosis/treatment` anahtarı YOK; repoda gold-benzeri dosya YOK; yaş 1-100;
+cinsiyet M/F; PubMed kaynak URL'i.
+
+## Kullanım (Ekip 20 / 00 için)
+
+- Uzman yönlendirme + uçtan uca değerlendirme: `question` alanı
+  `eval/benchmark/cases_multi.jsonl` ile aynı forma sahiptir — mevcut
+  `scripts/eval/run_benchmark.py` canlı moduna doğrudan beslenebilir.
+- Yapılandırılmış `input` alanları ClinicalEvidenceBundle `ClinicalFact` modeline
+  (alan, değer, konuşmacı=HASTA, kaynak=transcript/structured_anamnesis benzeri)
+  eşlenebilir; shadow harness veya uzman-ajan değerlendirmesinde doğrudan kullanılabilir.
+- Çok modlu (vision+klinik) denemeler için gold'da `vision_finding_codes` beklenen
+  kanonik kodları taşır (görsel kanıt yoksa boş — bu vakalarda görüntü dosyası yoktur;
+  kodlar yalnızca özetde tarif edilen görüntüleme bulgularından türetilmiştir).
