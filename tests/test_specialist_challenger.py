@@ -352,3 +352,64 @@ def test_synthesize_without_debate_unchanged(monkeypatch):
     backbone.synthesize("soru", drafts, [])
     payload = json.loads(seen[0][seen[0].find("{"):seen[0].rfind("}") + 1])
     assert "challenger" not in payload
+
+
+
+def test_orchestrator_skips_challenger_when_multiple_specialists_succeed(engine, monkeypatch):
+    """Birden fazla uzman taslağı varsa peer-debate yolu kullanılır; challenger ikinci maliyet yaratmaz."""
+    from app.specialists.routing import RouteDecision, RouteTarget
+
+    monkeypatch.setattr(orchestrator, "challenger_enabled", lambda: True)
+    monkeypatch.setattr(orchestrator.debate_module, "debate_enabled", lambda: False)
+    monkeypatch.setattr(
+        orchestrator, "route_question",
+        lambda question, max_targets=3: RouteDecision(
+            primary="endodontics",
+            targets=(
+                RouteTarget("endodontics", "Endodonti", 1.0, ["endo"]),
+                RouteTarget("restorative", "Restoratif", 0.9, ["restoratif"]),
+            ),
+            multi=True,
+        ),
+    )
+    monkeypatch.setattr(
+        orchestrator, "_build_context",
+        lambda specialty_key, queries, runtime_session, **kwargs: (
+            "kaynaklı klinik bağlam",
+            [{"file": f"{specialty_key}.pdf", "section": "test", "page": 1,
+              "origin": "notes", "source_quote": "kaynaklı klinik bağlam"}],
+            [],
+        ),
+    )
+    calls = []
+
+    def draft(specialty_key, question, context, citations):
+        calls.append(f"draft:{specialty_key}")
+        return {
+            "specialty": specialty_key,
+            "label": specialty_key,
+            "answer": f"{specialty_key} değerlendirmesi",
+            "key_points": [f"{specialty_key} ana bulgusu"],
+            "sources": citations,
+            "confidence": 0.8,
+            "caveats": [],
+            "model": "stub",
+        }
+
+    def unexpected_challenger(*args, **kwargs):
+        calls.append("challenger")
+        raise AssertionError("multi-specialist request must not call challenger/arbiter")
+
+    monkeypatch.setattr(orchestrator, "_draft_from_context", draft)
+    monkeypatch.setattr(orchestrator, "_legacy_merge", lambda *args, **kwargs: "birleşik cevap")
+    monkeypatch.setattr(orchestrator, "_append_sources_section", lambda answer, sources: answer)
+    monkeypatch.setattr(
+        "app.specialists.challenger.run_challenger", unexpected_challenger
+    )
+
+    with Session(engine) as session:
+        record = orchestrator.answer_question(session, 1, QUESTION)
+
+    assert calls == ["draft:endodontics", "draft:restorative"]
+    assert record["challenger"] is None
+    assert record["specialties"] == ["endodontics", "restorative"]
