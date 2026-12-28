@@ -185,16 +185,30 @@ _BUNDLE_FIELDS = (
 
 
 def _claim_support(claim: str, sources: list[dict]) -> str:
-    """İddianın destek durumunu deterministik ölçer (sourced/unverified/unsupported)."""
+    """Only retrieved source text can support a claim; bibliographic metadata cannot."""
     if not sources:
         return "unsupported"
-    claim_tokens = {t for t in "".join(c if c.isalnum() else " " for c in
-                                       (claim or "").casefold()).split() if len(t) > 3}
-    haystack = " ".join(f"{s.get('file', '')} {s.get('section', '')} {s.get('topic', '')}"
-                        for s in sources).casefold()
-    hits = sum(1 for t in claim_tokens if t and t in haystack)
-    if claim_tokens and hits >= max(1, len(claim_tokens) // 3):
-        return "sourced"
+    claim_tokens = {
+        token for token in "".join(
+            char if char.isalnum() else " " for char in (claim or "").casefold()
+        ).split() if len(token) > 3
+    }
+    if not claim_tokens:
+        return "unverified"
+    for source in sources:
+        quote = str(source.get("source_quote") or "").casefold()
+        if not quote.strip():
+            continue
+        quote_tokens = {
+            token for token in "".join(
+                char if char.isalnum() else " " for char in quote
+            ).split() if len(token) > 3
+        }
+        if not quote_tokens:
+            continue
+        coverage = len(claim_tokens & quote_tokens) / len(claim_tokens)
+        if coverage >= 0.75:
+            return "sourced"
     return "unverified"
 
 
