@@ -6,6 +6,12 @@ Akış (tümü bütçeli, hiçbir adım kontrolsüz değil):
    paylaşılan kanıt katmanı ile bağımsız değerlendirme (1 provider çağrısı/uzman)
 3. Çelişki denetimi — anahtar iddialar deterministik karşılaştırılır; çelişki şüphesi
    varsa kaynak önceliği kuralı uygulanır ve gerekirse 1 arabuluculuk çağrısı yapılır
+3b. Sorgulama katmanı (SPECIALIST_CHALLENGER_ENABLED=1, opsiyonel) — birincil taslağın
+   ana iddiaları bağımsız bir SORGULAYICI ajanla sınanır ("dur bir dakika, şu da
+   olabilir"), itirazlar HAKEM ajanla kanıt bağlamına karşı hükme bağlanır.
+   Tartışma cevaba yeni bilgi EKLEMEZ; yalnızca iddiaları niteleyip alternatif
+   sunar veya belirsizlik işaretler. En fazla 2 sağlayıcı çağrısı; hata olursa
+   tartışmasız akışa dönülür.
 4. Final cevap — birincil uzmanın yapısı korunur, diğer uzmanların katkıları eklenir,
    her iddia kaynak dosya/bölüm/sayfa ile etiketlenir
 5. SpecialistConsultation kaydı (denetlenebilirlik)
@@ -16,6 +22,9 @@ import json
 import logging
 
 from app.specialists import knowledge_pack
+from app.specialists.challenger import answer_notes as challenger_answer_notes
+from app.specialists.challenger import challenger_enabled
+from app.specialists.challenger import warn_caveats as challenger_warn_caveats
 from app.specialists.provider import SpecialistUnavailable, agents_enabled, extract_json_object, generate_text
 from app.specialists.registry import SPECIALTIES, specialty
 from app.specialists.routing import RouteDecision, route_question
@@ -258,11 +267,32 @@ def answer_question(session, owner_user_id: int, question: str,
     # bundle ve denetim kaydına taşınır; hekim değerlendirmesine sunulur.
     knowledge_contradictions = knowledge_pack.detect_unit_contradictions(retrieved_items)
 
+    # Sorgulama katmanı (madde 3b): birincil taslağı bağımsız bir sorgulayıcı
+    # ajan sınamaya alır; hükümler hakem ajanla kanıt bağlamına bağlanır.
+    # Kapalıyken veya hata verdiğinde tamamen devre dışıdır — davranış
+    # öncekiyle birebir aynı kalır, soru sahipsiz kalmaz.
+    challenger_outcome = None
+    challenger_summary = None
+    if challenger_enabled():
+        try:
+            from app.specialists import challenger as challenger_module
+            primary_specialty = drafts[0]["specialty"]
+            challenger_context, _cites, _items = _build_context(
+                primary_specialty, retrieval_queries or [question], session)
+            challenger_outcome = challenger_module.run_challenger(
+                primary_specialty, question, drafts[0], challenger_context)
+            challenger_summary = challenger_outcome.summary()
+        except Exception as exc:
+            logger.info("challenger layer skipped: %s", exc)
+            challenger_outcome = None
+            challenger_summary = None
+
     synthesized: str | None = None
     if understanding is not None:
         try:
             from app.specialists import backbone
-            synthesized = backbone.synthesize(question, drafts, contradictions)
+            synthesized = backbone.synthesize(question, drafts, contradictions,
+                                              challenger=challenger_summary)
         except Exception as exc:
             logger.info("backbone synthesize unavailable, legacy merge: %s", exc)
             synthesized = None
@@ -270,7 +300,8 @@ def answer_question(session, owner_user_id: int, question: str,
     if synthesized is not None:
         final_answer = synthesized.strip()
     else:
-        final_answer = _legacy_merge(question, drafts, contradictions)
+        final_answer = _legacy_merge(question, drafts, contradictions,
+                                     challenger=challenger_outcome)
     sources = []
     seen_sources = set()
     for draft in drafts:
@@ -301,6 +332,7 @@ def answer_question(session, owner_user_id: int, question: str,
         "contradictions": contradictions,
         "knowledge_contradictions": knowledge_contradictions,
         "bibliography_only": bibliography_only[:20],
+        "challenger": challenger_summary,
         "final_answer": final_answer,
         "specialties": [d["specialty"] for d in drafts],
         "errors": errors,
@@ -315,6 +347,7 @@ def answer_question(session, owner_user_id: int, question: str,
             routed_json=json.dumps(record["routed"], ensure_ascii=False),
             drafts_json=json.dumps(drafts, ensure_ascii=False)[:60000],
             contradictions_json=json.dumps(contradictions, ensure_ascii=False)[:8000],
+            challenger_json=json.dumps(challenger_summary or {}, ensure_ascii=False)[:16000],
             final_answer=final_answer[:60000]))
         session.commit()
     except Exception:
@@ -347,8 +380,14 @@ def _append_sources_section(final_answer: str, sources: list[dict]) -> str:
     return final_answer + "\n\nKullanılan kaynaklar:\n" + "\n".join(citation_lines)
 
 
-def _legacy_merge(question: str, drafts: list[dict], contradictions: list[dict]) -> str:
-    """Backbone kapalıyken/başarısızken kullanılan dikiş birleştirme (eski akış)."""
+def _legacy_merge(question: str, drafts: list[dict], contradictions: list[dict],
+                  *, challenger=None) -> str:
+    """Backbone kapalıyken/başarısızken kullanılan dikiş birleştirme (eski akış).
+
+    challenger: app.specialists.challenger.ChallengerOutcome | None. Sorgulama
+    katmanının yanıt metnine giren kısmı (niteleme + uyarı) sorgulama olmadan
+    akışla aynı şekilde buraya eklenir.
+    """
     primary = drafts[0]
     sections: list[str] = []
     sections.append(primary["answer"])
@@ -360,8 +399,14 @@ def _legacy_merge(question: str, drafts: list[dict], contradictions: list[dict])
         sections.append(f"\n\nÇelişki notu ({', '.join(specialty(x).label for x in conflict['specialties'])}): "
                         + conflict["resolution"])
     caveats = sorted({c for d in drafts for c in d.get("caveats", ())})
+    for extra in challenger_warn_caveats(challenger):
+        if extra not in caveats:
+            caveats.append(extra)
     if caveats:
-        sections.append("\n\nBelirsizlik/uyarılar:\n- " + "\n- ".join(caveats[:6]))
+        sections.append("\n\nBelirsizlik/uyarılar:\n- " + "\n- ".join(caveats[:8]))
+    notes = challenger_answer_notes(challenger)
+    if notes:
+        sections.append(f"\n\n{notes}")
     sources = []
     seen_sources = set()
     for draft in drafts:
@@ -385,6 +430,28 @@ def _legacy_merge(question: str, drafts: list[dict], contradictions: list[dict])
     return "".join(sections).strip()
 
 
+def _challenger_view(challenger_summary: dict | None) -> dict:
+    """API'ya giden sorgulama özeti: sayılar + cevabı etkileyen hükümler.
+
+    'refuted' itirazlar yalnızca sayı olarak taşınır — cevabı etkilemedikleri
+    için API tüketicisini şişirmezler; tam kayıt SpecialistConsultation'dadır.
+    """
+    if not challenger_summary:
+        return {"enabled": False, "considered": 0, "upheld": [], "unresolved": []}
+    return {
+        "enabled": True,
+        "considered": challenger_summary.get("considered", 0),
+        "refuted": len(challenger_summary.get("refuted", ())),
+        "upheld": [
+            {"claim": c.get("claim", ""), "challenge": c.get("challenge", ""),
+             "alternative": c.get("alternative", ""), "evidence": c.get("evidence", "")}
+            for c in challenger_summary.get("upheld", ())],
+        "unresolved": [
+            {"challenge": c.get("challenge", "")}
+            for c in challenger_summary.get("unresolved", ())],
+    }
+
+
 def public_answer(record: dict) -> dict:
     """API yanıtına giden sadeleştirilmiş görünüm (taslak ham verisi hariç)."""
     backbone = record.get("backbone") or {}
@@ -400,6 +467,7 @@ def public_answer(record: dict) -> dict:
             {"between": [f"{u.get('file', '')} > {u.get('section', '')}" for u in c.get("between", ())],
              "kind": c.get("kind", ""), "note": c.get("note", "")}
             for c in record.get("knowledge_contradictions", ())],
+        "challenger": _challenger_view(record.get("challenger")),
         "sources": sorted({(s.get("file") or "") + (f" > {s['section']}" if s.get("section") else "")
                            for d in record["drafts"] for s in d.get("sources", ())}),
         "reasoning": {"mode": backbone.get("mode") or "deterministic",
