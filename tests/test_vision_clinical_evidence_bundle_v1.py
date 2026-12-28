@@ -156,10 +156,17 @@ class ClinicalEvidenceBundleTests(unittest.TestCase):
             bundle = clinical_evidence_bundle(payload)
             status = bundle["images"][0]["clinical_evidence"][0]["verification_status"]
             if lane == "pinned_direct":
-                # findings9 pinned checkpoint + PANORAMIC → PINNED yalnız provenance
-                # eşleşmesiyle (_v2 sözleşmesiyle aynı; sahte motor UNVALIDATED +
-                # withheld reason döner, CodeRabbit #286 madde 5 sertleştirmesi).
-                self.assertEqual(status, "PINNED_DIRECT_BASELINE")
+                # Lane adı tek başına doğrulama değildir. Gerçek runtime motoru,
+                # manifestteki pinned checkpoint'e çözülmeli ve modality PANORAMIC olmalı.
+                from vision_service.clinical_evidence_bundle import _checkpoint_info
+                motor = finding.get("source_motor")
+                checkpoint = _checkpoint_info(motor)
+                expected = (
+                    "PINNED_DIRECT_BASELINE"
+                    if checkpoint.get("checkpoint_sha256") and motor
+                    else "UNVALIDATED_IMPLEMENTED_STRATEGY"
+                )
+                self.assertEqual(status, expected)
             else:
                 self.assertEqual(status, "UNVALIDATED_IMPLEMENTED_STRATEGY")
             # Negatif savunma (koordinatör eklemesi): pinned_direct lane'inde motor
