@@ -84,3 +84,13 @@ if __name__ == "__main__":
         fn()
         print("PASS", fn.__name__)
     print("all real-clinical-cases integrity tests passed")
+
+
+def test_pubmed_manifest_does_not_overclaim_live_verification():
+    manifest_path = CASES_DIR / "source_verification_status_20261228.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "NOT_INDEPENDENTLY_VERIFIED"
+    assert manifest["pubmed_live_verification"]["status"] == "NOT_REPRODUCED"
+    assert manifest["pubmed_live_verification"]["pmid_existence"] is None
+    assert manifest["structural_checks_performed_in_this_work"]["case_count"] == 500
+    assert not (CASES_DIR / "source_verification_20261229.json").exists()
