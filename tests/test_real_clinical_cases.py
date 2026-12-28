@@ -80,7 +80,7 @@ def test_pmids_are_unique_and_well_formed():
 if __name__ == "__main__":
     for fn in (test_exactly_500_unique_cases, test_required_fields_present,
                test_no_answer_material_in_case_records,
-               test_gold_key_never_committed_to_repo, test_pmids_unique_and_real):
+               test_gold_key_never_committed_to_repo, test_pmids_are_unique_and_well_formed):
         fn()
         print("PASS", fn.__name__)
     print("all real-clinical-cases integrity tests passed")
