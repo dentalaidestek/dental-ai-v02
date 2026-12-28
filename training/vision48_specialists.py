@@ -57,6 +57,10 @@ MAP31 = {
     28: 8,                              # cyst helper
     20: 9,                              # bone-defect helper
 }
+
+# apico_715 sınıf eşlemesi (v3 eğitim takviyesi — Ekip 10 protokolü 2026-12-29):
+# sınıf 0 = RCT diş → ENDO_POST (Track A sınıf 3); sınıf 1 = apikoektomi → karşılık yok.
+APICO_CLASS_MAP = {0: 3}
 NAMES31 = {
     0: "RESIDUAL_ROOT",
     1: "TOOTH_FRACTURE",
@@ -145,7 +149,7 @@ def yolo_line_to_bbox(parts):
     return None
 
 
-def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, class_map: dict[int, int], *, negative_fraction: float, holdout: set[str] | None = None, exclusions: list | None = None) -> dict:
+def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, class_map: dict[int, int], *, negative_fraction: float, holdout: set[str] | None = None, exclusions: list | None = None, name_prefix: str = "") -> dict:
     dst_img.mkdir(parents=True, exist_ok=True); dst_lbl.mkdir(parents=True, exist_ok=True)
     positives = 0; negatives = []; class_counts = Counter(); image_counts = Counter(); excluded_holdout = 0
     for lf in sorted(src_lbl.glob("*.txt")):
@@ -172,8 +176,8 @@ def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, clas
             kept.append(f"{new_id} {x:.7f} {y:.7f} {w:.7f} {h:.7f}")
             class_counts[new_id] += 1; present.add(new_id)
         if kept:
-            shutil.copy2(img, dst_img / img.name)
-            (dst_lbl / f"{lf.stem}.txt").write_text("\n".join(kept)+"\n", encoding="utf-8")
+            shutil.copy2(img, dst_img / (name_prefix + img.name))
+            (dst_lbl / f"{name_prefix}{lf.stem}.txt").write_text("\n".join(kept)+"\n", encoding="utf-8")
             positives += 1
             for cid in present: image_counts[cid] += 1
         else:
@@ -181,7 +185,7 @@ def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, clas
     random.shuffle(negatives)
     nneg = min(len(negatives), int(round(positives * negative_fraction)))
     for img, stem in negatives[:nneg]:
-        shutil.copy2(img, dst_img / img.name); (dst_lbl / f"{stem}.txt").write_text("", encoding="utf-8")
+        shutil.copy2(img, dst_img / (name_prefix + img.name)); (dst_lbl / f"{name_prefix}{stem}.txt").write_text("", encoding="utf-8")
     return {"positive_images": positives, "negative_images": nneg, "annotations": dict(class_counts), "images_per_class": dict(image_counts), "excluded_holdout_images": excluded_holdout}
 
 
@@ -279,6 +283,62 @@ def prepare_zenodo(data_out: Path, cache: Path, *, holdout: set[str] | None = No
     return write_yaml(out, NAMES_Z), stats
 
 
+def prepare_apico(track_out: Path, *, holdout: set[str] | None = None, exclusions: list | None = None, ood_holdout: list | None = None) -> dict:
+    """apico_715 (Mendeley 9d8mcyp284, CC BY 4.0; pinned ayna: cihanakak47/dentalai-apico715).
+
+    Ekip 10 v3 eğitim takviyesi (protokol: new_sources_20261229/next_training_protocol_20261229.md):
+    - sınıf 0 (RCT diş) → ENDO_POST (Track A sınıf 3) — 2.056 kutu / 535 dosya
+    - sınıf 1 (apikoektomi gerekli) Track A'da karşılığı YOK → eğitime ALINMAZ (dürüst kayıt)
+    - kaynağın KENDİ train bölmesi (577 görüntü) Track A eğitim havuzuna 'apico_' önekiyle
+      birleşir; test bölmesi (138 görüntü) OOD (farklı-bölme) doğrulama havuzu olarak
+      dışarıda tutulur — asla eğitime girmez; GT kutularıyla export edilir.
+    - kilitli havuz hash denetimi fail-closed aynen çalışır (kaynak-öncesi ölçüm: ∩564=0).
+    """
+    env_dir = os.environ.get("DENTALAI_APICO_INPUT_DIR", "").strip()
+    if env_dir:
+        source = Path(env_dir)
+        if not source.is_dir():
+            raise RuntimeError(f"DENTALAI_APICO_INPUT_DIR={env_dir} is not a directory")
+    else:
+        import kagglehub
+        source = Path(kagglehub.dataset_download("cihanakak47/dentalai-apico715"))
+    roots = [p for p in source.rglob("paper_data") if p.is_dir() and (p / "train" / "images").is_dir()]
+    if not roots:
+        raise RuntimeError("apico_715 paper_data/train yapısı bulunamadı")
+    root = max(roots, key=lambda r: len(list((r / "train" / "images").glob("*.jpg"))))
+    stats = {"source_root": str(root), "class_map": {0: "ENDO_POST"}, "excluded_class": {"1": "apicoectomy — Track A sınıfı yok, eğitime alınmadı"}}
+    # 1) train bölmesi → Track A eğitim havuzuna (önekli)
+    stats["train"] = remap_split(root / "train" / "images", root / "train" / "labels",
+                                track_out / "train" / "images", track_out / "train" / "labels",
+                                APICO_CLASS_MAP, negative_fraction=0.10,
+                                holdout=holdout, exclusions=exclusions, name_prefix="apico_")
+    # 2) test bölmesi → OOD doğrulama havuzu (eğitim DIŞI; GT kutularıyla kayıt)
+    ood_rows = []
+    if (root / "test" / "labels").is_dir():
+        for lf in sorted((root / "test" / "labels").glob("*.txt")):
+            img = image_for_label(root / "test" / "images", lf.stem)
+            if img is None:
+                continue
+            digest = sha256_file(img)
+            if holdout is not None and digest in holdout:
+                continue  # kilitli test havuzu malzemesi OOD kaydına da girmez
+            boxes = []
+            for raw in (lf.read_text(encoding="utf-8", errors="ignore").strip().splitlines() or []):
+                parsed = yolo_line_to_bbox(raw.split())
+                if parsed is None:
+                    continue
+                old_id, x, y, w, h = parsed
+                if old_id in APICO_CLASS_MAP:
+                    boxes.append([APICO_CLASS_MAP[old_id], x, y, w, h])
+            ood_rows.append({"stem": lf.stem, "image": img.name, "sha256": digest, "boxes_yolo": boxes})
+    stats["ood_holdout_images"] = len(ood_rows)
+    stats["ood_positive_images"] = sum(1 for r in ood_rows if r["boxes_yolo"])
+    stats["ood_boxes"] = sum(len(r["boxes_yolo"]) for r in ood_rows)
+    if ood_holdout is not None:
+        ood_holdout.extend(ood_rows)
+    return stats
+
+
 def train_or_resume(data_yaml: Path, run_dir: Path, *, epochs: int, imgsz: int, batch: int):
     import torch
     from ultralytics import YOLO
@@ -333,13 +393,20 @@ def main():
 
     if args.track in {"A", "all"}:
         exclusions_a: list = []
+        apico_ood: list = []
         yaml_a, stats_a = prepare_31(data_out, holdout=holdout, exclusions=exclusions_a)
+        stats_apico = prepare_apico(data_out / "track_A_core31", holdout=holdout, exclusions=exclusions_a, ood_holdout=apico_ood)
+        yaml_a = write_yaml(data_out / "track_A_core31", NAMES31)  # apico birleşimi sonrası yeniden yaz
         rows_a = build_train_manifest(data_out/"track_A_core31")
         verdict_a = assert_no_holdout_leak(rows_a, holdout, label="track_A_core31")
         (export/"train_manifest_track_A.json").write_text(json.dumps(rows_a, ensure_ascii=False), encoding="utf-8")
         (export/"holdout_exclusions_track_A.json").write_text(json.dumps(exclusions_a, ensure_ascii=False, indent=1), encoding="utf-8")
-        train_or_resume(yaml_a, runs/"vision48_core31_v2", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
-        manifest["tracks"]["A"] = {"stats": stats_a, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v2", export, "vision48_core31_best.pt", yaml_a, args.imgsz)}
+        (export/"apico_ood_holdout.json").write_text(json.dumps({
+            "note": "apico_715 test split — ASLA eğitime girmedi; ENDO_POST OOD doğrulama havuzu (GT kutulu)",
+            "class_map": {"0": "ENDO_POST"}, "rows": apico_ood,
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
+        train_or_resume(yaml_a, runs/"vision48_core31_v3", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
+        manifest["tracks"]["A"] = {"stats": stats_a, "apico": stats_apico, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v3", export, "vision48_core31v3_best.pt", yaml_a, args.imgsz)}
 
     if args.track in {"B", "all"}:
         exclusions_b: list = []
