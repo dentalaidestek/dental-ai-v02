@@ -69,10 +69,10 @@ def test_gold_key_never_committed_to_repo():
             assert not any(f in low for f in forbidden_names), f"gold-like file committed: {p}"
 
 
-def test_pmids_unique_and_real():
+def test_pmids_are_unique_and_well_formed():
     cases = _load()
     pmids = [str(c["source"]["pmid"]) for c in cases]
-    assert len(set(pmids)) == len(pmids), "each case must be a distinct published report"
+    assert len(set(pmids)) == len(pmids), "PMIDs must be unique"
     for p in pmids:
         assert 7 <= len(p) <= 9, f"suspicious PMID: {p}"
 
@@ -94,3 +94,44 @@ def test_pubmed_manifest_does_not_overclaim_live_verification():
     assert manifest["pubmed_live_verification"]["pmid_existence"] is None
     assert manifest["structural_checks_performed_in_this_work"]["case_count"] == 500
     assert not (CASES_DIR / "source_verification_20261229.json").exists()
+
+
+def test_target_diagnosis_terms_do_not_leak_into_case_presentation():
+    """Known past diagnoses remain in medical history; target presentation stays observational."""
+    patterns = [
+        re.compile(term, re.I) for term in (
+            r"ameloblastom|ameloblastoma",
+            r"keratokist|keratocyst|odontojenik keratokist",
+            r"radiküler kist|radicular cyst|periapical cyst",
+            r"dentigeröz kist|dentigerous cyst|foliküler kist",
+            r"granülom|granuloma",
+            r"karsinom|carcinoma|skuamöz hücreli",
+            r"sarkom|sarcoma",
+            r"osteomiyelit|osteomyelitis",
+            r"miksoma|myxoma",
+            r"ankiloz|ankylosis",
+            r"rezorpsiyon|resorption",
+            r"mukormikoz|mucormycosis",
+            r"amelogenezis imperfekta|amelogenesis imperfecta",
+            r"dentinogenezis imperfekta|dentinogenesis imperfecta",
+            r"periimplantitis|peri-implantitis",
+            r"fibröz displazi|fibrous dysplasia",
+            r"mukoepidermoid karsinom|mucoepidermoid carcinoma",
+            r"santral dev hücreli granülom|central giant cell granuloma",
+        )
+    ]
+    presentation_fields = (
+        "question", "chief_complaint", "history_present_ill",
+        "clinical_findings", "imaging_findings", "indications",
+    )
+    for case in _load():
+        clinical = case.get("input") or {}
+        chunks = [case.get("question") or ""]
+        for key in presentation_fields[1:]:
+            value = clinical.get(key)
+            chunks.extend(value if isinstance(value, list) else [value or ""])
+        presentation = " ".join(str(chunk) for chunk in chunks)
+        for pattern in patterns:
+            assert not pattern.search(presentation), (
+                f"possible diagnosis leakage in {case['id']}: {pattern.pattern}"
+            )
