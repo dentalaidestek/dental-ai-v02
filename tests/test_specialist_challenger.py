@@ -355,12 +355,12 @@ def test_synthesize_without_debate_unchanged(monkeypatch):
 
 
 
-def test_orchestrator_skips_challenger_when_multiple_specialists_succeed(engine, monkeypatch):
-    """Birden fazla uzman taslağı varsa peer-debate yolu kullanılır; challenger ikinci maliyet yaratmaz."""
+def test_orchestrator_uses_one_review_layer_for_multiple_specialists(engine, monkeypatch):
+    """Peer-debate wins when enabled; otherwise enabled challenger still reviews once."""
     from app.specialists.routing import RouteDecision, RouteTarget
+    from app.specialists.challenger import ChallengerOutcome
 
     monkeypatch.setattr(orchestrator, "challenger_enabled", lambda: True)
-    monkeypatch.setattr(orchestrator.debate_module, "debate_enabled", lambda: False)
     monkeypatch.setattr(
         orchestrator, "route_question",
         lambda question, max_targets=3: RouteDecision(
@@ -396,20 +396,48 @@ def test_orchestrator_skips_challenger_when_multiple_specialists_succeed(engine,
             "model": "stub",
         }
 
-    def unexpected_challenger(*args, **kwargs):
-        calls.append("challenger")
-        raise AssertionError("multi-specialist request must not call challenger/arbiter")
-
     monkeypatch.setattr(orchestrator, "_draft_from_context", draft)
     monkeypatch.setattr(orchestrator, "_legacy_merge", lambda *args, **kwargs: "birleşik cevap")
     monkeypatch.setattr(orchestrator, "_append_sources_section", lambda answer, sources: answer)
+
+    # Multi-specialist peer debate enabled: do not pay for a second challenger chain.
+    monkeypatch.setattr(orchestrator.debate_module, "debate_enabled", lambda: True)
+    monkeypatch.setattr(
+        orchestrator.debate_module, "run_challenge_round",
+        lambda *args, **kwargs: calls.append("peer-debate") or [],
+    )
+    monkeypatch.setattr(
+        orchestrator.debate_module, "run_response_round",
+        lambda *args, **kwargs: [],
+    )
+
+    def unexpected_challenger(*args, **kwargs):
+        calls.append("challenger")
+        raise AssertionError("peer-debate and challenger must not both run")
+
     monkeypatch.setattr(
         "app.specialists.challenger.run_challenger", unexpected_challenger
     )
-
     with Session(engine) as session:
-        record = orchestrator.answer_question(session, 1, QUESTION)
+        debate_record = orchestrator.answer_question(session, 1, QUESTION)
 
-    assert calls == ["draft:endodontics", "draft:restorative"]
-    assert record["challenger"] is None
-    assert record["specialties"] == ["endodontics", "restorative"]
+    assert calls == ["draft:endodontics", "draft:restorative", "peer-debate"]
+    assert debate_record["challenger"] is None
+    assert debate_record["debate"]["mode"] == "on_no_objections"
+
+    # With peer-debate disabled, challenger remains available even for multiple drafts.
+    calls.clear()
+    monkeypatch.setattr(orchestrator.debate_module, "debate_enabled", lambda: False)
+    monkeypatch.setattr(
+        "app.specialists.challenger.run_challenger",
+        lambda *args, **kwargs: calls.append("challenger") or ChallengerOutcome(
+            specialty="endodontics", model="stub:challenger", challenges=[]
+        ),
+    )
+    with Session(engine) as session:
+        challenger_record = orchestrator.answer_question(session, 1, QUESTION)
+
+    assert calls == ["draft:endodontics", "draft:restorative", "challenger"]
+    assert challenger_record["challenger"]["model"] == "stub:challenger"
+    assert challenger_record["debate"]["mode"] == "off"
+    assert challenger_record["specialties"] == ["endodontics", "restorative"]
