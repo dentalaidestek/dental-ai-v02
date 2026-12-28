@@ -288,7 +288,9 @@ def answer_question(session, owner_user_id: int, question: str,
     # öncekiyle birebir aynı kalır, soru sahipsiz kalmaz.
     challenger_outcome = None
     challenger_summary = None
-    if challenger_enabled():
+    # Peer-debate handles multi-specialist drafts; challenger/arbiter is reserved
+    # for a single draft. Never pay for both interrogation layers on one request.
+    if challenger_enabled() and len(drafts) == 1:
         try:
             from app.specialists import challenger as challenger_module
             primary_specialty = drafts[0]["specialty"]
