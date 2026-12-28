@@ -3,10 +3,8 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import timezone
 
 from sqlmodel import Session, create_engine, select
-from sqlmodel.sql.sqltypes import UTCDateTime
 
 
 def _teach_gap_with(monkeypatch, payload: dict):
