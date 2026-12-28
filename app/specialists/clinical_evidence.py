@@ -185,29 +185,53 @@ _BUNDLE_FIELDS = (
 
 
 def _claim_support(claim: str, sources: list[dict]) -> str:
-    """Only retrieved source text can support a claim; bibliographic metadata cannot."""
+    """Fail closed: metadata/loose overlap never proves a clinical claim.
+
+    A claim is sourced only when its normalized phrase occurs in an actual
+    retrieved quote, or every substantive claim token is present in that quote.
+    Negation must agree as well; e.g. "caries absent" cannot support "caries".
+    This is lexical grounding, not semantic validation, so paraphrases remain
+    UNVERIFIED rather than being promoted on a weak keyword match.
+    """
     if not sources:
         return "unsupported"
-    claim_tokens = {
-        token for token in "".join(
-            char if char.isalnum() else " " for char in (claim or "").casefold()
-        ).split() if len(token) > 3
+
+    def _normalized(text: str) -> str:
+        return " ".join(
+            char if char.isalnum() else " "
+            for char in (text or "").casefold()
+        ).split()
+
+    negation_markers = {
+        "yok", "yoktur", "değil", "değildir", "bulunmuyor",
+        "bulunmamaktadır", "saptanmadı", "saptanmamış", "izlenmedi",
+        "gözlenmedi", "negatif", "not", "no", "without", "absent",
     }
-    if not claim_tokens:
+    claim_words = _normalized(claim)
+    claim_tokens = {token for token in claim_words if len(token) > 3}
+    if not claim_words:
         return "unverified"
+    claim_negated = bool(set(claim_words) & negation_markers)
+    claim_phrase = " ".join(claim_words)
+
     for source in sources:
-        quote = str(source.get("source_quote") or "").casefold()
-        if not quote.strip():
+        quote = str(source.get("source_quote") or "")
+        quote_words = _normalized(quote)
+        if not quote_words:
             continue
-        quote_tokens = {
-            token for token in "".join(
-                char if char.isalnum() else " " for char in quote
-            ).split() if len(token) > 3
-        }
+        quote_tokens = {token for token in quote_words if len(token) > 3}
         if not quote_tokens:
             continue
-        coverage = len(claim_tokens & quote_tokens) / len(claim_tokens)
-        if coverage >= 0.75:
+        quote_negated = bool(set(quote_words) & negation_markers)
+        if claim_negated != quote_negated:
+            continue
+        quote_phrase = " ".join(quote_words)
+        phrase_match = f" {claim_phrase} " in f" {quote_phrase} "
+        # Exact phrase matching is allowed for short labels; for longer claims,
+        # require the full substantive vocabulary rather than a 75% overlap.
+        if phrase_match or (
+            len(claim_tokens) >= 2 and claim_tokens.issubset(quote_tokens)
+        ):
             return "sourced"
     return "unverified"
 
