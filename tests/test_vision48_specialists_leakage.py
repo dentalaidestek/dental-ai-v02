@@ -137,3 +137,85 @@ class HoldoutLeakageGuards(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class ApicoAugmentationTests(unittest.TestCase):
+    """v3 eğitim takviyesi (apico_715 → ENDO_POST) sözleşme testleri."""
+
+    def _make_apico_source(self, root: Path) -> Path:
+        # Minimal apico_715 aynası: paper_data/{train,test}/{images,labels}
+        src = root / "apico_src"
+        for split, n in (("train", 3), ("test", 2)):
+            img_d = src / "main_data_V1" / "paper_data" / split / "images"
+            lbl_d = src / "main_data_V1" / "paper_data" / split / "labels"
+            img_d.mkdir(parents=True, exist_ok=True); lbl_d.mkdir(parents=True, exist_ok=True)
+            prefix = "tr" if split == "train" else "te"
+            for i in range(n):
+                stem = f"{prefix}_case{i}"
+                Image.new("RGB", (64, 64), color=(i * 20, 100, 120)).save(img_d / f"{stem}.jpg")
+                lines = []
+                if i % 2 == 0:  # sınıf 0 (RCT) kutuları — ENDO_POST'a eşlenir
+                    lines.append(f"0 0.5 0.5 0.2 0.2")
+                if i == 1:      # sınıf 1 (apikoektomi) — Track A'da karşılığı YOK
+                    lines.append(f"1 0.3 0.3 0.1 0.1")
+                (lbl_d / f"{stem}.txt").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        return src
+
+    def test_prepare_apico_merges_train_and_holds_out_test(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_apico_source(root)
+            track_out = root / "track_A_core31"
+            (track_out / "train" / "images").mkdir(parents=True)
+            (track_out / "train" / "labels").mkdir(parents=True)
+            ood: list = []
+            env = {"DENTALAI_APICO_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                stats = v48.prepare_apico(track_out, holdout=set(), exclusions=[], ood_holdout=ood)
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            # train: sınıf-0 kutulu 2 görüntü pozitif (case0, case2); case1 yalnız sınıf-1 → negatif
+            merged = list((track_out / "train" / "images").glob("apico_*.jpg"))
+            self.assertTrue(merged, "apico train görüntüleri 'apico_' önekiyle birleşmeli")
+            lbl = (track_out / "train" / "labels" / "apico_tr_case0.txt").read_text().strip()
+            self.assertTrue(lbl.startswith("3 "), f"sınıf 0 → ENDO_POST(3) olmalı, gelen: {lbl[:20]}")
+            # sınıf 1 asla eğitime girmez
+            for lf in (track_out / "train" / "labels").glob("apico_*.txt"):
+                for line in lf.read_text().splitlines():
+                    if line.strip():
+                        self.assertTrue(line.startswith("3 "), "yalnız ENDO_POST sınıfı kalmalı")
+            # test bölmesi OOD havuzunda; eğitim dizininde apico test görüntüsü YOK
+            self.assertEqual(len(ood), 2, "test bölmesi OOD'a kaydedilmeli")
+            train_names = {p.name for p in merged}
+            for row in ood:
+                self.assertNotIn(f"apico_{row['image']}", train_names,
+                                 "OOD (test bölmesi) görüntüsü eğitim havuzunda olmamalı")
+            self.assertEqual(stats["ood_holdout_images"], 2)
+            # sınıf-0 kutulu OOD satırları GT taşır
+            pos_ood = [r for r in ood if r["boxes_yolo"]]
+            self.assertTrue(pos_ood and all(b[0] == 3 for r in pos_ood for b in r["boxes_yolo"]))
+
+    def test_prepare_apico_env_override_fails_closed_on_missing_dir(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"DENTALAI_APICO_INPUT_DIR": str(Path(tmp) / "no_such_input")}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                with self.assertRaises(RuntimeError):
+                    v48.prepare_apico(Path(tmp) / "out", holdout=set(), exclusions=[], ood_holdout=[])
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
