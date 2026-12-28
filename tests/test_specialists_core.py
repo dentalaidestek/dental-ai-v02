@@ -235,6 +235,23 @@ def test_pack(tmp_path, monkeypatch):
     knowledge_pack._CACHE.reset()
 
 
+def test_candidate_only_bibliography_rows_are_excluded_from_retrieval(test_pack, monkeypatch):
+    """Unverified public-health bibliography rows remain quarantined, not clinical context."""
+    pack_root = test_pack / "pack"
+    refs = pack_root / "specialties" / "endodontics" / "units_references.jsonl"
+    candidate = {
+        "specialty": "endodontics", "topic": "unverified bibliography",
+        "unit_kind": "reference", "statement": "Unverified candidate reference",
+        "details": "bibliographic only", "source_file": "candidate.json",
+        "source_section": "", "candidate_only": True, "clinical_use": False,
+    }
+    refs.write_text(json.dumps(candidate, ensure_ascii=False) + "\n", encoding="utf-8")
+    knowledge_pack._CACHE.reset()
+    items = knowledge_pack.notes_units("endodontics")
+    assert len(items) == 1
+    assert all(item.statement != "Unverified candidate reference" for item in items)
+
+
 def test_knowledge_pack_retrieval_ranks_relevant_unit(test_pack):
     items = knowledge_pack.retrieve("endodontics",
                                     "pulpa sensibility testleri neyi ölçer?",
