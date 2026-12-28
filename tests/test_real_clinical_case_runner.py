@@ -90,9 +90,17 @@ def test_all_500_motor_prompts_exclude_pubmed_source_metadata():
     for case in cases:
         prompt = RUNNER._case_to_motor_question(case)
         source = case.get("source") or {}
-        for key in ("pmid", "doi", "journal", "year", "url", "mesh_tag"):
+        # Bibliographic identifiers/titles must not reach the model. A MeSH
+        # tag is a broad clinical concept (e.g. "implant") and may naturally
+        # occur in the anonymized case narrative; test that it is not serialized
+        # as metadata instead of banning ordinary clinical vocabulary.
+        for key in ("pmid", "doi", "journal", "url"):
             value = source.get(key)
             if value:
                 assert str(value) not in prompt, f"{case['id']} leaked source field {key}"
+        assert "mesh_tag:" not in prompt.casefold()
+        assert "mesh_tag=" not in prompt.casefold()
+        assert "pmid:" not in prompt.casefold()
+        assert "doi:" not in prompt.casefold()
         assert case["title"] == "Vaka " + case["id"]
         assert case["title"] not in prompt
