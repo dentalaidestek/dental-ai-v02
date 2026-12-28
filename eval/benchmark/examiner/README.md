@@ -1,15 +1,16 @@
-# Sınayıcı Seti — 105.004 Soru (v3 tarihsel korpus; aktif paket kabul metriği değil)
+# Sınayıcı Seti — 104.819 Soru (v4 aktif paket; kabul metriği)
 
-Tarih: 2026-12-28 (v3) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
+Tarih: 2026-12-28 (v4 aktif paket üretimi) · Üretici: `scripts/eval/build_examiner_100k.py` (seed=2026, deterministik)
+
+> **v4 (2026-12-28, koordinatör kapanışı):** aktif bilgi paketiyle (18.834 birim = 18.762 taban + 72 DOĞRULANMIŞ tedavi referansı) **yeniden üretildi**: **104.819 soru** / **18.834/18.834 birim kapsandı** (build çıktısıyla kanıtlı) / ID S000001–S104819. Bu, aşağıdaki bütünlük düzeltmesinde "beklenir" denilen üretimin ta kendisidir; artık **kabul metriği budur**. Cevap anahtarı repo DIŞINDA yeniden üretildi (held-out kuralı aynen geçerli).
+>
+> **Aktif paket offline (n=4200):** top-12 altın kaynak **0,8774** · routed top3 **0,5565** · stiller: verify 1,000 · detail 0,9894 · plain 0,8728 · case 0,8182 · typo 0,8368 · colloquial 0,7283.
 
 > v3 (2026-12-28): kullanıcıdan gelen 11 yeni ekran görüntüsüyle **Periodontoloji (15),
 > Endodonti-Rejenerasyon-Mikro-cerrahi (15), Ağız-Diş-Çene Cerrahisi & İmplantoloji (15)
 > ve Restoratif (5) modülü referansları** doğrulandı ve pakete işlendi — tedavi referans
-> katmanı 59 → **109 atıf** (72 DOĞRULANDI / 17 KISMEN / 20 DOĞRULANAMADI);
-> soru seti 104.754 → **105.004**, birim 18.821 → **18.871** olacak biçimde yeniden üretildi.
-> Aşağıdaki canlı/öğrenme koşuları (2026-12-27/28) v2 setine aittir — tarihsel kanıt olarak korunur.
-
-> **Bütünlük düzeltmesi (28.12.2026):** `questions_100k.jsonl` dosyası doğrudan parse edilerek **105.004 geçerli JSON satırı**, 105.004 benzersiz ID (S000001–S105004) doğrulandı. 104.459, önceki v2 baseline sayısıdır; mevcut dosyanın satır sayısı değildir. v3 benchmark 109 tedavi referanslı tarihsel korpusu içerir (72 doğrulandı / 17 kısmen / 20 doğrulanamadı). Güncel aktif paket yalnız 72 doğrulanmış referansı içerir: **18.834 aktif birim** (18.762 taban + 72). Bu nedenle v3 offline skorları aktif paketin kabul metriği değildir; 18.834 birimin her birinin testte temsil edildiği de iddia edilmez. Aktif paketle yeniden üretilmiş soru/cevap anahtarı ve coverage raporu beklenir.
+> katmanı 59 → **109 atıf** (72 DOĞRULANDI / 17 KISMEN / 20 DOĞRULANAMADI).
+> v3'ün 105.004 soruluk tarihsel kopyası git geçmişindedir; v2/v3 canlı-öğrenme koşuları (2026-12-27/28) tarihsel kanıt olarak korunur.
 
 ## Amaç
 
@@ -21,8 +22,8 @@ dil kullanımı da içinde olsun 18 bin bilginin hepsini sınayıcı olsun"*
 
 | Özellik | Değer |
 |---|---|
-| Soru | **105.004** (ID: S000001–S105004; deterministik, seed=2026; v3 tarihsel korpus) |
-| Benchmark / aktif paket | **18.871 benchmark birimi** (109 referanslı v3); **18.834 aktif bilgi paketi** (18.762 taban + 72 doğrulanmış referans). Bu dosyanın 72 yeni referansı tek tek kapsadığı kanıtlanmış değildir. |
+| Soru | **104.819** (ID: S000001–S104819; deterministik, seed=2026; v4 aktif paket üretimi) |
+| Benchmark / aktif paket | **18.834 aktif birim** — 18.834/18.834 kapsandı (build kanıtı). v3 tarihsel: 18.871 birim/105.004 soru (109 referanslı, 72+17+20); yalnız 72 doğrulanmış referans aktif pakettedir. |
 | Uzmanlık | 19 (paket birimi olanların tümü) |
 | Kaynak | Her soru tek bir birime bağlı; cevap anahtarı o birimin **verbatim** metni |
 | Stiller | düz %33 · günlük konuşma %18 · **yazım hatası %18** · doğrulama %14 · ayrıntı %16 · vaka %1 |

@@ -310,9 +310,9 @@ def test_agent_prompt_preserves_voice_temporality_speaker_fdi_and_provenance(mon
     assert "konuşmacı=family" in prompt
     assert "zaman_durumu=HISTORICAL" in prompt
     assert "FDI=36" in prompt
-    assert "timestamp=00:12.4" in prompt
-    assert "source_reference=voice_exam:entry-42" in prompt
-    assert "uncertainty_level=HIGH" in prompt
+    assert "timestamp=00:12.4" in prompt  # 00'ın kanıt-bağlamı etiketi: timestamp=
+    assert "source_reference=voice_exam:entry-42" in prompt  # kanıt bağlamı etiketi
+    assert "uncertainty_level=HIGH" in prompt  # belirsizlik etiketi (00 zenginleştirmesi)
     assert "Aile öyküsü hekim tarafından teyit edilmeli" in prompt
 
 

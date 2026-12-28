@@ -189,9 +189,12 @@ def run_live(questions: list[dict], key: dict[str, dict], n: int, seed: int, out
     def work(q: dict) -> dict:
         k = key[q["id"]]
         t0 = time.time()
+        # HELD-OUT DISİPLİNİ (test_examiner_integrity): repoya yazılan satır kaydı
+        # cevap anahtarı içeriği (expected_verbatim) veya tam yanıtı (final_answer)
+        # TAŞIMAZ — yalnızca metrik alanları kalır. Satır bazlı tam detay gerekirse
+        # --results-out ile repo DIŞINA yazılır (offline_results.json emsali, 784db1ae).
         row = {"id": q["id"], "specialty": q["specialty"], "style": q.get("style"),
-               "form": q.get("form"), "question": q["question"][:200],
-               "expected_verbatim": k["expected_verbatim"][:300]}
+               "form": q.get("form"), "question": q["question"][:200]}
         try:
             record = answer_question(StubSession(), owner_user_id=1, question=q["question"])
             dt = time.time() - t0
@@ -213,7 +216,6 @@ def run_live(questions: list[dict], key: dict[str, dict], n: int, seed: int, out
                 "cited": bool((record.get("final_answer") or "").count("Kullanılan kaynaklar")) or
                          any((gsrc.get("file") or "") in final for _ in [0]),
                 "recall": round(recall(final, k["evidence_full"]), 4),
-                "final_answer": final[:800],
             })
         except Exception as exc:
             row.update({"answered": False, "error": f"{type(exc).__name__}: {exc}"[:200]})

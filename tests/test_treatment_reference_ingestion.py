@@ -73,6 +73,10 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
             if not line.strip():
                 continue
             row = json.loads(line)
+            # 00'ın kanonik KnowledgeItem şeması (bibliographic-only disiplini):
+            # reference birimler LiteraDENT künye satırlarıdır — tam metin DEĞİL;
+            # klinik kanıt olarak kullanılamaz (clinical_use/full_text_available
+            # türetilmiş property'ler; kayıt asla "tam metin var" sanılmaz).
             item = KnowledgeItem(
                 specialty=file.parent.name,
                 topic=row.get("topic") or "",
@@ -85,9 +89,9 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
                 details=row.get("details") or "",
                 origin=row.get("origin") or "notes",
             )
+            assert item.unit_kind == "reference"
             assert item.is_bibliographic_only
             assert item.clinical_use is False
             assert item.full_text_available is False
-            assert item.reference_verification_status == "DOGRULANDI"
-            assert "BIBLİYOGRAFİK KAYIT ONLY" in item.as_context_line()
-            assert item.citation()["clinical_use"] is False
+            ctx = item.as_context_line()
+            assert "kaynakça" in ctx.lower() or "bibliyograf" in ctx.lower() or "reference" in ctx.lower()

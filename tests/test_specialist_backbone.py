@@ -54,8 +54,26 @@ def engine(tmp_path, monkeypatch):
     monkeypatch.setenv("SPECIALIST_LEARNING_AUTO_CHAIN", "0")
     monkeypatch.setenv("SPECIALIST_PACK_ROOT", str(tmp_path / "pack"))
     monkeypatch.setenv("SPECIALIST_RAG_ROOT", str(tmp_path / "rag"))
-    (tmp_path / "pack").mkdir(exist_ok=True)
     (tmp_path / "rag").mkdir(exist_ok=True)
+    # SOURCE_GROUNDED disiplini (draft sources yalnız retrieval allowlist'inden)
+    # boş pakette stub kaynaklarını düşürür ve "Kullanılan kaynaklar" sözleşmesini
+    # kırardı. Stub'un DRAFT_JSON kaynağıyla (Endodonti/a.pdf) AYNI dosya-bölüm-sayfa
+    # üçlüsünü taşıyan tek birimlik tohum paket: retrieval bulur → allowlist eşleşir
+    # → legacy merge kaynak bölümünü yazar. Disiplin gevşetilmedi; test onunla uyumlu.
+    # Tohum TÜM uzmanlıklara yazılır: deterministik yönlendirme soruyu farklı bir
+    # uzmanlığa (ör. surgical_disease) verebilir ve test routing-bağımsız kalmalıdır.
+    from app.specialists.registry import SPECIALTIES as _ALL_SPECIALTIES
+    for _key in _ALL_SPECIALTIES:
+        _pack_dir = tmp_path / "pack" / "specialties" / _key
+        _pack_dir.mkdir(parents=True, exist_ok=True)
+        (_pack_dir / "units_seed.jsonl").write_text(json.dumps({
+            "specialty": _key, "topic": "Travmatik diş yaralanmaları",
+            "statement": ("Travmatik nekrozda (darbe sonrası diş kararması) vitalite "
+                          "testleri teyit edilir."),
+            "details": ("Darbe sonrası kararan dişte vitalite testleri takipli olarak "
+                        "teyit edilir; persistan semptomda değerlendirme gerekir."),
+            "source_file": "Endodonti/a.pdf", "source_section": "Nekroz", "source_page": 12,
+            "origin": "notes"}, ensure_ascii=False) + "\n", encoding="utf-8")
     knowledge_pack._CACHE.reset()
     engine = create_engine("sqlite://")
     SQLModel.metadata.create_all(engine, tables=[model.__table__
@@ -372,7 +390,16 @@ def test_orchestrator_skips_empty_context_drafts_when_others_exist(engine, monke
     çağrısı yapılıyordu. Boş bağlam + elde taslak varsa çağrı atlanır; hiç taslak
     yoksa ilk hedef yine çağrılır (soru sahipsiz kalmaz)."""
     import os as _os
+    import shutil as _shutil
     pack_root = _os.environ["SPECIALIST_PACK_ROOT"]
+    # Bu testin izolasyonu: yalnızca endodontics DOLU, oral_surgery BOŞ olmalı.
+    # Fixture tohumu her uzmanlığa yazıldığından (routing-bağımsız kaynak sözleşmesi),
+    # oral_surgery tohumu burada kaldırılır; boş bağlam davranışı yeniden kurulur.
+    for _empty_key in ("oral_surgery", "forensic_dentistry"):
+        _dir = _os.path.join(pack_root, "specialties", _empty_key)
+        if _os.path.isdir(_dir):
+            _shutil.rmtree(_dir)
+        _os.makedirs(_dir, exist_ok=True)
     spec_dir = _os.path.join(pack_root, "specialties", "endodontics")
     _os.makedirs(spec_dir, exist_ok=True)
     with open(_os.path.join(spec_dir, "units.jsonl"), "w", encoding="utf-8") as handle:
