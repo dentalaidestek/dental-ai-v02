@@ -275,7 +275,8 @@ def answer_question(session, owner_user_id: int, question: str,
     challenges: list[dict] = []
     responses: list[dict] = []
     debate_mode = "off"
-    if debate_module.debate_enabled() and len(drafts) >= 2:
+    peer_debate_active = debate_module.debate_enabled() and len(drafts) >= 2
+    if peer_debate_active:
         debate_mode = "on"
         challenges = debate_module.run_challenge_round(session, question, drafts)
         responses = debate_module.run_response_round(session, question, drafts, challenges)
@@ -288,9 +289,10 @@ def answer_question(session, owner_user_id: int, question: str,
     # öncekiyle birebir aynı kalır, soru sahipsiz kalmaz.
     challenger_outcome = None
     challenger_summary = None
-    # Peer-debate handles multi-specialist drafts; challenger/arbiter is reserved
-    # for a single draft. Never pay for both interrogation layers on one request.
-    if challenger_enabled() and len(drafts) == 1:
+    # Use exactly one review layer per request: multi-specialist peer-debate
+    # takes precedence when it is enabled; otherwise an enabled challenger still
+    # reviews the primary draft, including a multi-specialist legacy merge.
+    if challenger_enabled() and not peer_debate_active:
         try:
             from app.specialists import challenger as challenger_module
             primary_specialty = drafts[0]["specialty"]
