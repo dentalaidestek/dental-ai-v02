@@ -95,3 +95,22 @@ def test_verified_treatment_reference_metadata_is_not_mistaken_for_full_text_evi
             assert item.full_text_available is False
             ctx = item.as_context_line()
             assert "kaynakça" in ctx.lower() or "bibliyograf" in ctx.lower() or "reference" in ctx.lower()
+
+def test_knowledge_item_source_id_survives_citation():
+    from app.specialists.knowledge_pack import KnowledgeItem
+
+    item = KnowledgeItem(
+        specialty="endodontics",
+        topic="Travma",
+        subtopic="Kök kırığı",
+        unit_kind="clinical",
+        source_file="Endodonti/notlar.pdf",
+        source_section="Kök kırıkları",
+        source_page=12,
+        statement="Klinik bulgu örneği.",
+        details="Kaynak alıntısı.",
+        origin="notes",
+        source_id="unit:endo:root-fracture:12",
+    )
+    citation = item.citation()
+    assert citation["source_id"] == "unit:endo:root-fracture:12"
