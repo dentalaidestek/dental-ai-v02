@@ -87,38 +87,24 @@ def test_claim_support_requires_relevant_retrieved_text():
         "file": "Periodontoloji/diş_taşı_temizliği.pdf",
         "section": "Diş taşı temizliği",
     }]) == "unverified"
-    # An unrelated quote cannot be rescued by matching metadata.
+    # Unrelated passages and loose keyword overlap are insufficient.
     assert _claim_support(claim, [{
         "file": "Periodontoloji/diş_taşı_temizliği.pdf",
         "section": "Diş taşı temizliği",
-        "source_quote": "Pulpa canlılığının değerlendirilmesinde soğuk testi kullanılır.",
+        "source_quote": "Diş taşı oluşumunda bakteriyel plak rol oynar; pulpa canlılığı soğuk testle değerlendirilir.",
     }]) == "unverified"
-    # Relevant text must carry the claim itself.
+    # The actual retrieved quote carries the complete claim phrase.
     assert _claim_support(claim, [{
         "file": "kaynak.pdf",
         "section": "ilgili bölüm",
-        "source_quote": "Diş taşı temizliği tedavinin ilk adımıdır ve plak kontrolü sağlanır.",
+        "source_quote": "Diş taşı temizliği ilk adımdır; ardından plak kontrolü sağlanır.",
     }]) == "sourced"
-    assert _claim_support(claim, []) == "unsupported"
-
-
-def test_claim_support_requires_relevant_retrieved_text():
-    from app.specialists.clinical_evidence import _claim_support
-
-    claim = "Diş taşı temizliği ilk adımdır"
-    assert _claim_support(claim, [{
-        "file": "Periodontoloji/diş_taşı_temizliği.pdf",
-        "section": "Diş taşı temizliği",
+    # A negative source statement cannot support a positive one-word diagnosis.
+    assert _claim_support("Karies", [{
+        "source_quote": "Karies saptanmadı."
     }]) == "unverified"
-    assert _claim_support(claim, [{
-        "file": "Periodontoloji/diş_taşı_temizliği.pdf",
-        "section": "Diş taşı temizliği",
-        "source_quote": "Pulpa canlılığının değerlendirilmesinde soğuk testi kullanılır.",
-    }]) == "unverified"
-    assert _claim_support(claim, [{
-        "file": "kaynak.pdf",
-        "section": "ilgili bölüm",
-        "source_quote": "Diş taşı temizliği tedavinin ilk adımıdır ve plak kontrolü sağlanır.",
+    assert _claim_support("Karies saptanmadı", [{
+        "source_quote": "Karies saptanmadı."
     }]) == "sourced"
     assert _claim_support(claim, []) == "unsupported"
 
