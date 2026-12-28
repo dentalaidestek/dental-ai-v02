@@ -2220,15 +2220,15 @@ def init_db():
                 cols = {row[1] for row in conn.exec_driver_sql(f'PRAGMA table_info("{table}")').fetchall()}
                 if "vision_snapshot_json" not in cols:
                     conn.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN vision_snapshot_json TEXT')
-        # Sorgulama katmanı (debate) denetim kayıtları: mevcut satırları
-        # bozmayan ek sütun (SpecialistConsultation.debate_json).
+        # Sorgulama katmanı (challenger) denetim kayıtları: mevcut satırları
+        # bozmayan ek sütun (SpecialistConsultation.challenger_json).
         if dialect == "postgresql":
-            conn.exec_driver_sql('ALTER TABLE "specialistconsultation" ADD COLUMN IF NOT EXISTS debate_json TEXT')
+            conn.exec_driver_sql('ALTER TABLE "specialistconsultation" ADD COLUMN IF NOT EXISTS challenger_json TEXT')
         else:
-            debate_cols = {row[1] for row in conn.exec_driver_sql(
+            challenger_cols = {row[1] for row in conn.exec_driver_sql(
                 'PRAGMA table_info("specialistconsultation")').fetchall()}
-            if "debate_json" not in debate_cols:
-                conn.exec_driver_sql('ALTER TABLE specialistconsultation ADD COLUMN debate_json TEXT')
+            if "challenger_json" not in challenger_cols:
+                conn.exec_driver_sql('ALTER TABLE specialistconsultation ADD COLUMN challenger_json TEXT')
         if dialect == "postgresql":
             conn.exec_driver_sql('ALTER TABLE "supportticket" ADD COLUMN IF NOT EXISTS source_type VARCHAR NOT NULL DEFAULT \'SUPPORT\'')
             conn.exec_driver_sql('ALTER TABLE "supportticket" ADD COLUMN IF NOT EXISTS source_id INTEGER')

@@ -89,10 +89,11 @@ KURALLAR:
 - Taslaklarda olmayan hiçbir klinik iddiayı ekleme; genişletme/yorum yok.
 - Taslaklar çelişiyorsa çelişkiyi gizleme: "Görüş ayrılığı" başlığıyla her iki
   görüşü ve kaynak önceliği notunu koru.
-- "debate" bölümü varsa (sorgulama katmanı): hükmü "supported" olan itirazlar
-  ilgili iddiayı NİTEYER (alternatifiyle birlikte sunlar); "unresolved" olanlar
-  Uyarılar'a taşınır; "refuted" olanlar yanıta GİRMEZ. Tartışma bölümünden yeni
-  klinik bilgi ekleme — yalnızca niteleme/alternatif/belirsizlik taşır.
+- "challenger" bölümü varsa (sorgulama katmanı): hükmü "supported" olan
+  itirazlar ilgili iddiayı NİTEYER (alternatifiyle birlikte sunlar); "unresolved"
+  olanlar Uyarılar'a taşınır; "refuted" olanlar yanıta GİRMEZ. Sorgulama
+  bölümünden yeni klinik bilgi ekleme — yalnızca niteleme/alternatif/belirsizlik
+  taşır.
 - Her önemli iddianın ardından köşeli etiketle kaynağını ver:
   [dosya > bölüm, s.sayı] biçiminde, taslakta verilen source alanlarından.
 - "Kullanılan kaynaklar" başlıklı bir bölümle tüm kaynakları madde madde listele,
@@ -254,10 +255,11 @@ def route_from_understanding(understanding: BackboneUnderstanding, question: str
 
 
 def synthesize(question: str, drafts: list[dict], contradictions: list[dict],
-               *, debate: dict | None = None) -> str:
+               *, challenger: dict | None = None) -> str:
     """Uzman taslaklarını büyük modelle TEK tutarlı yanıta dönüştür.
 
-    debate: sorgulama katmanı özeti (app.specialists.debate.DebateOutcome.summary()).
+    challenger: sorgulama katmanı özeti
+    (app.specialists.challenger.ChallengerOutcome.summary()).
     None/geçersiz ise payload öncekiyle aynı kalır — geriye uyumlu sözleşme.
 
     Başarısız olursa BackboneUnavailable fırlatılır; çağıran eski
@@ -280,15 +282,15 @@ def synthesize(question: str, drafts: list[dict], contradictions: list[dict],
             for c in (contradictions or [])
         ],
     }
-    if debate:
-        payload["debate"] = {
+    if challenger:
+        payload["challenger"] = {
             "upheld": [
                 {"claim": c.get("claim"), "challenge": c.get("challenge"),
                  "alternative": c.get("alternative"), "evidence": c.get("evidence")}
-                for c in debate.get("upheld", ())],
+                for c in challenger.get("upheld", ())],
             "unresolved": [
                 {"challenge": c.get("challenge")}
-                for c in debate.get("unresolved", ())],
+                for c in challenger.get("unresolved", ())],
         }
     prompt = ("Aşağıdaki uzman taslaklarını tek yanıta dönüştür.\n\n"
               + json.dumps(payload, ensure_ascii=False)[:40000])

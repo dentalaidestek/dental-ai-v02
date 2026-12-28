@@ -195,7 +195,7 @@ class SpecialistConsultation(SQLModel, table=True):
     routed_json: str = "[]"
     drafts_json: str = "[]"
     contradictions_json: str = "[]"
-    debate_json: str = "{}"
+    challenger_json: str = "{}"
     final_answer: str = ""
     created_at: datetime = Field(default_factory=now, index=True)
 

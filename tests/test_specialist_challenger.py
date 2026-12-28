@@ -1,4 +1,4 @@
-"""Sorgulama Katmanı (Multi-Agent Debate) testleri.
+"""Sorgulama Katmanı (Challenger + Arbiter) testleri.
 
 Sağlayıcı katmanı stub'lanır (monkeypatch); network çağrısı yapılmaz.
 Sınanan davranış:
@@ -18,7 +18,7 @@ from sqlmodel import SQLModel, Session, create_engine, select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.specialists import backbone, debate, knowledge_pack, orchestrator
+from app.specialists import backbone, challenger, knowledge_pack, orchestrator
 from app.specialists.memory import SPECIALIST_TABLE_MODELS, SpecialistConsultation
 from app.specialists.provider import SpecialistUnavailable
 from app.specialists.routing import route_question
@@ -88,20 +88,20 @@ def engine(tmp_path, monkeypatch):
 # Modül sözleşmesi
 # ---------------------------------------------------------------------------
 
-def test_debate_flag_defaults_off(monkeypatch):
-    monkeypatch.delenv("SPECIALIST_DEBATE_ENABLED", raising=False)
-    assert debate.debate_enabled() is False
+def test_challenger_flag_defaults_off(monkeypatch):
+    monkeypatch.delenv("SPECIALIST_CHALLENGER_ENABLED", raising=False)
+    assert challenger.challenger_enabled() is False
 
 
 def test_challenge_parsing_contract(monkeypatch):
     """Boş iddia düşer, sayı sınırı uygulanır, severity sözleşmeye oturur."""
-    monkeypatch.setattr(debate, "generate_text",
+    monkeypatch.setattr(challenger, "generate_text",
                         lambda **kw: (CHALLENGES_JSON, "stub:big"))
-    challenges, model = debate.challenge_claims(
+    challenges, model = challenger.challenge_claims(
         "endodontics", "soru",
         {"key_points": ["k1"], "label": "Endodonti"}, "kanıt bağlamı")
     assert model == "stub:big"
-    assert len(challenges) == debate.MAX_CHALLENGES      # 4: boş iddia düşer, fazlası kesilir
+    assert len(challenges) == challenger.MAX_CHALLENGES      # 4: boş iddia düşer, fazlası kesilir
     assert all(c.claim.strip() for c in challenges)
     assert challenges[1].severity == "medium"            # BOZUK → medium
     assert challenges[0].alternative.startswith("kararma")
@@ -115,8 +115,8 @@ def test_challenge_skipped_without_key_points(monkeypatch):
         calls.append(kw.get("purpose"))
         raise AssertionError("çağrılmamalıydı")
 
-    monkeypatch.setattr(debate, "generate_text", spy)
-    challenges, model = debate.challenge_claims(
+    monkeypatch.setattr(challenger, "generate_text", spy)
+    challenges, model = challenger.challenge_claims(
         "endodontics", "soru", {"key_points": [], "label": "E"}, "bağlam")
     assert challenges == [] and model == ""
     assert calls == []
@@ -124,13 +124,13 @@ def test_challenge_skipped_without_key_points(monkeypatch):
 
 def test_arbiter_rulings_and_honesty_pass(monkeypatch):
     """Geçersiz hüküm unresolved olur; kanıtsız supported unresolved'a düşer."""
-    monkeypatch.setattr(debate, "generate_text",
+    monkeypatch.setattr(challenger, "generate_text",
                         lambda **kw: (CHALLENGES_JSON, "stub:big"))
-    challenges, _ = debate.challenge_claims(
+    challenges, _ = challenger.challenge_claims(
         "endodontics", "soru", {"key_points": ["k1"], "label": "E"}, "bağlam")
-    monkeypatch.setattr(debate, "generate_text",
+    monkeypatch.setattr(challenger, "generate_text",
                         lambda **kw: (RULINGS_JSON, "stub:arb"))
-    challenges, model = debate.adjudicate("endodontics", "soru", challenges, "bağlam")
+    challenges, model = challenger.adjudicate("endodontics", "soru", challenges, "bağlam")
     assert model == "stub:arb"
     verdicts = [c.verdict for c in challenges]
     # [0] kanıtlı supported kalır; [1] kanıtsız supported → unresolved (dürüstlük);
@@ -142,20 +142,20 @@ def test_arbiter_rulings_and_honesty_pass(monkeypatch):
     assert challenges[0].evidence == "Endodonti > Travma, s.12"
 
 
-def test_run_debate_budget_at_most_two_calls(monkeypatch):
+def test_run_challenger_budget_at_most_two_calls(monkeypatch):
     """İtiraz varsa sorgulayıcı+hakem = 2 çağrı; itiraz yoksa yalnızca 1."""
     calls = []
 
     def fake(**kw):
         calls.append(kw.get("purpose"))
-        if kw.get("purpose") == "debate-challenge:endodontics":
+        if kw.get("purpose") == "challenger:endodontics":
             return CHALLENGES_JSON, "stub:challenger"
         return RULINGS_JSON, "stub:arbiter"
 
-    monkeypatch.setattr(debate, "generate_text", fake)
-    outcome = debate.run_debate(
+    monkeypatch.setattr(challenger, "generate_text", fake)
+    outcome = challenger.run_challenger(
         "endodontics", "soru", {"key_points": ["k1"], "label": "E"}, "bağlam")
-    assert calls == ["debate-challenge:endodontics", "debate-arbiter:endodontics"]
+    assert calls == ["challenger:endodontics", "arbiter:endodontics"]
     assert outcome.model == "stub:arbiter"
     assert len(outcome.challenges) == 4
 
@@ -166,33 +166,33 @@ def test_run_debate_budget_at_most_two_calls(monkeypatch):
         calls.append(kw.get("purpose"))
         return (json.dumps({"challenges": []}), "stub:c")
 
-    monkeypatch.setattr(debate, "generate_text", no_challenges)
-    empty = debate.run_debate(
+    monkeypatch.setattr(challenger, "generate_text", no_challenges)
+    empty = challenger.run_challenger(
         "endodontics", "soru", {"key_points": ["k1"], "label": "E"}, "bağlam")
-    assert calls == ["debate-challenge:endodontics"]
+    assert calls == ["challenger:endodontics"]
     assert empty.challenges == []
 
 
 def test_answer_notes_qualify_but_never_invent(monkeypatch):
     """Metne yalnızca niteleme + alternatif + uyarı girer; refuted girmez."""
-    monkeypatch.setattr(debate, "generate_text",
+    monkeypatch.setattr(challenger, "generate_text",
                         lambda **kw: (CHALLENGES_JSON, "stub:c"))
-    challenges, _ = debate.challenge_claims(
+    challenges, _ = challenger.challenge_claims(
         "endodontics", "soru", {"key_points": ["k1"], "label": "E"}, "bağlam")
-    monkeypatch.setattr(debate, "generate_text",
+    monkeypatch.setattr(challenger, "generate_text",
                         lambda **kw: (RULINGS_JSON, "stub:a"))
-    challenges, _ = debate.adjudicate("endodontics", "soru", challenges, "bağlam")
-    outcome = debate.DebateOutcome(specialty="endodontics", model="stub:a",
+    challenges, _ = challenger.adjudicate("endodontics", "soru", challenges, "bağlam")
+    outcome = challenger.ChallengerOutcome(specialty="endodontics", model="stub:a",
                                    challenges=challenges)
-    notes = debate.answer_notes(outcome)
+    notes = challenger.answer_notes(outcome)
     assert "Sorgulama ve alternatifler" in notes          # supported bölümü
     assert "Endodonti > Travma, s.12" in notes            # kanıt etiketi taşınır
     assert "Karar verilemeyen itirazlar" in notes        # unresolved → uyarı
     assert "yanlış negatif" in notes                      # kanıtsız supported'ın uyarısı
     assert "k4" in notes                                 # hükümsüzlük → belirsizlik (sessiz düşüş yok)
     assert "k5" not in notes                              # refuted metne girmez
-    assert debate.answer_notes(None) == ""
-    assert debate.warn_caveats(outcome)                  # unresolved uyarı listesi
+    assert challenger.answer_notes(None) == ""
+    assert challenger.warn_caveats(outcome)                  # unresolved uyarı listesi
 
 
 # ---------------------------------------------------------------------------
@@ -210,17 +210,17 @@ def _debate_provider(calls):
     def fake(**kw):
         purpose = kw.get("purpose") or ""
         calls.append(purpose)
-        if purpose.startswith("debate-challenge:"):
+        if purpose.startswith("challenger:"):
             return (CHALLENGES_JSON, "stub:challenger")
-        if purpose.startswith("debate-arbiter:"):
+        if purpose.startswith("arbiter:"):
             return (RULINGS_JSON, "stub:arbiter")
         return (DRAFT_JSON, "stub:draft")
     return fake
 
 
-def test_orchestrator_debate_off_behavior_unchanged(engine, monkeypatch):
+def test_orchestrator_challenger_off_behavior_unchanged(engine, monkeypatch):
     """Flag kapalıyken tartışma katmanı hiç tetiklenmez (mevcut davranış birebir)."""
-    monkeypatch.delenv("SPECIALIST_DEBATE_ENABLED", raising=False)
+    monkeypatch.delenv("SPECIALIST_CHALLENGER_ENABLED", raising=False)
     monkeypatch.delenv("SPECIALIST_BACKBONE_ENABLED", raising=False)
     calls = []
     monkeypatch.setattr(orchestrator, "generate_text", _draft_provider(calls))
@@ -229,36 +229,36 @@ def test_orchestrator_debate_off_behavior_unchanged(engine, monkeypatch):
     with Session(engine) as session:
         record = orchestrator.answer_question(session, 1, QUESTION)
 
-    assert record["debate"] is None
+    assert record["challenger"] is None
     assert "Sorgulama" not in record["final_answer"]
     assert calls == [f"draft:{primary}"]
     public = orchestrator.public_answer(record)
-    assert public["debate"]["enabled"] is False
-    assert public["debate"]["considered"] == 0
+    assert public["challenger"]["enabled"] is False
+    assert public["challenger"]["considered"] == 0
 
 
-def test_orchestrator_debate_on_legacy_merge(engine, monkeypatch):
+def test_orchestrator_challenger_on_legacy_merge(engine, monkeypatch):
     """Tartışma açık + backbone kapalı: dikiş birleştirmede niteleme ve uyarı görünür.
 
     Dürüstlük: orijinal ana iddia cevaptan SİLİNMEZ — nitelenir.
     """
-    monkeypatch.setenv("SPECIALIST_DEBATE_ENABLED", "1")
+    monkeypatch.setenv("SPECIALIST_CHALLENGER_ENABLED", "1")
     monkeypatch.delenv("SPECIALIST_BACKBONE_ENABLED", raising=False)
     calls = []
     monkeypatch.setattr(orchestrator, "generate_text", _debate_provider(calls))
-    monkeypatch.setattr(debate, "generate_text", _debate_provider(calls))
+    monkeypatch.setattr(challenger, "generate_text", _debate_provider(calls))
 
     primary = route_question(QUESTION).primary
     with Session(engine) as session:
         record = orchestrator.answer_question(session, 1, QUESTION)
 
     # Bütçe: taslak + sorgulayıcı + hakem; retrieval yerel (çağrısız):
-    assert calls == [f"draft:{primary}", f"debate-challenge:{primary}",
-                     f"debate-arbiter:{primary}"]
-    assert record["debate"]["considered"] == 4
-    assert len(record["debate"]["upheld"]) == 1
-    assert len(record["debate"]["unresolved"]) == 2
-    assert len(record["debate"]["refuted"]) == 1
+    assert calls == [f"draft:{primary}", f"challenger:{primary}",
+                     f"arbiter:{primary}"]
+    assert record["challenger"]["considered"] == 4
+    assert len(record["challenger"]["upheld"]) == 1
+    assert len(record["challenger"]["unresolved"]) == 2
+    assert len(record["challenger"]["refuted"]) == 1
     # Final yanıt orijinal iddiayı korur + sorgulama bölümü ekler:
     assert "vitalite testleri" in record["final_answer"]
     assert "Sorgulama ve alternatifler" in record["final_answer"]
@@ -267,38 +267,38 @@ def test_orchestrator_debate_on_legacy_merge(engine, monkeypatch):
     with Session(engine) as session:
         row = session.exec(select(SpecialistConsultation)).first()
     assert row is not None
-    assert "upheld" in (row.debate_json or "{}")
+    assert "upheld" in (row.challenger_json or "{}")
 
 
-def test_orchestrator_debate_failure_falls_back_cleanly(engine, monkeypatch):
+def test_orchestrator_challenger_failure_falls_back_cleanly(engine, monkeypatch):
     """Tartışma zinciri çökerse soru sahipsiz kalmaz: tartışmasız yanıt verilir."""
-    monkeypatch.setenv("SPECIALIST_DEBATE_ENABLED", "1")
+    monkeypatch.setenv("SPECIALIST_CHALLENGER_ENABLED", "1")
     monkeypatch.delenv("SPECIALIST_BACKBONE_ENABLED", raising=False)
     calls = []
 
     def boom(**kw):
         purpose = kw.get("purpose") or ""
         calls.append(purpose)
-        if purpose.startswith("debate-challenge:"):
+        if purpose.startswith("challenger:"):
             raise SpecialistUnavailable("chain down")
         return (DRAFT_JSON, "stub:draft")
 
     monkeypatch.setattr(orchestrator, "generate_text", boom)
-    monkeypatch.setattr(debate, "generate_text", boom)
+    monkeypatch.setattr(challenger, "generate_text", boom)
 
     primary = route_question(QUESTION).primary
     with Session(engine) as session:
         record = orchestrator.answer_question(session, 1, QUESTION)
 
-    assert record["debate"] is None
+    assert record["challenger"] is None
     assert "vitalite testleri" in record["final_answer"]
     assert "Sorgulama" not in record["final_answer"]
     assert f"draft:{primary}" in calls
 
 
-def test_orchestrator_backbone_synthesize_receives_debate(engine, monkeypatch):
+def test_orchestrator_backbone_synthesize_receives_challenger(engine, monkeypatch):
     """Backbone açık + tartışma açık: sentez payload'ı tartışmayı taşır."""
-    monkeypatch.setenv("SPECIALIST_DEBATE_ENABLED", "1")
+    monkeypatch.setenv("SPECIALIST_CHALLENGER_ENABLED", "1")
     monkeypatch.setenv("SPECIALIST_BACKBONE_ENABLED", "1")
     seen_prompts = []
 
@@ -319,30 +319,30 @@ def test_orchestrator_backbone_synthesize_receives_debate(engine, monkeypatch):
     monkeypatch.setattr(backbone, "generate_text", fake_backbone)
     calls = []
     monkeypatch.setattr(orchestrator, "generate_text", _debate_provider(calls))
-    monkeypatch.setattr(debate, "generate_text", _debate_provider(calls))
+    monkeypatch.setattr(challenger, "generate_text", _debate_provider(calls))
 
     with Session(engine) as session:
         record = orchestrator.answer_question(session, 1, QUESTION)
 
     assert record["backbone"]["mode"] == "llm"
-    assert record["debate"]["considered"] == 4
+    assert record["challenger"]["considered"] == 4
     # Sentez promptu tartışma payload'ını içerir (upheld + unresolved, refuted hariç):
     synth_prompt = seen_prompts[-1]
     payload = json.loads(synth_prompt[synth_prompt.find("{"):synth_prompt.rfind("}") + 1])
-    assert "debate" in payload
-    assert payload["debate"]["upheld"]
-    assert all("rationale" not in c for c in payload["debate"]["upheld"])
-    assert "refuted" not in payload["debate"]
+    assert "challenger" in payload
+    assert payload["challenger"]["upheld"]
+    assert all("rationale" not in c for c in payload["challenger"]["upheld"])
+    assert "refuted" not in payload["challenger"]
     # API görünümü sayı ve hükümleri taşır:
     public = orchestrator.public_answer(record)
-    assert public["debate"]["enabled"] is True
-    assert public["debate"]["considered"] == 4
-    assert public["debate"]["refuted"] == 1
-    assert public["debate"]["upheld"][0]["evidence"] == "Endodonti > Travma, s.12"
+    assert public["challenger"]["enabled"] is True
+    assert public["challenger"]["considered"] == 4
+    assert public["challenger"]["refuted"] == 1
+    assert public["challenger"]["upheld"][0]["evidence"] == "Endodonti > Travma, s.12"
 
 
 def test_synthesize_without_debate_unchanged(monkeypatch):
-    """debate parametresi verilmezse sentez payload'ı öncekiyle birebir aynıdır."""
+    """challenger parametresi verilmezse sentez payload'ı öncekiyle birebir aynıdır."""
     seen = []
     monkeypatch.setattr(backbone, "generate_text",
                         lambda **kw: (seen.append(kw.get("prompt")) or
@@ -351,4 +351,4 @@ def test_synthesize_without_debate_unchanged(monkeypatch):
                "key_points": [], "sources": [], "confidence": 0.5, "caveats": []}]
     backbone.synthesize("soru", drafts, [])
     payload = json.loads(seen[0][seen[0].find("{"):seen[0].rfind("}") + 1])
-    assert "debate" not in payload
+    assert "challenger" not in payload

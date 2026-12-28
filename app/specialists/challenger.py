@@ -1,4 +1,4 @@
-"""Sorgulama Katmanı (Multi-Agent Debate): cevabı veren ajanı başka ajanlar sorgular.
+"""Sorgulama Katmanı (Challenger + Arbiter): cevabı veren ajanı bağımsız ajanlar sorgular.
 
 PROBLEM (kullanıcı tespiti, 2026-12-29): mevcut çelişki denetimi yalnızca FARKLI
 uzmanlıkların taslaklarını karşılaştırır (detect_contradictions). Çoğu soru tek
@@ -33,7 +33,7 @@ BÜTÇE VE GÜVENLİK:
 - Soru başına en fazla 2 sağlayıcı çağrısı (1 sorgulayıcı + 1 hakem). İtiraz
   çıkmazsa hakem çağrılmaz (1 çağrı). Anahtar iddiası olmayan taslak (key_points
   boş) sorgulanmaz (0 çağrı).
-- SPECIALIST_DEBATE_ENABLED=0 (varsayılan) iken orchestrator bu modülü hiç
+- SPECIALIST_CHALLENGER_ENABLED=0 (varsayılan) iken orchestrator bu modülü hiç
   çağırmaz; davranış öncekiyle birebir aynıdır. Katmanın herhangi bir adımı
   hata verirse orchestrator tartışmasız akışa döner — soru sahipsiz kalmaz.
 """
@@ -84,7 +84,7 @@ KURALLAR:
 
 
 @dataclass
-class DebateChallenge:
+class ChallengerRound:
     """Tek itiraz: sorgulayıcı üretir, hakem hüküm verir."""
     claim: str
     challenge: str
@@ -105,13 +105,13 @@ class DebateChallenge:
 
 
 @dataclass
-class DebateOutcome:
+class ChallengerOutcome:
     """Bir sorunun tartışma sonucu (denetlenebilir tam kayıt)."""
     specialty: str = ""
     model: str = ""
-    challenges: list[DebateChallenge] = field(default_factory=list)
+    challenges: list[ChallengerRound] = field(default_factory=list)
 
-    def by_verdict(self, verdict: str) -> list[DebateChallenge]:
+    def by_verdict(self, verdict: str) -> list[ChallengerRound]:
         return [c for c in self.challenges if c.verdict == verdict]
 
     def summary(self) -> dict:
@@ -126,8 +126,8 @@ class DebateOutcome:
         }
 
 
-def debate_enabled() -> bool:
-    raw = (os.getenv("SPECIALIST_DEBATE_ENABLED") or "0").strip().lower()
+def challenger_enabled() -> bool:
+    raw = (os.getenv("SPECIALIST_CHALLENGER_ENABLED") or "0").strip().lower()
     return raw in {"1", "true", "yes", "on"}
 
 
@@ -135,9 +135,9 @@ def _squeeze(value, limit: int) -> str:
     return str(value or "").strip()[:limit]
 
 
-def _parse_challenges(data: dict) -> list[DebateChallenge]:
+def _parse_challenges(data: dict) -> list[ChallengerRound]:
     """Sorgulayıcı çıktısını sözleşmeye oturtur: boşları düşür, sınırla, sıkıştır."""
-    out: list[DebateChallenge] = []
+    out: list[ChallengerRound] = []
     if not isinstance(data.get("challenges"), list):
         return out
     for row in data["challenges"]:
@@ -150,7 +150,7 @@ def _parse_challenges(data: dict) -> list[DebateChallenge]:
         severity = str(row.get("severity") or "medium").strip().lower()
         if severity not in SEVERITIES:
             severity = "medium"
-        out.append(DebateChallenge(
+        out.append(ChallengerRound(
             claim=claim, challenge=challenge,
             alternative=_squeeze(row.get("alternative"), 400),
             evidence_hint=_squeeze(row.get("evidence_hint"), 200),
@@ -160,7 +160,7 @@ def _parse_challenges(data: dict) -> list[DebateChallenge]:
     return out
 
 
-def _apply_rulings(challenges: list[DebateChallenge], data: dict) -> None:
+def _apply_rulings(challenges: list[ChallengerRound], data: dict) -> None:
     """Hakem hükümlerini endeksle eşleştirir; geçersiz hüküm unresolved olur."""
     if not isinstance(data.get("rulings"), list):
         return
@@ -181,7 +181,7 @@ def _apply_rulings(challenges: list[DebateChallenge], data: dict) -> None:
         challenges[index].rationale = _squeeze(row.get("rationale"), 400)
 
 
-def _honesty_pass(challenges: list[DebateChallenge]) -> None:
+def _honesty_pass(challenges: list[ChallengerRound]) -> None:
     """Deterministik dürüstlük kuralları (sessiz düşüş yasağı dahil):
 
     1) Kanıtsız 'supported' cevabı değiştiremez: hakem kaynak etiketi göstermiyorsa
@@ -200,7 +200,7 @@ def _honesty_pass(challenges: list[DebateChallenge]) -> None:
 
 
 def challenge_claims(specialty_key: str, question: str, primary_draft: dict,
-                      context: str) -> tuple[list[DebateChallenge], str]:
+                      context: str) -> tuple[list[ChallengerRound], str]:
     """Sorgulayıcı ajan: birincil taslağın ana iddialarına itiraz üretir (1 çağrı).
 
     Returns (challenges, provider:model). Anahtar iddiası olmayan taslak
@@ -220,13 +220,13 @@ def challenge_claims(specialty_key: str, question: str, primary_draft: dict,
     )
     raw, model = generate_text(system_prompt=_CHALLENGER_SYSTEM, prompt=prompt,
                                temperature=0.3, max_output_tokens=1400,
-                               purpose=f"debate-challenge:{specialty_key}")
+                               purpose=f"challenger:{specialty_key}")
     data = extract_json_object(raw)
     return _parse_challenges(data), model
 
 
-def adjudicate(specialty_key: str, question: str, challenges: list[DebateChallenge],
-               context: str) -> tuple[list[DebateChallenge], str]:
+def adjudicate(specialty_key: str, question: str, challenges: list[ChallengerRound],
+               context: str) -> tuple[list[ChallengerRound], str]:
     """Hakem ajan: itirazları kanıt bağlamıyla karşılaştırıp hüküm verir (1 çağrı).
 
     Returns (challenges, provider:model). İtiraz yoksa sağlayıcı çağrısı yapılmaz.
@@ -243,21 +243,21 @@ def adjudicate(specialty_key: str, question: str, challenges: list[DebateChallen
     )
     raw, model = generate_text(system_prompt=_ARBITER_SYSTEM, prompt=prompt,
                                temperature=0.1, max_output_tokens=1200,
-                               purpose=f"debate-arbiter:{specialty_key}")
+                               purpose=f"arbiter:{specialty_key}")
     data = extract_json_object(raw)
     _apply_rulings(challenges, data)
     _honesty_pass(challenges)
     return challenges, model
 
 
-def run_debate(specialty_key: str, question: str, primary_draft: dict,
-               context: str) -> DebateOutcome:
+def run_challenger(specialty_key: str, question: str, primary_draft: dict,
+               context: str) -> ChallengerOutcome:
     """Tartışma turunu yürütür: sorgulayıcı → hakem. En fazla 2 sağlayıcı çağrısı.
 
     Hata durumlarında çağıran taraf (orchestrator) tartışmasız akışa döner;
     bu yüzden hatalar yutulmaz, yukarı fırlatılır.
     """
-    outcome = DebateOutcome(specialty=specialty_key)
+    outcome = ChallengerOutcome(specialty=specialty_key)
     challenges, challenger_model = challenge_claims(specialty_key, question,
                                                     primary_draft, context)
     if not challenges:
@@ -268,7 +268,7 @@ def run_debate(specialty_key: str, question: str, primary_draft: dict,
     return outcome
 
 
-def answer_notes(outcome: DebateOutcome | None) -> str:
+def answer_notes(outcome: ChallengerOutcome | None) -> str:
     """Tartışmanın yanıt metnine giren kısmı: yalnızca niteleme + uyarı.
 
     'refuted' hükümler metne girmez (cevap şişirilmez); 'supported' iddiayı
@@ -296,7 +296,7 @@ def answer_notes(outcome: DebateOutcome | None) -> str:
     return "\n\n".join(sections)
 
 
-def warn_caveats(outcome: DebateOutcome | None) -> list[str]:
+def warn_caveats(outcome: ChallengerOutcome | None) -> list[str]:
     """'unresolved' itirazları mevcut uyarı listesine eklenebilir metinler."""
     if outcome is None:
         return []
