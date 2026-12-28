@@ -231,6 +231,88 @@ class ApicoAugmentationTests(unittest.TestCase):
             pos_ood = [r for r in ood if r["boxes_yolo"]]
             self.assertTrue(pos_ood and all(b[0] == 3 for r in pos_ood for b in r["boxes_yolo"]))
 
+
+    def test_prepare_apico_excludes_locked_test_hash_and_reports_it(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_apico_source(root)
+            locked_img = src / "main_data_V1" / "paper_data" / "test" / "images" / "te_case1.jpg"
+            locked_hash = v48.sha256_file(locked_img)
+            track_out = root / "track_A_core31"
+            ood_root = root / "track_A_apico_ood"
+            env = {"DENTALAI_APICO_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            exclusions = []
+            try:
+                stats = v48.prepare_apico(
+                    track_out, holdout={locked_hash}, exclusions=exclusions,
+                    ood_holdout=[], ood_root=ood_root,
+                )
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            remaining = sorted(p.name for p in (ood_root / "test" / "images").glob("*.jpg"))
+            self.assertEqual(remaining, ["te_case0.jpg"])
+            self.assertEqual(stats["ood_locked_holdout_excluded"], 1)
+            self.assertEqual(len(exclusions), 1)
+            self.assertEqual(exclusions[0]["sha256"], locked_hash)
+
+    def test_prepare_apico_missing_test_label_fails_closed(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_apico_source(root)
+            (src / "main_data_V1" / "paper_data" / "test" / "labels" / "te_case1.txt").unlink()
+            env = {"DENTALAI_APICO_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                with self.assertRaisesRegex(RuntimeError, "without label files"):
+                    v48.prepare_apico(
+                        root / "track_A_core31", holdout=set(), exclusions=[],
+                        ood_holdout=[], ood_root=root / "track_A_apico_ood",
+                    )
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+
+    def test_prepare_apico_duplicate_ood_image_hash_fails_closed(self):
+        import os
+        import shutil
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_apico_source(root)
+            images = src / "main_data_V1" / "paper_data" / "test" / "images"
+            labels = src / "main_data_V1" / "paper_data" / "test" / "labels"
+            shutil.copy2(images / "te_case0.jpg", images / "te_duplicate.jpg")
+            shutil.copy2(labels / "te_case0.txt", labels / "te_duplicate.txt")
+            env = {"DENTALAI_APICO_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                with self.assertRaisesRegex(RuntimeError, "DUPLICATE_OOD_IMAGE_HASH"):
+                    v48.prepare_apico(
+                        root / "track_A_core31", holdout=set(), exclusions=[],
+                        ood_holdout=[], ood_root=root / "track_A_apico_ood",
+                    )
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+
     def test_prepare_apico_env_override_fails_closed_on_missing_dir(self):
         import os
         import training.vision48_specialists as v48
