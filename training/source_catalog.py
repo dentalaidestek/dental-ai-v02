@@ -85,7 +85,8 @@ SOURCES = {
             "Public 2026 project with explicit Unerupted Tooth and Resorbed Apex labels. "
             "Do not split generic/resorbed-apex evidence into EXTERNAL_ROOT_RESORPTION or "
             "INTERNAL_ROOT_RESORPTION. Local checkpoint SHA and panoramic-only suitability "
-            "must be verified before runtime use."
+            "must be verified before runtime use. 2026-12-29: project page returns "
+            "'Proje Bulunamadı' — likely removed; do not rely on this source until reconfirmed."
         ),
     ),
     "roboflow_lamina_pdl": TrainingSource(
@@ -159,10 +160,10 @@ SOURCES = {
     "panoramic_apical_3926": TrainingSource(
         key="panoramic_apical_3926",
         access="public_mendeley",
-        locator="https://doi.org/10.17632/3p6rbrp8yb.2",
+        locator="https://data.mendeley.com/datasets/kx52tk2ddj",
         modality="PANORAMIC",
         target_signals=("PERIAPICAL_RADIOLUCENCY",),
-        note="3,926 original panoramic radiographs with XML lesion localization, selected from 16,519 radiographs and annotated by three experienced dentists. Use originals only; never mix augmented derivatives into locked holdout.",
+        note="3,926 original panoramic radiographs with XML lesion localization, selected from 16,519 radiographs and annotated by three experienced dentists. Use originals only; never mix augmented derivatives into locked holdout. LOCATOR FIX 2026-12-29: old DOI 10.17632/3p6rbrp8yb.2 dead ('Dataset Not Found' on Mendeley); same dataset confirmed LIVE at data.mendeley.com/datasets/kx52tk2ddj (3,926 radiographs, 8.31 GB, open access) and PMC11103410 (Do HV 2024).",
     ),
     "oral_mamba_3365": TrainingSource(
         key="oral_mamba_3365",
@@ -341,7 +342,7 @@ SOURCES = {
             "UNERUPTED_TOOTH", "FURCATION_BONE_LOSS", "ENDO_POST", "VERTICAL_BONE_LOSS",
             "HORIZONTAL_BONE_LOSS", "MAXILLARY_SINUS_ABNORMALITY", "TMJ_ABNORMALITY",
         ),
-        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks.",
+        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks. 2026-12-29: HF dataset page returns 404 to unauthenticated probes (previously 429); consistent with gated access or removal — verify from an authenticated browser session before any plan.",
     ),
 
     # --- 80x80 continuation line: mounted Kaggle inputs (verified live 2026-12-27) ---
@@ -590,7 +591,10 @@ SOURCES = {
             "MMOral (arXiv 2509.09254, github isbrycee/OralGPT): 20,563 annotated panoramic X-rays "
             "with 1.3M instruction instances (attributes / reports / VQA / chat). HF API 429 at "
             "probe time (2026-12-28); license not yet machine-readable. Report/VQA tarafı klinik "
-            "motor değerlendirmesi için ayrıca değerli; vision GT için değil."
+            "motor değerlendirmesi için ayrıca değerli; vision GT için değil. 2026-12-29: HF "
+            "artifact page VERIFIED live — it contains the 100-pano benchmark subset (491 "
+            "closed-ended + 578 open-ended questions); the 20,563-image figure is the arXiv "
+            "full collection. Do not conflate the two."
         ),
         license_lane="unknown",
     ),
