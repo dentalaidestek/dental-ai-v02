@@ -530,17 +530,22 @@ SOURCES = {
     ),
     "tufts_tdd_pan": TrainingSource(
         key="tufts_tdd_pan",
-        access="gated_manual_approval",
+        access="public_kaggle_research",
         locator="https://tdd.ece.tufts.edu/",
         modality="PANORAMIC",
         target_signals=("JAW_RADIOLUCENT_LESION", "JAW_RADIOPAQUE_LESION", "CYST_HELPER", "IMPACTED_TOOTH", "PERIAPICAL_RADIOLUCENCY"),
         note=(
             "Tufts Dental Database: 1,000 panoramic radiographs, ~2,845 expert findings annotated "
             "through 5 classification levels (anatomical location, peripheral characteristics, "
-            "radiodensity, effects on surrounding structures, abnormality category). Access via "
-            "web form on tdd.ece.tufts.edu; license not published — approval required."
+            "radiodensity, effects on surrounding structures, abnormality category). Official "
+            "channel tdd.ece.tufts.edu is form-gated with no published license. 2026-12-28 Kaggle "
+            "sweep found a community mirror 'tommyngx/the-tufts-dental-database-2022' (9,005 "
+            "files, 680.27 MB, Expert/Radiographs/Segmentation/Student structure; CC BY-NC-SA "
+            "3.0 IGO declared on the mirror page, uploader-declared — original owner confirmation "
+            "still recommended; non-commercial IGO terms). Mirror makes research access "
+            "unattended; lane stays research_only (NC)."
         ),
-        license_lane="unknown",
+        license_lane="research_only",  # CC BY-NC-SA 3.0 IGO observed on Kaggle mirror 2026-12-28 (NC)
     ),
     "dolchid_cbct": TrainingSource(
         key="dolchid_cbct",
@@ -708,8 +713,8 @@ def research_test_sources() -> list[TrainingSource]:
     """Automatic sources restricted to the research/test track.
 
     Non-commercial (e.g. CC BY-NC-SA) or unverifiable licenses. These may be
-    used for internal research evaluation only and must never silently back
-    a commercial production motor.
+    used for internal research evaluation only and must never silently back a
+    commercial production motor.
     """
     return [s for s in automatic_sources() if s.license_lane in ("research_only", "unknown")]
 
