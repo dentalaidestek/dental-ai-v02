@@ -38,7 +38,7 @@ def test_exactly_500_unique_cases():
 def test_required_fields_present():
     for c in _load():
         assert c.get("question") and len(c["question"]) >= 60, c["id"]
-        assert c.get("title"), c["id"]
+        assert c.get("title") == "Vaka " + c["id"], c["id"]  # Makale başlığı tanı sızdırabileceği için nötr etiket.
         patient = c.get("patient") or {}
         assert isinstance(patient.get("age_years"), int) and 1 <= patient["age_years"] <= 100, c["id"]
         assert patient.get("sex") in ("M", "F"), c["id"]
