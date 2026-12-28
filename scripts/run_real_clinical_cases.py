@@ -75,6 +75,10 @@ class _NoPersistenceSession:
             @staticmethod
             def all():
                 return []
+
+            @staticmethod
+            def first():
+                return None
         return _EmptyResult()
 
     @staticmethod
@@ -148,10 +152,14 @@ def main() -> int:
     parser.add_argument("--max-targets", type=int, default=3)
     parser.add_argument("--execute", action="store_true",
                         help="Call configured specialist providers; otherwise do a no-call dry run.")
+    parser.add_argument("--confirm-large-run", action="store_true",
+                        help="Required with --execute when more than 50 cases are selected.")
     parser.add_argument("--output", type=Path, default=Path("real_clinical_eval_results.jsonl"))
     args = parser.parse_args()
     if not 1 <= args.max_targets <= 3:
         parser.error("--max-targets must be between 1 and 3")
+    if args.execute and args.max_cases > 50 and not args.confirm_large_run:
+        parser.error("For more than 50 live provider calls, also pass --confirm-large-run.")
     try:
         cases = load_cases(args.max_cases)
         results = run_cases(cases, execute=args.execute, max_targets=args.max_targets)
