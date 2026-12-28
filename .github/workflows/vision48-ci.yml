@@ -10,6 +10,12 @@ on:
       - "coderabbit/**"
       - "jules/**"
 
+# Aynı dalda yeni commit geldiğinde eski bekleyen/çalışan CI koşusunu iptal et.
+# Farklı PR ve dalların testleri birbirini iptal etmez.
+concurrency:
+  group: vision48-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   application-regressions:
     # Kök neden: tek runner'da tüm süite ~56 dk'da hosted runner'ın bellek/CPU
