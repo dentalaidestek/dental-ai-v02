@@ -125,8 +125,10 @@ cinsiyet M/F; PubMed kaynak URL'i.
   kuru hazırlık; yapılandırılmış `input` alanları ve hasta sunumu güvenli prompta
   dönüştürülür. `--execute` gerçek uzman orkestratör çağrısını etkinleştirir.
 - Test seti kontrolü: `python -m pytest -q tests/test_real_clinical_cases.py tests/test_real_clinical_case_runner.py`.
-- Bu koşucu, motor yanıtlarını ve kullanılan uzmanlık/katman durumunu JSONL olarak
-  dışarı yazar; veritabanına danışma kaydı yazmaz. Gold anahtar olmadan klinik
+- Bu koşucu, motor yanıtlarını, uzmanlık bazlı kaynakları ve
+  `ClinicalEvidenceBundle` (iddia destek durumu, kaynak seviyesi, belirsizlikler,
+  eksik bilgiler) çıktısını JSONL olarak dışarı yazar; no-op oturum nedeniyle
+  değerlendirme DB'sine danışma kaydı yazmaz. Gold anahtar olmadan klinik
   doğruluk puanı veya eğitim başarısı hesaplanmaz.
 - Çok modlu (vision+klinik) denemeler için gold'da `vision_finding_codes` beklenen
   kanonik kodları taşır (görsel kanıt yoksa boş — bu vakalarda görüntü dosyası yoktur;
