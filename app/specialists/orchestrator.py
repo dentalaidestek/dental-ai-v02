@@ -332,8 +332,9 @@ def answer_question(session, owner_user_id: int, question: str,
             if key not in seen_sources:
                 seen_sources.add(key)
                 sources.append(source)
-    if synthesized is not None and "Kullanılan kaynaklar" not in synthesized:
-        # Sentetik yanıt kaynak bölümünü taşımıyorsa sözleşme gereği eklenir.
+    if "Kullanılan kaynaklar" not in final_answer:
+        # Hem backbone sentezi hem deterministik/legacy yedek aynı kaynak
+        # sözleşmesini korur. Kaynaklar yalnız retrieval allowlist'inden gelir.
         final_answer = _append_sources_section(final_answer, sources)
 
     bibliography_only = []
