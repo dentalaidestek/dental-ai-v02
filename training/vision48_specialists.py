@@ -483,8 +483,8 @@ def evaluate_ood_checkpoint(
 
     metrics = YOLO(str(checkpoint)).val(data=str(data_yaml), split="test", imgsz=imgsz, device=0, verbose=False)
     box = metrics.box
-    per_class_ap50 = list(getattr(box, "ap50", []) or [])
-    per_class_ap = list(getattr(box, "ap", []) or [])
+    per_class_ap50 = list(getattr(box, "ap50", []))
+    per_class_ap = list(getattr(box, "ap", []))
     return {
         "status": "evaluated",
         "evaluation_pool": "apico_715_original_test_split_ood",
