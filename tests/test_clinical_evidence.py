@@ -78,6 +78,30 @@ def test_bundle_specialists_justifications_and_sources():
     assert bundle["source_quality"][0]["origin"] == "notes"
 
 
+def test_claim_support_requires_relevant_retrieved_text():
+    from app.specialists.clinical_evidence import _claim_support
+
+    claim = "Diş taşı temizliği ilk adımdır"
+    # A plausible file/section title is not evidence text.
+    assert _claim_support(claim, [{
+        "file": "Periodontoloji/diş_taşı_temizliği.pdf",
+        "section": "Diş taşı temizliği",
+    }]) == "unverified"
+    # An unrelated quote cannot be rescued by matching metadata.
+    assert _claim_support(claim, [{
+        "file": "Periodontoloji/diş_taşı_temizliği.pdf",
+        "section": "Diş taşı temizliği",
+        "source_quote": "Pulpa canlılığının değerlendirilmesinde soğuk testi kullanılır.",
+    }]) == "unverified"
+    # Relevant text must carry the claim itself.
+    assert _claim_support(claim, [{
+        "file": "kaynak.pdf",
+        "section": "ilgili bölüm",
+        "source_quote": "Diş taşı temizliği tedavinin ilk adımıdır ve plak kontrolü sağlanır.",
+    }]) == "sourced"
+    assert _claim_support(claim, []) == "unsupported"
+
+
 def test_bundle_claim_support_three_states_and_confidence():
     bundle = to_clinical_evidence_bundle(_RECORD)
     supports = {c["claim"]: c for c in bundle["clinical_claims"]}
