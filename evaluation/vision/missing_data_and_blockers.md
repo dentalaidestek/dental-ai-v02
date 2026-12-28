@@ -154,3 +154,19 @@ RESTRICTED → approval required before use).
 **Blockers still open after this run:** `GITHUB_MODEL_TOKEN` secret (in-kernel repo clone),
 alpha-dent rules acceptance (optional), dentex dataset version pinning + re-lock decision,
 and the previously listed data gaps (62 TEST_DATA_INSUFFICIENT targets unchanged).
+
+
+---
+
+## 7. Locked-pool eski-yeni karşılaştırma kerneli fırlatıldı (2026-12-28, 2026-12-28T07:36:32Z)
+
+**Kernel:** `cihanakak47/dentalai-vision48-specialists-eval-v1` v1 (notebook) · ilk probe
+`queued @ 07:36:13Z`. Amaç: eğitilen iki specialist checkpoint'ini **aynı 564-hash kilitli
+havuzda** koşup tarihsel baz çizgisiyle karşılaştırmak (bu, yeni model metriği yayınlamanın ön
+koşuludur). Kapsanan kilitli hedefler (baz çizgisinde recall 0/15): PANORAMIC RESIDUAL_ROOT
+(A+B), ORTHODONTIC_APPLIANCE (A+B), ENDO_POST (A), TOOTH_FRACTURE (A).
+
+Fail-closed garantiler: checkpoint ve train manifest SHA-256 doğrulaması (uyuşmazlıkta koşu
+durdurulur), kilitli havuz ∩ train manifest kesişimi 0 olmalı, model sınıf kümeleri doğrulanır.
+QUEUED ≠ COMPLETED — çıktı çekilip denetlenene kadar hiçbir karşılaştırma metriği
+yayımlanmayacak. Devam izleme: saatlik cron `DentalAI V4.3 Kaggle run monitor (Team 10)`.

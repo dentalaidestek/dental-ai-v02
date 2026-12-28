@@ -1,7 +1,7 @@
 {
- "schema": 10,
- "record_type": "V4.3 COMPLETE + CORRECTION: metric/table reproduction identical, but pool IDENTITY drifts 6/564 (dentex substitution) — recorded with case detail; ordered leakage audit: no train material in output",
- "updated_utc": "2026-12-28T02:15:00Z",
+ "schema": 11,
+ "record_type": "V4.3 COMPLETE + specialists training COMPLETE + LOCKED-POOL EVAL LAUNCHED (dentalai-vision48-specialists-eval-v1 v1, queued at 2026-12-28T07:36Z) — old-vs-new comparison pending; no metric published until the eval run completes",
+ "updated_utc": "2026-12-28T07:36:32Z",
  "baseline_v43": {
   "kernel_ref": "cihanakak47/dentalai-80x80-v4-3-continue",
   "version": 2,
@@ -144,6 +144,10 @@
   {
    "stage": "schema 8 (this record, commit follow-up to a80770b3)",
    "fact": "Independent re-audit of the fetched v2 output: pool identity 558/564 (6 dentex DEEP_CARIES positives substituted by dataset variant drift), none of the 6 filed-lock hashes anywhere in the output, no train material at all; ordered tool audit recorded; metrics/table 'zero drift' claim preserved but scoped to table+metrics only. Evidence: kaggle_v43_v2_pool_identity_audit.json, kaggle_v43_v2_leakage_audit.json, kaggle_v43_v2_artifacts_sha256.json."
+  },
+  {
+   "stage": "schema 11 (this record)",
+   "fact": "Locked-pool evaluation kernel pushed (v1, notebook): 19 datasets + specialists kernel output attached; fail-closed checkpoint/manifest hash guards embedded; covered targets = the four baseline-zero specialist classes. QUEUED at first probe."
   }
  ],
  "continuation_protocol": {
@@ -152,5 +156,47 @@
   "session_recycle_note": "If this session is recycled: token re-supply needed from owner; kernel keeps running on Kaggle; all evidence files live in this repo and /home/z/my-project/work; branch ai-motor/10-kaggle-vision-20261227 carries the full history",
   "unknown_no_train_manifest": "OPEN — closes only when a specialists TRAIN manifest passes scripts/manifest_leakage_audit.py with LEAKAGE_FREE_MANIFEST_COMPLETE against evaluation/vision/locked_holdout_hashes_564.txt (note the 6-hash v2 pool identity nuance recorded in kaggle_v43_v2_pool_identity_audit.json — training exclusion uses the FILED 564; the 6 substituted hashes are dentex images, not present in either specialist training source by construction)"
  },
- "next_measurable_deliverable": "Locked-pool re-run: run the SAME 564-hash locked pool through the two new best.pt checkpoints and produce the old-vs-new comparison via compare_reports; then per-class data-gap closing (7 Track-A classes + 2 Track-B classes are DATA_INSUFFICIENT)."
+ "next_measurable_deliverable": "Locked-pool re-run: run the SAME 564-hash locked pool through the two new best.pt checkpoints and produce the old-vs-new comparison via compare_reports; then per-class data-gap closing (7 Track-A classes + 2 Track-B classes are DATA_INSUFFICIENT).",
+ "specialists_eval": {
+  "kernel_ref": "cihanakak47/dentalai-vision48-specialists-eval-v1",
+  "kernel_type": "notebook (derived from the exact V4.3 v2 pool-rebuild notebook; cells 1/7/8 modified, pool-rebuild cells 2-6 verbatim)",
+  "version": 1,
+  "pushed_utc": "2026-12-28T07:35:45Z",
+  "first_status_probe": "queued @ 2026-12-28T07:36:13Z",
+  "purpose": "run the SAME 564-hash locked pool through the two trained best.pt checkpoints (Track A vision48_core31_best.pt, Track B vision48_zenodo14_best.pt) and produce the old-vs-new comparison required before any new-vs-old metric claim",
+  "covered_locked_targets": {
+   "PANORAMIC:RESIDUAL_ROOT": [
+    "track_A",
+    "track_B"
+   ],
+   "PANORAMIC:ORTHODONTIC_APPLIANCE": [
+    "track_A",
+    "track_B"
+   ],
+   "PANORAMIC:ENDO_POST": [
+    "track_A"
+   ],
+   "PANORAMIC:TOOTH_FRACTURE": [
+    "track_A"
+   ]
+  },
+  "covered_baseline_recall": "all four covered targets had baseline recall 0/15 (TP=0, FN=15)",
+  "fail_closed_guards": [
+   "checkpoint SHA-256 must equal the recorded training hashes (32d56db6…/5e1cf003…) or the run aborts",
+   "train manifests SHA-256 verified; locked-pool ∩ train-manifest intersection must be 0 or the run aborts",
+   "model class sets verified against the trained class names before inference",
+   "AFTER_TRAINING=True / TRAINING_REVISION=2 (the notebook's designed post-training mode)"
+  ],
+  "designated_track": "track_A (all four classes + higher per-class valid mAP50)",
+  "inputs": "19 pool datasets (same attachment list as V4.3 v2) + kernel_sources=[dentalai-vision48-specialists-v1]",
+  "expected_outputs": [
+   "reports/specialists_locked_pool_comparison.json (old-vs-new, per-target pool-identity validity)",
+   "reports/final_80_status_after_specialists.{json,csv}",
+   "reports/run_summary_specialists_eval.json",
+   "state/target_results_specialists.json + case_results_specialists.json",
+   "dentalai_80_control_artifact_after_specialists.zip"
+  ],
+  "completion_claim": "NONE — queued is not complete; no comparison metric is published until the output is fetched and audited",
+  "build_script": "scripts/build_specialists_eval_kernel.py (work copy; kernel payload at work/kernel_specialists_eval/)"
+ }
 }
