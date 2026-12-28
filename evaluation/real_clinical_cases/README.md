@@ -41,10 +41,15 @@ Birleşik Klinik Motor'un (ve Ekip 20 uzman ajanlarının) **gerçek yayımlanm�
    çene kistleri, dental anestezi, implantoloji, pedodonti, okluzyon, tükürük,
    orofasiyal ağrı, malzeme + geniş tarih aralıkları). 5.000+ tekil PMID tarandı;
    yaş+cinsiyet+ağız-diş içeriği filtresiyle **1.510 aday**.
-2. **Yapılandırma** — GLM-4-Plus çıkarımı, vaka başına: girdi alanları (Türkçe,
-   sızıntı yasaklı), `question` (Türkçe birinci-ağız hasta anlatımı), gold
-   (teşhis/tedavi/diferansiyel/sonuç/uzmanlık/vision kodları).
-3. **Doğrulama ve seçim** — kurallar:
+2. **Yapılandırma** — iki aşamalı üretim (dürüst kayıt): ilk oturumda z-ai
+   GLM-4-Plus batch çıkarımı kullanıldı; API hız limitine (429) takılması ve oturum
+   geri dönüşümüyle ara verinin kaybı üzerine tam üretim, **agent tabanlı GLM
+   hattıyla** tamamlandı (glm-5.3; 50 batch × 30 vaka; her batch'te zorunlu
+   kendinden-sonralı sızıntı denetimi ve gerekirse hasta-dili yeniden yazım turu).
+   Vaka başına üretilenler: girdi alanları (Türkçe, sızıntı yasaklı), `question`
+   (Türkçe birinci-ağız hasta anlatımı), gold (teşhis/tedavi/diferansiyel/sonuç/
+   uzmanlık/vision kodları). 1.510/1.510 aday işlendi.
+3. **Doğrulama ve seçim** — kurallar (merkezi doğrulayıcı, tüm 1.510 kayıt üzerinde):
    - `ok=true` + yaş + cinsiyet + şikayet + en az 60 karakter soru + dolu gold;
    - **girdi-teşhis/tedavi sızıntısı yasak**: gold'un ayırt edici tokenları (≥6 karakter,
      Türkçe aksan katlamasıyla normalize) girdi ve soruda geçemez; anatomi/konum/
@@ -57,7 +62,13 @@ Birleşik Klinik Motor'un (ve Ekip 20 uzman ajanlarının) **gerçek yayımlanm�
    - izinli uzmanlık anahtarları (22 + alias) ve izinli vision kodları (80) dışındakiler elenir;
    - aynı (yaş, cinsiyet, teşhis) üçlüsünden en fazla 3; aynı teşhisten en fazla 10;
    - uzmanlık başına en fazla 60 (dağılım dengesi); PMID tekil.
-4. **Sonuç** — 500 vaka seçildi (istatistikler `stats.json`).
+4. **Sonuç** — 1.510 çıkarıldı → 1.290 kural-geçer (**%85,4**; 191 `ok=false` haklı ret:
+   veteriner vakaları, tek-hastalı seri olmayan raporlar, cinsiyeti hiç yazılmayan
+   raporlar vb.) → uzmanlık başına 60 sınırı sonrası 756 kullanılabilir → **500 vaka
+   seçildi** (istatistikler `stats.json`). 19 uzmanlık temsil ediliyor (en yüksek
+   oral_surgery/endodontics/periodontology 60 sınırında; dental_materials,
+   dental_public_health ve forensic_dentistry PubMed Case Reports havuzunda
+   yeterli gerçek vaka bulunamadığından boştur — uydurulmadı).
 
 ## Dürüst sınırlar
 
