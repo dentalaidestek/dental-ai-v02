@@ -1,0 +1,42 @@
+{
+ "kaynak": "implant_system_300",
+ "mendeley": {
+  "id": "2ghjcpwphd",
+  "doi": "10.17632/2ghjcpwphd.1",
+  "surum": 1
+ },
+ "kaggle_pinned": "cihanakak47/dentalai-implant-system-300",
+ "indirme": {
+  "dosya": 607,
+  "sha256_eslesen": 607,
+  "uzantilar": {
+   ".jpg": 300,
+   ".xml": 300,
+   ".md": 3,
+   ".txt": 4
+  }
+ },
+ "anotasyon_denetimi": {
+  "xml_toplam": 300,
+  "xml_parse_hata": 0,
+  "objeli_xml": 300,
+  "jpg_sayisi": 300,
+  "sinif_kutulari": {
+   "ITI": 95,
+   "Astra": 74,
+   "Bego": 68,
+   "Bicon": 62,
+   "mis": 56,
+   "nobel": 42
+  },
+  "benzersiz_sinif": 6
+ },
+ "sizinti_denetimi_564": {
+  "kaynak": "implant_2ghjcpwphd",
+  "goruntu_sayisi": 300,
+  "holdout_kesisim": 0,
+  "ornekler": []
+ },
+ "lisans": "CC BY 4.0 (Mendeley sayfasında gözlendi, 2026-12-29)",
+ "hedef_karari": "YENİ KABİLİYET: implant marka/sistem tespiti (IMPLANT helper); PERI_IMPLANT_BONE_LOSS kapanmadı"
+}
