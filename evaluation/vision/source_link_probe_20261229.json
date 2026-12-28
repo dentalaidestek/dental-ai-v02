@@ -21,10 +21,11 @@
   "bitewing_caries_748"
  ],
  "findings": [
-  "Mendeley 3p6rbrp8yb olmus; ayni set canli: data.mendeley.com/datasets/kx52tk2ddj (3,926 pano) — katalog locator guncellenmeli.",
-  "Roboflow 'apex-detection-resorption' projesi kaldirilmis olabilir ('Proje Bulunamadi') — katalog notu guncellenmeli.",
-  "MMOral-OPG-Bench HF artifact'i 100-pano benchmark alt kumesi; katalogdaki 20,563 pano arXiv makalesindeki tam koleksiyon — katalog notuna fark islenmeli.",
-  "bitewing_caries_748 DOI (10.1038/s41597-025-05243-3) cozumlenmiyor — 'verify primary' seridi dogru karardi."
+  "Mendeley 3p6rbrp8yb olmustu; ayni set canli: kx52tk2ddj — katalog locator GUNCELLENDI (867aba2).",
+  "Roboflow 'apex-detection-resorption' kaldirilmis gorunuyor — katalog notu islendi (867aba2).",
+  "MMOral-OPG-Bench HF artifact'i 100-pano benchmark alt kumesi; 20,563 rakami arXiv tam koleksiyonu — katalog notu islendi (867aba2).",
+  "Pandent: HF 404 (yetkisiz istemci; gated veya kaldirilmis) — yetkili teyit owner eylemi.",
+  "bitewing_caries_748 DOI cozumlenmiyor — 'verify primary' seridi dogru karar."
  ],
  "results": [
   {
@@ -90,7 +91,7 @@
    "error": "HTTPError 403",
    "webfetch": {
     "webfetch_status": "PAGE_NOT_FOUND",
-    "webfetch_detail": "Roboflow sayfasi 'Proje Bulunamadi' hatasi veriyor — proje kaldirlmis olabilir. Katalog zaten 'hosted_model_or_export_required' (arastirma adayi) seridinde; katalog notuna kaldirilma riski islenmeli."
+    "webfetch_detail": "'Proje Bulunamadı' — kaldirilmis olabilir; zaten hosted_model_or_export_required arastirma seridi. Katalog notu islendi (867aba2)."
    }
   },
   {
@@ -128,8 +129,8 @@
    "opens": false,
    "error": "HTTPError 403",
    "webfetch": {
-    "webfetch_status": "RETRY_BLOCKED",
-    "webfetch_detail": "HTTP 403 (bot guard); tam sayfa denemesi web araci gunluk limitine takildi. Katalogtaki 2026-12-27 canli dogrulama gecerli; tarayici acilmasi owner tarafindan teyit edilmeli."
+    "webfetch_status": "RETRY_FAILED_TIMEOUT",
+    "webfetch_detail": "2. turda tekrar denendi: Roboflow 408 timeout (bot guard). Bu ortamdan acilamiyor; katalogtaki 2026-12-27 canli dogrulama gecerli, tarayicidan teyit owner eylemi."
    }
   },
   {
@@ -193,8 +194,8 @@
    "opens": false,
    "error": "HTTPError 404",
    "webfetch": {
-    "webfetch_status": "DEAD_LINK_REPLACEMENT_FOUND",
-    "webfetch_detail": "Mendeley '3p6rbrp8yb' (v2) sayfasi 'Dataset Not Found'. Ayni veri seti canli olarak yeni ID'de: data.mendeley.com/datasets/kx52tk2ddj — 'Panoramic radiographs with periapical lesions', 3,926 radyograf (PMC11103410, Do HV 2024 ile uyumlu). Katalog locator'u guncellenmeli."
+    "webfetch_status": "REPLACEMENT_CONFIRMED_CATALOG_FIXED",
+    "webfetch_detail": "2. tur: canli yedek data.mendeley.com/datasets/kx52tk2ddj ACILDI ve dogrulandi — 'Panoramic radiographs with periapical lesions', 3,926 radyograf, 8.31 GB, ACIK ERISIM (CC BY 4.0). Katalog locator duzeltmesi 10-kaggle dalka islendi: 867aba2."
    }
   },
   {
@@ -206,8 +207,8 @@
    "opens": false,
    "error": "HTTPError 503",
    "webfetch": {
-    "webfetch_status": "RETRY_BLOCKED",
-    "webfetch_detail": "Springer/BMC 503 (gecici servis hatasi); DOI cozumlemesi yapiliyor ama yayinci 503 veriyor; tam sayfa denemesi web araci gunluk limitine takildi. Katalog dogrulamasi gecerli."
+    "webfetch_status": "RETRY_FAILED_503",
+    "webfetch_detail": "2. turda tekrar denendi: Springer/BMC 503 suruyor (yayinci servis yaniti). DOI cozumlemesi yapiliyor; kaynak katalogda 'verify primary' seridinde."
    }
   },
   {
@@ -364,7 +365,7 @@
    "error": "HTTPError 404",
    "webfetch": {
     "webfetch_status": "DOI_NOT_RESOLVING",
-    "webfetch_detail": "doi.org/10.1038/s41597-025-05243-3 cozumlenmiyor (404); web aramasinda da bulunamadi. Kaynak katalogda zaten 'verify primary' seridinde; makale-DOI dogrulamasi owner eylemi olarak acik kalmali."
+    "webfetch_detail": "2. tur ve web aramasi: DOI 10.1038/s41597-025-05243-3 hala cozumlenmiyor. Kaynak 'verify primary' seridinde kaliyor — dogru karar."
    }
   },
   {
@@ -480,8 +481,8 @@
    "opens": false,
    "error": "HTTPError 429",
    "webfetch": {
-    "webfetch_status": "RETRY_BLOCKED",
-    "webfetch_detail": "HF 429 (rate limit); tam sayfa denemesi web araci gunluk limitine takildi; gated-manual kaynak zaten. Katalog dogrulamasi gecerli."
+    "webfetch_status": "NOT_FOUND_404",
+    "webfetch_detail": "2. turda tekrar denendi: HF sayfasi artik 404 donduruyor (onceki turda 429 idi). Gated erisim (yetkisiz istemciye 404) veya kaldirilma olabilir — yetkili tarayici oturumuyla teyit owner eylemi. Katalog notuna islendi (867aba2)."
    }
   },
   {
@@ -714,8 +715,8 @@
    "opens": false,
    "error": "HTTPError 429",
    "webfetch": {
-    "webfetch_status": "VERIFIED_CONTENT_MISMATCH_DETAIL",
-    "webfetch_detail": "HF sayfasi acildi: 'MMOral-OPG-Bench' — sayfada 100 panoramik radyograf, 491 kapali-ucu + 578 acik-ucu soru (NeurIPS'25 benchmark alt kumesi). Katalog notundaki '20,563 pano + 1.3M ornek' arXiv 2509.09254 tam koleksiyonunu anlatiyor; HF artifact'i tam koleksiyonun alt kumesi. Katalog notuna bu fark islenmeli."
+    "webfetch_status": "VERIFIED_CONTENT",
+    "webfetch_detail": "2. tur teyit: 'MMOral-OPG-Bench' — 100 panoramik rontgen + 491 kapali-ucu / 578 acik-ucu soru (benchmark alt kumesi). 20,563-pano rakami arXiv tam koleksiyonu. Katalog notuna ayrinti islendi (867aba2)."
    }
   },
   {
@@ -740,8 +741,8 @@
    "opens": false,
    "error": "HTTPError 503",
    "webfetch": {
-    "webfetch_status": "RETRY_BLOCKED",
-    "webfetch_detail": "Springer/BMC 503 (gecici); tam sayfa denemesi web araci gunluk limitine takildi. Katalog dogrulamasi gecerli."
+    "webfetch_status": "RETRY_FAILED_503",
+    "webfetch_detail": "2. turda tekrar denendi: Springer/BMC 503 suruyor. Katalog dogrulamasi gecerli."
    }
   },
   {
@@ -835,5 +836,22 @@
    "opens": true,
    "attempts": 1
   }
- ]
+ ],
+ "retry_round_2": {
+  "date": "2026-12-29",
+  "note": "Web arac limiti sifirlandiktan sonra kalan 7 kaynak tek tek tekrar acildi.",
+  "confirmed_live": [
+   "panoramic_apical_3926 -> kx52tk2ddj (CC BY 4.0, 8.31 GB)"
+  ],
+  "catalog_fix_commit": "867aba2 (ai-motor/10-kaggle-vision-20261227): 4 kaynak notu + 1 locator duzeltmesi; test_training_sources 9/9 YESIL",
+  "still_unreachable": [
+   "roboflow_apex_resorption",
+   "roboflow_tmj_morphology",
+   "panoramic_apical_3926",
+   "oral_mamba_3365",
+   "bitewing_caries_748",
+   "pandent",
+   "akudental_333"
+  ]
+ }
 }
