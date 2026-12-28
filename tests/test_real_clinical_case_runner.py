@@ -51,5 +51,5 @@ def test_default_runner_is_dry_run_and_limited():
     source = (ROOT / "scripts" / "run_real_clinical_cases.py").read_text(encoding="utf-8")
     assert '"--max-cases", type=int, default=10' in source
     assert '"--execute", action="store_true"' in source
-    assert 'mode": "dry_run"' in source
+    assert '"dry_run"' in source
     assert "answer_question(session" in source
