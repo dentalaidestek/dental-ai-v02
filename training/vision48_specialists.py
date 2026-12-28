@@ -320,16 +320,20 @@ def prepare_zenodo(data_out: Path, cache: Path, *, holdout: set[str] | None = No
     return write_yaml(out, NAMES_Z), stats
 
 
-def prepare_apico(track_out: Path, *, holdout: set[str] | None = None, exclusions: list | None = None, ood_holdout: list | None = None) -> dict:
-    """apico_715 (Mendeley 9d8mcyp284, CC BY 4.0; pinned ayna: cihanakak47/dentalai-apico715).
+def prepare_apico(
+    track_out: Path,
+    *,
+    holdout: set[str] | None = None,
+    exclusions: list | None = None,
+    ood_holdout: list | None = None,
+    ood_root: Path | None = None,
+) -> dict:
+    """Merge apico_715 train images and materialize its original test split as OOD.
 
-    Ekip 10 v3 eğitim takviyesi (protokol: new_sources_20261229/next_training_protocol_20261229.md):
-    - sınıf 0 (RCT diş) → ENDO_POST (Track A sınıf 3) — 2.056 kutu / 535 dosya
-    - sınıf 1 (apikoektomi gerekli) Track A'da karşılığı YOK → eğitime ALINMAZ (dürüst kayıt)
-    - kaynağın KENDİ train bölmesi (577 görüntü) Track A eğitim havuzuna 'apico_' önekiyle
-      birleşir; test bölmesi (138 görüntü) OOD (farklı-bölme) doğrulama havuzu olarak
-      dışarıda tutulur — asla eğitime girmez; GT kutularıyla export edilir.
-    - kilitli havuz hash denetimi fail-closed aynen çalışır (kaynak-öncesi ölçüm: ∩564=0).
+    The OOD set is physically separate from the training directory. Every test
+    image with a label file is preserved (including empty/background labels),
+    mapped class-0 annotations become ENDO_POST, and any active locked-holdout
+    overlap is excluded and recorded. Missing annotation files fail closed.
     """
     env_dir = os.environ.get("DENTALAI_APICO_INPUT_DIR", "").strip()
     if env_dir:
@@ -339,41 +343,163 @@ def prepare_apico(track_out: Path, *, holdout: set[str] | None = None, exclusion
     else:
         import kagglehub
         source = Path(kagglehub.dataset_download("cihanakak47/dentalai-apico715"))
-    roots = [p for p in source.rglob("paper_data") if p.is_dir() and (p / "train" / "images").is_dir()]
+    roots = [
+        p for p in source.rglob("paper_data")
+        if p.is_dir() and (p / "train" / "images").is_dir()
+    ]
     if not roots:
         raise RuntimeError("apico_715 paper_data/train yapısı bulunamadı")
     root = max(roots, key=lambda r: len(list((r / "train" / "images").glob("*.jpg"))))
-    stats = {"source_root": str(root), "class_map": {0: "ENDO_POST"}, "excluded_class": {"1": "apicoectomy — Track A sınıfı yok, eğitime alınmadı"}}
-    # 1) train bölmesi → Track A eğitim havuzuna (önekli)
-    stats["train"] = remap_split(root / "train" / "images", root / "train" / "labels",
-                                track_out / "train" / "images", track_out / "train" / "labels",
-                                APICO_CLASS_MAP, negative_fraction=0.10,
-                                holdout=holdout, exclusions=exclusions, name_prefix="apico_")
-    # 2) test bölmesi → OOD doğrulama havuzu (eğitim DIŞI; GT kutularıyla kayıt)
+    stats = {
+        "source_root": str(root),
+        "class_map": {"0": "ENDO_POST"},
+        "excluded_class": {"1": "apicoectomy — Track A sınıfı yok, eğitime alınmadı"},
+    }
+    stats["train"] = remap_split(
+        root / "train" / "images",
+        root / "train" / "labels",
+        track_out / "train" / "images",
+        track_out / "train" / "labels",
+        APICO_CLASS_MAP,
+        negative_fraction=0.10,
+        holdout=holdout,
+        exclusions=exclusions,
+        name_prefix="apico_",
+    )
+
+    if ood_root is None:
+        ood_root = track_out.parent / "track_A_apico_ood"
+    if ood_root.resolve() == track_out.resolve() or track_out.resolve() in ood_root.resolve().parents:
+        raise RuntimeError("OOD holdout must live outside the training dataset directory")
+    if ood_root.exists():
+        shutil.rmtree(ood_root)
+    ood_images = ood_root / "test" / "images"
+    ood_labels = ood_root / "test" / "labels"
+    ood_images.mkdir(parents=True, exist_ok=True)
+    ood_labels.mkdir(parents=True, exist_ok=True)
+
+    test_images = root / "test" / "images"
+    test_labels = root / "test" / "labels"
+    if not test_images.is_dir() or not test_labels.is_dir():
+        raise RuntimeError("apico_715 test/images and test/labels are both required for OOD validation")
+
     ood_rows = []
-    if (root / "test" / "labels").is_dir():
-        for lf in sorted((root / "test" / "labels").glob("*.txt")):
-            img = image_for_label(root / "test" / "images", lf.stem)
-            if img is None:
+    seen_hashes: set[str] = set()
+    missing_label_files = []
+    locked_exclusions = []
+    for img in sorted(p for p in test_images.iterdir() if p.is_file() and p.suffix.lower() in IMG_EXTS):
+        label_path = test_labels / f"{img.stem}.txt"
+        if not label_path.is_file():
+            missing_label_files.append(img.name)
+            continue
+        digest = sha256_file(img)
+        if digest in (holdout or set()):
+            locked_exclusions.append({"sha256": digest, "image": img.name, "split": "apico_ood_test"})
+            continue
+        if digest in seen_hashes:
+            raise RuntimeError(f"DUPLICATE_OOD_IMAGE_HASH: {img.name}")
+        seen_hashes.add(digest)
+
+        mapped_labels = []
+        boxes = []
+        raw_lines = label_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for raw in raw_lines:
+            parsed = yolo_line_to_bbox(raw.split())
+            if parsed is None:
                 continue
-            digest = sha256_file(img)
-            if holdout is not None and digest in holdout:
-                continue  # kilitli test havuzu malzemesi OOD kaydına da girmez
-            boxes = []
-            for raw in (lf.read_text(encoding="utf-8", errors="ignore").strip().splitlines() or []):
-                parsed = yolo_line_to_bbox(raw.split())
-                if parsed is None:
-                    continue
-                old_id, x, y, w, h = parsed
-                if old_id in APICO_CLASS_MAP:
-                    boxes.append([APICO_CLASS_MAP[old_id], x, y, w, h])
-            ood_rows.append({"stem": lf.stem, "image": img.name, "sha256": digest, "boxes_yolo": boxes})
-    stats["ood_holdout_images"] = len(ood_rows)
-    stats["ood_positive_images"] = sum(1 for r in ood_rows if r["boxes_yolo"])
-    stats["ood_boxes"] = sum(len(r["boxes_yolo"]) for r in ood_rows)
+            old_id, x, y, w, h = parsed
+            if old_id not in APICO_CLASS_MAP:
+                continue
+            new_id = APICO_CLASS_MAP[old_id]
+            x = max(0, min(1, x)); y = max(0, min(1, y))
+            w = max(1e-6, min(1, w)); h = max(1e-6, min(1, h))
+            mapped_labels.append(f"{new_id} {x:.7f} {y:.7f} {w:.7f} {h:.7f}")
+            boxes.append([new_id, x, y, w, h])
+
+        shutil.copy2(img, ood_images / img.name)
+        (ood_labels / f"{img.stem}.txt").write_text(
+            "\n".join(mapped_labels) + ("\n" if mapped_labels else ""),
+            encoding="utf-8",
+        )
+        ood_rows.append({
+            "stem": img.stem,
+            "image": img.name,
+            "sha256": digest,
+            "boxes_yolo": boxes,
+        })
+
+    if missing_label_files:
+        raise RuntimeError(
+            "apico_715 OOD split has images without label files; refusing to guess negatives: "
+            + ", ".join(missing_label_files[:10])
+        )
+    positive_images = sum(1 for row in ood_rows if row["boxes_yolo"])
+    box_count = sum(len(row["boxes_yolo"]) for row in ood_rows)
+    if not ood_rows or positive_images == 0 or box_count == 0:
+        raise RuntimeError("apico_715 OOD split has no mapped ENDO_POST ground-truth boxes")
+
+    stats.update({
+        "ood_root": str(ood_root),
+        "ood_test_images_seen": len(list(p for p in test_images.iterdir() if p.is_file() and p.suffix.lower() in IMG_EXTS)),
+        "ood_holdout_images": len(ood_rows),
+        "ood_positive_images": positive_images,
+        "ood_boxes": box_count,
+        "ood_locked_holdout_excluded": len(locked_exclusions),
+        "ood_missing_label_files": len(missing_label_files),
+    })
     if ood_holdout is not None:
         ood_holdout.extend(ood_rows)
+    if exclusions is not None:
+        exclusions.extend(locked_exclusions)
     return stats
+
+
+def write_ood_yaml(root: Path, names: dict[int, str]) -> Path:
+    import yaml
+
+    payload = {
+        "path": str(root),
+        "train": "test/images",
+        "val": "test/images",
+        "test": "test/images",
+        "names": names,
+        "nc": len(names),
+    }
+    path = root / "data.yaml"
+    path.write_text(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def evaluate_ood_checkpoint(
+    checkpoint: Path,
+    data_yaml: Path,
+    *,
+    imgsz: int,
+    image_count: int,
+    annotation_count: int,
+) -> dict:
+    """Evaluate ENDO_POST on the source's untouched test split, separate from model val."""
+    from ultralytics import YOLO
+
+    metrics = YOLO(str(checkpoint)).val(data=str(data_yaml), split="test", imgsz=imgsz, device=0, verbose=False)
+    box = metrics.box
+    per_class_ap50 = list(getattr(box, "ap50", []) or [])
+    per_class_ap = list(getattr(box, "ap", []) or [])
+    return {
+        "status": "evaluated",
+        "evaluation_pool": "apico_715_original_test_split_ood",
+        "image_count": image_count,
+        "ground_truth_box_count": annotation_count,
+        "target_class": "ENDO_POST",
+        "target_class_id": 3,
+        "target_class_precision": float(box.p[3]) if len(getattr(box, "p", [])) > 3 else None,
+        "target_class_recall": float(box.r[3]) if len(getattr(box, "r", [])) > 3 else None,
+        "target_class_map50": float(per_class_ap50[3]) if len(per_class_ap50) > 3 else None,
+        "target_class_map50_95": float(per_class_ap[3]) if len(per_class_ap) > 3 else None,
+        "overall_map50": float(box.map50),
+        "overall_map50_95": float(box.map),
+        "note": "OOD split is reported separately; it is not the locked 654-image acceptance pool.",
+    }
 
 
 def train_or_resume(data_yaml: Path, run_dir: Path, *, epochs: int, imgsz: int, batch: int):
