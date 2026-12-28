@@ -32,9 +32,13 @@ Makale başlıkları tanıyı veya tedaviyi doğrudan ele verebildiği için tes
 - Anahtar sahibine ayrı olarak teslim edilir (`real_cases_gold_key.jsonl`, değerlendiricide
   tutulur) ve her kayıt PMID'sini taşıdığı için kaynaktan her zaman geri getirilebilir:
   `source.url` → PubMed sayfası.
-- Kullanım sırası: (1) motor `question`/`input` ile beslenir; (2) motor yanıtı üretilir;
-  (3) jüri motor yanıtını gold `diagnosis/treatment/specialty/vision_finding_codes`
-  ile karşılaştırır. **Anahtar sisteme asla verilmez.**
+- Kullanım sırası: (1) `python scripts/run_real_clinical_cases.py` ile varsayılan
+  10 vaka için sıfır-provider-çağrılı kuru hazırlık yapılır; (2) motor sağlayıcıları
+  açıkça etkinleştirildikten sonra `--execute` seçeneği gerçek uzman orkestratörünü
+  çağırır; (3) üretilen yanıtlar, ayrı ve hekimce doğrulanmış gold anahtarla kıyaslanır.
+  **PMID/DOI/dergi/kaynak metaverisi ve tanı sızdırabilecek özgün makale başlığı
+  motor promptuna gönderilmez.** Gold anahtarı bu PR'da bulunmadığından bu PR tek
+  başına doğruluk/duyarlılık/özgüllük puanı üretmez.
 
 ## Üretim yöntemi
 
@@ -117,12 +121,13 @@ cinsiyet M/F; PubMed kaynak URL'i.
 
 ## Kullanım (Ekip 20 / 00 için)
 
-- Uzman yönlendirme + uçtan uca değerlendirme: `question` alanı
-  `eval/benchmark/cases_multi.jsonl` ile aynı forma sahiptir — mevcut
-  `scripts/eval/run_benchmark.py` canlı moduna doğrudan beslenebilir.
-- Yapılandırılmış `input` alanları ClinicalEvidenceBundle `ClinicalFact` modeline
-  (alan, değer, konuşmacı=HASTA, kaynak=transcript/structured_anamnesis benzeri)
-  eşlenebilir; shadow harness veya uzman-ajan değerlendirmesinde doğrudan kullanılabilir.
+- Gerçek motor koşucusu: `python scripts/run_real_clinical_cases.py --max-cases 10`
+  kuru hazırlık; yapılandırılmış `input` alanları ve hasta sunumu güvenli prompta
+  dönüştürülür. `--execute` gerçek uzman orkestratör çağrısını etkinleştirir.
+- Test seti kontrolü: `python -m pytest -q tests/test_real_clinical_cases.py tests/test_real_clinical_case_runner.py`.
+- Bu koşucu, motor yanıtlarını ve kullanılan uzmanlık/katman durumunu JSONL olarak
+  dışarı yazar; veritabanına danışma kaydı yazmaz. Gold anahtar olmadan klinik
+  doğruluk puanı veya eğitim başarısı hesaplanmaz.
 - Çok modlu (vision+klinik) denemeler için gold'da `vision_finding_codes` beklenen
   kanonik kodları taşır (görsel kanıt yoksa boş — bu vakalarda görüntü dosyası yoktur;
   kodlar yalnızca özetde tarif edilen görüntüleme bulgularından türetilmiştir).
