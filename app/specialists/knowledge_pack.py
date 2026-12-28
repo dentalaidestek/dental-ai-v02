@@ -121,6 +121,11 @@ class KnowledgeItem:
                     "clinical_use": self.clinical_use,
                     "full_text_available": self.full_text_available,
                     "reference_verification_status": self.reference_verification_status}
+        if self.clinical_use:
+            # A bounded excerpt of the actual retrieved unit, never its bibliographic label.
+            citation["source_quote"] = " ".join(
+                part.strip() for part in (self.statement, self.details) if part and part.strip()
+            )[:1200]
         if self.is_bibliographic_only:
             citation["title"] = (self.statement or "")[:500]
             citation["bibliographic_details"] = (self.details or "")[:1000]
