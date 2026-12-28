@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "eval": "lockedpool_old_vs_new_v1",
+  "pool": {
+    "locked_cases": 570,
+    "unique_hashes": 564,
+    "discipline": "eval havuzu == eğitimden dışlanan 564-hash kilitli havuz (LEAKAGE_FREE kalır)"
+  },
+  "train_targets": 16,
+  "weights": {
+    "vision48_core31_best.pt": {
+      "sha256": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad",
+      "classes": [
+        "BONE_DEFECT_HELPER",
+        "BONE_LOSS_GENERIC",
+        "CYST_HELPER",
+        "ENDO_POST",
+        "MANDIBULAR_CANAL_HELPER",
+        "ORTHODONTIC_APPLIANCE",
+        "PRIMARY_TOOTH_HELPER",
+        "RESIDUAL_ROOT",
+        "ROOT_RESORPTION_GENERIC",
+        "TOOTH_FRACTURE"
+      ]
+    },
+    "vision48_zenodo14_best.pt": {
+      "sha256": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771",
+      "classes": [
+        "APICAL_SURGERY",
+        "BONE_LOSS_GENERIC",
+        "FURCATION_BONE_LOSS",
+        "ORTHODONTIC_APPLIANCE",
+        "RESIDUAL_ROOT",
+        "ROOT_RESORPTION_GENERIC"
+      ]
+    }
+  },
+  "rows": 20,
+  "model_rows": 8,
+  "new_ACCEPT_rows": 2,
+  "NO_SPECIALIST_MODEL_rows": 12,
+  "error_rows": 0,
+  "created_utc": "2026-12-28T08:49:20Z"
+}

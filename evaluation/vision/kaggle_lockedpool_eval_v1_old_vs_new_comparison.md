@@ -1,0 +1,24 @@
+# Kilitli havuz eski-yeni karşılaştırması (specialist v1)
+
+| Hedef | Model | Eski karar | Eski TP/FN/TN/FP | Yeni karar | Yeni TP/FN/TN/FP | loc |
+|---|---|---|---|---|---|---|
+| INTRAORAL_PHOTO:GINGIVAL_INFLAMMATION | - | TRAIN | 12/3/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| INTRAORAL_PHOTO:ORAL_ULCER_CANDIDATE | - | TRAIN | 13/2/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| INTRAORAL_PHOTO:VISIBLE_CARIES | - | TRAIN | 14/1/8/7 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:CARIES | - | TRAIN | 8/7/11/4 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:CROWN | - | TRAIN | 9/6/10/5 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:ENDO_POST | vision48_core31_best.pt | TRAIN | 0/15/15/0 | TRAIN | 5/10/15/0 | 0.20 |
+| PANORAMIC:FILLING | - | TRAIN | 10/5/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:IMPACTED_TOOTH | - | TRAIN | 13/2/12/3 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:IMPLANT | - | TRAIN | 14/1/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:MISSING_TOOTH | - | TRAIN | 2/13/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:ORTHODONTIC_APPLIANCE | vision48_core31_best.pt | TRAIN | 0/15/15/0 | TRAIN | 4/11/15/0 | 0.27 |
+| PANORAMIC:ORTHODONTIC_APPLIANCE | vision48_zenodo14_best.pt | TRAIN | 0/15/15/0 | TRAIN | 7/8/14/1 | 0.47 |
+| PANORAMIC:ORTHODONTIC_APPLIANCE | ANY_MODEL | TRAIN | 0/15/15/0 | TRAIN | 7/8/14/1 | 0.47 |
+| PANORAMIC:PERIAPICAL_RADIOLUCENCY | - | TRAIN | 2/13/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:RESIDUAL_ROOT | vision48_core31_best.pt | TRAIN | 0/15/15/0 | ACCEPT | 13/2/15/0 | 0.87 |
+| PANORAMIC:RESIDUAL_ROOT | vision48_zenodo14_best.pt | TRAIN | 0/15/15/0 | TRAIN | 3/12/15/0 | 0.20 |
+| PANORAMIC:RESIDUAL_ROOT | ANY_MODEL | TRAIN | 0/15/15/0 | ACCEPT | 13/2/15/0 | 0.87 |
+| PANORAMIC:ROOT_CANAL_TREATED | - | TRAIN | 10/5/14/1 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:SUPERNUMERARY_TOOTH | - | TRAIN | 0/15/15/0 | NO_SPECIALIST_MODEL | None/None/None/None | — |
+| PANORAMIC:TOOTH_FRACTURE | vision48_core31_best.pt | TRAIN | 0/15/15/0 | TRAIN | 0/15/15/0 | 0.00 |
