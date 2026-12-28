@@ -93,7 +93,13 @@ def test_claim_support_requires_relevant_retrieved_text():
         "section": "Diş taşı temizliği",
         "source_quote": "Diş taşı oluşumunda bakteriyel plak rol oynar; pulpa canlılığı soğuk testle değerlendirilir.",
     }]) == "unverified"
-    # The actual retrieved quote carries the complete claim phrase.
+    # A paraphrase is not promoted to sourced by loose lexical overlap.
+    assert _claim_support(claim, [{
+        "file": "kaynak.pdf",
+        "section": "ilgili bölüm",
+        "source_quote": "Diş taşı temizliği tedavinin ilk adımıdır ve plak kontrolü sağlanır.",
+    }]) == "unverified"
+    # An exact retrieved phrase is lexically grounded.
     assert _claim_support(claim, [{
         "file": "kaynak.pdf",
         "section": "ilgili bölüm",
