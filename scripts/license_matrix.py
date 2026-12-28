@@ -71,7 +71,7 @@ OBSERVED = {
     "airc_labden_plaque": ("license not machine-readable; manual check", "unknown"),
     "varying_views_teeth_9562": ("CC (version unspecified)", "unknown"),
     "multicenter_pan_6580": ("owner-requested non-commercial (Baidu README)", "research_only"),
-    "tufts_tdd_pan": ("not observed at artifact", "unknown"),
+    "tufts_tdd_pan": ("CC BY-NC-SA 3.0 IGO (Kaggle mirror tommyngx, uploader-declared 2026-12-28; official site publishes no license)", "research_only"),
     "dolchid_cbct": ("CC BY 4.0", "commercial_ok"),
     "biofilm_prostheses": ("CC BY 4.0", "commercial_ok"),
     "mmoral_opg_bench": ("not observed at artifact", "unknown"),

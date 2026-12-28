@@ -25,6 +25,7 @@ from app.specialists import knowledge_pack
 from app.specialists.challenger import answer_notes as challenger_answer_notes
 from app.specialists.challenger import challenger_enabled
 from app.specialists.challenger import warn_caveats as challenger_warn_caveats
+from app.specialists import debate as debate_module
 from app.specialists.provider import SpecialistUnavailable, agents_enabled, extract_json_object, generate_text
 from app.specialists.registry import SPECIALTIES, specialty
 from app.specialists.routing import RouteDecision, route_question
@@ -267,6 +268,20 @@ def answer_question(session, owner_user_id: int, question: str,
     # bundle ve denetim kaydına taşınır; hekim değerlendirmesine sunulur.
     knowledge_contradictions = knowledge_pack.detect_unit_contradictions(retrieved_items)
 
+    # Uzmanlar arası itiraz turu (madde: meslektaş sorgulaması): her ajan diğerinin
+    # ana iddialarını görür, kendi kaynağından dayanaklı itiraz üretir; itiraz edilen
+    # savunur/revize eder. Bayrak kapalıyken veya tek taslakta hiç çalışmaz; her
+    # hatası tartışmasız cevaba düşer — yanıt üretilmesini engellemez.
+    challenges: list[dict] = []
+    responses: list[dict] = []
+    debate_mode = "off"
+    if debate_module.debate_enabled() and len(drafts) >= 2:
+        debate_mode = "on"
+        challenges = debate_module.run_challenge_round(session, question, drafts)
+        responses = debate_module.run_response_round(session, question, drafts, challenges)
+        if not challenges:
+            debate_mode = "on_no_objections"
+
     # Sorgulama katmanı (madde 3b): birincil taslağı bağımsız bir sorgulayıcı
     # ajan sınamaya alır; hükümler hakem ajanla kanıt bağlamına bağlanır.
     # Kapalıyken veya hata verdiğinde tamamen devre dışıdır — davranış
@@ -292,7 +307,8 @@ def answer_question(session, owner_user_id: int, question: str,
         try:
             from app.specialists import backbone
             synthesized = backbone.synthesize(question, drafts, contradictions,
-                                              challenger=challenger_summary)
+                                              challenger=challenger_summary,
+                                              challenges=challenges, responses=responses)
         except Exception as exc:
             logger.info("backbone synthesize unavailable, legacy merge: %s", exc)
             synthesized = None
@@ -302,6 +318,8 @@ def answer_question(session, owner_user_id: int, question: str,
     else:
         final_answer = _legacy_merge(question, drafts, contradictions,
                                      challenger=challenger_outcome)
+    if challenges:
+        final_answer = debate_module.append_debate_section(final_answer, challenges, responses)
     sources = []
     seen_sources = set()
     for draft in drafts:
@@ -331,6 +349,7 @@ def answer_question(session, owner_user_id: int, question: str,
         "drafts": drafts,
         "contradictions": contradictions,
         "knowledge_contradictions": knowledge_contradictions,
+        "debate": {"mode": debate_mode, "challenges": challenges, "responses": responses},
         "bibliography_only": bibliography_only[:20],
         "challenger": challenger_summary,
         "final_answer": final_answer,
@@ -341,7 +360,7 @@ def answer_question(session, owner_user_id: int, question: str,
                      "retrieval_queries": getattr(understanding, "retrieval_queries", []) or []},
     }
     try:
-        from app.specialists.memory import SpecialistConsultation
+        from app.specialists.memory import SpecialistConsultation, SpecialistConsultationDebate
         session.add(SpecialistConsultation(
             owner_user_id=owner_user_id, question=question[:2000],
             routed_json=json.dumps(record["routed"], ensure_ascii=False),
@@ -349,6 +368,12 @@ def answer_question(session, owner_user_id: int, question: str,
             contradictions_json=json.dumps(contradictions, ensure_ascii=False)[:8000],
             challenger_json=json.dumps(challenger_summary or {}, ensure_ascii=False)[:16000],
             final_answer=final_answer[:60000]))
+        if challenges:
+            session.add(SpecialistConsultationDebate(
+                owner_user_id=owner_user_id, question=question[:2000],
+                debate_json=json.dumps({"challenges": challenges,
+                                        "responses": responses},
+                                       ensure_ascii=False)[:60000]))
         session.commit()
     except Exception:
         logger.exception("consultation persist failed")
@@ -463,6 +488,9 @@ def public_answer(record: dict) -> dict:
         "contradictions": [{"between": [specialty(s).label for s in c["specialties"]],
                             "resolution": c.get("resolution", "")}
                            for c in record["contradictions"]],
+        "debate": debate_module.public_debate_view(
+            (record.get("debate") or {}).get("challenges") or [],
+            (record.get("debate") or {}).get("responses") or []),
         "knowledge_contradictions": [
             {"between": [f"{u.get('file', '')} > {u.get('section', '')}" for u in c.get("between", ())],
              "kind": c.get("kind", ""), "note": c.get("note", "")}

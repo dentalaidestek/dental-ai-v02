@@ -6,12 +6,22 @@ This script deliberately excludes the already-pinned 9 findings. It prepares two
 public panoramic sources and trains only missing specialist/helper outputs. Every
 run writes checkpoints into a persistent workspace and resumes from last.pt.
 
+Leakage discipline (AI-MOTOR/10, order of 2026-12-27 in issue #287):
+    the 564 locked holdout image hashes (evaluation/vision/locked_holdout_hashes_564.txt)
+    are the LOCKED TEST POOL and must never enter any training/validation pool.
+    This script fail-closes unless a holdout hash file is supplied, excludes any
+    prepared image whose SHA-256 is in the holdout set, writes a full SHA-256 train
+    manifest per track, and refuses to train if the manifest still intersects the
+    holdout set.
+
 Typical GPU execution:
     python training/vision48_specialists.py --workspace /content/drive/MyDrive/DentalAI_Vision48_Training
 """
 
 import argparse
+import hashlib
 import json
+import os
 import random
 import shutil
 import zipfile
@@ -89,6 +99,36 @@ def image_for_label(img_dir: Path, stem: str) -> Path | None:
     return None
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_holdout_hashes(path: Path) -> tuple[set[str], str]:
+    """Load the locked holdout SHA-256 set; returns (hashes, holdout_file_sha256).
+
+    Accepted shapes: one bare sha256 per line (txt/jsonl), or a JSON dict with
+    'hashes'/'locked_hashes'/'holdout_hashes'. Mirrors scripts/manifest_leakage_audit.py.
+    """
+    raw = path.read_text(encoding="utf-8")
+    file_sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    stripped = raw.lstrip()
+    if stripped.startswith("{"):
+        data = json.loads(raw)
+        rows = data.get("hashes") or data.get("locked_hashes") or data.get("holdout_hashes")
+        if rows is None:
+            raise SystemExit(f"holdout file {path} has no hashes/locked_hashes/holdout_hashes key")
+    else:
+        rows = [ln.strip() for ln in raw.splitlines()]
+    hashes = {h for h in (str(r).strip().lower() for r in rows) if h and len(h) == 64 and all(c in "0123456789abcdef" for c in h)}
+    if not hashes:
+        raise SystemExit(f"holdout file {path} contains no valid sha256 hashes")
+    return hashes, file_sha
+
+
 def yolo_line_to_bbox(parts):
     if len(parts) < 5:
         return None
@@ -105,13 +145,20 @@ def yolo_line_to_bbox(parts):
     return None
 
 
-def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, class_map: dict[int, int], *, negative_fraction: float) -> dict:
+def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, class_map: dict[int, int], *, negative_fraction: float, holdout: set[str] | None = None, exclusions: list | None = None) -> dict:
     dst_img.mkdir(parents=True, exist_ok=True); dst_lbl.mkdir(parents=True, exist_ok=True)
-    positives = 0; negatives = []; class_counts = Counter(); image_counts = Counter()
+    positives = 0; negatives = []; class_counts = Counter(); image_counts = Counter(); excluded_holdout = 0
     for lf in sorted(src_lbl.glob("*.txt")):
         img = image_for_label(src_img, lf.stem)
         if img is None:
             continue
+        if holdout is not None:
+            digest = sha256_file(img)
+            if digest in holdout:
+                excluded_holdout += 1
+                if exclusions is not None:
+                    exclusions.append({"sha256": digest, "source_image": img.name, "split": dst_img.name})
+                continue
         kept = []; present = set(); text = lf.read_text(encoding="utf-8", errors="ignore").strip()
         for raw in text.splitlines() if text else []:
             parsed = yolo_line_to_bbox(raw.split())
@@ -135,7 +182,7 @@ def remap_split(src_img: Path, src_lbl: Path, dst_img: Path, dst_lbl: Path, clas
     nneg = min(len(negatives), int(round(positives * negative_fraction)))
     for img, stem in negatives[:nneg]:
         shutil.copy2(img, dst_img / img.name); (dst_lbl / f"{stem}.txt").write_text("", encoding="utf-8")
-    return {"positive_images": positives, "negative_images": nneg, "annotations": dict(class_counts), "images_per_class": dict(image_counts)}
+    return {"positive_images": positives, "negative_images": nneg, "annotations": dict(class_counts), "images_per_class": dict(image_counts), "excluded_holdout_images": excluded_holdout}
 
 
 def write_yaml(root: Path, names: dict[int, str]) -> Path:
@@ -156,9 +203,36 @@ def find_standard_root(start: Path) -> Path | None:
     return max(candidates, key=lambda r: len(list((r/"train"/"images").glob("*")))) if candidates else None
 
 
-def prepare_31(data_out: Path) -> tuple[Path, dict]:
-    import kagglehub
-    source = Path(kagglehub.dataset_download("lokisilvres/dental-disease-panoramic-detection-dataset"))
+def build_train_manifest(prepared_root: Path) -> list[dict]:
+    """SHA-256 manifest of every prepared image (train+valid+test) under prepared_root."""
+    rows = []
+    for path in sorted(prepared_root.rglob("*")):
+        if path.is_file() and path.suffix.lower() in IMG_EXTS:
+            rows.append({"path": str(path.relative_to(prepared_root)), "sha256": sha256_file(path), "bytes": path.stat().st_size})
+    return rows
+
+
+def assert_no_holdout_leak(manifest_rows: list[dict], holdout: set[str], *, label: str) -> dict:
+    leaked = sorted({row["sha256"] for row in manifest_rows} & holdout)
+    verdict = {"label": label, "manifest_images": len(manifest_rows), "holdout_hashes": len(holdout), "intersection": len(leaked), "leaked_hashes": leaked[:20]}
+    if leaked:
+        raise RuntimeError(f"HOLDOUT_LEAK in {label}: {len(leaked)} prepared image(s) are locked-test-pool images; training is refused")
+    return verdict
+
+
+def prepare_31(data_out: Path, *, holdout: set[str] | None = None, exclusions: list | None = None) -> tuple[Path, dict]:
+    # Attached-input override for non-interactive kernel sessions: kagglehub
+    # dataset_download cannot ATTACH new datasets there (BackendError,
+    # kernel v1 2026-12-27T22:21Z). Kernels attach the dataset at push time and
+    # point this env var at the mounted /kaggle/input path (fail-closed).
+    env_dir = os.environ.get("DENTALAI_KAGGLE31_INPUT_DIR", "").strip()
+    if env_dir:
+        source = Path(env_dir)
+        if not source.is_dir():
+            raise RuntimeError(f"DENTALAI_KAGGLE31_INPUT_DIR={env_dir} is not a directory")
+    else:
+        import kagglehub
+        source = Path(kagglehub.dataset_download("lokisilvres/dental-disease-panoramic-detection-dataset"))
     root = find_standard_root(source)
     if root is None:
         raise RuntimeError("31-class panoramik dataset yapısı bulunamadı")
@@ -169,7 +243,7 @@ def prepare_31(data_out: Path) -> tuple[Path, dict]:
         src_split = split
         if split == "valid" and not (root/src_split/"images").is_dir(): src_split = "val"
         if not (root/src_split/"images").is_dir(): continue
-        stats[split] = remap_split(root/src_split/"images", root/src_split/"labels", out/split/"images", out/split/"labels", MAP31, negative_fraction=0.10 if split == "train" else 0.0)
+        stats[split] = remap_split(root/src_split/"images", root/src_split/"labels", out/split/"images", out/split/"labels", MAP31, negative_fraction=0.10 if split == "train" else 0.0, holdout=holdout, exclusions=exclusions)
     return write_yaml(out, NAMES31), stats
 
 
@@ -185,7 +259,7 @@ def download(url: str, path: Path):
                 if chunk: f.write(chunk)
 
 
-def prepare_zenodo(data_out: Path, cache: Path) -> tuple[Path, dict]:
+def prepare_zenodo(data_out: Path, cache: Path, *, holdout: set[str] | None = None, exclusions: list | None = None) -> tuple[Path, dict]:
     z = cache / "panoramic14.zip"; extracted = cache / "panoramic14"
     download(ZENODO_URL, z)
     if not extracted.exists():
@@ -201,7 +275,7 @@ def prepare_zenodo(data_out: Path, cache: Path) -> tuple[Path, dict]:
         src_split = split
         if split == "valid" and not (root/src_split/"images").is_dir(): src_split = "val"
         if not (root/src_split/"images").is_dir(): continue
-        stats[split] = remap_split(root/src_split/"images", root/src_split/"labels", out/split/"images", out/split/"labels", MAP_Z, negative_fraction=0.10 if split == "train" else 0.0)
+        stats[split] = remap_split(root/src_split/"images", root/src_split/"labels", out/split/"images", out/split/"labels", MAP_Z, negative_fraction=0.10 if split == "train" else 0.0, holdout=holdout, exclusions=exclusions)
     return write_yaml(out, NAMES_Z), stats
 
 
@@ -244,22 +318,38 @@ def main():
     p.add_argument("--epochs", type=int, default=80)
     p.add_argument("--imgsz", type=int, default=960)
     p.add_argument("--batch", type=int, default=4)
+    p.add_argument("--holdout", default=str(Path(__file__).resolve().parent.parent / "evaluation" / "vision" / "locked_holdout_hashes_564.txt"),
+                   help="locked holdout SHA-256 file (fail-closed: training refuses to start without it)")
     args = p.parse_args()
 
     random.seed(42)
+    holdout_path = Path(args.holdout)
+    if not holdout_path.is_file():
+        raise SystemExit(f"HOLDOUT REQUIRED: {holdout_path} not found — the 564 locked test-pool hashes must be supplied; training is refused (leakage discipline, issue #287)")
+    holdout, holdout_file_sha = load_holdout_hashes(holdout_path)
     ws = Path(args.workspace); data_out = ws/"prepared_datasets"; runs = ws/"runs"; export = ws/"export"; cache = ws/"cache"
     for d in (data_out, runs, export, cache): d.mkdir(parents=True, exist_ok=True)
-    manifest = {"workspace": str(ws), "tracks": {}}
+    manifest = {"workspace": str(ws), "holdout_file": str(holdout_path), "holdout_file_sha256": holdout_file_sha, "holdout_hash_count": len(holdout), "tracks": {}}
 
     if args.track in {"A", "all"}:
-        yaml_a, stats_a = prepare_31(data_out)
+        exclusions_a: list = []
+        yaml_a, stats_a = prepare_31(data_out, holdout=holdout, exclusions=exclusions_a)
+        rows_a = build_train_manifest(data_out/"track_A_core31")
+        verdict_a = assert_no_holdout_leak(rows_a, holdout, label="track_A_core31")
+        (export/"train_manifest_track_A.json").write_text(json.dumps(rows_a, ensure_ascii=False), encoding="utf-8")
+        (export/"holdout_exclusions_track_A.json").write_text(json.dumps(exclusions_a, ensure_ascii=False, indent=1), encoding="utf-8")
         train_or_resume(yaml_a, runs/"vision48_core31_v2", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
-        manifest["tracks"]["A"] = {"stats": stats_a, "result": export_run(runs/"vision48_core31_v2", export, "vision48_core31_best.pt", yaml_a, args.imgsz)}
+        manifest["tracks"]["A"] = {"stats": stats_a, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v2", export, "vision48_core31_best.pt", yaml_a, args.imgsz)}
 
     if args.track in {"B", "all"}:
-        yaml_b, stats_b = prepare_zenodo(data_out, cache)
+        exclusions_b: list = []
+        yaml_b, stats_b = prepare_zenodo(data_out, cache, holdout=holdout, exclusions=exclusions_b)
+        rows_b = build_train_manifest(data_out/"track_B_zenodo14")
+        verdict_b = assert_no_holdout_leak(rows_b, holdout, label="track_B_zenodo14")
+        (export/"train_manifest_track_B.json").write_text(json.dumps(rows_b, ensure_ascii=False), encoding="utf-8")
+        (export/"holdout_exclusions_track_B.json").write_text(json.dumps(exclusions_b, ensure_ascii=False, indent=1), encoding="utf-8")
         train_or_resume(yaml_b, runs/"vision48_zenodo14_v2", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
-        manifest["tracks"]["B"] = {"stats": stats_b, "result": export_run(runs/"vision48_zenodo14_v2", export, "vision48_zenodo14_best.pt", yaml_b, args.imgsz)}
+        manifest["tracks"]["B"] = {"stats": stats_b, "leakage_verdict": verdict_b, "excluded_holdout_images": len(exclusions_b), "result": export_run(runs/"vision48_zenodo14_v2", export, "vision48_zenodo14_best.pt", yaml_b, args.imgsz)}
 
     path = export / "vision48_training_manifest.json"
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

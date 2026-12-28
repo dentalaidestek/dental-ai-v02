@@ -255,7 +255,9 @@ def route_from_understanding(understanding: BackboneUnderstanding, question: str
 
 
 def synthesize(question: str, drafts: list[dict], contradictions: list[dict],
-               *, challenger: dict | None = None) -> str:
+               *, challenger: dict | None = None,
+               challenges: list[dict] | None = None,
+               responses: list[dict] | None = None) -> str:
     """Uzman taslaklarını büyük modelle TEK tutarlı yanıta dönüştür.
 
     challenger: sorgulama katmanı özeti
@@ -264,6 +266,8 @@ def synthesize(question: str, drafts: list[dict], contradictions: list[dict],
 
     Başarısız olursa BackboneUnavailable fırlatılır; çağıran eski
     birleştirme (dikiş) akışına döner. Kaynak listesi daima korunur.
+    challenges/responses (itiraz turu) opsiyoneldir; verilmeyen çağrılar
+    için payload öncekiyle birebir aynı kalır.
     """
     if not drafts:
         raise BackboneUnavailable("no drafts to synthesize")
@@ -291,6 +295,23 @@ def synthesize(question: str, drafts: list[dict], contradictions: list[dict],
             "unresolved": [
                 {"challenge": c.get("challenge")}
                 for c in challenger.get("unresolved", ())],
+        }
+    if challenges:
+        payload["peer_challenge_round"] = {
+            "note": ("Uzmanlar birbirinin iddialarını sorguladı; sentezde itirazları ve "
+                     "yanıtlarını değerlendir: kabul edilen itiraz kararı değiştirebilir."),
+            "objections": [
+                {"challenger": c.get("challenger_label"), "target": c.get("target_label"),
+                 "kind": c.get("kind_label"), "point": c.get("point"),
+                 "reason": c.get("reason"), "source": c.get("source")}
+                for c in challenges
+            ],
+            "responses": [
+                {"specialty": r.get("label"), "objection_point": r.get("objection_point"),
+                 "verdict": r.get("verdict"), "reason": r.get("reason"),
+                 "revised_point": r.get("revised_point")}
+                for r in (responses or [])
+            ],
         }
     prompt = ("Aşağıdaki uzman taslaklarını tek yanıta dönüştür.\n\n"
               + json.dumps(payload, ensure_ascii=False)[:40000])

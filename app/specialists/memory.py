@@ -150,6 +150,21 @@ class SpecialistGap(SQLModel, table=True):
     resolved_at: datetime | None = None
 
 
+class SpecialistConsultationDebate(SQLModel, table=True):
+    """Uzmanlar arası itiraz turu kaydı (denetlenebilirlik; additive tablo).
+
+    debate_json: [{challenger, target, kind, point, reason, source, ...}] itirazları
+    ve [{specialty, objection_point, verdict, reason, revised_point}] yanıtları birlikte tutar.
+    """
+    __tablename__ = "specialistconsultationdebate"
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner_user_id: int = Field(index=True)
+    question: str
+    debate_json: str = "[]"
+    created_at: datetime = Field(default_factory=now, index=True)
+
+
 class SpecialistLearningState(SQLModel, table=True):
     """Uzman başına öğrenme döngüsü durumu; kalıcı, kesintiye uğradığında kaldığı yerden devam eder."""
     __tablename__ = "specialistlearningstate"
@@ -210,6 +225,7 @@ SPECIALIST_TABLE_MODELS = (
     SpecialistLearningState,
     SpecialistCoverageCell,
     SpecialistConsultation,
+    SpecialistConsultationDebate,
 )
 
 

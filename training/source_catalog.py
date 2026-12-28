@@ -451,7 +451,14 @@ SOURCES = {
         note=(
             "232 OPG (604 augmented) six classes: healthy, caries, impacted, infection, fractured "
             "teeth, broken-down crown/root (BDC/BDR). BDC/BDR yalniz RESIDUAL_ROOT sinyalidir, "
-            "kesin etiket degil. Use original non-augmented only in any locked pool."
+            "kesin etiket degil. Use original non-augmented only in any locked pool. "
+            "CONTENT-VERIFIED 2026-12-28 (dentalopg_232_content_verification.json): 2187/2187 "
+            "dosya SHA-256 API ile birebir; orijinal tespit klasoru 231 etiketli goruntu — "
+            "sinif eslemesi sayisal kanitla cozuldu: 0=caries(118 dosya), 1=infection(23), "
+            "2=impacted(87), 3=FRACTURED(13 dosya/14 kutu), 4=BDC_BDR(51 dosya/98 kutu), "
+            "5=healthy(222); 604 artirilmis etiket 558+23+23 ile teyit. LISANS CATISMASI: "
+            "Mendeley kurumu CC BY 4.0 beyan ediyor, ITU listesi/Data Brief NC — katalog "
+            "muhafazakar siritte kalir, cozum sahibin karari."
         ),
         license_lane="research_only",  # CC BY-NC 4.0 (ITU dataset list + Data Brief 110970)
     ),
@@ -530,17 +537,22 @@ SOURCES = {
     ),
     "tufts_tdd_pan": TrainingSource(
         key="tufts_tdd_pan",
-        access="gated_manual_approval",
+        access="public_kaggle_research",
         locator="https://tdd.ece.tufts.edu/",
         modality="PANORAMIC",
         target_signals=("JAW_RADIOLUCENT_LESION", "JAW_RADIOPAQUE_LESION", "CYST_HELPER", "IMPACTED_TOOTH", "PERIAPICAL_RADIOLUCENCY"),
         note=(
             "Tufts Dental Database: 1,000 panoramic radiographs, ~2,845 expert findings annotated "
             "through 5 classification levels (anatomical location, peripheral characteristics, "
-            "radiodensity, effects on surrounding structures, abnormality category). Access via "
-            "web form on tdd.ece.tufts.edu; license not published — approval required."
+            "radiodensity, effects on surrounding structures, abnormality category). Official "
+            "channel tdd.ece.tufts.edu is form-gated with no published license. 2026-12-28 Kaggle "
+            "sweep found a community mirror 'tommyngx/the-tufts-dental-database-2022' (9,005 "
+            "files, 680.27 MB, Expert/Radiographs/Segmentation/Student structure; CC BY-NC-SA "
+            "3.0 IGO declared on the mirror page, uploader-declared — original owner confirmation "
+            "still recommended; non-commercial IGO terms). Mirror makes research access "
+            "unattended; lane stays research_only (NC)."
         ),
-        license_lane="unknown",
+        license_lane="research_only",  # CC BY-NC-SA 3.0 IGO observed on Kaggle mirror 2026-12-28 (NC)
     ),
     "dolchid_cbct": TrainingSource(
         key="dolchid_cbct",
@@ -708,8 +720,8 @@ def research_test_sources() -> list[TrainingSource]:
     """Automatic sources restricted to the research/test track.
 
     Non-commercial (e.g. CC BY-NC-SA) or unverifiable licenses. These may be
-    used for internal research evaluation only and must never silently back
-    a commercial production motor.
+    used for internal research evaluation only and must never silently back a
+    commercial production motor.
     """
     return [s for s in automatic_sources() if s.license_lane in ("research_only", "unknown")]
 

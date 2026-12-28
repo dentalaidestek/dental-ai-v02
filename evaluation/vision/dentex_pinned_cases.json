@@ -1,0 +1,50 @@
+{
+ "schema": 1,
+ "record_type": "DENTEX_PINNED_CASES_V1",
+ "amac": "V4.2 kilitli havuzunun DENTEX bileşenini her yeniden kuruluşta birebir üretmek (fail-closed)",
+ "varyant": {
+  "kaggle_dataset": "truthisneverlinear/dentex-challenge-2023",
+  "klasor_yapisi": "training_data/training_data/{quadrant_enumeration,unlabelled}/xrays/*.png",
+  "not": "V4.2 havuzunun kullandığı varyant; v2 yeniden kuruluşun kullandığı 'dentex-challenge-2023' varyantı (quadrant/quadrant-enumeration-disease) FARKLI dosyalar içerir — pin dışıdır"
+ },
+ "pinned_cases": [
+  {
+   "sha256": "1f2069c013748af20207c540615e1e28fa08d978e7ffb2481d1bc478869bf031",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_596.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  },
+  {
+   "sha256": "ddc527f5c5d58e1ae23786e9cf0210fc85c11b3d78bf5102a9ce277d6cb19a66",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/unlabelled/xrays/train_682.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  },
+  {
+   "sha256": "63b20d7cfae224973943aea024ce1418761cdcc7d2ecccaad5494069713d34b3",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_603.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  },
+  {
+   "sha256": "5a1071c26094d0ece62ef54dda55e1a1774119766849ca24ae50da6fd8a0676d",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_490.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  },
+  {
+   "sha256": "fc8dde2cb26dd85217ec78097385da03a88ff948561b478f4dbd874b55dd4e3e",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_397.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  },
+  {
+   "sha256": "64e5f5d9450451ca48973c10036d79ca55e318798221d4bfdee8855a4208ce39",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_97.png",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive"
+  }
+ ],
+ "guard_kurali": "havuz kurucu her pinned dosyayı arar; SHA-256 uyuşmayan veya eksik dosya → HOLDOUT_PIN_MISMATCH ile koşu durur; her kuruluşta 564-hash identity_ratio < 1.0 → HARD FAIL",
+ "kaynak_audit": "kaggle_v43_v2_pool_identity_audit.json (repo_only_case_detail_original_artifact)"
+}

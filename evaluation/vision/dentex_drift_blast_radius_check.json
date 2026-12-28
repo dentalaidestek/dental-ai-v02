@@ -1,0 +1,19 @@
+{
+ "schema": 1,
+ "record_type": "DENTEX_DRIFT_BLAST_RADIUS_CHECK",
+ "created_utc": "2026-12-28T14:17:23.976472+00:00",
+ "soru": "DENTEX 6+6 havuz sürüm farkı, lockedpool eval v1'in karşılaştırılan hedeflerini etkiliyor mu?",
+ "yontem": "kaggle_lockedpool_eval_v1_case_records.jsonl içindeki 180 vakanın görüntü SHA-256'leri ∩ 12 drift hash'i (6 orijinal + 6 v2 ikamesi, kaggle_v43_v2_pool_identity_audit.json)",
+ "sonuc": {
+  "case_kaydi": 180,
+  "drift_hash_sayisi": 12,
+  "caprazma": 0,
+  "etkilenen_hedefler": [],
+  "karar": "DRIFT YOK — karşılaştırılan 4 hedefin (RESIDUAL_ROOT, ORTHODONTIC_APPLIANCE, ENDO_POST, TOOTH_FRACTURE) kilitli havuzları drift'ten etkilenmez"
+ },
+ "etkilenen_tek_hedef": "PANORAMIC:CARIES (DEEP_CARIES pozitif ikamesi) — lockedpool eval'da NO_SPECIALIST_MODEL kapsam dışı; bu koşuda karşılaştırılmadı",
+ "kaynaklar": [
+  "kaggle_v43_v2_pool_identity_audit.json",
+  "kaggle_lockedpool_eval_v1_case_records.jsonl"
+ ]
+}
