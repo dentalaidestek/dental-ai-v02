@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - "ai-motor/**"
       - "work/**"
       - "coderabbit/**"
       - "jules/**"
