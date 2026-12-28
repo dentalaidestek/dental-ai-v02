@@ -53,3 +53,23 @@ def test_default_runner_is_dry_run_and_limited():
     assert '"--execute", action="store_true"' in source
     assert '"dry_run"' in source
     assert "answer_question(session" in source
+
+
+def test_dry_run_prepares_without_provider_output():
+    case = {
+        "id": "R0001",
+        "question": "Diş ağrısı nasıl değerlendirilir?",
+        "patient": {"age_years": 30, "sex": "F"},
+        "input": {"chief_complaint": "Diş ağrısı"},
+        "source": {"pmid": "11111111"},
+    }
+    rows = RUNNER.run_cases([case], execute=False, max_targets=1)
+    assert rows == [{
+        "case_id": "R0001",
+        "prompt_chars": rows[0]["prompt_chars"],
+        "mode": "dry_run",
+        "status": "prepared",
+        "elapsed_ms": rows[0]["elapsed_ms"],
+    }]
+    assert "answer" not in rows[0]
+    assert rows[0]["prompt_chars"] > 0
