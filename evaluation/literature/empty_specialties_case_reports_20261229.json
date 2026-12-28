@@ -1,0 +1,241 @@
+{
+ "tarih": "2026-12-29",
+ "gorev": "#287 2026-12-28 denetim §3-5: 500-vaka setinde boş kalan 3 uzmanlık için gerçek literatür hammaddesi (sahip emri: eksik işler için diş hekimliği literatür bilgisi bul)",
+ "yontem": "NCBI E-utilities esearch/esummary (canlı, tekrar üretilebilir); yalnız gerçek PMID kayıtları; başlık/dergi/yıl esummary ile doğrulandı. Vaka çıkarımı (500-set sözleşmesi: question/patient/input) bu dosyadan beslenir; uydurma vaka YOK.",
+ "sorgular": {
+  "dental_materials": "(dental materials[MeSH Major Topic]) AND case reports[pt] AND 2015:2026[dp]",
+  "dental_public_health": "(\"public health dentistry\"[MeSH]) AND case reports[pt]",
+  "forensic_dentistry": "(forensic dentistry[MeSH Major Topic]) AND case reports[pt] AND 2015:2026[dp]"
+ },
+ "bulgu_sayilari": {
+  "dental_materials": 1381,
+  "dental_public_health": 199,
+  "forensic_dentistry": 23
+ },
+ "dogrulanmis_ornek_pmidler": {
+  "dental_materials": [
+   {
+    "pmid": 39334018,
+    "title": "Full-mouth rehabilitation with lithium disilicate ceramic crowns in hypoplastic amelogenesis imperfecta: a case report and review of literature.",
+    "journal": "BMC Oral Health",
+    "year": "2024",
+    "ptype": [
+     "Journal Article",
+     "Case Reports",
+     "Review"
+    ]
+   },
+   {
+    "pmid": 40574665,
+    "title": "The Multilayer Flowable Injection Technique for Highly Esthetic Restorations.",
+    "journal": "J Esthet Restor Dent",
+    "year": "2025",
+    "ptype": [
+     "Journal Article",
+     "Case Reports"
+    ]
+   },
+   {
+    "pmid": 36295521,
+    "title": "Diagnostic Mock-Up as a Surgical Reduction Guide for Crown Lengthening: Technique Description and Case Report.",
+    "journal": "Medicina (Kaunas)",
+    "year": "2022",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 39474718,
+    "title": "Optimizing Resin Infiltration Procedure in Molar Incisor Hypomineralization Lesions.",
+    "journal": "J Esthet Restor Dent",
+    "year": "2025",
+    "ptype": [
+     "Journal Article",
+     "Case Reports"
+    ]
+   },
+   {
+    "pmid": 37154212,
+    "title": "Conservative management of dens in dente.",
+    "journal": "Aust Endod J",
+    "year": "2023",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 36260930,
+    "title": "Masking ability of resin composites: A scoping review.",
+    "journal": "J Esthet Restor Dent",
+    "year": "2023",
+    "ptype": [
+     "Case Reports",
+     "Journal Article",
+     "Scoping Review"
+    ]
+   },
+   {
+    "pmid": 36125804,
+    "title": "STAR concept: A technique to improve the predictability of immediate implant placement and loading in edentulous arches.",
+    "journal": "Int J Comput Dent",
+    "year": "2022",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 35968734,
+    "title": "Retained Dental Implant in the Maxillary Sinus.",
+    "journal": "Ear Nose Throat J",
+    "year": "2022",
+    "ptype": [
+     "Systematic Review",
+     "Case Reports",
+     "Journal Article"
+    ]
+   }
+  ],
+  "dental_public_health": [
+   {
+    "pmid": 42765579,
+    "title": "Management of Refractory Gingival Bleeding During Periodontal Therapy in Vaccine-Associated Immune Thrombocytopenia: A Case Report.",
+    "journal": "Spec Care Dentist",
+    "year": "2026",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 41810621,
+    "title": "Malocclusions in primary teeth and quality of life: perception of preschoolers and their parents/guardians.",
+    "journal": "Braz Oral Res",
+    "year": "2026",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 39037121,
+    "title": "The innovative double or triple dental abutment-implant: Case study with a 3- to 12-year follow-up.",
+    "journal": "Clin Adv Periodontics",
+    "year": "2025",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 38528357,
+    "title": "Dynamics of Gingival Indices and Microbiological Findings During Treatment of Plaque-Induced Gingivitis in Children Aged 10-14 Years.",
+    "journal": "Niger J Clin Pract",
+    "year": "2024",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 37655972,
+    "title": "Clinical and Radiographic Outcomes of Resective Surgery with Adjunctive Implantoplasty Over a 6- to 11-Year Follow-up: A Case Series.",
+    "journal": "Int J Periodontics Restorative Dent",
+    "year": "2024",
+    "ptype": [
+     "Journal Article",
+     "Case Reports"
+    ]
+   }
+  ],
+  "forensic_dentistry": [
+   {
+    "pmid": 32017090,
+    "title": "The Importance of Blind Forensic Odontology Analyses.",
+    "journal": "J Forensic Sci",
+    "year": "2020",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 26126345,
+    "title": "Atypical Forensic Dental Identifications.",
+    "journal": "J Calif Dent Assoc",
+    "year": "2015",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 40045922,
+    "title": "Virdentopsy and E-Identification: A Case Report.",
+    "journal": "Indian J Dent Res",
+    "year": "2024",
+    "ptype": [
+     "Journal Article",
+     "Case Reports"
+    ]
+   },
+   {
+    "pmid": 28678955,
+    "title": "A forensic identification case and DPid - can it be a useful tool?",
+    "journal": "J Appl Oral Sci",
+    "year": "2017",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 31039547,
+    "title": "Computer-aided image analysis of crayfish bitemarks - reinterpreting evidence: A case report.",
+    "journal": "Forensic Sci Int",
+    "year": "2019",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 25387697,
+    "title": "Implant bone integration importance in forensic identification.",
+    "journal": "J Forensic Sci",
+    "year": "2015",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 28383147,
+    "title": "Radiopaque Images Resembling Obturated Root Canals.",
+    "journal": "J Forensic Sci",
+    "year": "2017",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   },
+   {
+    "pmid": 33242824,
+    "title": "Multidisciplinary analysis of bite marks in a fatal human dog attack: A case report.",
+    "journal": "Leg Med (Tokyo)",
+    "year": "2021",
+    "ptype": [
+     "Case Reports",
+     "Journal Article"
+    ]
+   }
+  ]
+ },
+ "notlar": [
+  "dental_public_health için [MeSH Major Topic] sorgusu 0 döndü; geniş [MeSH] sorgusu 199 gerçek vaka/olgu sunumu verir.",
+  "Örnek PMID listeleri her uzmanlık için ilk N sonucu temsil eder; tam liste sorguyla yeniden üretilebilir.",
+  "500-vaka sözleşmesine uygun çıkarım Ekip 20 hattında yapılır; bu dosya kanıt/hammaddedir."
+ ]
+}

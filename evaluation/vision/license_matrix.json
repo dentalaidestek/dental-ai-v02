@@ -1,19 +1,19 @@
 {
  "schema": 1,
- "generated_utc": "2026-12-28T14:33:20Z",
+ "generated_utc": "2026-12-28T20:21:26Z",
  "team": "AI-MOTOR/10 Kaggle Vision",
- "order_reference": "#287 2026-12-27 koordinasyon müdahalesi, Ekip 10 madde 4",
+ "order_reference": "#287 2026-12-28 teknik denetim §2 (eksik hedeflere veri teslimi) — 2026-12-29 yeni kaynak kaydı",
  "policy": {
   "commercial_training_pool": "Only license_lane=commercial_ok sources (CC0/Apache-2.0/CC-BY-4.0 observed at the primary artifact) may back the commercial candidate training pool.",
   "research_test_track": "NC/share-alike or unknown-license sources are research/test only and must never silently back a commercial production motor.",
   "no_silent_growth": "New automatic sources require an explicit allowlist decision in tests/test_training_sources.py; growth is tested, not assumed."
  },
  "counts": {
-  "total_sources": 62,
+  "total_sources": 64,
   "automatic_transport": 8,
   "commercial_pool": 6,
   "research_test_track": 2,
-  "non_automatic": 54
+  "non_automatic": 56
  },
  "sources": [
   {
@@ -154,10 +154,10 @@
    "acquisition_layer": "downloadable_after_manual_fetch",
    "modality": "PANORAMIC",
    "automatic_transport": false,
-   "license_observed": "not observed at artifact",
-   "license_lane": "unknown",
+   "license_observed": "CC BY 4.0 (page v3 live + 17,004/17,004 XML SHA-256 verified 2026-12-29)",
+   "license_lane": "commercial_ok",
    "pool": "non_automatic",
-   "locator": "https://doi.org/10.17632/3p6rbrp8yb.2"
+   "locator": "https://data.mendeley.com/datasets/kx52tk2ddj"
   },
   {
    "key": "oral_mamba_3365",
@@ -697,6 +697,28 @@
    "license_lane": "commercial_ok",
    "pool": "commercial_training_pool",
    "locator": "mohamedgobara/oral-lesions-malignancy-detection-dataset"
+  },
+  {
+   "key": "implant_system_300",
+   "access": "public_mendeley_verified",
+   "acquisition_layer": "unattended_downloadable_verified",
+   "modality": "PERIAPICAL",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0 (dataset page + 607/607 files SHA-256 verified 2026-12-29)",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/2ghjcpwphd"
+  },
+  {
+   "key": "apico_715",
+   "access": "public_mendeley_verified",
+   "acquisition_layer": "unattended_downloadable_verified",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "CC BY 4.0 (dataset page + zip SHA-256 verified 2026-12-29)",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/9d8mcyp284"
   }
  ]
 }
