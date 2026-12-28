@@ -324,9 +324,9 @@ def test_agent_prompt_preserves_voice_temporality_speaker_fdi_and_provenance(mon
     assert "konuşmacı=family" in prompt
     assert "zaman_durumu=HISTORICAL" in prompt
     assert "FDI=36" in prompt
-    assert "zaman=00:12.4" in prompt
-    assert "source_ref=voice_exam:entry-42" in prompt
-    assert "belirsizlik=HIGH" in prompt
+    assert "timestamp=00:12.4" in prompt
+    assert "source_reference=voice_exam:entry-42" in prompt
+    assert "uncertainty_level=HIGH" in prompt
     assert "Aile öyküsü hekim tarafından teyit edilmeli" in prompt
 
 
@@ -354,7 +354,7 @@ def test_agent_prompt_carries_vision_literature_and_generated_flags(monkeypatch)
     assert "[aday]" in prompt  # candidate_only görsel kesin tanı değil
     assert "LİTERATÜR" in prompt and "lit-1" in prompt
     assert "clinical_use=false" in prompt  # klinik dışı kaynak uyarısı
-    assert "MODEL_ÜRETMİ OLGULAR" in prompt
+    assert "ONAYSIZ / MODEL-ÇIKIMLI VEYA BAŞKA KONUŞMACI OLGULARI" in prompt
     assert any("onaysız" in u for u in assessment.uncertainties)
 
 
