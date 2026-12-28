@@ -67,6 +67,7 @@ class KnowledgeItem:
     source_section: str
     source_page: int | None
     origin: str  # notes | shared | runtime
+    source_id: str = ""
     score: float = 0.0
     # Hidratlanmış türetilmiş veriler (karşılaştırmaya/temsile girmez):
     token_set: frozenset[str] | None = field(default=None, compare=False, repr=False)
@@ -237,7 +238,8 @@ def _load_notes_units() -> None:
                             source_file=row.get("source_file") or "",
                             source_section=row.get("source_section") or "",
                             source_page=row.get("source_page"),
-                            origin="notes")
+                            origin="notes",
+                            source_id=row.get("source_id") or "")
                         object.__setattr__(item, "token_set", _fold_tokens(item_text(item)))
                         object.__setattr__(item, "concept_token_set",
                                             _fold_tokens(f"{item.topic} {item.statement}"))
