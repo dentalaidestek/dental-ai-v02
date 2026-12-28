@@ -224,6 +224,9 @@ def _load_notes_units() -> None:
                             row = json.loads(line)
                         except ValueError:
                             continue
+                        # Quarantined bibliography candidates must not enter clinical retrieval.
+                        if row.get("candidate_only") is True or row.get("clinical_use") is False:
+                            continue
                         item = KnowledgeItem(
                             specialty=row.get("specialty") or key,
                             topic=row.get("topic") or "",
