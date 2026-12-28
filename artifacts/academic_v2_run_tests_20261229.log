@@ -1,0 +1,186 @@
+Dental graph checks: OK
+Dental intent checks: OK
+ACADEMIC_15K_REPORT {'count': 15000, 'subject_hit': 0.9802, 'intent_recall': 0.9871, 'intent_exact': 0.9845, 'intent_leak_rate': 0.0123, 'ms_p50': 1.351, 'ms_p95': 2.844, 'styles': {'ascii': {'n': 1932, 'subject': 0.9684, 'exact': 0.9922}, 'exam': {'n': 2497, 'subject': 0.9916, 'exact': 0.9872}, 'formal': {'n': 2513, 'subject': 0.994, 'exact': 0.9893}, 'natural': {'n': 2470, 'subject': 0.9911, 'exact': 0.9883}, 'short': {'n': 412, 'subject': 0.9903, 'exact': 0.9854}, 'typo': {'n': 2566, 'subject': 0.9408, 'exact': 0.9614}, 'upper': {'n': 2610, 'subject': 0.9916, 'exact': 0.9904}}, 'kinds': {'multi2': {'n': 754, 'subject': 0.9894, 'exact': 0.9828}, 'multi3': {'n': 499, 'subject': 0.984, 'exact': 0.9679}, 'role': {'n': 1386, 'subject': 0.9899, 'exact': 0.9827}, 'single': {'n': 12361, 'subject': 0.9784, 'exact': 0.9854}}, 'failure_buckets': {'subject_typo': 152, 'intent_missing:definition': 123, 'subject_other': 84, 'subject_ascii': 61, 'intent_leak:treatment': 30, 'intent_missing:cause': 21, 'intent_missing:classification': 20, 'intent_missing:treatment': 19, 'intent_missing:diagnosis': 8, 'intent_leak:complication': 7, 'intent_leak:value': 3}}
+ACADEMIC_15K_FAILURE_SAMPLE [('subject_typo', 'mine kavarmını açıkla.', 'enamel', ['definition'], [], ['definition']), ('subject_typo', 'pulpa nerkozu tanısı ve tedavisi nelerdir?', 'pulp_necrosis', ['diagnosis', 'treatment'], ['dental_pulp'], ['diagnosis', 'treatment']), ('subject_typo', 'C-fatcor nasıl ölçülür?', 'c_factor', ['measurement'], ['impression'], ['measurement']), ('subject_typo', 'dentgieroz kist nasıl sınıflandırılır?', 'dentigerous_cyst', ['classification'], ['cyst'], ['classification']), ('subject_typo', 'endodontic faliure ne demektir?', 'endodontic_failure', ['definition'], ['endodontics'], ['definition']), ('subject_typo', 'medciation-related osteonecrosis of the jaw tanısı nasıl konur?', 'mronj', ['diagnosis'], [], ['diagnosis']), ('subject_typo', 'dentigeörz kist komplikasyon riskini açıkla.', 'dentigerous_cyst', ['complication'], ['cyst'], ['complication']), ('subject_ascii', 'PD kavramini acikla.', 'probing_depth', ['definition'], [], ['definition']), ('subject_ascii', 'geri donusumsuz pulpitis tedavisinde ne yapilir?', 'irreversible_pulpitis', ['treatment'], ['pulpitis'], ['treatment']), ('subject_ascii', 'PD icin normal deger nedir?', 'probing_depth', ['value'], [], ['value']), ('subject_typo', 'pulpa nekrzou evreleri veya sınıfları nelerdir?', 'pulp_necrosis', ['classification'], ['dental_pulp'], ['classification']), ('subject_typo', 'dentiegröz kist nasıl teşhis edilir?', 'dentigerous_cyst', ['diagnosis'], ['cyst'], ['diagnosis']), ('intent_missing:classification', 'vertikal kök kırığı sınfılaması nedir?', 'vertical_root_fracture', ['classification'], ['vertical_root_fracture'], ['definition']), ('intent_missing:definition', 'Ders notuna göre sagittal konum ne demektir?', 'sagittal_position', ['definition'], ['sagittal_position'], ['anatomy']), ('subject_other', 'Ders notuna göre cep ne demektir?', 'periodontal_pocket', ['definition'], [], ['definition']), ('subject_typo', 'immtaür diş anatomik ilişkileri nelerdir?', 'immature_permanent_tooth', ['anatomy'], ['tooth'], ['anatomy']), ('intent_missing:cause', 'impacted için yatkınlaştıran etkneler nelerdir?', 'impaction', ['cause'], ['impaction'], []), ('subject_typo', 'enamel foramtion ne demektir?', 'amelogenesis', ['definition'], ['enamel'], ['definition']), ('intent_missing:definition', 'Ders notuna göre furkasyon sınıflaması ne demektir?', 'furcation_classification', ['definition'], ['furcation_classification'], ['classification']), ('subject_other', 'Ders notuna göre cep tanısı ve risk faktörleri nelerdir?', 'periodontal_pocket', ['cause', 'diagnosis'], [], ['cause', 'diagnosis']), ('subject_other', 'CAL KAVRAMINI AÇIKLA.', 'attachment_loss', ['definition'], [], ['definition']), ('subject_ascii', 'endodontik basarisizlik nasil teshis edilir?', 'endodontic_failure', ['diagnosis'], ['endodontics'], ['diagnosis']), ('subject_ascii', 'gingival cekilme kavramini acikla.', 'gingival_recession', ['definition'], ['gingiva'], ['definition']), ('subject_typo', 'mine ne deemktir?', 'enamel', ['definition'], [], ['definition']), ('subject_other', 'cep nedir?', 'periodontal_pocket', ['definition'], [], ['definition']), ('subject_typo', 'early chlidhood caries nedir?', 'ecc', ['definition'], ['caries'], ['definition']), ('intent_missing:definition', 'Ders notuna göre mallampati sınıflaması kavramını açıkla.', 'mallampati', ['definition'], ['mallampati'], ['classification']), ('intent_missing:cause', 'pulpa iltihabı için yatkınlaştıran etkelner nelerdir?', 'pulpitis', ['cause'], ['pulpitis'], []), ('subject_other', 'Ders notuna göre pD ölçüm mantığını açıkla.', 'probing_depth', ['measurement'], [], ['measurement']), ('subject_typo', 'diş implatnı nedir?', 'implant', ['definition'], ['tooth'], ['definition'])]
+ACADEMIC_UNSEEN_20K_REPORT {'count': 20000, 'forbidden_prior_norms': 13796, 'subject_hit': 0.9861, 'intent_recall': 0.9798, 'intent_exact': 0.968, 'intent_leak_rate': 0.0137, 'ms_p50': 2.734, 'ms_p95': 5.612, 'styles': {'ascii': {'n': 9, 'subject': 1.0, 'exact': 1.0}, 'assistant': {'n': 3961, 'subject': 0.9997, 'exact': 0.9876}, 'instructor': {'n': 3937, 'subject': 0.9914, 'exact': 0.9868}, 'oral': {'n': 4027, 'subject': 0.9908, 'exact': 0.9866}, 'student': {'n': 3940, 'subject': 0.9911, 'exact': 0.9896}, 'typo': {'n': 4126, 'subject': 0.9586, 'exact': 0.8924}}, 'failure_buckets': {'subject': 278, 'leak:classification': 146, 'missing:contraindication': 81, 'leak:treatment': 67, 'missing:definition': 61, 'missing:classification': 47, 'missing:measurement': 41, 'missing:treatment': 41, 'missing:cause': 40, 'missing:diagnosis': 40, 'missing:anatomy': 35, 'leak:anatomy': 20, 'missing:indication': 11, 'leak:value': 4}}
+ACADEMIC_UNSEEN_20K_FAILURE_SAMPLE [('missing:cause', 'Hocanın open bite için saydığı predispozan etkneler neler?', 'open_bite', ['cause'], ['open_bite'], []), ('missing:contraindication', 'acetaminophen konusunda önce seçimini hangi klinik koşullarda düşünmeliyim? Ardından kullanımını uygun gömreyen durumlar hangileri?', 'paracetamol', ['contraindication', 'indication'], ['paracetamol'], ['indication']), ('missing:treatment', 'ECR konusunda önce düşünmek için notta hangi bulgular aranıyor? Ardından için önerilen yakalşım nedir?', 'external_cervical_resorption', ['diagnosis', 'treatment'], ['external_cervical_resorption'], ['diagnosis']), ('missing:treatment', 'Bu ders notunda oral squamous cell carcinoma için önerilen yakalşım nedir?', 'oscc', ['treatment'], ['oscc'], ['definition']), ('missing:diagnosis', 'Bir vakada dental plaque düşünmek için notta hangi buglular aranıyor?', 'plaque', ['diagnosis'], ['plaque'], []), ('missing:anatomy', 'Sözlüde ameloblasts komuşlukları sorulursa hangi yapıları saymalıyım?', 'ameloblast', ['anatomy'], ['ameloblast'], []), ('subject', 'Notta PD iafdesiyle tam olarak ne anlatılıyor?', 'probing_depth', ['definition'], [], ['definition']), ('subject', 'CAL için nottaki temel kavramsal açıklamayı çıkar.', 'attachment_loss', ['definition'], [], ['definition']), ('missing:anatomy', 'Bir asistan süt dişi bölgesinde hangi yapılarla ilikşiyi bilmeli?', 'primary_tooth', ['anatomy'], ['primary_tooth'], []), ('subject', 'geri dönşüümsüz pulpitis şüphesini destekleyen tanısal ipuçlarını nottan çıkar.', 'irreversible_pulpitis', ['diagnosis'], ['pulpitis'], ['diagnosis']), ('leak:treatment', 'Klinikte hızlıca bakmam lazım: hocanın kanal tedavisi için özellikle uyardığı olumsuz sonuçlar neler?', 'root_canal_treatment', ['complication'], ['root_canal_treatment'], ['complication', 'treatment']), ('subject', 'Hocam sözlüde rejeenratif endodonti sorarsa tanım olarak ne söylemeliyim?', 'regenerative_endodontics', ['definition'], ['endodontics'], ['definition']), ('subject', 'Bir asistan kompozit rezin tercihine hangi durumda yönlemeli?', 'resin_composite', ['indication'], ['composite'], ['indication']), ('subject', 'Bir vakada cep düşünmek için notta hangi bulgular aranyıor?', 'periodontal_pocket', ['diagnosis'], [], ['diagnosis']), ('missing:definition', 'Notta pulpotomi ifadesiyle tam olarak ne anlaıtlıyor?', 'pulpotomy', ['definition'], ['pulpotomy'], []), ('subject', 'Öğrenciye bunu soracağım; hocam sözlüde WL sorarsa tanım olarak ne söylemeliyim?', 'working_length', ['definition'], [], ['definition']), ('leak:value', 'Bu notlara göre papil kanama indeksi değerlnedirmesinde hangi ölçüm esas alınıyor?', 'papilla_bleeding_index', ['measurement'], ['papilla_bleeding_index'], ['measurement', 'value']), ('leak:classification', 'Klinikte hızlıca bakmam lazım: bir öğrenci periodontitis grade terimini nasıl tanımlamalı?', 'perio_grade', ['definition'], ['perio_grade'], ['classification', 'definition']), ('subject', 'comopsite resin için uygun kullanım senaryolarını dersten çıkar.', 'resin_composite', ['indication'], [], ['indication']), ('leak:classification', 'skeletal class III için nottaki temel kavramsal açıklamayı çıkar.', 'skeletal_class_iii', ['definition'], ['skeletal_class_iii'], ['classification', 'definition']), ('missing:classification', 'Sözlüde gömülü snııflarını saysam hangi başlıkları vermeliyim?', 'impaction', ['classification'], ['impaction'], []), ('missing:treatment', 'Asistan olarak dentigeroz kist durmuunda ne yapmam gerektiğini nottan çıkar.', 'dentigerous_cyst', ['treatment'], ['dentigerous_cyst'], []), ('missing:cause', 'Hocanın necrotic pulp için saydığı predispozan eteknler neler?', 'pulp_necrosis', ['cause'], ['pulp_necrosis'], []), ('leak:classification', 'Sözlü provası: Notta Black kavite sınıflaması ifadesiyle tam olarak ne anlatılıyor?', 'black_classification', ['definition'], ['black_classification'], ['classification', 'definition']), ('missing:contraindication', 'polymerization açısından sakınclaı kabul edilen durumları nottan bul.', 'polymerization', ['contraindication'], ['polymerization'], []), ('missing:classification', 'kist hangi kategorilere aryılmış, nottan çıkar.', 'cyst', ['classification'], ['cyst'], []), ('missing:classification', 'OKC hangi kategorilere ayrlımış, nottan çıkar.', 'odontogenic_keratocyst', ['classification'], ['odontogenic_keratocyst'], []), ('missing:treatment', 'Bu ders notunda kist için önerilen yaklaışm nedir?', 'cyst', ['treatment'], ['cyst'], ['definition']), ('missing:contraindication', 'dental implant açısından saıkncalı kabul edilen durumları nottan bul.', 'implant', ['contraindication'], ['implant'], []), ('subject', 'compoiste resin için nottaki temel kavramsal açıklamayı çıkar.', 'resin_composite', ['definition'], [], ['definition']), ('missing:definition', 'Notta periodontal pocket ifadesiyle tam olarak ne analtılıyor?', 'periodontal_pocket', ['definition'], ['periodontal_pocket'], []), ('subject', 'Hocam sözlüde anit-resorptive sorarsa tanım olarak ne söylemeliyim?', 'antiresorptive', ['definition'], [], ['definition']), ('subject', 'Bir öğrenci cone beam computed tomogarphy terimini nasıl tanımlamalı?', 'cbct', ['definition'], [], ['definition']), ('subject', 'cep neden ortaya çıkıyor; notta hangi etiyolojik etkenler verlimiş?', 'periodontal_pocket', ['cause'], [], ['cause']), ('missing:indication', 'removable partial denture seçimini hangi klinik kşoullarda düşünmeliyim?', 'rpd', ['indication'], ['rpd'], []), ('subject', 'Öğrenciye bunu soracağım; hocanın CAL için sorabileceği referans değeri nottan bul.', 'attachment_loss', ['value'], [], ['value']), ('leak:classification', 'Klinikte hızlıca bakmam lazım: hocam sözlüde iskeletsel class III sorarsa tanım olarak ne söylemeliyim?', 'skeletal_class_iii', ['definition'], ['skeletal_class_iii'], ['classification', 'definition']), ('subject', 'endodontik baaşrısızlık sonrasında karşılaşılabilecek istenmeyen sonuçlar hangileri?', 'endodontic_failure', ['complication'], ['endodontics'], ['complication']), ('leak:treatment', 'Klinikte hızlıca bakmam lazım: endodontik tedavi ile ilişkili sorunları/komplikasyonları nottan çıkar.', 'root_canal_treatment', ['complication'], ['root_canal_treatment'], ['complication', 'treatment']), ('subject', 'Öğrenciye bunu soracağım; wL için nottaki temel kavramsal açıklamayı çıkar.', 'working_length', ['definition'], [], ['definition'])]
+ACADEMIC_COMBINED_35K_REPORT {'count': 35000, 'subject_hit': 0.9836, 'intent_recall': 0.983, 'intent_exact': 0.9751, 'intent_leak_rate': 0.0131, 'ms_p50': 2.181, 'ms_p95': 4.623, 'splits': {'15k': {'n': 15000, 'subject': 0.9802, 'recall': 0.9871, 'exact': 0.9845, 'leak': 0.0123}, '20k': {'n': 20000, 'subject': 0.9861, 'recall': 0.9798, 'exact': 0.968, 'leak': 0.0137}}}
+ACADEMIC_COMBINED_35K_FAILURES [(('20k', 'subject', 'single', 'typo'), 171, 'Notta PD iafdesiyle tam olarak ne anlatılıyor?'), (('15k', 'subject', 'single', 'typo'), 137, 'mine kavarmını açıkla.'), (('20k', 'missing', 'contraindication', 'typo'), 81, 'acetaminophen konusunda önce seçimini hangi klinik koşullarda düşünmeliyim? Ardından kullanımını uygun gömreyen durumlar hangileri?'), (('20k', 'missing', 'definition', 'typo'), 64, 'Notta pulpotomi ifadesiyle tam olarak ne anlaıtlıyor?'), (('15k', 'subject', 'single', 'ascii'), 48, 'PD kavramini acikla.'), (('20k', 'missing', 'classification', 'typo'), 47, 'Sözlüde gömülü snııflarını saysam hangi başlıkları vermeliyim?'), (('20k', 'missing', 'measurement', 'typo'), 43, 'plaque index ölçreken notta tarif edilen yöntemi çıkar.'), (('20k', 'missing', 'treatment', 'typo'), 41, 'ECR konusunda önce düşünmek için notta hangi bulgular aranıyor? Ardından için önerilen yakalşım nedir?'), (('20k', 'missing', 'cause', 'typo'), 40, 'Hocanın open bite için saydığı predispozan etkneler neler?'), (('20k', 'missing', 'diagnosis', 'typo'), 40, 'Bir vakada dental plaque düşünmek için notta hangi buglular aranıyor?'), (('20k', 'leak', 'classification', 'oral'), 36, 'Sözlü provası: Notta Black kavite sınıflaması ifadesiyle tam olarak ne anlatılıyor?'), (('20k', 'subject', 'single', 'oral'), 36, 'Sözlü provası: Notta CR ifadesiyle tam olarak ne anlatılıyor?'), (('20k', 'missing', 'anatomy', 'typo'), 35, 'Sözlüde ameloblasts komuşlukları sorulursa hangi yapıları saymalıyım?'), (('20k', 'subject', 'single', 'student'), 35, 'CAL için nottaki temel kavramsal açıklamayı çıkar.'), (('20k', 'subject', 'single', 'instructor'), 34, 'Öğrenciye bunu soracağım; hocam sözlüde WL sorarsa tanım olarak ne söylemeliyim?'), (('20k', 'leak', 'classification', 'assistant'), 32, 'Klinikte hızlıca bakmam lazım: bir öğrenci periodontitis grade terimini nasıl tanımlamalı?'), (('20k', 'leak', 'classification', 'instructor'), 31, 'Öğrenciye bunu soracağım; hocam sözlüde iskeletsel class II sorarsa tanım olarak ne söylemeliyim?'), (('20k', 'leak', 'classification', 'typo'), 28, 'Notta furkasyon sınıflaması ifdaesiyle tam olarak ne anlatılıyor?'), (('15k', 'missing', 'definition', 'exam'), 24, 'Sınav açısından sagittal konum nedir?'), (('15k', 'missing', 'definition', 'natural'), 24, 'Ders notuna göre sagittal konum ne demektir?'), (('20k', 'leak', 'classification', 'student'), 24, 'skeletal class III için nottaki temel kavramsal açıklamayı çıkar.'), (('15k', 'missing', 'cause', 'typo'), 21, 'impacted için yatkınlaştıran etkneler nelerdir?'), (('15k', 'missing', 'definition', 'formal'), 21, 'endodontik tedavi nedir?'), (('15k', 'subject', 'single', 'exam'), 21, 'Sınav açısından wL nedir?'), (('15k', 'subject', 'single', 'natural'), 21, 'Ders notuna göre cep ne demektir?'), (('15k', 'subject', 'single', 'upper'), 21, 'CAL KAVRAMINI AÇIKLA.'), (('15k', 'missing', 'classification', 'typo'), 20, 'vertikal kök kırığı sınfılaması nedir?'), (('15k', 'missing', 'definition', 'upper'), 20, 'PERİODONTİTİS STAGE NE DEMEKTİR?'), (('20k', 'leak', 'definition', 'typo'), 20, 'Bu ders notunda oral squamous cell carcinoma için önerilen yakalşım nedir?'), (('15k', 'leak', 'definition', 'typo'), 19, 'vertikal kök kırığı sınfılaması nedir?'), (('15k', 'missing', 'treatment', 'typo'), 19, 'periodontitis tanısı ve teadvisi nelerdir?'), (('15k', 'leak', 'classification', 'exam'), 18, 'Sınav açısından skeletal class II ne demektir?'), (('15k', 'missing', 'definition', 'typo'), 18, 'anitbiyotik yönetimi kavramını açıkla.'), (('15k', 'leak', 'classification', 'natural'), 16, 'Ders notuna göre furkasyon sınıflaması ne demektir?'), (('15k', 'subject', 'single', 'formal'), 15, 'cep nedir?'), (('20k', 'leak', 'treatment', 'instructor'), 15, 'Öğrenciye bunu soracağım; antibiyotik yönetimi için nottaki temel kavramsal açıklamayı çıkar.'), (('15k', 'leak', 'classification', 'upper'), 14, 'PERİODONTİTİS STAGE NE DEMEKTİR?'), (('20k', 'leak', 'treatment', 'assistant'), 14, 'Klinikte hızlıca bakmam lazım: hocanın kanal tedavisi için özellikle uyardığı olumsuz sonuçlar neler?'), (('20k', 'leak', 'treatment', 'student'), 14, 'Notta antibiyotik yönetimi ifadesiyle tam olarak ne anlatılıyor?'), (('15k', 'leak', 'classification', 'formal'), 13, 'Black kavite sınıflaması ne demektir?'), (('20k', 'leak', 'treatment', 'oral'), 13, 'Sözlü provası: Hocanın kanal tedavisi için özellikle uyardığı olumsuz sonuçlar neler?'), (('15k', 'leak', 'classification', 'typo'), 12, 'iskeletesl Sınıf II nedir?'), (('15k', 'missing', 'definition', 'ascii'), 12, 'periodontitis evresi kavramini acikla.'), (('20k', 'leak', 'treatment', 'typo'), 12, 'Hocanın kanal tedavisi için özellikle uyardğıı olumsuz sonuçlar neler?'), (('20k', 'missing', 'indication', 'typo'), 12, 'removable partial denture seçimini hangi klinik kşoullarda düşünmeliyim?'), (('15k', 'leak', 'treatment', 'formal'), 11, 'endodontik tedavi nedir?'), (('15k', 'leak', 'classification', 'ascii'), 10, 'periodontitis evresi kavramini acikla.'), (('15k', 'leak', 'treatment', 'exam'), 10, 'Sınav açısından endodontik tedavi ne demektir?'), (('20k', 'leak', 'value', 'typo'), 10, 'Bu notlara göre papil kanama indeksi değerlnedirmesinde hangi ölçüm esas alınıyor?'), (('15k', 'leak', 'complication', 'typo'), 9, 'kist riskini arıtran nedenleri açıkla.'), (('15k', 'leak', 'treatment', 'natural'), 9, 'Ders notuna göre kanal tedavisi açısından yatkınlaştıran etkenleri say.'), (('15k', 'missing', 'diagnosis', 'typo'), 9, 'radyoopasite tnaısı, risk faktörleri ve sınıflaması nelerdir?'), (('15k', 'leak', 'treatment', 'typo'), 8, 'anitbiyotik yönetimi kavramını açıkla.'), (('15k', 'leak', 'treatment', 'upper'), 8, 'ENDODONTİK TEDAVİ KAVRAMINI AÇIKLA.'), (('15k', 'subject', 'role', 'ascii'), 7, 'endodontik basarisizlik endikasyonlari ve kontrendikasyonlari nelerdir?'), (('15k', 'subject', 'role', 'typo'), 7, 'rejenreatif endodonti komplikasyon riski nedir?'), (('20k', 'leak', 'anatomy', 'instructor'), 6, 'Öğrenciye bunu soracağım; sagittal konum için nottaki temel kavramsal açıklamayı çıkar.'), (('15k', 'missing', 'definition', 'short'), 5, 'endodontik tedavi kavramını açıkla.?'), (('15k', 'subject', 'multi2', 'typo'), 5, 'pulpa nerkozu tanısı ve tedavisi nelerdir?'), (('20k', 'leak', 'anatomy', 'oral'), 5, 'Sözlü provası: Hocam sözlüde sagittal konum sorarsa tanım olarak ne söylemeliyim?'), (('15k', 'leak', 'anatomy', 'natural'), 4, 'Ders notuna göre sagittal konum ne demektir?'), (('15k', 'leak', 'treatment', 'ascii'), 4, 'endodontik tedavi hangi durumlarda uygulanmamalidir?'), (('15k', 'subject', 'multi3', 'ascii'), 4, 'inferior alveolar sinir blogu endikasyonlari, kontrendikasyonlari ve komplikasyonlari nelerdir?'), (('15k', 'subject', 'single', 'short'), 4, 'CAL ölçüm mantığını açıkla.?'), (('20k', 'leak', 'anatomy', 'typo'), 4, 'Bir öğrenci ön-arka konum terimini nasıl tanımalmalı?'), (('15k', 'leak', 'anatomy', 'exam'), 3, 'Sınav açısından sagittal konum nedir?'), (('15k', 'leak', 'anatomy', 'typo'), 3, 'ön-arka konum kavramını açılka.'), (('15k', 'leak', 'anatomy', 'upper'), 3, 'SAGİTTAL KONUM KAVRAMINI AÇIKLA.'), (('15k', 'subject', 'multi3', 'typo'), 3, 'irerversible pulpitis tanısı, tedavisi ve risk faktörleri nelerdir?'), (('20k', 'leak', 'anatomy', 'assistant'), 3, 'Klinikte hızlıca bakmam lazım: bir öğrenci sagittal konum terimini nasıl tanımlamalı?'), (('20k', 'leak', 'anatomy', 'student'), 3, 'Hocam sözlüde ön-arka konum sorarsa tanım olarak ne söylemeliyim?'), (('20k', 'leak', 'visual', 'typo'), 3, 'bitewing seçimini hangi klinik kouşllarda düşünmeliyim?'), (('15k', 'leak', 'anatomy', 'formal'), 2, 'sagittal konum nedir?'), (('15k', 'leak', 'anatomy', 'short'), 2, 'ön-arka konum kavramını açıkla.?'), (('15k', 'leak', 'classification', 'short'), 2, 'ASA sınıflaması kavramını açıkla.?'), (('15k', 'leak', 'treatment', 'short'), 2, 'endodontik tedavi kavramını açıkla.?'), (('15k', 'subject', 'multi2', 'ascii'), 2, 'cep tanisi ve risk faktorleri nelerdir?'), (('15k', 'leak', 'value', 'ascii'), 1, 'acik kapanis riskini artiran nedenleri acikla.'), (('15k', 'leak', 'value', 'exam'), 1, 'Sınav açısından açık kapanış riskini artıran nedenleri açıkla.'), (('15k', 'leak', 'value', 'formal'), 1, 'açık kapanış riskini artıran nedenleri açıkla.')]
+ACADEMIC_COMBINED_35K_WEIGHTED_CHECK {'exact_from_counts': 0.9751, 'recall_from_counts': 0.983, 'exact_delta': 0.0, 'recall_delta': 0.0, 'forbidden_prior_norms': 13796}
+ACADEMIC_UTILITY_50K_REPORT {'count': 50000, 'prior_35k_norms': 33796, 'prior_surface_skeletons': 23069, 'task_exact': 1.0, 'ms_p50': 0.343, 'ms_p95': 0.626, 'failure_buckets': {}}
+ACADEMIC_UTILITY_50K_FAILURE_SAMPLE []
+Dental semantic feature checks: OK
+Dental Academic scope routing: OK
+Academic V2 dental retrieval behavior: OK
+/home/z/.venv/lib/python3.12/site-packages/sqlmodel/main.py:734: SAWarning: This declarative base already contains a class with the same class name and module name as app.study_router_state.StudyAIModelState, and will be replaced in the string-lookup table.
+  DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+Academic V2 static invariants: OK
+Academic V2 tests executed: 322
+FAILURES:
+ - test_retrieval_behavior.py::test_margin_stripping_does_not_delete_same_body_line: ArgumentError: Could not parse SQLAlchemy URL from given URL string\nTraceback (most recent call last):
+  File "/home/z/my-project/work/repo/tests/academic_v2/run_tests.py", line 65, in main
+    fn()
+  File "/home/z/my-project/work/repo/tests/academic_v2/test_retrieval_behavior.py", line 733, in test_margin_stripping_does_not_delete_same_body_line
+    from app.study_index_worker import _strip_repeated_page_margins
+  File "/home/z/my-project/work/repo/app/study_index_worker.py", line 50, in <module>
+    from app.study_provider import (
+  File "/home/z/my-project/work/repo/app/study_provider.py", line 22, in <module>
+    from app.study_router_state import (
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 245, in <module>
+    _ENGINE = _create_router_engine()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 242, in _create_router_engine
+    return create_app_engine(url, role="router")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/my-project/work/repo/app/database.py", line 10, in create_app_engine
+    parsed = make_url(url)
+             ^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/engine/url.py", line 903, in make_url
+    return _parse_url(name_or_url, keep_blank_values=keep_blank_values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/engine/url.py", line 969, in _parse_url
+    raise exc.ArgumentError(
+sqlalchemy.exc.ArgumentError: Could not parse SQLAlchemy URL from given URL string
+
+ - test_retrieval_behavior.py::test_multi_intent_generation_contract_keeps_all_requested_facets: InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.\nTraceback (most recent call last):
+  File "/home/z/my-project/work/repo/tests/academic_v2/run_tests.py", line 65, in main
+    fn()
+  File "/home/z/my-project/work/repo/tests/academic_v2/test_retrieval_behavior.py", line 780, in test_multi_intent_generation_contract_keeps_all_requested_facets
+    from app.study_ai_v2 import _prompt
+  File "/home/z/my-project/work/repo/app/study_ai_v2.py", line 14, in <module>
+    from app.study_ai import STUDY_SYSTEM_PROMPT, StudyAIError, study_provider_error_for_user
+  File "/home/z/my-project/work/repo/app/study_ai.py", line 13, in <module>
+    from app.study_provider import (
+  File "/home/z/my-project/work/repo/app/study_provider.py", line 22, in <module>
+    from app.study_router_state import (
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 29, in <module>
+    class StudyAIModelState(SQLModel, table=True):
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlmodel/main.py", line 734, in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_api.py", line 207, in __init__
+    _ORMClassConfigurator._as_declarative(reg, cls, dict_)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 296, in _as_declarative
+    return _DeclarativeMapperConfig(registry, cls_, dict_)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1067, in __init__
+    self._setup_table()
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1851, in _setup_table
+    table_cls(
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.sql.schema.Table.__new__>", line 2, in __new__
+    return target(fn, cls, *args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/util/deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 490, in __new__
+    return cls._new(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 543, in _new
+    raise exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+
+ - test_retrieval_behavior.py::test_ocr_quality_regexes_use_real_whitespace_tokenization: InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.\nTraceback (most recent call last):
+  File "/home/z/my-project/work/repo/tests/academic_v2/run_tests.py", line 65, in main
+    fn()
+  File "/home/z/my-project/work/repo/tests/academic_v2/test_retrieval_behavior.py", line 991, in test_ocr_quality_regexes_use_real_whitespace_tokenization
+    from app.study_index_worker import _text_quality
+  File "/home/z/my-project/work/repo/app/study_index_worker.py", line 50, in <module>
+    from app.study_provider import (
+  File "/home/z/my-project/work/repo/app/study_provider.py", line 22, in <module>
+    from app.study_router_state import (
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 29, in <module>
+    class StudyAIModelState(SQLModel, table=True):
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlmodel/main.py", line 734, in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_api.py", line 207, in __init__
+    _ORMClassConfigurator._as_declarative(reg, cls, dict_)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 296, in _as_declarative
+    return _DeclarativeMapperConfig(registry, cls_, dict_)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1067, in __init__
+    self._setup_table()
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1851, in _setup_table
+    table_cls(
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.sql.schema.Table.__new__>", line 2, in __new__
+    return target(fn, cls, *args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/util/deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 490, in __new__
+    return cls._new(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 543, in _new
+    raise exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+
+ - test_static_invariants.py::test_text_quality_accepts_clean_multiline_pdf_text: InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.\nTraceback (most recent call last):
+  File "/home/z/my-project/work/repo/tests/academic_v2/run_tests.py", line 65, in main
+    fn()
+  File "/home/z/my-project/work/repo/tests/academic_v2/test_static_invariants.py", line 247, in test_text_quality_accepts_clean_multiline_pdf_text
+    from app.study_index_worker import _text_quality
+  File "/home/z/my-project/work/repo/app/study_index_worker.py", line 50, in <module>
+    from app.study_provider import (
+  File "/home/z/my-project/work/repo/app/study_provider.py", line 22, in <module>
+    from app.study_router_state import (
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 29, in <module>
+    class StudyAIModelState(SQLModel, table=True):
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlmodel/main.py", line 734, in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_api.py", line 207, in __init__
+    _ORMClassConfigurator._as_declarative(reg, cls, dict_)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 296, in _as_declarative
+    return _DeclarativeMapperConfig(registry, cls_, dict_)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1067, in __init__
+    self._setup_table()
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1851, in _setup_table
+    table_cls(
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.sql.schema.Table.__new__>", line 2, in __new__
+    return target(fn, cls, *args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/util/deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 490, in __new__
+    return cls._new(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 543, in _new
+    raise exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+
+ - test_static_invariants.py::test_text_quality_still_rejects_real_control_character_noise: InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.\nTraceback (most recent call last):
+  File "/home/z/my-project/work/repo/tests/academic_v2/run_tests.py", line 65, in main
+    fn()
+  File "/home/z/my-project/work/repo/tests/academic_v2/test_static_invariants.py", line 260, in test_text_quality_still_rejects_real_control_character_noise
+    from app.study_index_worker import _text_quality
+  File "/home/z/my-project/work/repo/app/study_index_worker.py", line 50, in <module>
+    from app.study_provider import (
+  File "/home/z/my-project/work/repo/app/study_provider.py", line 22, in <module>
+    from app.study_router_state import (
+  File "/home/z/my-project/work/repo/app/study_router_state.py", line 29, in <module>
+    class StudyAIModelState(SQLModel, table=True):
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlmodel/main.py", line 734, in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_api.py", line 207, in __init__
+    _ORMClassConfigurator._as_declarative(reg, cls, dict_)
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 296, in _as_declarative
+    return _DeclarativeMapperConfig(registry, cls_, dict_)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1067, in __init__
+    self._setup_table()
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/orm/decl_base.py", line 1851, in _setup_table
+    table_cls(
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.sql.schema.Table.__new__>", line 2, in __new__
+    return target(fn, cls, *args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/util/deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 490, in __new__
+    return cls._new(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/sqlalchemy/sql/schema.py", line 543, in _new
+    raise exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Table 'studyaimodelstate' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+
