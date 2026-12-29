@@ -131,6 +131,62 @@ class TrainingSourceTests(unittest.TestCase):
         self.assertEqual(src.license_lane, "commercial_ok")  # CC BY 4.0 verified 2026-12-29
         self.assertIn("17,004/17,004", src.note)  # annotation verification proof stays pinned
 
+    def test_tur4_roboflow_sources_registered_and_not_automatic(self):
+        # no_silent_growth: the seven TUR-4 (2026-12-29) live-verified Roboflow sources
+        # are registered deliberately. All stay OUT of the automatic transport pool
+        # (promotion remains an explicit owner decision); the 8-key automatic set
+        # is unchanged. All are CC BY 4.0 at the project page (live WebFetch check).
+        expected = {
+            "roboflow_resorption_pano60", "roboflow_resorption_pano60b",
+            "roboflow_rvg_dadad2800", "roboflow_rgbteeth2500",
+            "roboflow_oral_lesion195", "roboflow_intraoral_scanner5758",
+            "roboflow_opg_cfi1300",
+        }
+        self.assertTrue(expected <= set(SOURCES))
+        automatic = {s.key for s in automatic_sources()}
+        self.assertFalse(expected & automatic)
+        self.assertEqual(len(automatic), 8)  # automatic set unchanged by TUR-4
+        for key in expected:
+            self.assertEqual(SOURCES[key].access, "public_dataset_export_required")
+            self.assertEqual(SOURCES[key].license_lane, "commercial_ok")
+
+    def test_tur4_resorption_sources_carry_explicit_subtype_labels(self):
+        # roboflow_resorption_pano60/pano60b are the FIRST sources whose raw labels
+        # explicitly split 'External resorption' vs 'Internal resorption' (plus
+        # dilaceration, root fracture, underfilled canal filling) — the subtype
+        # signals are source-labelled GT, not inferred splits.
+        for key in ("roboflow_resorption_pano60", "roboflow_resorption_pano60b"):
+            signals = set(SOURCES[key].target_signals)
+            self.assertIn("EXTERNAL_ROOT_RESORPTION", signals)
+            self.assertIn("INTERNAL_ROOT_RESORPTION", signals)
+            self.assertIn("ROOT_DILACERATION", signals)
+            self.assertIn("ROOT_FRACTURE", signals)
+            self.assertIn("UNDERFILLED_ROOT_CANAL", signals)
+        # Generic-source discipline is unchanged: the dead apex project's audit
+        # entry still must NOT claim subtype evidence it never labelled.
+        apex = set(SOURCES["roboflow_apex_resorption"].target_signals)
+        self.assertNotIn("EXTERNAL_ROOT_RESORPTION", apex)
+        self.assertNotIn("INTERNAL_ROOT_RESORPTION", apex)
+
+    def test_tur4_dadad_rvg_keeps_generic_resorption_discipline(self):
+        # dadad-rvg labels resorption generically → generic signal only.
+        signals = set(SOURCES["roboflow_rvg_dadad2800"].target_signals)
+        self.assertIn("ROOT_RESORPTION_GENERIC", signals)
+        self.assertNotIn("EXTERNAL_ROOT_RESORPTION", signals)
+        self.assertNotIn("INTERNAL_ROOT_RESORPTION", signals)
+
+    def test_tur4_photo_lane_sources_stay_out_of_xray_lanes(self):
+        # RGB photo sources must not be presented as radiographic evidence.
+        for key in ("roboflow_rgbteeth2500", "roboflow_oral_lesion195",
+                    "roboflow_intraoral_scanner5758"):
+            self.assertEqual(SOURCES[key].modality, "INTRAORAL_PHOTO")
+
+    def test_tur4_rechecked_legacy_roboflow_pages_confirmed_live(self):
+        # 2026-12-29 TUR-4 live re-check notes pinned on the three legacy entries.
+        for key in ("roboflow_rvg18", "roboflow_caries87", "roboflow_lesi_intraoral"):
+            self.assertIn("CONFIRMED LIVE", SOURCES[key].note)
+            self.assertEqual(SOURCES[key].license_lane, "commercial_ok")
+
 
 if __name__ == "__main__":
     unittest.main()
