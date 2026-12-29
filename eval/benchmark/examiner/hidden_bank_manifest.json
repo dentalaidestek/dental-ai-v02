@@ -1,0 +1,45 @@
+{
+ "paket_toplam_birim": 18834,
+ "duz_100k_kapsanan": 18834,
+ "gizli_kapsanan": 17128,
+ "birlesim": 18834,
+ "birlesim_pct": 100.0,
+ "yalniz_gizli_siranan": 0,
+ "gizli_atlanan_nedenler": {
+  "yalniz_baslik": 591,
+  "icerik_baslik_ayni": 145,
+  "okunamaz_icerik": 970
+ },
+ "gizli_soru": 74188,
+ "sizinti": 0,
+ "stil_dagilimi": {
+  "clue": 14021,
+  "colloquial": 16031,
+  "typo": 15949,
+  "verify": 15033,
+  "cloze": 7574,
+  "detail": 4333,
+  "assoc": 1247
+ },
+ "uzmanlik_dagilimi": {
+  "surgical_disease": 20156,
+  "pharmacology": 11805,
+  "oral_diagnosis_radiology": 8137,
+  "orthodontics": 6297,
+  "restorative": 4805,
+  "periodontology": 3666,
+  "prosthodontics": 3544,
+  "oral_pathology": 3008,
+  "pedodontics": 2819,
+  "oral_surgery": 2599,
+  "occlusion": 1998,
+  "endodontics": 1721,
+  "emergency_first_aid": 1146,
+  "public_health": 618,
+  "forensic_dentistry": 579,
+  "dental_anesthesiology": 538,
+  "laser_dentistry": 335,
+  "implantology": 253,
+  "dental_materials": 164
+ }
+}
