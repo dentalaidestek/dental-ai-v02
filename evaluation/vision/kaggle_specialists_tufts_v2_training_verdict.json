@@ -1,0 +1,176 @@
+{
+ "kernel": "cihanakak47/dentalai-vision48-specialists-tufts-v2",
+ "recorded_utc": "2026-12-29T06:01:29Z",
+ "status": "complete",
+ "guards": {
+  "G1 per_class_images_train > 0": {
+   "ok": true,
+   "detail": "{'0': 22, '1': 48, '2': 35}"
+  },
+  "G1b per_class_images_val > 0": {
+   "ok": true,
+   "detail": "{'0': 6, '1': 14, '2': 8}"
+  },
+  "manifest checkpoint_sha256 present": {
+   "ok": true,
+   "detail": ""
+  },
+  "G4 lock-excluded >= 40 (kilitli-pozitifler eğitim dışı)": {
+   "ok": true,
+   "detail": "n=90"
+  },
+  "G2 final val mAP50 > 0.0 (v3 arızasının tekrarı değil)": {
+   "ok": true,
+   "detail": "epoch 73 mAP50=0.05373"
+  },
+  "G3 sampled train labels non-empty": {
+   "ok": true,
+   "detail": "4/12"
+  },
+  "G3b sampled val labels non-empty": {
+   "ok": true,
+   "detail": "2/6"
+  }
+ },
+ "all_guards_pass": true,
+ "training": {
+  "train_images": 635,
+  "val_images": 107,
+  "per_class_train": {
+   "0": 22,
+   "1": 48,
+   "2": 35
+  },
+  "per_class_val": {
+   "0": 6,
+   "1": 14,
+   "2": 8
+  },
+  "checkpoint_sha256": "4203da317d64ea0c7809914d82324c3294c0cf01fbace0d7f53a9210e5b4eb46",
+  "val_metrics": {
+   "map50": 0.05486798679867987,
+   "map50_95": 0.02722179676531189,
+   "per_class_ap50": [
+    0.0,
+    0.1646039603960396,
+    0.0
+   ]
+  }
+ },
+ "results_csv_final_epoch": 73,
+ "results_csv_final_map50": 0.05373,
+ "probe_history": [
+  {
+   "utc": "2026-12-29T05:08:19Z",
+   "http": 200,
+   "status": "queued",
+   "failureMessage": ""
+  },
+  {
+   "utc": "2026-12-29T05:09:13Z",
+   "http": 200,
+   "status": "queued",
+   "failureMessage": ""
+  },
+  {
+   "utc": "2026-12-29T05:56:52Z",
+   "http": 200,
+   "status": "complete",
+   "failureMessage": ""
+  },
+  {
+   "utc": "2026-12-29T05:56:58Z",
+   "http": 200,
+   "status": "complete",
+   "failureMessage": ""
+  }
+ ],
+ "artifacts_sha256": {
+  "tufts_train__labels__train__100.txt": {
+   "bytes": 38,
+   "sha256": "a29300b27b3d1d25f2165392e65a0876ee2f806fdb63b174f17782abe3650b4d"
+  },
+  "tufts_train__labels__train__1000.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1002.txt": {
+   "bytes": 38,
+   "sha256": "c692c3bec9e6c4a1272996e2817fe7c6267c456789c32ba21576c0568dc24709"
+  },
+  "tufts_train__labels__train__1007.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1008.txt": {
+   "bytes": 38,
+   "sha256": "5d87dde7a4f33a36fac0e528c0178163276b18e0b91b08a8653885032a857743"
+  },
+  "tufts_train__labels__train__1009.txt": {
+   "bytes": 38,
+   "sha256": "98b7be5558cea706027d5394ec4ae08c8bbacccbcf39db34a55e7b259a8ec110"
+  },
+  "tufts_train__labels__train__101.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1013.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1018.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__102.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1020.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__train__1024.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__val__1012.txt": {
+   "bytes": 38,
+   "sha256": "555117586cd96ab725a8ad3cac263d3b35895ed0eff388af55a85e19107e1fb9"
+  },
+  "tufts_train__labels__val__1014.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__val__1017.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__val__1042.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tufts_train__labels__val__1047.txt": {
+   "bytes": 38,
+   "sha256": "13172b4ea23bab1dd74093499cececf26b05248755b8de33b220bbc1ae353786"
+  },
+  "tufts_train__labels__val__11.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "vision48_training_v3__runs__tufts_research_v3__results.csv": {
+   "bytes": 8433,
+   "sha256": "fbd7f31cbe4070fa759a8542f36afb94d56f85bd08ae092cb9863b4d01a66a36"
+  },
+  "vision48_training_v3__vision48_specialists_v3_training_manifest.json": {
+   "bytes": 123149,
+   "sha256": "6ec32d9122724d9d813f0b302426147bc37035b0ebf806f4d0c659820be88ba5"
+  }
+ },
+ "notes": [
+  "KOŞU NİTELİĞİ: T-only yeniden eğitim (v3'ün T_VAL_ZERO arızasının kök nedeni — uzantısız stem anahtarlaması — düzeltildi: fname_by_stem + fail-closed guard'lar; commit bcdd8758).",
+  "G2 final val mAP50=0.054 DÜŞÜKTÜR — pozitif eğitim gerçek (v3 arıza imzası 0.000 değildir); model kalitesi eski-yeni karşılaştırmayla (eval-v4, kilitli v2 havuz 90 vaka, 3x15+15) ölçülür; bu kayıtta kabul iddiası YOKTUR.",
+  "G4: kilitli v2 havuzun 90 test vakasının tamamı eğitim dışında bırakıldı (lock_excluded=90).",
+  "Kaynak: Tufts TDD research lane (CC BY-NC-SA 3.0 IGO — sahibin lisans izni kaydı 2026-12-29 ile kullanım açıktır; ticari allowlist kararı katalogda ayrıca işlenir)."
+ ]
+}
