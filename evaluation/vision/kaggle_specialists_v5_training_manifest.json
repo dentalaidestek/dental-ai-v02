@@ -1,0 +1,143 @@
+{
+ "workspace": "/kaggle/working/vision48_training",
+ "holdout_file": "/kaggle/working/locked_holdout_hashes_654_v2.txt",
+ "holdout_file_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+ "holdout_hash_count": 654,
+ "tracks": {
+  "A": {
+   "stats": {
+    "train": {
+     "positive_images": 2222,
+     "negative_images": 222,
+     "annotations": {
+      "7": 2554,
+      "0": 1940,
+      "3": 235,
+      "4": 372,
+      "5": 115,
+      "8": 4,
+      "9": 1,
+      "2": 3,
+      "1": 5,
+      "6": 488
+     },
+     "images_per_class": {
+      "7": 1234,
+      "0": 704,
+      "3": 127,
+      "4": 202,
+      "5": 36,
+      "8": 4,
+      "9": 1,
+      "2": 2,
+      "1": 4,
+      "6": 253
+     },
+     "excluded_holdout_images": 243
+    },
+    "valid": {
+     "positive_images": 404,
+     "negative_images": 0,
+     "annotations": {
+      "0": 405,
+      "7": 459,
+      "3": 33,
+      "4": 38,
+      "8": 1,
+      "5": 110,
+      "6": 72
+     },
+     "images_per_class": {
+      "0": 172,
+      "7": 201,
+      "3": 21,
+      "4": 22,
+      "8": 1,
+      "5": 9,
+      "6": 36
+     },
+     "excluded_holdout_images": 70
+    },
+    "test": {
+     "positive_images": 110,
+     "negative_images": 0,
+     "annotations": {
+      "6": 40,
+      "0": 300
+     },
+     "images_per_class": {
+      "0": 96,
+      "6": 21
+     },
+     "excluded_holdout_images": 34
+    }
+   },
+   "apico": {
+    "source_root": "/kaggle/input/dentalai-apico715/main_data_V1/paper_data",
+    "class_map": {
+     "0": "ENDO_POST"
+    },
+    "excluded_class": {
+     "1": "apicoectomy — Track A sınıfı yok, eğitime alınmadı"
+    },
+    "train": {
+     "positive_images": 438,
+     "negative_images": 44,
+     "annotations": {
+      "3": 1663
+     },
+     "images_per_class": {
+      "3": 438
+     },
+     "excluded_holdout_images": 0
+    },
+    "ood_holdout_images": 138,
+    "ood_positive_images": 97,
+    "ood_boxes": 393
+   },
+   "vzrad2": {
+    "source_root": "/kaggle/input/dental-vzrad2-yolo26",
+    "class_map": {
+     "Retained root": 0,
+     "Root Piece": 0,
+     "Root Canal Treatment": 3,
+     "Mandibular Canal": 6
+    },
+    "excluded_class": "Caries/Crown/Filling/Implant/Malaligned/Missing teeth/Periapical lesion/croen/impacted tooth/maxillary sinus — Track A karşılığı yok",
+    "merged_into_existing_files": 934,
+    "merged_new_boxes": 4851,
+    "added_new_images": 2692,
+    "added_new_boxes": 9979,
+    "added_split_counts": {
+     "train": 1513,
+     "valid": 658,
+     "test": 521
+    },
+    "excluded_holdout_images": 193
+   },
+   "leakage_verdict": {
+    "label": "track_A_core31",
+    "manifest_images": 6132,
+    "holdout_hashes": 654,
+    "intersection": 0,
+    "leaked_hashes": []
+   },
+   "excluded_holdout_images": 540,
+   "result": {
+    "run": "vision48_core31_v5",
+    "best": "/kaggle/working/vision48_training/runs/vision48_core31_v5/weights/best.pt",
+    "last": "/kaggle/working/vision48_training/runs/vision48_core31_v5/weights/last.pt",
+    "map50": 0.529905276269118,
+    "map50_95": 0.26297837533482016,
+    "map75": 0.2259005821515409,
+    "export_best": "/kaggle/working/vision48_training/export/vision48_core31v5_best.pt"
+   }
+  }
+ },
+ "repo_side_verification": {
+  "leakage_audit": "LEAKAGE_FREE",
+  "checked_utc": "2026-12-29T18:46:10Z",
+  "kernel_status_complete": true,
+  "best_pt_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e"
+ }
+}
