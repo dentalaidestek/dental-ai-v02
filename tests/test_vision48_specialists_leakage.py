@@ -171,7 +171,11 @@ class ApicoAugmentationTests(unittest.TestCase):
             prefix = "tr" if split == "train" else "te"
             for i in range(n):
                 stem = f"{prefix}_case{i}"
-                Image.new("RGB", (64, 64), color=(i * 20, 100, 120)).save(img_d / f"{stem}.jpg")
+                # Train ve test miner görüntüleri bayt düzeyinde BENZERSİZ olmalı:
+                # aynı düz-renk JPEG'ler aynı SHA-256'yı üretir ve kilitli-hash
+                # dışlama testi kaza eski train bölmesinde de eşleşir (2 != 1).
+                color = (i * 20, 100, 120) if split == "train" else (200 + i * 20, 60, 80)
+                Image.new("RGB", (64, 64), color=color).save(img_d / f"{stem}.jpg")
                 lines = []
                 if i % 2 == 0:  # sınıf 0 (RCT) kutuları — ENDO_POST'a eşlenir
                     lines.append(f"0 0.5 0.5 0.2 0.2")
