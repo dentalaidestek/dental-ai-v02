@@ -1,0 +1,47 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "SPECIALISTS_TUFTS_V2_ARTIFACTS_SHA256",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-tufts-v2",
+ "kernel_status_authenticated_probe": "KernelWorkerStatus.COMPLETE @ 2026-12-29 ~06:00Z probe",
+ "run_type": "SPECIALISTS_TUFTS_V2_TRAINING",
+ "guard_checkpoint_sha256_vs_manifest": {
+  "artifact": "vision48_training_v3/export/vision48_tufts_research_best.pt",
+  "manifest_declared_sha256": "4203da317d64ea0c7809914d82324c3294c0cf01fbace0d7f53a9210e5b4eb46",
+  "observed_sha256": "4203da317d64ea0c7809914d82324c3294c0cf01fbace0d7f53a9210e5b4eb46",
+  "match": true
+ },
+ "artifacts": [
+  {
+   "artifact": "vision48_training_v3/vision48_specialists_v3_training_manifest.json",
+   "bytes": 123149,
+   "sha256": "6ec32d9122724d9d813f0b302426147bc37035b0ebf806f4d0c659820be88ba5"
+  },
+  {
+   "artifact": "vision48_training_v3/export/vision48_tufts_research_best.pt",
+   "bytes": 19193562,
+   "sha256": "4203da317d64ea0c7809914d82324c3294c0cf01fbace0d7f53a9210e5b4eb46"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/tufts_research_v3/results.csv",
+   "bytes": 8433,
+   "sha256": "fbd7f31cbe4070fa759a8542f36afb94d56f85bd08ae092cb9863b4d01a66a36"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/tufts_research_v3/args.yaml",
+   "bytes": 1782,
+   "sha256": "ea9537023917fe73890c79aeee72b64d7192a5a7c294024ff9cc3958556276ac"
+  },
+  {
+   "artifact": "assets/locked_holdout_hashes_564.txt",
+   "bytes": 36660,
+   "sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
+  },
+  {
+   "artifact": "assets/locked_holdout_hashes_654_v2.txt",
+   "bytes": 42510,
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  }
+ ],
+ "note": "best.pt Kaggle kernel \u00e7\u0131kt\u0131s\u0131 olarak kal\u0131r (slug + sha256 kanonik referans); kan\u0131tlar repo taraf\u0131nda yeniden hesapland\u0131."
+}

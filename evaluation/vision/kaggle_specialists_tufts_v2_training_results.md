@@ -33,3 +33,23 @@ v3 eğitim koşusunda Track T (Tufts) 80 epoch boyunca **val mAP = 0.000** üret
 ## Sıradaki adım
 
 `dentalai-vision48-specialists-eval-v4` fırlatıldı (aynı gün): tufts-v2 modelini kilitli v2 havuzda 3×(15+15) vakada değerlendirir; guard'lar geçmeden metrik yayımlanmaz (fail-closed).
+
+## Bağımsız repo tarafı doğrulaması (Ekip 10 cron turu, 2026-12-29 ~06:00Z)
+
+Aynı çıktı bu turda bağımsız olarak yeniden indirildi ve ÜÇ guard repo tarafında yeniden
+hesaplandı (operatör "yeniden hesapla" disiplini, örüntü 4):
+
+1. **Checkpoint SHA-256:** `vision48_tufts_research_best.pt` (19 193 562 B) lokalde
+   yeniden hash'lendi → `4203da31…b4eb46` = manifest `checkpoint_sha256` (birebir).
+2. **Kilit v2 bütünlüğü:** gömülü `locked_holdout_hashes_654_v2.txt` 654 hash içeriyor;
+   dosya SHA `9620b081…2b034` = manifest `locks.v2_sha256`.
+3. **Sızıntı:** `scripts/manifest_leakage_audit.py` yeniden koşuldu → 742 kayıt / 740
+   benzersiz hash, kilit v2 kesişimi **0** → `LEAKAGE_FREE_MANIFEST_COMPLETE`
+   (kayıt: `kaggle_specialists_tufts_v2_leakage_audit.json`).
+
+Ek kanıt dosyaları (bu tur): `kaggle_specialists_tufts_v2_artifacts_sha256.json`
+(6 artefaktın lokalde yeniden hesaplanmış SHA-256 envanteri) ve
+`kaggle_specialists_tufts_v2_training_manifest.json` (birebir kopya).
+Val mAP'nin düşüklüğünün kök nedeni veri yetersizliğidir (~127 pozitif/3 sınıf) — sınıf 0/2
+için kaynak büyütme yolları `data_sources_license_agnostic_20261229.md` belgesindedir
+(vzrad2-v6 CC BY 4.0 dahil).
