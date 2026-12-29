@@ -1,4 +1,4 @@
-# DentalAI Vision48 Specialists — PAI-PRESENCE V3 (çok-kurumlu; 2026-12-29)
+# DentalAI Vision48 Specialists — PAI-PRESENCE V3 (çok-kurumlu; 2026-12-29; DENTEX-COCO düzeltmeli)
 #
 # GÖREV: eval-v3'te PERIAPICAL_RADIOLUCENCY presence ZAYIF (TP=4/15, loc=0.0,
 # OOD apico sınıf1: 38/68). Mevcut ordinal model (vision48_pai_apical3926_best.pt)
@@ -293,77 +293,114 @@ def _label_for_image(img, image_root):
 
 
 def build_dentex(lock):
-    """DENTEX: 'periapical lesion' adlı sınıfı barındıran YOLO ihracatı;
-    periapical kutulu görüntü pozitif, etiketli ama periapical'sız görüntü negatif."""
-    log("== Kaynak 3/5: DENTEX ('periapical lesion') ==")
+    """DENTEX (orijinal challenge COCO): quadrant-enumeration-disease json'unda
+    categories_* grubunda 'Periapical Lesion' sınıfı; PL kutulu görüntü pozitif,
+    etiketli ama PL'siz görüntü negatif, annotasyonsuz görüntü yok sayılır
+    (etiketsiz görüntü negatif değildir — dürüst kayıt).
+    DENTEX-CLONE FIX (2026-12-29): YOLO-yaml beklentisi gerçek mount'a uymuyordu
+    (önceki tur ERROR kök nedeni: 'FAIL-CLOSED: DENTEX içinde data.yaml/dataset.yaml
+    yok'); COCO json'dan AYNI semantikle okuma — guard'lar DEĞİŞMEDİ, fail-closed
+    (json yok / sınıf yok / kayıt 0 → eğitim başlamaz), kilit dışlaması aynen."""
+    log("== Kaynak 3/5: DENTEX ('Periapical Lesion', COCO) ==")
     dentex_dir = find_attached("dentex", "DENTEX")
-    import yaml as _yaml
-    yamls = sorted(set(dentex_dir.rglob("data.yaml")) | set(dentex_dir.rglob("dataset.yaml")))
-    if not yamls:
-        raise SystemExit("FAIL-CLOSED: DENTEX içinde data.yaml/dataset.yaml yok")
     matched = []
-    for y in yamls:
+    for j in sorted(dentex_dir.rglob("*.json")):
         try:
-            cfg = _yaml.safe_load(y.read_text(errors="ignore")) or {}
+            cfg = json.loads(j.read_text(errors="ignore"))
         except Exception:
             continue
-        names = _yaml_names(cfg)
-        low = {i: n.lower().strip() for i, n in names.items()}
-        pai_ids = {i for i, n in low.items() if n in ("periapical lesion", "periapical lesions")}
-        if not pai_ids:
+        if not isinstance(cfg, dict):
             continue
-        matched.append((y, cfg, pai_ids))
-        log(f"  aday ihracat: {y} | periapical sınıf-id: {sorted(pai_ids)} | sınıflar: {sorted(set(low.values()))[:8]}")
+        groups = {}
+        for k, v in cfg.items():
+            if k.startswith("categories_") and isinstance(v, list):
+                ids = {}
+                for c in v:
+                    if isinstance(c, dict):
+                        ids[c.get("id")] = str(c.get("name", "")).lower().strip()
+                if any("periapical" in n and "lesion" in n for n in ids.values()):
+                    groups[k] = ids
+        if groups:
+            matched.append((j, cfg, groups))
+            log(f"  aday COCO: {j.name} | periapical grubu: {sorted(groups)}")
     if not matched:
-        raise SystemExit("FAIL-CLOSED: DENTEX 'periapical lesion' adlı ihracat bulunamadı")
+        raise SystemExit("FAIL-CLOSED: DENTEX COCO json'larında 'Periapical Lesion' sınıfı yok")
+    if len(matched) > 1:  # deterministik: en çok annotasyonlu aday
+        matched.sort(key=lambda t: (-len(t[1].get("annotations") or []), str(t[0])))
+    j, cfg, groups = matched[0]
+    images = cfg.get("images") or []
+    anns = cfg.get("annotations") or []
+    log(f"COCO kaynak: {j} | images={len(images)} anns={len(anns)}")
+    # görüntü indeksi (tek rglob geçişi; disease klasörü öncelikli, deterministik)
+    img_index = {}
+    for p in dentex_dir.rglob("*"):
+        if p.is_file() and p.suffix.lower() in IMG_EXTS:
+            pri = 0 if "disease" in str(p.parent).lower() else 1
+            cur = img_index.get(p.name)
+            if cur is None or pri < cur[0]:
+                img_index[p.name] = (pri, p)
+    ann_field, pai_ids = None, None
+    sample = anns[0] if anns else {}
+    for gk in sorted(groups):
+        suffix = gk.split("categories_", 1)[-1]
+        field = f"category_id_{suffix}" if suffix.isdigit() else None
+        if field and field in sample:
+            pids = {cid for cid, name in groups[gk].items()
+                    if "periapical" in name and "lesion" in name}
+            if pids:
+                ann_field, pai_ids = field, pids
+                break
+    if ann_field is None:
+        raise SystemExit(f"FAIL-CLOSED: annotasyonlarda periapical category alanı yok (gruplar: {sorted(groups)})")
+    dims = {im.get("id"): (im.get("width"), im.get("height")) for im in images}
+    files = {im.get("id"): str(im.get("file_name", "")) for im in images}
+    id2rec = {}
+    for iid, fn in files.items():
+        hit = img_index.get(Path(fn).name)
+        if hit is not None:
+            id2rec[iid] = hit[1]
+    missing = len(files) - len(id2rec)
+    have, annotated = {}, set()
+    for a in anns:
+        iid = a.get("image_id")
+        annotated.add(iid)
+        if iid in id2rec and a.get(ann_field) in pai_ids:
+            have.setdefault(iid, []).append(a)
     records, excluded = [], 0
-    for y, cfg, pai_ids in matched:
-        # görüntü köklerini bul: yaml split yolları veya images/labels kardeş dizinler
-        bases = [y.parent]
-        for split in ("train", "val", "valid", "test"):
-            v = cfg.get(split)
-            if v:
-                p = Path(str(v))
-                if not p.is_absolute():
-                    p = (y.parent / p)
-                if p.is_dir():
-                    bases.append(p)
-        seen = set()
-        for base in bases:
-            if not base.is_dir():
-                continue
-            img_roots = []
-            for p in base.rglob("images"):
-                if p.is_dir() and (p.parent / "labels").is_dir():
-                    img_roots.append(p)
-            if not img_roots:
-                lbl_root = base / "labels" if (base / "labels").is_dir() else None
-                if lbl_root and any(base.iterdir()):
-                    img_roots = [base]
-            for image_root in img_roots:
-                for img in image_root.rglob("*"):
-                    if not img.is_file() or img.suffix.lower() not in IMG_EXTS:
-                        continue
-                    if img.stem in seen:
-                        continue
-                    lf = _label_for_image(img, image_root)
-                    if not lf.is_file():
-                        continue  # etiketsiz görüntü negatif değildir
-                    seen.add(img.stem)
-                    boxes = [[0, *clamp_box(x, y, w, h)]
-                             for cls, x, y, w, h in parse_label_file(lf) if cls in pai_ids]
-                    d = sha256_file(img)
-                    if d in lock:
-                        excluded += 1
-                        continue
-                    pol = "positive" if boxes else "negative"
-                    records.append({"source": "dentex", "image": img, "sha256": d,
-                                    "boxes": boxes, "polarity": pol})
+    seen_stem = set()
+    for iid in sorted(id2rec, key=lambda k: str(id2rec[k])):
+        if iid not in annotated:
+            continue  # annotasyonsuz görüntü negatif değildir
+        img = id2rec[iid]
+        if img.stem in seen_stem:
+            continue
+        seen_stem.add(img.stem)
+        W, H = dims.get(iid, (None, None))
+        if not W or not H:
+            raise SystemExit(f"FAIL-CLOSED: COCO width/height eksik: {img.name}")
+        boxes = []
+        for a in have.get(iid, []):
+            bx = a.get("bbox") or [0, 0, 0, 0]
+            x, y, bw, bh = float(bx[0]), float(bx[1]), float(bx[2]), float(bx[3])
+            boxes.append([0, *clamp_box((x + bw / 2.0) / W, (y + bh / 2.0) / H,
+                                        bw / W, bh / H)])
+        d = sha256_file(img)
+        if d in lock:
+            excluded += 1
+            continue
+        pol = "positive" if boxes else "negative"
+        records.append({"source": "dentex", "image": img, "sha256": d,
+                        "boxes": boxes, "polarity": pol})
     pos = [r for r in records if r["polarity"] == "positive"]
     neg = [r for r in records if r["polarity"] == "negative"]
-    log(f"dentex: pozitif={len(pos)} negatif={len(neg)} kilit-dışı={excluded}")
+    log(f"dentex(COCO): pozitif={len(pos)} negatif={len(neg)} kilit-dışı={excluded} "
+        f"dosya-bulunamayan={missing} (PL kutu={sum(len(r['boxes']) for r in pos)})")
+    if not records:
+        raise SystemExit("FAIL-CLOSED: DENTEX kaydı 0 — gerçek veri yapısıyla eşleşmedi")
     return records, {"positive_images": len(pos), "negative_images": len(neg),
-                     "lock_excluded": excluded, "boxes": sum(len(r["boxes"]) for r in pos)}
+                     "lock_excluded": excluded, "boxes": sum(len(r["boxes"]) for r in pos),
+                     "images_missing_on_mount": missing,
+                     "note": "DENTEX quadrant-enumeration-disease COCO; PL kutuları diş-seviyesinde"}
 
 
 def build_kaggle31(lock):
