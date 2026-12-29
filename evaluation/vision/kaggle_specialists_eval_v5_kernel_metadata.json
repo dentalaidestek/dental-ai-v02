@@ -1,0 +1,38 @@
+{
+  "id": "cihanakak47/dentalai-vision48-specialists-eval-v5",
+  "title": "DentalAI Vision48 Specialists Eval V5 TrackA",
+  "code_file": "dentalai-vision48-specialists-eval-v5.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": [
+    "zwbzwb12341234/a-dual-labeled-dataset",
+    "mariamosamakhalifa/adult-caries-detection-dataset",
+    "shubhamskg/bitewing-datasets",
+    "truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+    "maazmakhdoom/dental-cavity-detection-dataset",
+    "imtkaggleteam/dental-opg-xray-dataset",
+    "nadaaglan/dental-periapical-x-rays",
+    "killa92/dental-x-ray-images-dataset",
+    "lokisilvres/dental-disease-panoramic-detection-dataset",
+    "truthisneverlinear/dentex-challenge-2023",
+    "javedrashid/mouth-and-oral-diseases-mod",
+    "muhammadatef/oral-cancer-images-for-classification",
+    "salmansajid05/oral-diseases",
+    "sizlingdhairya1/oral-infection",
+    "mohamedgobara/oral-lesions-malignancy-detection-dataset",
+    "thunderpede/panoramic-dental-dataset",
+    "orvile/panoramic-dental-xray-dataset",
+    "shubhamskg/periapical-radiographs",
+    "muhammadsajad/periapical-xrays"
+  ],
+  "kernel_sources": [
+    "cihanakak47/dentalai-vision48-specialists-v1"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}
