@@ -1,0 +1,54 @@
+{
+ "probe_round": 3,
+ "date": "2026-12-29",
+ "purpose": "80-bulgu vizyon katalogunda ulasilamayan 6 kaynagin eksik kaynak cozumu",
+ "method": "WebSearch (5+3+2 sorgu) + WebFetch tam sayfa dogrulama + Kaggle/Mendeley/HF/Roboflow/Zenodo canli teyit",
+ "unreachable_from_round_2": [
+  "roboflow_apex_resorption",
+  "roboflow_tmj_morphology",
+  "oral_mamba_3365",
+  "bitewing_caries_748",
+  "pandent",
+  "akudental_333"
+ ],
+ "resolution": {
+  "oral_mamba_3365": {
+   "outcome": "COZULDU — mevcut canli kaynaga re-homed",
+   "target": "oral_diseases_attached (kaggle:salmansajid05/oral-diseases)",
+   "evidence": "Kaggle sayfasi canli (200): 246.6 MB, 15.4k dosya; siniflar: Caries, Calculus (1,296), Gingivitis, Mouth Ulcer, Tooth Discoloration, Hypodontia + YOLO-annotated alt kume. Uc hedef sinyalin (VISIBLE_CARIES, CALCULUS, GINGIVAL_INFLAMMATION) tamami kapsaniyor.",
+   "katalog_degisikligi": "oral_mamba_3365 notuna re-homing kaydi islendi"
+  },
+  "bitewing_caries_748": {
+   "outcome": "COZULDU — mevcut canli kaynaga re-homed",
+   "target": "bitewing_caries_100_multiannotator (data.mendeley.com/datasets/4fbdxs7s7w/1)",
+   "evidence": "Mendeley sayfasi canli (200): 100 bitewing radyograf, 1068x847 PNG, COCO kutu anotasyonu — 8 bagimsiz hekim (5 kidemli, 3 az kidemli); DOI 10.17632/4fbdxs7s7w.1; CC BY-NC 3.0 (arastirma seridi). Tur-2'de zaten canli dogrulanmisti; tur-3'te icerik tam sayfa acilarak teyit edildi.",
+   "katalog_degisikligi": "bitewing_caries_748 notuna re-homing kaydi islendi"
+  },
+  "akudental_333": {
+   "outcome": "COZULDU — iki mevcut canli kaynakla kapsandi",
+   "target": "opg_seg_numbering (zenodo 10538750) + dentex_zenodo_2023 (zenodo 7812323 / HF ibrahimhamamci/DENTEX)",
+   "evidence": "opg_seg_numbering: TOOTH_SEGMENTATION_HELPER + FDI_HELPER tam eslesme, CC BY 4.0. DENTEX: 693 quadrant + 634 quadrant-enumeration + 1,005 tam etiketli OPG (FDI numaralama; tani: caries/deep caries/periapical/impacted) — HF sayfasi canli acildi, lisans cc-by-nc-sa-4.0 (arastirma seridi).",
+   "katalog_degisikligi": "akudental_333 notuna iki canli kaynak re-homing kaydi islendi"
+  },
+  "roboflow_apex_resorption": {
+   "outcome": "COZULDU — yeni canli ayna kaynagi eklendi",
+   "target": "roboflow_panoramic31_mirror (universe.roboflow.com/saadfyp/dental-x-ray-panoramic-dataset-ewhpw)",
+   "evidence": "Roboflow universe projesi canli: ~14,000 goruntu, 31 sinif; sinif listesinde acik 'Root resorption' + 'impacted tooth' + 'Retained root' + 'Root Piece'; proje sayfasi CC BY 4.0 diyor. kaggle31 ile ayni 31-sinif ailesi — cift sayim yasagi notu islendi.",
+   "katalog_degisikligi": "YENI giris roboflow_panoramic31_mirror eklendi (access=public_dataset_export_required, lane=commercial_ok)"
+  },
+  "roboflow_tmj_morphology": {
+   "outcome": "DOGRULANMIS BOSLUK — acik panoramik TMJ-morfoloji veriseti MEVCUT DEGIL",
+   "target": "en yakin: zenodo_tmj_us_142 (kisitli erisim)",
+   "evidence": "Choi 2025 (PMC11730964, 3,908 TMJ panoramik goruntu): veri musaitlik beyani YOK — kapali. Abd Elaziz 2024 (PMC12144833, 3,000 panoramik): veri musaitlik beyani YOK — kapali. Kim 2020 (MDPI app10217464): kurumsal kapali. TMJ-OD3D (scidb.cn): 404. Zenodo 14760859 (TMJ ultrason, 142 goruntu, kondil/eklem boslugu/fossa segmentasyonu): kayit acik AMA dosyalar kisitli (giris + erisim talebi); CC BY-NC 4.0. Kaggle'da TMJ sinifli acik veriseti yok.",
+   "katalog_degisikligi": "YENI giris zenodo_tmj_us_142 eklendi (gated_manual_approval, research_only) + roboflow_tmj_morphology notuna dogrulanmis bosluk kaydi islendi; TMJ_MORPHOLOGY_HELPER arastirma seridinde kalir, CONDYLAR_* eslemesi yasak"
+  },
+  "pandent": {
+   "outcome": "GATED — owner eylemi bekleniyor; sinyal kaybi YOK",
+   "target": "yok (gated HF: Desperado1103/Pandent)",
+   "evidence": "HF 404 (yetkisiz istemci; gated). Tum hedef sinyalleri acik canli kaynaklar kapsiyor: UNERUPTED_TOOTH/FURCATION_BONE_LOSS/ENDO_POST/VERTICAL+HORIZONTAL_BONE_LOSS kaggle31 + zenodo14 + roboflow_panoramic31_mirror ile; MAXILLARY_SINUS_ABNORMALITY ayni aynin 'maxillary sinus' sinifiyla.",
+   "katalog_degisikligi": "pandent notuna kapsam haritasi islendi"
+  }
+ },
+ "catalog_commit": "10-kaggle dali: 6 not guncellemesi + 2 yeni giris (roboflow_panoramic31_mirror, zenodo_tmj_us_142); automatic=8 sabit; test_training_sources 9/9 YESIL",
+ "net_summary": "6 ulasilamayan kaynagin 4'u tam cozum (canli kaynakla kapsandi), 1'i yeni canli aynakla cozuldu, 1'i (pandent) gated ama sinyal kaybi yok; tek dogrulanmis bosluk: acik panoramik TMJ-morfoloji veriseti (arastirma notuyla belgelendi)."
+}
