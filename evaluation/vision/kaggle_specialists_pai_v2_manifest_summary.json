@@ -1,0 +1,72 @@
+{
+ "schema": 1,
+ "record_type": "PAI_V2_MANIFEST_SUMMARY",
+ "created_utc": "2026-12-29T18:46:10Z",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2",
+ "checkpoint_sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+ "train": {
+  "epochs": 45,
+  "imgsz": 960,
+  "batch": 8,
+  "seed": 42,
+  "base_model": "yolo11s.pt",
+  "final_epoch": 45
+ },
+ "pool": {
+  "train": 5175,
+  "val": 913,
+  "train_positive": 4108,
+  "train_negative": 1067,
+  "val_positive": 725,
+  "val_negative": 188,
+  "unique_images": 6088
+ },
+ "val_metrics": {
+  "map50": 0.314091374484425,
+  "map50_95": 0.1429770465475742,
+  "per_class_ap50": [
+   0.314091374484425
+  ]
+ },
+ "guards": {
+  "G1_sources_nonzero": true,
+  "G2_lock_intersection": 0,
+  "G4_sampled_labels_nonempty": "train 20/20, val 20/20",
+  "G5_final_map50_positive": true
+ },
+ "sources": {
+  "apical3926": {
+   "positive_images": 3924,
+   "lock_excluded": 0,
+   "boxes": 21833
+  },
+  "apico_715": {
+   "positive_images": 55,
+   "lock_excluded": 0,
+   "boxes": 69,
+   "note": "yalnız train bölmesi + sınıf1; test bölmesi OOD disiplini gereği eğitimde yok"
+  },
+  "dentex": {
+   "positive_images": 115,
+   "negative_images": 555,
+   "lock_excluded": 8,
+   "boxes": 157,
+   "images_missing_on_mount": 0,
+   "note": "DENTEX quadrant-enumeration-disease COCO; PL kutuları diş-seviyesinde"
+  },
+  "kaggle31": {
+   "positive_images": 800,
+   "positive_available": 2286,
+   "negative_images": 700,
+   "negative_available": 11299,
+   "lock_excluded": 347,
+   "boxes": 1755
+  }
+ },
+ "lock_files": {
+  "v1_sha256_count": 564,
+  "v2_sha256_count": 654,
+  "v1_file_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+  "v2_file_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+ }
+}
