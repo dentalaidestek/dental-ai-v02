@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2",
+  "pushed_utc": "2026-12-29T08:16:25Z",
+  "version": 1,
+  "kernel_id": 155950449,
+  "title": "DentalAI Vision48 Specialists PAI V2",
+  "kernel_type": "script",
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "cihanakak47/dentalai-apical3926-pai-training",
+    "cihanakak47/dentalai-apico715",
+    "truthisneverlinear/dentex-challenge-2023",
+    "lokisilvres/dental-disease-panoramic-detection-dataset"
+  ],
+  "task": "PERIAPICAL_RADIOLUCENCY binary presence (multi-institution)",
+  "reason": "eval-v3 PAI presence weak (TP 4/15, loc 0.0, OOD 0.559); ordinal model is single-institution apical3926",
+  "license_authorization": {
+    "user_quote_2026_12_29": "Lisansların bir önemi yok hepsinin iznini aldım ben de var izinler kullanabilirsiniz lisans gözetmeksizin",
+    "scope": "DENTEX dahil tüm lisanslı kaynaklar eğitim amaçlı serbest; lane kaydı korunur"
+  },
+  "guards": [
+    "G1: dört kaynak > 0 katkı; train+val pozitif VE negatif > 0",
+    "G2: hazırlanan havuz ∩ (lock v1 564 ∪ lock v2 654) = 0; kopyalar diskten yeniden hash",
+    "G3: kaynak-bazlı manifest + checkpoint sha256",
+    "G4: örneklem etiket dosyaları dolu",
+    "G5: final val mAP50 > 0 değilse ERROR",
+    "G6: epochs = clamp(285000/havuz, 30, 45) süre disiplini"
+  ],
+  "locks": {
+    "lock_v1_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+    "lock_v2_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  },
+  "expected_outputs": [
+    "vision48_training_pai_v2/pai_presence_v2_manifest.json",
+    "vision48_training_pai_v2/runs/pai_presence_v2/results.csv",
+    "vision48_training_pai_v2/export/vision48_pai_presence_v2_best.pt"
+  ],
+  "note": "GPU limiti (2 batch session) nedeniyle eval-v4/v5-tracka tamamlanana dek otomatik bekleme; slot 08:16Z'de açıldı"
+}
