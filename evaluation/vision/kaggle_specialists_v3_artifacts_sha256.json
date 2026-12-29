@@ -1,0 +1,148 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "SPECIALISTS_V3_ARTIFACTS_SHA256",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-v3",
+ "kernel_status_authenticated_probe": "KernelWorkerStatus.COMPLETE @ 2026-12-29 01:40Z probe",
+ "kernel_run_reference": "kf/389683118 (output signed-URL run id)",
+ "export_dir": "vision48_training_v3/export",
+ "guard_checkpoint_sha256_vs_manifest": [
+  {
+   "track": "T_tufts_research",
+   "artifact": "vision48_training_v3/export/vision48_tufts_research_best.pt",
+   "bytes": 19194458,
+   "manifest_declared_sha256": "c64f998ffa779b582153b13d5af16eba439e3511db6ca89db3aa28ce852495bf",
+   "observed_sha256": "c64f998ffa779b582153b13d5af16eba439e3511db6ca89db3aa28ce852495bf",
+   "match": true
+  },
+  {
+   "track": "I_implant_brand",
+   "artifact": "vision48_training_v3/export/vision48_implant_brand_best.pt",
+   "bytes": 5547610,
+   "manifest_declared_sha256": "c550645a5af1944f86126f04ec9d24d6025605cc4e6c78f8e9c776b278c0258f",
+   "observed_sha256": "c550645a5af1944f86126f04ec9d24d6025605cc4e6c78f8e9c776b278c0258f",
+   "match": true
+  },
+  {
+   "track": "P_apical3926_pai",
+   "artifact": "vision48_training_v3/export/vision48_pai_apical3926_best.pt",
+   "bytes": 19193114,
+   "manifest_declared_sha256": "f4fe64767a5de8cd85688c7ec4dc8d937c3495232c72857e166a6ab8e70d9b38",
+   "observed_sha256": "f4fe64767a5de8cd85688c7ec4dc8d937c3495232c72857e166a6ab8e70d9b38",
+   "match": true
+  }
+ ],
+ "guard_lock_v2_654": {
+  "file": "assets/locked_holdout_hashes_654_v2.txt",
+  "hash_count": 654,
+  "file_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "manifest_locks_v2_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "manifest_lock_sha256_used_T_track": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "match": true
+ },
+ "guard_train_manifest_intersection_with_lock_v2": {
+  "T_tufts_research_train_manifest_hashes": 614,
+  "I_implant_brand_train_manifest_hashes": 281,
+  "P_apical3926_manifest_pai_hashes": 3865,
+  "intersection_each": 0,
+  "verdict": "PASS"
+ },
+ "guard_pai_in_kernel_rehash": {
+  "field": "in_kernel_rehash_lock_intersections",
+  "value": 0,
+  "verdict": "PASS"
+ },
+ "artifacts": [
+  {
+   "artifact": "assets/locked_holdout_hashes_564.txt",
+   "bytes": 36660,
+   "sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
+  },
+  {
+   "artifact": "assets/locked_holdout_hashes_654_v2.txt",
+   "bytes": 42510,
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  },
+  {
+   "artifact": "implant_train/implant_data.yaml",
+   "bytes": 140,
+   "sha256": "b9bd211b42465a3a0caded72fc1107d67c25daafdf8e061a50dc386292aa5656"
+  },
+  {
+   "artifact": "implant_train_data.yaml",
+   "bytes": 140,
+   "sha256": "b9bd211b42465a3a0caded72fc1107d67c25daafdf8e061a50dc386292aa5656"
+  },
+  {
+   "artifact": "pai_extracted/pai_yolo/data.yaml",
+   "bytes": 121,
+   "sha256": "c93d91561fb8c2a3fc8346d339b2d2369f0d36eaadff44f1fb340d4ff8380917"
+  },
+  {
+   "artifact": "pai_extracted/pai_yolo/manifest_pai.json",
+   "bytes": 579732,
+   "sha256": "04bf966e9e6a023a1a13b3ba618018d1047c8ca0744fe95d355d86abb5937dc5"
+  },
+  {
+   "artifact": "tufts_train/tufts_data.yaml",
+   "bytes": 160,
+   "sha256": "de7565ef6b796336c7a37dba806cedf39b24556cb7db4dbadcce82b2f3cd11ef"
+  },
+  {
+   "artifact": "vision48_training_v3/export/vision48_implant_brand_best.pt",
+   "bytes": 5547610,
+   "sha256": "c550645a5af1944f86126f04ec9d24d6025605cc4e6c78f8e9c776b278c0258f"
+  },
+  {
+   "artifact": "vision48_training_v3/export/vision48_pai_apical3926_best.pt",
+   "bytes": 19193114,
+   "sha256": "f4fe64767a5de8cd85688c7ec4dc8d937c3495232c72857e166a6ab8e70d9b38"
+  },
+  {
+   "artifact": "vision48_training_v3/export/vision48_tufts_research_best.pt",
+   "bytes": 19194458,
+   "sha256": "c64f998ffa779b582153b13d5af16eba439e3511db6ca89db3aa28ce852495bf"
+  },
+  {
+   "artifact": "vision48_training_v3/reports/pai_ordinal_calibration.json",
+   "bytes": 345,
+   "sha256": "0d42ea874b64f00d683c6e46f22e188b8029b54be3d83e12a3dc303af56b8028"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/implant_brand_v3/results.csv",
+   "bytes": 7173,
+   "sha256": "98bdd9612f6337fb4d023e982987e2d28ad6bf1c056d8b566483ab4347a86eaa"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/implant_brand_v3/args.yaml",
+   "bytes": 1784,
+   "sha256": "8a0e3936e4fcec7be7a9d1439b6da242fdb7b263b900d514275729d522aa4d8d"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/pai_apical3926_v3/results.csv",
+   "bytes": 8939,
+   "sha256": "036357705094063b01156005bdeeebb6ea933f9845a218179e4c82259435c5fa"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/pai_apical3926_v3/args.yaml",
+   "bytes": 1787,
+   "sha256": "2ffc9e033354b0c02a43f4d75c645f23b4f78271b879f100b584229b301fe330"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/tufts_research_v3/results.csv",
+   "bytes": 5539,
+   "sha256": "383663a9339d602560e6a1ef17db67e729b79e963096fc36fab4a73173485952"
+  },
+  {
+   "artifact": "vision48_training_v3/runs/tufts_research_v3/args.yaml",
+   "bytes": 1782,
+   "sha256": "ea9537023917fe73890c79aeee72b64d7192a5a7c294024ff9cc3958556276ac"
+  },
+  {
+   "artifact": "vision48_training_v3/vision48_specialists_v3_training_manifest.json",
+   "bytes": 142860,
+   "sha256": "98165cdf8bcf1e6081afed2cf685927b54a57292ab65d947692dc0805a68213d"
+  }
+ ],
+ "note": "best.pt weights remain as Kaggle kernel output artifacts (kernel slug + these SHA-256 values are the canonical reference); the T/I/P training manifest and the PAI manifest are additionally filed in-repo in this evaluation/vision directory (kaggle_specialists_v3_training_manifest.json)."
+}

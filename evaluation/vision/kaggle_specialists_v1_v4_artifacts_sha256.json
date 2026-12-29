@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "SPECIALISTS_V1_V4_ARTIFACTS_SHA256",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-v1",
+ "kernel_status_authenticated_probe": "KernelWorkerStatus.COMPLETE @ 2026-12-29 01:40Z probe",
+ "line": "specialists-v1 v4 (ENDO_POST hatti + apico takviyesi); v3 versiyon tamamlandiktan sonraki iterasyon",
+ "export_dir": "vision48_training/export",
+ "guard_note_checkpoint_sha256": "bu hattin kernel manifesti (vision48_training_manifest.json) checkpoint_sha256 alanini tasimiyor; asagidaki gozlenen sha bu hattin KANONIK referansi olarak kaydedildi (v2 rundaki konvansiyon ile ayni).",
+ "observed_checkpoint": {
+  "artifact": "vision48_training/export/vision48_core31v3_best.pt",
+  "bytes": 19253594,
+  "observed_sha256": "664a7d54f6126eadaa5bb4d92c034e52321138851b24109c78d7a352b87975bc"
+ },
+ "guard_lock_v2_654": {
+  "file": "locked_holdout_hashes_654_v2.txt",
+  "hash_count": 654,
+  "file_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "manifest_holdout_file_sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "manifest_holdout_hash_count": 654,
+  "match": true
+ },
+ "guard_leakage_verdict_in_kernel": {
+  "label": "track_A_core31",
+  "manifest_images": 3440,
+  "holdout_hashes": 654,
+  "intersection": 0,
+  "leaked_hashes": [],
+  "verdict": "PASS"
+ },
+ "guard_repo_side_recheck": {
+  "train_manifest_track_A_unique_hashes": 3434,
+  "intersection_with_lock_v2": 0,
+  "verdict": "PASS"
+ },
+ "artifacts": [
+  {
+   "artifact": "locked_holdout_hashes_654_v2.txt",
+   "bytes": 42510,
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  },
+  {
+   "artifact": "vision48_specialists.py",
+   "bytes": 21972,
+   "sha256": "4650ff3341ba64389ec875978899f9c19e84676238c4ff9a77099f66abebb57d"
+  },
+  {
+   "artifact": "vision48_training/export/apico_ood_holdout.json",
+   "bytes": 86477,
+   "sha256": "6c16f9901575e96dcff17fea944256a140e35e49afcfaf2a75ad4693fdfc8f0a"
+  },
+  {
+   "artifact": "vision48_training/export/holdout_exclusions_track_A.json",
+   "bytes": 68954,
+   "sha256": "4c8d0a7ba46720694b4685e77bfd5e817bfc46f575cd41cd27fea2b937e23131"
+  },
+  {
+   "artifact": "vision48_training/export/train_manifest_track_A.json",
+   "bytes": 676978,
+   "sha256": "4b18cf2f0c519709830f0105d1a73ec63660747aeb053d75ec05e146ff91b154"
+  },
+  {
+   "artifact": "vision48_training/export/vision48_core31v3_best.pt",
+   "bytes": 19253594,
+   "sha256": "664a7d54f6126eadaa5bb4d92c034e52321138851b24109c78d7a352b87975bc"
+  },
+  {
+   "artifact": "vision48_training/export/vision48_training_manifest.json",
+   "bytes": 3099,
+   "sha256": "3fc998837ca9b689634fa576e46bca3764b16a647cdcf7b0f9c20391647ebf70"
+  },
+  {
+   "artifact": "vision48_training/prepared_datasets/track_A_core31/data.yaml",
+   "bytes": 372,
+   "sha256": "51fa3e9dbfca4b755b5ca265bd0198485d81be1b034f704091ad992a3ced2f61"
+  },
+  {
+   "artifact": "vision48_training/runs/vision48_core31_v3/results.csv",
+   "bytes": 9088,
+   "sha256": "5b9bb8ffeca4c10adc2fd508fba241cc69e8ebdecbeaa3a5f2af9167995f0760"
+  },
+  {
+   "artifact": "vision48_training/runs/vision48_core31_v3/args.yaml",
+   "bytes": 1811,
+   "sha256": "2a9c7395cd66c42becd11c33bdb8c40a1d509514ddefd308f1f18a3abf83c82e"
+  }
+ ],
+ "note": "best.pt weights remain as Kaggle kernel output artifacts (kernel slug + these SHA-256 values are the canonical reference); manifests/exclusions/OOD holdout are additionally filed in-repo."
+}
