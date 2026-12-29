@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-29",
+ "record_type": "SPECIALISTS_EVAL_V3_ARTIFACTS_SHA256",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-eval-v3",
+ "kernel_status_authenticated_probe": "complete @ 2026-12-29T04:42:18Z probe (kimlik doğrulamalı /kernels/status)",
+ "line": "eval-v3 v1 — yeni specialist checkpoint'lerinin (P PAI + T Tufts) kilitli havuz eski-yeni değerlendirmesi",
+ "output_inventory": {
+  "assets/lock_v1.txt": {
+   "bytes": 36660,
+   "sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
+  },
+  "assets/lock_v2.txt": {
+   "bytes": 42510,
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  },
+  "assets/locked_manifest.json": {
+   "bytes": 457245,
+   "sha256": "85aa09590feb61cf474702af279a6fec6ae747465f41049ad4f1e7186d958ee0"
+  },
+  "assets/tufts_v2_cases.json": {
+   "bytes": 42793,
+   "sha256": "e4e18b947b667c621437bcedb3fb9305cb630a329bf79e42bd57b95255be54f5"
+  },
+  "dentalai_eval_v3_artifact.zip": {
+   "bytes": 43955688,
+   "sha256": "b565726a33cbeb04abf57ade3d35abfa91fe8133e26b7b4a892d3e9c52ac30a5"
+  },
+  "vision48_eval_v3/artifact_sha256.json": {
+   "bytes": 184,
+   "sha256": "74709e177caf348fc520537ebb396c869922e410ebfef3d3679cc082070e7387"
+  },
+  "vision48_eval_v3/eval_v3_results.json": {
+   "bytes": 19407,
+   "sha256": "c70e7fc65e253242938c1d59901bdbd36d2b2e0c24d060e88a3bb5fbd46c6a52"
+  }
+ },
+ "lock_integrity": {
+  "lock_v1_564": {
+   "count": 564,
+   "sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb"
+  },
+  "lock_v2_654": {
+   "count": 654,
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034"
+  }
+ },
+ "honesty_note": "T hedeflerinin 0/15 sonucu, takip eden kök-neden analiziyle ARIZALI modele atfedildi (kaggle_tufts_t_val_zero_root_cause_20261229.md); sayılar olduğu gibi korunur, yeniden eğitim fırlatıldı."
+}

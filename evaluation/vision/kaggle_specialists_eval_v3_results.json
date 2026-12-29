@@ -1,0 +1,827 @@
+{
+ "schema": 1,
+ "run_type": "SPECIALISTS_V3_EVAL",
+ "rule": "TP>=13 TN>=13 loc>=0.8 conf=0.5 iou=0.3",
+ "targets": {
+  "PANORAMIC:PERIAPICAL_RADIOLUCENCY": {
+   "new_model": "vision48_pai_apical3926_best.pt (PAI ordinal; apical3926 tek-kurum)",
+   "lock_version": "lock_v1_564",
+   "old": {
+    "TP": 2,
+    "FN": 13,
+    "TN": 15,
+    "FP": 0,
+    "loc": 0.0,
+    "decision": "TRAIN"
+   },
+   "new": {
+    "TP": 4,
+    "FN": 11,
+    "TN": 14,
+    "FP": 1,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "decision": "TRAIN",
+    "errors": [],
+    "hash_mismatches": [],
+    "case_records": [
+     {
+      "sha256": "ba53d47a166db0f6",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0c03e92a55e4ef96",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "cbc81950df8916bc",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "ca857a3323ac63c3",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "5c122628f16ffd09",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "fe921ac2b3852a10",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "4215e8d7cbdd966e",
+      "polarity": "positive",
+      "predicted": true,
+      "localization_hit": false
+     },
+     {
+      "sha256": "a3cc82781ec2bf10",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "653ed5d85d117a68",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "f3701e882b38157a",
+      "polarity": "positive",
+      "predicted": true,
+      "localization_hit": false
+     },
+     {
+      "sha256": "5e54c50c5781dce4",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "da3d79a70ce68d05",
+      "polarity": "positive",
+      "predicted": true,
+      "localization_hit": false
+     },
+     {
+      "sha256": "8ac889c507a3d786",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "8b947cde178f8d2f",
+      "polarity": "positive",
+      "predicted": true,
+      "localization_hit": false
+     },
+     {
+      "sha256": "5f12c771e9d62f58",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "13781751f9cd9935",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "c9016ac7348984cd",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "fe69fc961653e789",
+      "polarity": "negative",
+      "predicted": true,
+      "localization_hit": null
+     },
+     {
+      "sha256": "396e1a187621295d",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "1c42bc8a2dde4a92",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "ed1fdbeaf92dfa8f",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "523070104dd72ade",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "37f5022e17a5551e",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "4c521fdfce46afcf",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "870e010d640b666a",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "ce616bb5cbb76cae",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "ddc15e860e78ca81",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "455ceeb98e559c1c",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "8662e3f91e463f26",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "551766c992d03357",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     }
+    ]
+   }
+  },
+  "PANORAMIC:PERIAPICAL_RADIOPACITY": {
+   "new_model": "vision48_tufts_research_best.pt (Tufts research-lane; same-institution file-disjoint)",
+   "lock_version": "lock_v2_654",
+   "old_decision": "NO_SPECIALIST_MODEL",
+   "new": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "decision": "TRAIN",
+    "errors": [],
+    "hash_mismatches": [],
+    "case_records": [
+     {
+      "sha256": "0443057390cbe205",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "06ca483615460039",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "094f25b1da62b10b",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "108ac9dba174c9f1",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "1808f230948bf4b0",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "25f68a8b4a5fcc91",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2ac8115ee88f2be2",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "3eb28277c2f9f983",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "43a19801bd20b215",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "4520e9aa70b4eafe",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "4a8dbc51e09d961e",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "4aca3390791bfd28",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "4b389258cdaf2790",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "60ad974e182d4406",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "627cce7533f84d3d",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0cc014fe13d28a70",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0ccecb57a84d0667",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0e0e6f7ec83a2610",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0e232edaf524d5fe",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0e2ce60b0755403f",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0ead5e233603b350",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0f582c2803fca3d0",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0fc06e3c563eb712",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "100c9ec4f4189876",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "1021afd0ed1949a7",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "10579a4dec9ad60a",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "10f97a4f00fba487",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "112bf38b379f102f",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "1135a0745b9826fe",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "11fdb4c0fad78a2d",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     }
+    ]
+   },
+   "honesty": "aynı kurum (Tufts) eğitim ve testi; dosya-düzeyi ayrık, hasta-düzeyi doğrulanamaz"
+  },
+  "PANORAMIC:JAW_RADIOPAQUE_LESION": {
+   "new_model": "vision48_tufts_research_best.pt (Tufts research-lane; same-institution file-disjoint)",
+   "lock_version": "lock_v2_654",
+   "old_decision": "NO_SPECIALIST_MODEL",
+   "new": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "decision": "TRAIN",
+    "errors": [],
+    "hash_mismatches": [],
+    "case_records": [
+     {
+      "sha256": "0616316af85f9518",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "062c1eb94c0d51cb",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0748a8464f714c86",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "082b3c945ab31ca7",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0877ff027b5bd541",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "138109a6674cbc99",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "142ebbf03d147464",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "19374cda631f4e4b",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "1b5db67dea9e56ac",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "230e81257c835d6b",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2433948c245dcb48",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2bb4e9bf4b62aa2c",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2f4c27f3cdae36ac",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "34acc39a606cbb43",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "369e8af79988cdf9",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0624bd839e71b4e2",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0720eff0d5ce522e",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "077336f0b0b42e59",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "07ddb7f089951ae7",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "08503b0c83bcc8a4",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "08a7489d4cc48f71",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "08ae2e80c8921070",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "08b89f4d2d482e19",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0922231ff8331fc9",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "095d85f723163b7b",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "09892712feb44552",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0a6d0061b8aafbc4",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0b31d987003dbaca",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0b8adbfc154112aa",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0bdfb4bfa17c2afe",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     }
+    ]
+   },
+   "honesty": "aynı kurum (Tufts) eğitim ve testi; dosya-düzeyi ayrık, hasta-düzeyi doğrulanamaz"
+  },
+  "PANORAMIC:JAW_RADIOLUCENT_LESION": {
+   "new_model": "vision48_tufts_research_best.pt (Tufts research-lane; same-institution file-disjoint)",
+   "lock_version": "lock_v2_654",
+   "old_decision": "NO_SPECIALIST_MODEL",
+   "new": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "localization_rate": 0.0,
+    "tested_cases": 30,
+    "decision": "TRAIN",
+    "errors": [],
+    "hash_mismatches": [],
+    "case_records": [
+     {
+      "sha256": "02d1e74a972c1fea",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "02da8da4d840eb3c",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0901d3b2ac461e77",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0b9141151d5848b7",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0d44461c95ce2f80",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0d8001a179779320",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "0eb5286e0e6c8db6",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "114a91fb01c497ad",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "1163f5920bd6e39e",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "151360bb00542724",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "172e7d90aedc501f",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2c46f2c76a27c1c9",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "2f588e12047ab540",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "31ff94fcf484e116",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "36a378ef4cbfc757",
+      "polarity": "positive",
+      "predicted": false,
+      "localization_hit": false
+     },
+     {
+      "sha256": "006f7e036f2074d7",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "009c590b92a7ea2c",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "00a1451156e9221b",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "00aa2eb190085f5d",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "01a1354b356773ee",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "01a62e0529d74191",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "01c384af48613371",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "01f00d59dca0cb4b",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "03301a628ec43134",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "03832ca202e7965c",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "03c520a831621a27",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "04166204af4f5b31",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "0555bc5aac6ce8fa",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "05572fbd5361a471",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     },
+     {
+      "sha256": "057db2dec40605da",
+      "polarity": "negative",
+      "predicted": false,
+      "localization_hit": null
+     }
+    ]
+   },
+   "honesty": "aynı kurum (Tufts) eğitim ve testi; dosya-düzeyi ayrık, hasta-düzeyi doğrulanamaz"
+  }
+ },
+ "ood": {
+  "PAI_in_source_val_case_recall": {
+   "positive_images": 392,
+   "detected": 230,
+   "case_recall": 0.5867346938775511
+  },
+  "PAI_OOD_apico715_class1": {
+   "source": "apico_715 (Mendeley 9d8mcyp284; apikoektomi gerekli dişler — çapraz kurum)",
+   "positive_images": 68,
+   "detected": 38,
+   "case_recall": 0.5588235294117647,
+   "localization_rate": 0.0,
+   "interpretation": "OOD çöküşü = ezber; in-source recall ile birlikte yorumlanır"
+  }
+ },
+ "guards": {
+  "track_problems": []
+ }
+}
