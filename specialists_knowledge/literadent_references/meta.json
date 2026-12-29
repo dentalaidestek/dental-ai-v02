@@ -38,7 +38,11 @@
   "yontem_birimleri": 16,
   "yontem_hastalik": 15,
   "yontem_ilac": 1,
-  "tedavi_referans_birimleri": 109
+  "tedavi_referans_birimleri": 109,
+  "tedavi_metin_birimleri": 830,
+  "tedavi_metin_ozet_birimi": 78,
+  "tedavi_metin_tammetin_birimi": 752,
+  "tedavi_metin_tammetinli_atif": 29
  },
  "counts": {
   "ilac_kaynaklar.jsonl": 61,
