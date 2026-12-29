@@ -1,0 +1,75 @@
+{
+  "round": 5,
+  "date_utc": "2026-12-29T06:21Z",
+  "purpose": "Kullanici talimati: 'eksik veriler icin calismaya devam edin, dogrulugu yuksek yeni bulgulari AI motoruna ekleyin'. TUR-4 sonrasi acik kalan bosluklara yonelik 5. tur tarama kaniti.",
+  "method": "Web aramasi (panoramik TMJ/kondil, ayrilan endo enstruman, overfilled kanal) + dogrudan depo sayfasi dogrulamasi (Mendeley, Zenodo, Springer, bioengineer).",
+  "gaps_targeted": [
+    "OPEN panoramic TMJ condyle morphology image set (tek dogrulanmis acik bosluk)",
+    "BROKEN_ENDO_INSTRUMENT image GT",
+    "OVERFILLED_ROOT_CANAL pano GT (caries87 'ROOT CANAL BEYOND APEX' export onayi beklemede)"
+  ],
+  "candidates_checked": [
+    {
+      "candidate": "Yuce/Ozic/Buyuk 2025 - Classification of Morphological Variations of Mandibular Condyle in Panoramic Radiographs (YOLO)",
+      "size_claim": "1.056 panoramik, 2.112 saglikli kondil",
+      "urls": [
+        "https://doi.org/10.1007/s40846-025-00962-3",
+        "https://bioengineer.org/deep-learning-classifies-mandibular-condyle-variations-in-radiographs/"
+      ],
+      "result": "VERI BEYANI DOGRULANAMADI",
+      "evidence": "Springer makale sayfasi 503 (iki deneme 2026-12-29); bioengineer.org ozetinde veri erisilebilirlik bilgisi yok; hicbir aramada depo girdisi (Zenodo/Mendeley/Kaggle) bulunamadi.",
+      "decision": "BOSLUK ACIK KALIYOR - depo kaniti bulunana kadar kapali kabul edilmez; sahibin kurumsal eylem hatti (Firat) gecerli kalir."
+    },
+    {
+      "candidate": "Zenodo 4457648 - Panoramic radiography database",
+      "size_claim": "598 panoramik, 2041x1024 JPEG",
+      "url": "https://zenodo.org/records/4457648",
+      "result": "CANLI + CC BY 4.0 ANCAK ETIKETSIZ",
+      "evidence": "Sayfa canli; lisans CC BY 4.0; aciklamada annotation/etiket bilgisi YOK - sadece goruntu + ekipman bilgisi.",
+      "decision": "RED - katalog disiplin geregi annotation-grade malzeme sart; etiketsiz 598 goruntu hicbir hedef sinyal kapatmiyor; mevcut etiketli panorama setlerinden buyukler zaten katalogda. No-silent-growth testine uyar: ekleme yapilmadi."
+    },
+    {
+      "candidate": "ExAn-MTM (Mendeley t8k59p35p6 + Kaggle aynasi ikyd26/expert-annotated-mandibular-third-molar-dataset)",
+      "size_claim": "973 goruntu, YOLO bbox (erupted/impacted MTM), uzman anotasyonlu",
+      "result": "ZATEN KATALOGDA",
+      "evidence": "training/source_catalog.py anahtari 'exan_mtm' (satir 524+). Cift ekleme yapilmadi.",
+      "decision": "CIFT - KATALOG MEVCUT, dokunulmadi."
+    },
+    {
+      "candidate": "DentalOPG-1550 (Mendeley rtt726b26d)",
+      "size_claim": "1.550 panoramik, cok-durum etiketleri",
+      "result": "ZATEN KATALOGDA",
+      "evidence": "training/source_catalog.py anahtari 'dentalopg1550' (satir 358+). Cift ekleme yapilmadi.",
+      "decision": "CIFT - KATALOG MEVCUT, dokunulmadi."
+    },
+    {
+      "candidate": "Zenodo 13772918 (450 periapikal, on disler) + Zenodo 15487430 (14-sinif pano YOLO)",
+      "result": "ZATEN KATALOGDA",
+      "evidence": "source_catalog.py locator'lari satir 271/46'da mevcut (TUR-3 oncesinden).",
+      "decision": "CIFT - dokunulmadi."
+    },
+    {
+      "candidate": "Ayrilan endo enstruman (broken/separated instrument) goruntu GT taramasi",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11196850",
+        "https://www.nature.com/articles/s41368-025-00372-w"
+      ],
+      "result": "ACIK VERI SETI YOK",
+      "evidence": "Bulunanlar yalnizca vaka raporlari/derlemeler (klinik radyograflar sekil gomulu, veri seti yayimlanmamis); Zenodo 23154601 bir vaka-raporu kaydi (veri seti degil).",
+      "decision": "BOSLUK ACIK KALIYOR - acik goruntu GT'si yok; yalnizca Firat 'Separated instr.' anotasyonlari (goruntusuz) biliniyor."
+    }
+  ],
+  "net_change": {
+    "sources_added": 0,
+    "catalog_size": 73,
+    "automatic": 8,
+    "reason": "5. turda hicbir aday hem canli hem etiketli hem de katalogda olmayan kritere uymadi; tum dogrulamalar kanitlandi."
+  },
+  "honest_gaps_after_round5": [
+    "Acik panoramik TMJ kondil morfolojisi goruntu seti (depo kaniti yok; kurumsal eylem + izleme suruyor)",
+    "BROKEN_ENDO_INSTRUMENT goruntu GT (acik yol bos)",
+    "OVERFILLED_ROOT_CANAL pano GT (caries87 'ROOT CANAL BEYOND APEX' segmentasyon etiketi export sinif kontrolu bekliyor - Roboflow export katmani bagimli)",
+    "Kondil morfoloji makalesi (Yuce 2025) veri erisilebilirlik beyani: Springer 503 nedeniyle dogrulanamadi - sonraki turda tekrar denenecek"
+  ],
+  "note": "Bu teslim VERI/KAYNAK DENETIMI kanitidir; model metrigi iddiasi icermez."
+}
