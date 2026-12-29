@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "record_type": "V5_LEAKAGE_AUDIT_REPO_SIDE",
+ "created_utc": "2026-12-29T18:46:10Z",
+ "train_manifest_unique_sha256": 6108,
+ "lock_union_sha256": 654,
+ "intersection_count": 0,
+ "leaked_hashes": [],
+ "apico_ood_pool_sha256": 138,
+ "apico_ood_intersection_count": 0,
+ "verdict": "LEAKAGE_FREE",
+ "method": "train_manifest_track_A.json ∩ (lock v1 ∪ v2) + apico OOD havuzu ∩ kilitler — repo tarafında bağımsız yeniden hesap"
+}
