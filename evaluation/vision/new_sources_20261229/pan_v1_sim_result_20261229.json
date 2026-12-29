@@ -1,0 +1,56 @@
+{
+ "panoradent": {
+  "OK": true,
+  "pos": 46,
+  "neg": 420,
+  "stats": {
+   "positive_images": 46,
+   "negative_images": 420,
+   "neg_cap": 420,
+   "lock_excluded": 0,
+   "boxes": 62,
+   "license": "CC BY 4.0 (Mendeley 2w8ppb94s4; Bangladeş 2 hastane)"
+  }
+ },
+ "mopg7": {
+  "OK": true,
+  "pos": 349,
+  "neg": 260,
+  "stats": {
+   "positive_images": 349,
+   "negative_images": 260,
+   "neg_cap": 500,
+   "lock_excluded": 0,
+   "boxes": 795,
+   "license": "CC0 (Kaggle obaidulhaque/dental-dataset; 4 klinik, Bangladeş)"
+  }
+ },
+ "dopg": {
+  "OK": true,
+  "pos": 403,
+  "neg": 450,
+  "stats": {
+   "positive_images": 403,
+   "negative_images": 450,
+   "neg_cap": 450,
+   "lock_excluded": 0,
+   "boxes": 810,
+   "semantic_note": "BDR = kırık/yıkık kök (fracture + residual karışık anlamlı)",
+   "license": "CC BY 4.0 (Mendeley rtt726b26d Roboflow ihracı)"
+  }
+ },
+ "kaggle31": {
+  "OK": true,
+  "pos": 10,
+  "neg": 220,
+  "stats": {
+   "positive_images": 10,
+   "negative_images": 220,
+   "negative_available": 220,
+   "neg_cap": 320,
+   "lock_excluded": 0,
+   "boxes": 11,
+   "license": "Kaggle lokisilvres (kullanıcı yetkisi 2026-12-29)"
+  }
+ }
+}
