@@ -1,0 +1,129 @@
+{
+ "schema": 1,
+ "record_type": "PAI_V2_TRAINING_VERDICT",
+ "created_utc": "2026-12-29T18:46:10Z",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2",
+ "status": "COMPLETE",
+ "pass": true,
+ "checks": [
+  {
+   "ok": true,
+   "label": "V1 checkpoint_sha256 mevcut",
+   "detail": "1fd1a22b2858567d5f9375b6"
+  },
+  {
+   "ok": true,
+   "label": "V1b val_metrics.map50 mevcut",
+   "detail": 0.314091374484425
+  },
+  {
+   "ok": true,
+   "label": "V2 kilit kesişimi 0 (manifest)",
+   "detail": 0
+  },
+  {
+   "ok": true,
+   "label": "V2b kilit kesişimi 0 (bağımsız yeniden hesap)",
+   "detail": 0
+  },
+  {
+   "ok": true,
+   "label": "V3 final val mAP50 > 0",
+   "detail": 0.314091374484425
+  },
+  {
+   "ok": true,
+   "label": "V4 kaynak apical3926 pozitif > 0",
+   "detail": 3924
+  },
+  {
+   "ok": true,
+   "label": "V4 kaynak apico_715 pozitif > 0",
+   "detail": 55
+  },
+  {
+   "ok": true,
+   "label": "V4 kaynak dentex pozitif > 0",
+   "detail": 115
+  },
+  {
+   "ok": true,
+   "label": "V4 kaynak kaggle31 pozitif > 0",
+   "detail": 800
+  },
+  {
+   "ok": true,
+   "label": "V5 pool train_positive > 0",
+   "detail": 4108
+  },
+  {
+   "ok": true,
+   "label": "V5 pool train_negative > 0",
+   "detail": 1067
+  },
+  {
+   "ok": true,
+   "label": "V5 pool val_positive > 0",
+   "detail": 725
+  },
+  {
+   "ok": true,
+   "label": "V5 pool val_negative > 0",
+   "detail": 188
+  }
+ ],
+ "checkpoint_sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+ "val_metrics": {
+  "map50": 0.314091374484425,
+  "map50_95": 0.1429770465475742,
+  "per_class_ap50": [
+   0.314091374484425
+  ]
+ },
+ "pool": {
+  "train": 5175,
+  "val": 913,
+  "train_positive": 4108,
+  "train_negative": 1067,
+  "val_positive": 725,
+  "val_negative": 188,
+  "unique_images": 6088
+ },
+ "train": {
+  "epochs": 45,
+  "imgsz": 960,
+  "batch": 8,
+  "seed": 42,
+  "base_model": "yolo11s.pt",
+  "final_epoch": 45
+ },
+ "sources": {
+  "apical3926": {
+   "positive_images": 3924,
+   "lock_excluded": 0,
+   "boxes": 21833
+  },
+  "apico_715": {
+   "positive_images": 55,
+   "lock_excluded": 0,
+   "boxes": 69,
+   "note": "yalnız train bölmesi + sınıf1; test bölmesi OOD disiplini gereği eğitimde yok"
+  },
+  "dentex": {
+   "positive_images": 115,
+   "negative_images": 555,
+   "lock_excluded": 8,
+   "boxes": 157,
+   "images_missing_on_mount": 0,
+   "note": "DENTEX quadrant-enumeration-disease COCO; PL kutuları diş-seviyesinde"
+  },
+  "kaggle31": {
+   "positive_images": 800,
+   "positive_available": 2286,
+   "negative_images": 700,
+   "negative_available": 11299,
+   "lock_excluded": 347,
+   "boxes": 1755
+  }
+ }
+}
