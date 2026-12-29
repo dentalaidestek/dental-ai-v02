@@ -1,0 +1,51 @@
+{
+ "files": 218,
+ "dirs": 64,
+ "ext": {
+  "pdf": 144,
+  "docx": 2,
+  "ppt": 20,
+  "pptx": 32,
+  "doc": 2,
+  "sdocx": 1,
+  "jpg": 17
+ },
+ "makale_named": 0,
+ "requests": 67,
+ "per_folder": {
+  "https://disk.yandex.com.tr/d/2iPAZVj63exMWw": {
+   "files": 152,
+   "dirs": 39,
+   "makale_named": 0,
+   "requests": 40,
+   "ext": {
+    "pdf": 95,
+    "docx": 2,
+    "ppt": 20,
+    "pptx": 32,
+    "doc": 2,
+    "sdocx": 1
+   }
+  },
+  "https://disk.yandex.com.tr/d/a2d3W5IsFEO7ow": {
+   "files": 14,
+   "dirs": 12,
+   "makale_named": 0,
+   "requests": 13,
+   "ext": {
+    "pdf": 14
+   }
+  },
+  "https://disk.yandex.com.tr/d/ABd9eyE-_-bbWw": {
+   "files": 52,
+   "dirs": 13,
+   "makale_named": 0,
+   "requests": 14,
+   "ext": {
+    "jpg": 17,
+    "pdf": 35
+   }
+  }
+ },
+ "errors": []
+}
