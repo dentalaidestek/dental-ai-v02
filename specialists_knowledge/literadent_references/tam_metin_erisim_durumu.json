@@ -1,0 +1,509 @@
+{
+ "kaynak": "Faz 9 (Unpaywall+OpenAlex locations), 9b (Semantic Scholar openAccessPdf+CORE), 10 (Crossref künye keşfi) — 2026-12-29",
+ "olcek": "Ödeme duvarı AŞILMADI; yalnızca yasal açık erişim konumları sorgulandı",
+ "atflar": {
+  "BIO-03": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-05": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-06": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "url_var_metin_yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-09": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "url_var_metin_yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-10": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-13": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-01": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "hybrid",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-04": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-05": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "url_var_metin_yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-10": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-12": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "CERR-14": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-04": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bronze",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-06": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-08": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-09": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bronze",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-11": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-13": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-14": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "END-15": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "GER-01": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "GER-04": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "ORT-03": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "ORT-07": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "ORT-11": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "ORT-12": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bronze",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-04b": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bilinmiyor",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-05": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bilinmiyor",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-06": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bronze",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-07": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-08": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-09": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-10": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PED-11": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-02": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-06": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-07": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-08": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-09": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-11": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-12": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "PER-15": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bronze",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RAD-04": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RAD-05": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "green",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RAD-07": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RAD-09": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RAD-10": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "closed",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RES-12": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "hybrid",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "RES-15": {
+   "durum": "KAPALI_ERISIM_OZET_VAR",
+   "unpaywall_oa_status": "bilinmiyor",
+   "semantic_scholar_pdf": "yok",
+   "core_pdf": "yok",
+   "ozet_metni_hazir": true
+  },
+  "BIO-01": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "BIO-04": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "ORT-02": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "ORT-05": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "ORT-06": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "ORT-10": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "ORT-14": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PED-01": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PED-03": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PED-03b": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PED-04": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "RAD-08": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "RAD-12": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "GER-02": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "GER-03": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "GER-05": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PER-01": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PER-03": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PER-13": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "PER-14": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "END-01": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": 0.222
+  },
+  "END-03": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "END-12": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-06": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-07": {
+   "durum": "KITAP_OA_BEKLEMEZ",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-08": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-09": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-11": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "CERR-00": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "RES-11": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  },
+  "RES-13": {
+   "durum": "KUNYE_ESLESMEDI",
+   "crossref_denendi": true,
+   "crossref_skor": null
+  }
+ },
+ "sayilar": {
+  "KAPALI_ERISIM_OZET_VAR": 49,
+  "KUNYE_ESLESMEDI": 23,
+  "KITAP_OA_BEKLEMEZ": 8
+ }
+}
