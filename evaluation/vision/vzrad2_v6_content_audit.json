@@ -1,0 +1,54 @@
+{
+ "kaynak": "rojannessari1/dental-vzrad2-yolo26 (Roboflow vzrad2 v6; data.yaml license: CC BY 4.0)",
+ "indirilen_utc": "2026-12-29T09:35:00Z",
+ "goruntu_sayisi": 8423,
+ "bolme_dagilimi": {
+  "train": 4772,
+  "valid": 2071,
+  "test": 1580
+ },
+ "siniflar_14": [
+  "Caries",
+  "Crown",
+  "Filling",
+  "Implant",
+  "Malaligned",
+  "Mandibular Canal",
+  "Missing teeth",
+  "Periapical lesion",
+  "Retained root",
+  "Root Canal Treatment",
+  "Root Piece",
+  "croen",
+  "impacted tooth",
+  "maxillary sinus"
+ ],
+ "kutu_sayilari_14sinif": {
+  "Caries": 6714,
+  "Crown": 7302,
+  "Filling": 28163,
+  "Implant": 1377,
+  "Malaligned": 10,
+  "Mandibular Canal": 621,
+  "Missing teeth": 2592,
+  "Periapical lesion": 4092,
+  "Retained root": 43,
+  "Root Canal Treatment": 12670,
+  "Root Piece": 2060,
+  "croen": 1,
+  "impacted tooth": 16362,
+  "maxillary sinus": 462
+ },
+ "sizinti_denetimi": {
+  "kilit_v1_564_kesisim": 192,
+  "kilit_v2_654_kesisim": 192,
+  "kural": "fail-closed — çakışan 192 görüntü (kaggle31 ailesi örtüşmesi) eğitimden DIŞLANIR",
+  "tam_manifest": "scripts/vzrad2/vzrad2_image_manifest.json (8.423 SHA-256; eğitim sonrası train manifest repoya işlenir)"
+ },
+ "temiz_katki_track_a_kilit_disi": {
+  "ENDO_POST": "+12314 kutu / 3201 dosya (Root Canal Treatment eşlemesi; mevcut ~1.880'e ~7x)",
+  "RESIDUAL_ROOT": "+1991 kutu / 683 dosya (Retained root 33 + Root Piece 1.958 kilit-dışı)",
+  "MANDIBULAR_CANAL_HELPER": "+600 kutu / 310 dosya"
+ },
+ "eslenmeyen_sınıflar": "Caries/Crown/Filling/Implant/Malaligned/Missing teeth/Periapical lesion/croen/impacted tooth/maxillary sinus — Track A karşılığı yok, eğitime ALINMAZ"
+}
