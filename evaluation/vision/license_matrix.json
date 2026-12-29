@@ -1,19 +1,19 @@
 {
  "schema": 1,
- "generated_utc": "2026-12-28T20:21:26Z",
+ "generated_utc": "2026-12-29T05:58:28Z",
  "team": "AI-MOTOR/10 Kaggle Vision",
- "order_reference": "#287 2026-12-28 teknik denetim §2 (eksik hedeflere veri teslimi) — 2026-12-29 yeni kaynak kaydı",
+ "order_reference": "#287 2026-12-27 koordinasyon müdahalesi, Ekip 10 madde 4",
  "policy": {
   "commercial_training_pool": "Only license_lane=commercial_ok sources (CC0/Apache-2.0/CC-BY-4.0 observed at the primary artifact) may back the commercial candidate training pool.",
   "research_test_track": "NC/share-alike or unknown-license sources are research/test only and must never silently back a commercial production motor.",
   "no_silent_growth": "New automatic sources require an explicit allowlist decision in tests/test_training_sources.py; growth is tested, not assumed."
  },
  "counts": {
-  "total_sources": 64,
+  "total_sources": 73,
   "automatic_transport": 8,
   "commercial_pool": 6,
   "research_test_track": 2,
-  "non_automatic": 56
+  "non_automatic": 65
  },
  "sources": [
   {
@@ -45,7 +45,7 @@
    "modality": "DENTAL_XRAY",
    "automatic_transport": false,
    "license_observed": "not observed at artifact",
-   "license_lane": "unknown",
+   "license_lane": "commercial_ok",
    "pool": "non_automatic",
    "locator": "https://universe.roboflow.com/x-f3gb6/rvg-v1"
   },
@@ -56,7 +56,7 @@
    "modality": "DENTAL_XRAY",
    "automatic_transport": false,
    "license_observed": "not observed at artifact",
-   "license_lane": "unknown",
+   "license_lane": "commercial_ok",
    "pool": "non_automatic",
    "locator": "https://universe.roboflow.com/dental-xray-analysis/caries-tsrca-jmwwl"
   },
@@ -154,10 +154,32 @@
    "acquisition_layer": "downloadable_after_manual_fetch",
    "modality": "PANORAMIC",
    "automatic_transport": false,
-   "license_observed": "CC BY 4.0 (page v3 live + 17,004/17,004 XML SHA-256 verified 2026-12-29)",
+   "license_observed": "not observed at artifact",
    "license_lane": "commercial_ok",
    "pool": "non_automatic",
    "locator": "https://data.mendeley.com/datasets/kx52tk2ddj"
+  },
+  {
+   "key": "implant_system_300",
+   "access": "public_mendeley_verified",
+   "acquisition_layer": "unclassified",
+   "modality": "PERIAPICAL",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/2ghjcpwphd"
+  },
+  {
+   "key": "apico_715",
+   "access": "public_mendeley_verified",
+   "acquisition_layer": "unclassified",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://data.mendeley.com/datasets/9d8mcyp284"
   },
   {
    "key": "oral_mamba_3365",
@@ -699,26 +721,103 @@
    "locator": "mohamedgobara/oral-lesions-malignancy-detection-dataset"
   },
   {
-   "key": "implant_system_300",
-   "access": "public_mendeley_verified",
-   "acquisition_layer": "unattended_downloadable_verified",
-   "modality": "PERIAPICAL",
-   "automatic_transport": false,
-   "license_observed": "CC BY 4.0 (dataset page + 607/607 files SHA-256 verified 2026-12-29)",
-   "license_lane": "commercial_ok",
-   "pool": "non_automatic",
-   "locator": "https://data.mendeley.com/datasets/2ghjcpwphd"
-  },
-  {
-   "key": "apico_715",
-   "access": "public_mendeley_verified",
-   "acquisition_layer": "unattended_downloadable_verified",
+   "key": "roboflow_panoramic31_mirror",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
    "modality": "PANORAMIC",
    "automatic_transport": false,
-   "license_observed": "CC BY 4.0 (dataset page + zip SHA-256 verified 2026-12-29)",
+   "license_observed": "not observed at artifact",
    "license_lane": "commercial_ok",
    "pool": "non_automatic",
-   "locator": "https://data.mendeley.com/datasets/9d8mcyp284"
+   "locator": "https://universe.roboflow.com/saadfyp/dental-x-ray-panoramic-dataset-ewhpw"
+  },
+  {
+   "key": "roboflow_resorption_pano60",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "DENTAL_XRAY",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/prime-snf1v/step-1-o18pv"
+  },
+  {
+   "key": "roboflow_resorption_pano60b",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "DENTAL_XRAY",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/blah-uj3y7/tooth-yfze6"
+  },
+  {
+   "key": "roboflow_rvg_dadad2800",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "DENTAL_XRAY",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/arshs-workspace414141/dadad-rvg"
+  },
+  {
+   "key": "roboflow_rgbteeth2500",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/cv-v0ynj/rgb-teeth"
+  },
+  {
+   "key": "roboflow_oral_lesion195",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/framejframej-1-krvqf/oral-lesion-s57sl"
+  },
+  {
+   "key": "roboflow_intraoral_scanner5758",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "INTRAORAL_PHOTO",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/intraoral-scanner-vgggs/intra-oral-scanner-r4xwu"
+  },
+  {
+   "key": "roboflow_opg_cfi1300",
+   "access": "public_dataset_export_required",
+   "acquisition_layer": "export_via_provider_ui_required",
+   "modality": "PANORAMIC",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "commercial_ok",
+   "pool": "non_automatic",
+   "locator": "https://universe.roboflow.com/opg-unbmz/dental-radiography"
+  },
+  {
+   "key": "zenodo_tmj_us_142",
+   "access": "gated_manual_approval",
+   "acquisition_layer": "gated_manual_approval",
+   "modality": "ULTRASOUND",
+   "automatic_transport": false,
+   "license_observed": "not observed at artifact",
+   "license_lane": "research_only",
+   "pool": "non_automatic",
+   "locator": "https://zenodo.org/records/14760859"
   }
  ]
 }

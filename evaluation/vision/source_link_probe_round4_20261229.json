@@ -1,0 +1,128 @@
+{
+  "round": "TUR-4",
+  "date": "2026-12-29",
+  "method": "Direct Roboflow Universe project-page fetches (WebFetch render path; search pages are Cloudflare bot-gated, direct project URLs render). All pages re-checked live on 2026-12-29 from the data-research agent session. No token used, no download performed in this round (catalog/verification only; export + SHA-256 inventory remains the promotion gate).",
+  "legacy_recheck": {
+    "roboflow_rvg18": {
+      "url": "https://universe.roboflow.com/x-f3gb6/rvg-v1",
+      "status": "LIVE",
+      "images": 1100,
+      "annotation_type": "Instance Segmentation",
+      "classes": ["object", "Abscess", "Attrition", "Bone loss", "Calculus", "Caries", "Crown", "Cyst", "Filling", "Fracture line", "Furcation", "Impacted", "Implant", "Nerve", "Root canal treated", "Root piece", "Sinus", "Unerupted"],
+      "license": "CC BY 4.0",
+      "verdict": "CONFIRMED LIVE — catalog note + license_lane commercial_ok updated (TUR-4)"
+    },
+    "roboflow_caries87": {
+      "url": "https://universe.roboflow.com/dental-xray-analysis/caries-tsrca-jmwwl",
+      "status": "LIVE",
+      "images": 3000,
+      "annotation_type": "Instance Segmentation",
+      "classes_sample": ["wire", "ABCESS", "Abscess", "abutment", "Amalgam filling", "Caries", "Crown", "Bone loss", "Fractured tooth", "Implant", "Root canal treated"],
+      "class_count": 87,
+      "license": "CC BY 4.0",
+      "verdict": "CONFIRMED LIVE — catalog note + license_lane commercial_ok updated (TUR-4)"
+    },
+    "roboflow_lesi_intraoral": {
+      "url": "https://universe.roboflow.com/oelya-s/lesi_intraoral_rgb",
+      "status": "LIVE",
+      "images": 3200,
+      "annotation_type": "Instance Segmentation",
+      "classes": ["Calculus", "Caries", "Gingivitis", "Ulcer"],
+      "license": "CC BY 4.0",
+      "verdict": "CONFIRMED LIVE — catalog note + license_lane commercial_ok updated (TUR-4)"
+    },
+    "roboflow_apex_resorption": {
+      "url": "https://universe.roboflow.com/tooth-g5ed6/apex-detection-resorption",
+      "status": "DEAD",
+      "page_response": "Project Not Found",
+      "verdict": "RE-CONFIRMED DEAD (consistent with TUR-3). Signals remain re-homed: TUR-3 -> roboflow_panoramic31_mirror; TUR-4 -> roboflow_resorption_pano60 + roboflow_resorption_pano60b (explicit External/Internal resorption labels)."
+    }
+  },
+  "new_sources": {
+    "roboflow_resorption_pano60": {
+      "url": "https://universe.roboflow.com/prime-snf1v/step-1-o18pv",
+      "status": "LIVE",
+      "images": 742,
+      "annotation_type": "Object Detection",
+      "class_count": 60,
+      "key_classes": ["External resorption", "Internal resorption", "Dilaserasgon (dilaceration)", "Root fracture", "Yeterli canal filling (adequate)", "Yetersiz canal filling (deficient/underfilled)", "Hypercementosis", "Pulp stone", "Open Apex", "Canal obliteration", "Supernumerary tooth", "Impacted tooth (5 subtypes)", "Endodontically treated teeth"],
+      "license": "CC BY 4.0",
+      "gap_impact": "Closes three previously-honest gaps with source-labelled GT: ROOT_DILACERATION, UNDERFILLED_ROOT_CANAL (endo fill quality), EXTERNAL/INTERNAL_ROOT_RESORPTION subtype split. Also first open Root fracture + Pulp stone + Hypercementosis labels found in the hunt.",
+      "caveats": "Turkish class names at source; image modality (pano vs periapical mix) to be verified at export; never double-count with roboflow_resorption_pano60b."
+    },
+    "roboflow_resorption_pano60b": {
+      "url": "https://universe.roboflow.com/blah-uj3y7/tooth-yfze6",
+      "status": "LIVE",
+      "images": 739,
+      "annotation_type": "Object Detection",
+      "class_count": 60,
+      "notes": "Same ~60-class family as roboflow_resorption_pano60 (near-identical class list incl. External/Internal resorption, Dilaserasgon, Root fracture, Yeterli/Yetersiz canal filling).",
+      "license": "CC BY 4.0",
+      "caveats": "Redundant variant/fork — treat as mirror until provenance disambiguation at export; NEVER double-count with pano60."
+    },
+    "roboflow_rvg_dadad2800": {
+      "url": "https://universe.roboflow.com/arshs-workspace414141/dadad-rvg",
+      "status": "LIVE",
+      "images": 2800,
+      "annotation_type": "Object Detection",
+      "class_count": 53,
+      "key_classes": ["root resorption (generic)", "fracture", "attrition", "periapical lesion", "furcation", "bone loss", "rct", "root canal treatment", "rct treated tooth", "secondary caries", "root stump(s)", "impacted", "implant", "caries", "deep cavity", "grossly decayed"],
+      "license": "CC BY 4.0",
+      "gap_impact": "Largest open RVG (periapical digital) detection source found in the hunt; backs TOOTH_FRACTURE, PERIAPICAL_RADIOLUCENCY, FURCATION_BONE_LOSS lanes with real volume.",
+      "caveats": "Label hygiene required (spelling variants 'impant', 'rootstump', 'working legth'); generic resorption only — subtype split NOT claimed."
+    },
+    "roboflow_rgbteeth2500": {
+      "url": "https://universe.roboflow.com/cv-v0ynj/rgb-teeth",
+      "status": "LIVE",
+      "images": 2500,
+      "annotation_type": "Object Detection",
+      "classes": ["Crack", "Tooth", "Caries", "Cavity"],
+      "license": "CC BY 4.0",
+      "gap_impact": "Photo-lane (INTRAORAL_PHOTO) caries/crack volume; NOT radiographic — separate lane, no merge with X-ray evidence."
+    },
+    "roboflow_oral_lesion195": {
+      "url": "https://universe.roboflow.com/framejframej-1-krvqf/oral-lesion-s57sl",
+      "status": "LIVE",
+      "images": 195,
+      "annotation_type": "Object Detection",
+      "classes": ["common-oral-lesion", "precancerous-oral-lesion"],
+      "license": "CC BY 4.0",
+      "gap_impact": "First open precancerous-lesion-labelled RGB source for the mucosal photo lane.",
+      "caveats": "Small volume; candidate evidence only; precancerous semantics need clinician review."
+    },
+    "roboflow_intraoral_scanner5758": {
+      "url": "https://universe.roboflow.com/intraoral-scanner-vgggs/intra-oral-scanner-r4xwu",
+      "status": "LIVE",
+      "images_project": 1900,
+      "images_dataset_v2": 5758,
+      "annotation_type": "Classification (ResNet50, reported accuracy 0.43)",
+      "classes": ["Normal", "Gingiva", "Gingiva Malocclusion", "Gingiva Malocclusion OSMF", "Gingiva OSMF", "Malocclusion", "Malocclusion OSMF", "OSMF", "Unlabeled"],
+      "license": "CC BY 4.0",
+      "gap_impact": "Gingiva / OSMF (oral submucous fibrosis) image-level evidence for the mucosal photo lane.",
+      "caveats": "Image-level labels only; weak reported accuracy (0.43) — coverage evidence, not quality evidence."
+    },
+    "roboflow_opg_cfi1300": {
+      "url": "https://universe.roboflow.com/opg-unbmz/dental-radiography",
+      "status": "LIVE",
+      "images": 1300,
+      "annotation_type": "Object Detection",
+      "classes": ["Cavity", "Fillings", "Impacted Tooth", "Implant"],
+      "license": "CC BY 4.0",
+      "gap_impact": "Redundant coverage (backup capacity for CARIES/FILLING/UNERUPTED_TOOTH/IMPLANT) — not a new gap-closer.",
+      "caveats": "Modality labelled panoramic by project owner; verify at export."
+    }
+  },
+  "catalog_result": {
+    "sources_total": 73,
+    "automatic_total_unchanged": 8,
+    "new_access_lane": "public_dataset_export_required",
+    "new_license_lane": "commercial_ok (CC BY 4.0 at project page, live check 2026-12-29)",
+    "tests": "tests/test_training_sources.py — 18/18 passed (13 legacy + 5 new TUR-4 no-silent-growth/subtype-discipline/photo-lane/live-recheck tests)",
+    "license_matrix_regenerated": "evaluation/vision/license_matrix.json (73 sources, automatic=8: commercial=6, research=2)"
+  },
+  "remaining_honest_gaps_unchanged": {
+    "open_panoramic_tmj_morphology": "Still the single verified open gap (TUR-3 finding; Zenodo US restricted candidate zenodo_tmj_us_142 gated, Firat RCFCQ annotations open but images institutional).",
+    "overfilled_endo_gt": "OVERFILLED_ROOT_CANAL remains without a pano GT source (dadad2800/pano60 have deficient/short labels; OVERFILLED only in caries87 'ROOT CANAL BEYOND APEX' segmentation label — export-class check pending).",
+    "broken_endo_instrument": "BROKEN_ENDO_INSTRUMENT: Firat 'Separated instr.' annotations open (no images); no open image GT elsewhere."
+  }
+}

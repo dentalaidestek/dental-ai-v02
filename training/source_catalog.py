@@ -61,7 +61,14 @@ SOURCES = {
             "UNERUPTED_TOOTH", "CALCULUS", "TOOTH_FRACTURE", "FURCATION_BONE_LOSS",
             "RESIDUAL_ROOT", "BONE_LOSS_GENERIC", "CYST_HELPER", "SINUS_HELPER",
         ),
-        note="1.1k-image, 18-class instance-segmentation dataset. No public best.pt confirmed.",
+        note=(
+            "1.1k-image, 18-class instance-segmentation dataset. No public best.pt confirmed. "
+            "TUR-4 live re-check 2026-12-29: project page reachable; 1.1k images, 18 classes "
+            "(Abscess, Attrition, Bone loss, Calculus, Caries, Crown, Cyst, Filling, Fracture "
+            "line, Furcation, Impacted, Implant, Nerve, Root canal treated, Root piece, Sinus, "
+            "Unerupted), instance segmentation, CC BY 4.0, public — CONFIRMED LIVE."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
     ),
     "roboflow_caries87": TrainingSource(
         key="roboflow_caries87",
@@ -73,7 +80,13 @@ SOURCES = {
             "UNDERFILLED_ROOT_CANAL", "OVERFILLED_ROOT_CANAL", "VERTICAL_BONE_LOSS",
             "PRIMARY_TOOTH_HELPER", "ENDO_POST", "CONDYLE_HELPER", "SINUS_HELPER",
         ),
-        note="3k-image, 87-label instance-segmentation source; exact labels include SHORTENED RCT, ROOT CANAL BEYOND APEX, Unerupted, Calculus and VERTICAL BONE LOSS.",
+        note=(
+            "3k-image, 87-label instance-segmentation source; exact labels include SHORTENED "
+            "RCT, ROOT CANAL BEYOND APEX, Unerupted, Calculus and VERTICAL BONE LOSS. "
+            "TUR-4 live re-check 2026-12-29: project page reachable; 3,000 images, 87 classes, "
+            "instance segmentation, CC BY 4.0, public — CONFIRMED LIVE."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
     ),
     "roboflow_apex_resorption": TrainingSource(
         key="roboflow_apex_resorption",
@@ -87,7 +100,12 @@ SOURCES = {
             "INTERNAL_ROOT_RESORPTION. Local checkpoint SHA and panoramic-only suitability "
             "must be verified before runtime use. 2026-12-29: project page returns "
             "'Proje Bulunamadı' — likely removed; do not rely on this source until reconfirmed. "
-            "TUR-3 COZUM 2026-12-29: signals re-homed to live mirror 'roboflow_panoramic31_mirror' (explicit Root resorption + impacted tooth classes, CC BY 4.0 at project page); entry kept for audit history per test contract."
+            "TUR-3 COZUM 2026-12-29: signals re-homed to live mirror 'roboflow_panoramic31_mirror' "
+            "(explicit Root resorption + impacted tooth classes, CC BY 4.0 at project page). "
+            "TUR-4 COZUM 2026-12-29: two further live sources with EXPLICIT subtype labels added — "
+            "'roboflow_resorption_pano60' + '..._pano60b' ('External resorption' AND 'Internal "
+            "resorption' as distinct classes, plus Dilaceration, Root fracture, Yeterli/Yetersiz "
+            "canal filling). Entry kept for audit history per test contract."
         ),
     ),
     "roboflow_lamina_pdl": TrainingSource(
@@ -223,7 +241,14 @@ SOURCES = {
         locator="https://universe.roboflow.com/oelya-s/lesi_intraoral_rgb",
         modality="INTRAORAL_PHOTO",
         target_signals=("VISIBLE_CARIES","CALCULUS","GINGIVAL_INFLAMMATION","ORAL_ULCER_CANDIDATE"),
-        note="2026 Roboflow instance-segmentation dataset, CC BY 4.0. Classes include Calculus, Caries, Gingivitis and Ulcer. Verify export/version and class counts before locked-test use.",
+        note=(
+            "2026 Roboflow instance-segmentation dataset, CC BY 4.0. Classes include Calculus, "
+            "Caries, Gingivitis and Ulcer. Verify export/version and class counts before "
+            "locked-test use. TUR-4 live re-check 2026-12-29: page reachable; 3.2k images, "
+            "4 classes (Calculus, Caries, Gingivitis, Ulcer), instance segmentation, CC BY 4.0, "
+            "public — CONFIRMED LIVE."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
     ),
     "brar_pan_periodontal": TrainingSource(
         key="brar_pan_periodontal",
@@ -732,6 +757,131 @@ SOURCES = {
             "EXTERNAL/INTERNAL subtypes."
         ),
         license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29)
+    ),
+    "roboflow_resorption_pano60": TrainingSource(
+        key="roboflow_resorption_pano60",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/prime-snf1v/step-1-o18pv",
+        modality="DENTAL_XRAY",
+        target_signals=(
+            "EXTERNAL_ROOT_RESORPTION", "INTERNAL_ROOT_RESORPTION", "ROOT_DILACERATION",
+            "ROOT_FRACTURE", "UNDERFILLED_ROOT_CANAL", "UNERUPTED_TOOTH",
+            "ROOT_CANAL_TREATED", "SUPERNUMERARY_TOOTH", "CALCULUS",
+        ),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, 742 images, object detection, "
+            "~60 classes with EXPLICIT 'External resorption' AND 'Internal resorption' as "
+            "distinct labels (real subtype GT — unlike generic mirrors, the subtype split here "
+            "is source-labelled, not inferred), plus 'Dilaserasgon' (dilaceration), 'Root "
+            "fracture', 'Yeterli canal filling' (adequate) / 'Yetersiz canal filling' "
+            "(deficient/underfilled), Hypercementosis, Pulp stone, Open Apex, 5 impacted-tooth "
+            "subtypes. Covers three previously-honest gaps: ROOT_DILACERATION, endo fill "
+            "quality (UNDERFILLED), explicit resorption subtypes. Turkish class names at "
+            "source; export + exact-image-modality check required before any use; no "
+            "double-count with roboflow_resorption_pano60b (same-family variant)."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_resorption_pano60b": TrainingSource(
+        key="roboflow_resorption_pano60b",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/blah-uj3y7/tooth-yfze6",
+        modality="DENTAL_XRAY",
+        target_signals=(
+            "EXTERNAL_ROOT_RESORPTION", "INTERNAL_ROOT_RESORPTION", "ROOT_DILACERATION",
+            "ROOT_FRACTURE", "UNDERFILLED_ROOT_CANAL", "UNERUPTED_TOOTH",
+            "ROOT_CANAL_TREATED", "SUPERNUMERARY_TOOTH", "CALCULUS",
+        ),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, 739 images, object detection, "
+            "same ~60-class family as roboflow_resorption_pano60 (external fork/variant — "
+            "class list near-identical incl. External/Internal resorption, Dilaceration, Root "
+            "fracture, Yeterli/Yetersiz canal filling). NEVER double-count with "
+            "roboflow_resorption_pano60; treat as redundant mirror until provenance "
+            "disambiguation at export time."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_rvg_dadad2800": TrainingSource(
+        key="roboflow_rvg_dadad2800",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/arshs-workspace414141/dadad-rvg",
+        modality="DENTAL_XRAY",
+        target_signals=(
+            "ROOT_RESORPTION_GENERIC", "TOOTH_FRACTURE", "PERIAPICAL_RADIOLUCENCY",
+            "FURCATION_BONE_LOSS", "ROOT_CANAL_TREATED", "ENDO_POST", "CARIES",
+            "DEEP_CARIES", "CALCULUS", "IMPLANT", "RESIDUAL_ROOT", "UNERUPTED_TOOTH",
+        ),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, 2.8k RVG (periapical digital) "
+            "images, object detection, 53 raw classes incl. 'root resorption', 'fracture', "
+            "'periapical lesion', 'furcation', 'bone loss', 'rct'/'root canal treatment', "
+            "'rct treated tooth', 'secondary caries', 'root stump(s)', 'impacted', 'implant'. "
+            "Label hygiene required at export (spelling variants: 'impant', 'rootstump', "
+            "'working legth'). Research candidate until export/version/class-count check; "
+            "do not split generic resorption into subtypes (source label is generic)."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_rgbteeth2500": TrainingSource(
+        key="roboflow_rgbteeth2500",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/cv-v0ynj/rgb-teeth",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("VISIBLE_CARIES", "CARIES", "TOOTH_FRACTURE"),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, 2.5k RGB intraoral photo "
+            "images, object detection, 4 classes (Crack, Tooth, Caries, Cavity). Photo-lane "
+            "caries/crack evidence — NOT radiographic; do not merge with X-ray lanes; "
+            "photo-crack is a visible-surface finding, treat 'TOOTH_FRACTURE' as "
+            "photo-candidate only pending clinical review."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_oral_lesion195": TrainingSource(
+        key="roboflow_oral_lesion195",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/framejframej-1-krvqf/oral-lesion-s57sl",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, 195 images, object detection, "
+            "2 classes ('common-oral-lesion', 'precancerous-oral-lesion'). First open "
+            "precancerous-lesion-labeled RGB source for the mucosal-lesion photo lane; "
+            "small volume — candidate evidence only, not pass evidence. Precancerous label "
+            "semantics (source's clinical basis) must be reviewed by a clinician before use."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_intraoral_scanner5758": TrainingSource(
+        key="roboflow_intraoral_scanner5758",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/intraoral-scanner-vgggs/intra-oral-scanner-r4xwu",
+        modality="INTRAORAL_PHOTO",
+        target_signals=("GINGIVAL_INFLAMMATION", "ORAL_MUCOSAL_LESION_CANDIDATE"),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project; classification (ResNet50, "
+            "reported accuracy 0.43 — weak, honesty recorded); project page 1.9k images / "
+            "dataset v2 5,758 images; 9 classes incl. Normal, Gingiva, Gingiva Malocclusion, "
+            "Gingiva OSMF, Malocclusion, OSMF (oral submucous fibrosis). Image-level labels "
+            "only (no boxes); gingiva/OSMF classes map to mucosal photo lane as candidates. "
+            "Weak classifier accuracy — evidence-of-coverage only, not quality evidence."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
+    ),
+    "roboflow_opg_cfi1300": TrainingSource(
+        key="roboflow_opg_cfi1300",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/opg-unbmz/dental-radiography",
+        modality="PANORAMIC",
+        target_signals=("CARIES", "FILLING", "UNERUPTED_TOOTH", "IMPLANT"),
+        note=(
+            "TUR-4 2026-12-29: live-verified CC BY 4.0 project, ~1.3k images, object "
+            "detection, 4 classes (Cavity, Fillings, Impacted Tooth, Implant). Redundant "
+            "coverage for already-covered targets — capacity/CARIES backup, not a new "
+            "gap-closer; modality labelled by project owner as panoramic (verify at export)."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29, TUR-4)
     ),
     "zenodo_tmj_us_142": TrainingSource(
         key="zenodo_tmj_us_142",
