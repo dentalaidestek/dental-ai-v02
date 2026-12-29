@@ -86,7 +86,8 @@ SOURCES = {
             "Do not split generic/resorbed-apex evidence into EXTERNAL_ROOT_RESORPTION or "
             "INTERNAL_ROOT_RESORPTION. Local checkpoint SHA and panoramic-only suitability "
             "must be verified before runtime use. 2026-12-29: project page returns "
-            "'Proje Bulunamadı' — likely removed; do not rely on this source until reconfirmed."
+            "'Proje Bulunamadı' — likely removed; do not rely on this source until reconfirmed. "
+            "TUR-3 COZUM 2026-12-29: signals re-homed to live mirror 'roboflow_panoramic31_mirror' (explicit Root resorption + impacted tooth classes, CC BY 4.0 at project page); entry kept for audit history per test contract."
         ),
     ),
     "roboflow_lamina_pdl": TrainingSource(
@@ -122,7 +123,7 @@ SOURCES = {
         note=(
             "TMJ morphology research candidate. Class names such as FLATTENED must not be "
             "mapped directly to CONDYLAR_FLATTENING until anatomy/class-code semantics and "
-            "panoramic applicability are independently verified."
+            "panoramic applicability are independently verified. 2026-12-29 TUR-3 link probe: project unreachable. VERIFIED GAP: no open panoramic TMJ-morphology dataset exists today (Choi 2025 3,908 imgs private; Abd Elaziz 2024 3,000 imgs private; Kim 2020 private; scidb TMJ-OD3D 404). Nearest live candidates: zenodo_tmj_us_142 (restricted access) and the CONDYLE_HELPER class of live roboflow_caries87."
         ),
     ),
     "prad_periapical": TrainingSource(
@@ -190,7 +191,7 @@ SOURCES = {
         locator="https://doi.org/10.1186/s12903-024-05072-1",
         modality="INTRAORAL_PHOTO",
         target_signals=("VISIBLE_CARIES","CALCULUS","GINGIVAL_INFLAMMATION"),
-        note="3,365 oral endoscopy images with lesion segmentation for caries, supragingival calculus and gingivitis; annotations reviewed by calibrated clinicians. Download artifact/license must be verified before automatic use.",
+        note="3,365 oral endoscopy images with lesion segmentation for caries, supragingival calculus and gingivitis; annotations reviewed by calibrated clinicians. Download artifact/license must be verified before automatic use. 2026-12-29 TUR-3: DOI unresolvable — signals re-homed to existing live 'oral_diseases_attached' (salmansajid05/oral-diseases, 15.4k files: Caries/Calculus/Gingivitis + YOLO-annotated subset; all three target signals covered).",
     ),
     "rct_pearl": TrainingSource(
         key="rct_pearl",
@@ -286,7 +287,7 @@ SOURCES = {
         locator="https://doi.org/10.1038/s41597-025-05243-3",
         modality="BITEWING",
         target_signals=("CARIES",),
-        note="2025 bitewing caries dataset described in Scientific Data; use the primary linked repository only after confirming downloadable files, license, patient grouping and annotation format.",
+        note="2025 bitewing caries dataset described in Scientific Data; use the primary linked repository only after confirming downloadable files, license, patient grouping and annotation format. 2026-12-29 TUR-3: DOI unresolvable — replaced by existing live 'bitewing_caries_100_multiannotator' (Mendeley 4fbdxs7s7w, 100 bitewings, COCO boxes by 8 dentists, CC BY-NC 3.0).",
     ),
     "periapical_endo_perio_534": TrainingSource(
         key="periapical_endo_perio_534",
@@ -361,7 +362,7 @@ SOURCES = {
             "UNERUPTED_TOOTH", "FURCATION_BONE_LOSS", "ENDO_POST", "VERTICAL_BONE_LOSS",
             "HORIZONTAL_BONE_LOSS", "MAXILLARY_SINUS_ABNORMALITY", "TMJ_ABNORMALITY",
         ),
-        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks. 2026-12-29: HF dataset page returns 404 to unauthenticated probes (previously 429); consistent with gated access or removal — verify from an authenticated browser session before any plan.",
+        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks. 2026-12-29: HF dataset page returns 404 to unauthenticated probes (previously 429); consistent with gated access or removal — verify from an authenticated browser session before any plan. 2026-12-29 TUR-3: gated bekliyor ama sinyal kaybi YOK — UNERUPTED_TOOTH/FURCATION_BONE_LOSS/ENDO_POST/BONE_LOSS kaggle31 + zenodo14 + roboflow_panoramic31_mirror ile, MAXILLARY_SINUS_ABNORMALITY ayni aynin 'maxillary sinus' sinifiyla kapsanmis.",
     ),
 
     # --- 80x80 continuation line: mounted Kaggle inputs (verified live 2026-12-27) ---
@@ -639,7 +640,7 @@ SOURCES = {
         note=(
             "AKUDENTAL (Akdeniz Univ.): 333 panoramic radiographs with instance-level polygon "
             "segmentation/numbering. Publicly available for NON-COMMERCIAL academic research "
-            "(article terms). GitHub link in publication."
+            "(article terms). GitHub link in publication. 2026-12-29 TUR-3: DOI unresolvable — replaced by existing live sources: 'opg_seg_numbering' (Zenodo 10538750, exact TOOTH_SEGMENTATION_HELPER + FDI_HELPER match, CC BY 4.0) + 'dentex_zenodo_2023' (FDI quadrant-enumeration-diagnosis)."
         ),
         license_lane="research_only",
     ),
@@ -715,6 +716,39 @@ SOURCES = {
         target_signals=("ORAL_MUCOSAL_LESION_CANDIDATE",),
         note="Oral lesions malignancy color images, 90,698,249 bytes, Apache 2.0 (2026-12-27 API check). malignant/benign folders map to ORAL_MUCOSAL_LESION_CANDIDATE only; never a definitive malignancy claim.",
         license_lane="commercial_ok",  # Apache 2.0 (live check 2026-12-27)
+    ),
+    "roboflow_panoramic31_mirror": TrainingSource(
+        key="roboflow_panoramic31_mirror",
+        access="public_dataset_export_required",
+        locator="https://universe.roboflow.com/saadfyp/dental-x-ray-panoramic-dataset-ewhpw",
+        modality="PANORAMIC",
+        target_signals=("UNERUPTED_TOOTH", "ROOT_RESORPTION_GENERIC"),
+        note=(
+            "TUR-3 REPLACEMENT for roboflow_apex_resorption (project removed, 2026-12-29). "
+            "Live Roboflow universe mirror (~14k images, 31 classes) with explicit 'Root "
+            "resorption', 'impacted tooth', 'Retained root', 'Root Piece' labels; same "
+            "31-class family as kaggle31 — never double-count with kaggle31. Export required; "
+            "CC BY 4.0 at the project page. Do not split generic resorption into "
+            "EXTERNAL/INTERNAL subtypes."
+        ),
+        license_lane="commercial_ok",  # CC BY 4.0 (live check 2026-12-29)
+    ),
+    "zenodo_tmj_us_142": TrainingSource(
+        key="zenodo_tmj_us_142",
+        access="gated_manual_approval",
+        locator="https://zenodo.org/records/14760859",
+        modality="ULTRASOUND",
+        target_signals=("TMJ_MORPHOLOGY_HELPER",),
+        note=(
+            "TUR-3: nearest live TMJ source after roboflow_tmj_morphology removal "
+            "(2026-12-29). 142 high-resolution TMJ ultrasound images with condyle / joint "
+            "space / glenoid fossa segmentation (107 train + 35 test, GE Versana Premier "
+            "8-18 MHz probe). CC BY-NC 4.0 BUT files restricted: login + access request "
+            "required. VERIFIED GAP: no open panoramic TMJ-morphology dataset exists today. "
+            "TMJ_MORPHOLOGY_HELPER stays research-only; never map to CONDYLAR_FLATTENING / "
+            "CONDYLAR_EROSION without panoramic evidence."
+        ),
+        license_lane="research_only",  # CC BY-NC 4.0, files restricted (2026-12-29)
     ),
 }
 
