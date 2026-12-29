@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "kernel": "cihanakak47/dentalai-vision48-specialists-eval-v4",
+ "version": 1,
+ "status": "complete",
+ "downloaded_utc": "2026-12-29T08:40:00Z",
+ "files": {
+  "kaggle_specialists_eval_v4_results.json": {
+   "sha256": "6161a7c4e98f6e36530c6ce98352492674a190f0fae3ceae8a7ac976771602e1",
+   "bytes": 14426
+  },
+  "kaggle_specialists_eval_v4_artifacts_sha256.json": {
+   "sha256": "db0a0889d873ff6610477847be224134beb62b4c88df4177a7f70a73033934f5",
+   "bytes": 184
+  }
+ },
+ "artifact": {
+  "name": "dentalai_eval_v3_artifact.zip",
+  "sha256": "8c446f48d17abef6315fbf1c1e9d3c74bc751061d75979075b2c4b8120ba89ef",
+  "bytes": 19208288
+ }
+}
