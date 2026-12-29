@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "created_utc": "2026-12-29T18:46:10Z",
+ "sha256": {
+  "kaggle_specialists_pai_v2_training_verdict.json": "ef66f4f3794e9250f4588b0ae2bb38cd928a9e52deb7b710a2a8f15d57cde204",
+  "kaggle_specialists_pai_v2_manifest_summary.json": "b08333bfb86a3e85a5b8500681e89805e3ad241950ce9c18c6cc8fcd6d7d0987",
+  "kaggle_specialists_pai_v2_leakage_audit.json": "9a94efd94bc18bd0543aad4ac9e3fa29e2105795e2580a7276a3f0c6985cf4c6",
+  "kaggle_specialists_v5_training_manifest.json": "8c91cd60092e5b107f9a1963608b57b4a143508ea6354642ad077ff99a4f3482",
+  "kaggle_specialists_v5_leakage_audit.json": "a3cb133358dc69e68a4fbc0e9e7b7e2aa967b6c2a5eeda4f9fe030e7915ba6aa",
+  "kaggle_specialists_v5_apico_ood_pool.json": "6c16f9901575e96dcff17fea944256a140e35e49afcfaf2a75ad4693fdfc8f0a"
+ }
+}
