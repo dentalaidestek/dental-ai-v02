@@ -109,10 +109,15 @@ class ClinicalThinkingEngine:
         self.kb = kb or SemanticKB()
         self.reasoner = ClinicalReasoner(self.kb)
         # (c) katmanı için ön-hesap: hastalık kartı adı → içerik token kümesi.
-        # Meta-kartlar ("— Ayırıcı Tanı", "— Yönetim" ile biten ders kartları)
-        # HASTALIK değil semptom-dersleridir: aday havuzundan çıkarılır,
-        # kanıt katmanında zaten arama yoluyla bulunabilirler.
-        _META_TAIL = ("ayırtıcı tanı", "yönetim", "ayırıcı tanı")
+        # Meta-kartlar ("— Ayırıcı Tanı", "— Yönetim", "Endikasyonları" gibi
+        # ders/derleme kartları) HASTALIK değildir: aday havuzundan çıkarılır.
+        # Pilotta kanıtlandı (R0009/R0011 izlemleri): bu kartlar hipotez
+        # listesinde gürültü olarak LLM'i saptırıyor.
+        _META_TAIL = (
+            "ayırtıcı tanı", "yönetim", "ayırıcı tanı", "endikasyonları",
+            "endikasyonlar", "genel çerçeve", "diş hekimliğinde", "genel bakış",
+            "klinik uygulamalar", "general", "yaklaşım",
+        )
         self._card_tokens: dict[str, set[str]] = {}
         for d in self.kb.entities["diseases"]:
             nm = norm_tr(d["name"])
@@ -434,8 +439,15 @@ class ClinicalThinkingEngine:
         return trace
 
     # ------------------------------------------------------------------
-    def render_trace(self, trace: dict) -> str:
-        """İnsan-okunur düşünce izi (LLM katmanına bağlam olarak verilir)."""
+    def render_trace(self, trace: dict, kanit_only: bool = False) -> str:
+        """İnsan-okunur düşünce izi (LLM katmanına bağlam olarak verilir).
+
+        kanit_only=True → KANIT ODAKLI İZ: hipotez listesi (ADIM 2) ve
+        ayırım (ADIM 4) YAZILMAZ. Gerekçe (pilot n=10 A/B): hipotez
+        sıralamasının marjinal tanı katkısı 0 ve gürültülü adaylar LLM'i
+        saptırıyor (R0009 IgG4 vakası); kanıt birimleri + kalibrasyon ise
+        ölçülen değer katıyor. Kanıt-odaklı iz bu değeri korur, gürültüyü keser.
+        """
         L: list[str] = []
         s = trace["steps"]
         L.append("— DÜŞÜNCE İZİ (deterministik, kanıt zincirli) —")
@@ -443,14 +455,15 @@ class ClinicalThinkingEngine:
                  f"uzmanlık: {', '.join(s['1_anlama']['specialties'])}")
         for f in s["1_anlama"]["findings"][:6]:
             L.append(f"  • {f[:140]}")
-        L.append("ADIM 2 HİPOTEZLER:")
-        for h in s["2_hipotez"]:
-            L.append(f"  • {h['name']} (skor {h['score']}, {h['matched']} bulgu eşleşmesi)")
+        if not kanit_only:
+            L.append("ADIM 2 HİPOTEZLER:")
+            for h in s["2_hipotez"]:
+                L.append(f"  • {h['name']} (skor {h['score']}, {h['matched']} bulgu eşleşmesi)")
         L.append("ADIM 3 KANİT:")
         for hname, units in s["3_kanit"].items():
             for x in units:
-                L.append(f"  • [{hname}] {x['statement'][:150]} ({x['role']})")
-        if s["4_ayirim"]:
+                L.append(f"  • {x['statement'][:150]} ({x['role']})")
+        if not kanit_only and s["4_ayirim"]:
             d = s["4_ayirim"]
             L.append(f"ADIM 4 AYIRIM: {d['hypothesis_a']} vs {d['hypothesis_b']} "
                      f"(marj {d['score_margin']}, ayrılabilir: {d['separable']})")

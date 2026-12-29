@@ -195,3 +195,32 @@ def test_top_hypothesis_family_sanity(engine):
     names = " || ".join(h["name"].lower() for h in t["steps"]["2_hipotez"])
     assert any(k in names for k in ("periodont", "gingiv")), \
         f"perio ailesi adaylarda yok: {names[:200]}"
+
+
+# --------------------------------------------------------------------------
+# 7) Kanıt-odaklı iz (pilot A/B bulgusu: kanıt değerli, hipotez listesi gürültü)
+# --------------------------------------------------------------------------
+def test_kanit_only_render_omits_hypotheses(engine):
+    t = engine.think("Dişetinde kanama var", {"clinical_findings": ["dişeti kanaması"]})
+    r = engine.render_trace(t, kanit_only=True)
+    assert "ADIM 2" not in r, "kanit_only izde hipotez listesi OLMAMALI"
+    assert "ADIM 3" in r, "kanit_only izde kanıt birimleri OLMALI"
+    assert "ADIM 6" in r, "kanit_only izde kalibrasyon OLMALI"
+
+
+def test_kanit_only_still_deterministic(engine):
+    t = engine.think("Dişetinde kanama var", {"clinical_findings": ["dişeti kanaması"]})
+    a = engine.render_trace(t, kanit_only=True)
+    b = engine.render_trace(t, kanit_only=True)
+    assert a == b
+
+
+def test_meta_cards_extended_filter(engine):
+    """'Endikasyonları' ile biten ders kartları da aday havuzunda OLMAZ
+    (R0009/R0011 pilot gürültüsü)."""
+    t = engine.think("Ağrı var, tedavi gerekli",
+                     {"clinical_findings": ["ağrı", "şişlik"]})
+    for h in t["steps"]["2_hipotez"]:
+        assert not h["name"].endswith(("Endikasyonları", "Endikasyonlar",
+                                       "Klinik Uygulamalar", "Yaklaşım")), \
+            f"ders kartı aday oldu: {h['name']}"

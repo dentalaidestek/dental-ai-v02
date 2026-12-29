@@ -162,7 +162,8 @@ def phase_think(cases, out_path):
 
 
 def phase_answer(cases, out_path, tmp: Path, mode: str = "trace"):
-    """mode=trace → vaka + düşünce izi; mode=bare → yalnız vaka (kontrol)."""
+    """mode=trace → vaka + tam iz; kanit → kanıt-odaklı iz (hipotez listesiz);
+    bare → yalnız vaka (kontrol)."""
     done: set[tuple[str, str]] = set()
     if out_path.exists():
         for line in out_path.read_text(encoding="utf-8").splitlines():
@@ -189,17 +190,20 @@ def phase_answer(cases, out_path, tmp: Path, mode: str = "trace"):
             + json.dumps({"question": c["question"], "patient": c.get("patient"),
                           "input": c.get("input")}, ensure_ascii=False, indent=1)
         )
-        if mode == "trace":
+        if mode in ("trace", "kanit"):
             tr = trace_map.get(c["id"])
             if tr is None:
                 continue  # düşünce izi yoksa atla (önce think koş)
-            prompt += "\n\nDÜŞÜNCE İZİ (deterministik):\n" + tr["trace_render"]
-        ans = zai_chat(prompt, SYSTEM_PROMPT, tmp / f"ans_{c['id']}.json")
+            if mode == "kanit" and "trace_render_kanit" in tr:
+                prompt += "\n\nBİLGİ NOTLARI (deterministik, kaynaklı):\n" + tr["trace_render_kanit"]
+            else:
+                prompt += "\n\nDÜŞÜNCE İZİ (deterministik):\n" + tr["trace_render"]
+        ans = zai_chat(prompt, SYSTEM_PROMPT, tmp / f"ans_{c['id']}_{mode}.json")
         if not ans:
             ans = {"tani": "", "hata": "LLM_JSON_ALINAMADI"}
         ans["id"] = c["id"]
         ans["mode"] = mode
-        if mode == "trace":
+        if mode in ("trace", "kanit"):
             ans["trace_top"] = trace_map[c["id"]]["trace"]["top_hypothesis"]
             ans["trace_conf"] = trace_map[c["id"]]["trace"]["steps"]["6_kalibrasyon"]["score"]
         append_jsonl(out_path, ans)
@@ -253,7 +257,7 @@ def phase_judge(cases, out_path, tmp: Path):
     )
     n = 0
     for c in cases:
-        for mode in ("trace", "bare"):
+        for mode in ("trace", "kanit", "bare"):
             key = (c["id"], mode)
             if key in done or key not in ans_map:
                 continue
@@ -289,7 +293,7 @@ def phase_report(cases):
         print("Değerlendirme yok — önce judge fazı.")
         return
     rapor: dict = {"pilot_baz_mod_a_tam_pct": 14.3}
-    for mode in ("trace", "bare"):
+    for mode in ("trace", "kanit", "bare"):
         mv = [v for v in verdicts if v.get("mode", "trace") == mode]
         if not mv:
             continue
@@ -323,8 +327,8 @@ def main():
     ap.add_argument("--out-dir", default=str(RESULTS_DIR))
     ap.add_argument("--phase", default="all",
                     choices=["all", "think", "answer", "gold", "judge", "report"])
-    ap.add_argument("--mode", default="trace", choices=["trace", "bare"],
-                    help="answer fazı: trace=vaka+düşünce izi, bare=yalnız vaka (kontrol)")
+    ap.add_argument("--mode", default="trace", choices=["trace", "kanit", "bare"],
+                    help="answer fazı: trace=vaka+tam iz, kanit=kanıt-odaklı iz (hipotez listesiz), bare=yalnız vaka (kontrol)")
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
