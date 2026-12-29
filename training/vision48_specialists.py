@@ -61,6 +61,15 @@ MAP31 = {
 # apico_715 sınıf eşlemesi (v3 eğitim takviyesi — Ekip 10 protokolü 2026-12-29):
 # sınıf 0 = RCT diş → ENDO_POST (Track A sınıf 3); sınıf 1 = apikoektomi → karşılık yok.
 APICO_CLASS_MAP = {0: 3}
+
+# vzrad2-v6 sınıf eşlemesi (v5 eğitim takviyesi — 2026-12-29; kaynak: Roboflow vzrad2 v6,
+# Kaggle aynası rojannessari1/dental-vzrad2-yolo26, CC BY 4.0, 8.423 görüntü/14 sınıf).
+# Sınıf adları → Track A: Retained root(8)→RESIDUAL_ROOT · Root Piece(10)→RESIDUAL_ROOT ·
+# Root Canal Treatment(9)→ENDO_POST (apico_715 RCT eşlemesiyle aynı semantik; kaggle31'in
+# MAP31 dışı bıraktığı RCT etiketlerini kazandırır) · Mandibular Canal(5)→MANDIBULAR_CANAL_HELPER.
+# KALAN 10 SINIF (Caries/Crown/Filling/Implant/Malaligned/Missing teeth/Periapical lesion/
+# croen/impacted tooth/maxillary sinus) Track A'da karşılığı yok → eğitime ALINMAZ.
+VZRAD2_CLASS_MAP = {8: 0, 10: 0, 9: 3, 5: 6}
 NAMES31 = {
     0: "RESIDUAL_ROOT",
     1: "TOOTH_FRACTURE",
@@ -339,6 +348,116 @@ def prepare_apico(track_out: Path, *, holdout: set[str] | None = None, exclusion
     return stats
 
 
+def prepare_vzrad2(track_out: Path, *, holdout: set[str] | None = None, exclusions: list | None = None) -> dict:
+    """vzrad2-v6 (Roboflow vzrad2 v6, CC BY 4.0; Kaggle aynası rojannessari1/dental-vzrad2-yolo26).
+
+    Track A v5 eğitim takviyesi (2026-12-29 sahibi 'doğruluk oranları artsın' emri;
+    Ekip 10 kuyruğundaki 'vzrad2-v6 ile Track A zenginleştirme' maddesi):
+    - Retained root + Root Piece → RESIDUAL_ROOT; Root Canal Treatment → ENDO_POST
+      (apico_715 RCT eşlemesiyle aynı semantik); Mandibular Canal → MANDIBULAR_CANAL_HELPER.
+    - Kalan 10 sınıf Track A'da karşılığı yok → eğitime ALINMAZ (dürüst kayıt).
+    - Görüntüler kaggle31 ailesiyle AYNI → kilitli havuz hash dışlaması ZORUNLU
+      (kaynak-öncesi ölçüm: 8.423 görüntü ∩ kilit v2 654 = 192 çakışma — hepsi dışlanır).
+    - SHA-bazlı BİRLEŞTİRME: kaggle31/apico tarafından hazırlanmış aynı görüntü varsa
+      yeni sınıf kutuları mevcut etiket dosyasına EKLENİR (görüntü kopyalanmaz);
+      yoksa görüntü 'vz_' önekiyle ilgili bölme kopyasına eklenir.
+    """
+    env_dir = os.environ.get("DENTALAI_VZRAD2_INPUT_DIR", "").strip()
+    if env_dir:
+        source = Path(env_dir)
+        if not source.is_dir():
+            raise RuntimeError(f"DENTALAI_VZRAD2_INPUT_DIR={env_dir} is not a directory")
+    else:
+        import kagglehub
+        source = Path(kagglehub.dataset_download("rojannessari1/dental-vzrad2-yolo26"))
+    roots = [p for p in source.rglob("data.yaml")]
+    root = None
+    for cand in roots:
+        parent = cand.parent
+        if (parent / "train" / "images").is_dir():
+            root = parent
+            break
+    if root is None:
+        raise RuntimeError("vzrad2 train/images yapısı bulunamadı")
+
+    # 1) Hazır Track A havuzunun SHA indeksi (birleştirme için)
+    prepared_index: dict[str, tuple[Path, Path]] = {}
+    for split in ("train", "valid", "test"):
+        img_dir = track_out / split / "images"
+        lbl_dir = track_out / split / "labels"
+        if not img_dir.is_dir():
+            continue
+        for img in img_dir.glob("*"):
+            if not img.is_file() or img.suffix.lower() not in IMG_EXTS:
+                continue
+            digest = sha256_file(img)
+            prepared_index[digest] = (img, lbl_dir / (img.stem + ".txt"))
+
+    stats = {"source_root": str(root), "class_map": {names: idx for names, idx in
+              (("Retained root", 0), ("Root Piece", 0), ("Root Canal Treatment", 3), ("Mandibular Canal", 6))},
+             "excluded_class": "Caries/Crown/Filling/Implant/Malaligned/Missing teeth/Periapical lesion/croen/impacted tooth/maxillary sinus — Track A karşılığı yok"}
+    merged_boxes = 0; merged_files = 0; added_images = 0; added_boxes = 0
+    excluded_locked = 0; split_counts = {"train": 0, "valid": 0, "test": 0}
+
+    for split in ("train", "valid", "test"):
+        img_dir = root / split / "images"; lbl_dir = root / split / "labels"
+        if not lbl_dir.is_dir():
+            continue
+        for lf in sorted(lbl_dir.glob("*.txt")):
+            if lf.name == "classes.txt":
+                continue
+            img = image_for_label(img_dir, lf.stem)
+            if img is None:
+                continue
+            digest = sha256_file(img)
+            if holdout is not None and digest in holdout:
+                excluded_locked += 1
+                if exclusions is not None:
+                    exclusions.append({"sha256": digest, "source_image": img.name, "split": f"vzrad2_{split}"})
+                continue
+            mapped = []
+            for raw in (lf.read_text(encoding="utf-8", errors="ignore").strip().splitlines() or []):
+                parsed = yolo_line_to_bbox(raw.split())
+                if parsed is None:
+                    continue
+                old_id, x, y, w, h = parsed
+                if old_id not in VZRAD2_CLASS_MAP:
+                    continue
+                new_id = VZRAD2_CLASS_MAP[old_id]
+                x = max(0, min(1, x)); y = max(0, min(1, y))
+                w = max(1e-6, min(1, w)); h = max(1e-6, min(1, h))
+                mapped.append(f"{new_id} {x:.7f} {y:.7f} {w:.7f} {h:.7f}")
+            if not mapped:
+                continue
+            existing = prepared_index.get(digest)
+            if existing is not None:
+                # Aynı görüntü hazır havuzda → yeni kutuları mevcut etikete EKLE (dedupe)
+                _, lbl_path = existing
+                current = set(l for l in lbl_path.read_text(encoding="utf-8").splitlines() if l.strip())
+                new_lines = [m for m in mapped if m not in current]
+                if new_lines:
+                    lbl_path.write_text("\n".join(sorted(current | set(new_lines))) + "\n", encoding="utf-8")
+                    merged_boxes += len(new_lines)
+                    merged_files += 1
+            else:
+                # Yeni görüntü → ilgili bölme kopyasına ekle
+                dst_img = track_out / split / "images"; dst_lbl = track_out / split / "labels"
+                dst_img.mkdir(parents=True, exist_ok=True); dst_lbl.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(img, dst_img / (name_prefix_vz(img.name)))
+                (dst_lbl / f"vz_{lf.stem}.txt").write_text("\n".join(mapped) + "\n", encoding="utf-8")
+                added_images += 1; added_boxes += len(mapped)
+                split_counts[split] += 1
+
+    stats.update({"merged_into_existing_files": merged_files, "merged_new_boxes": merged_boxes,
+                  "added_new_images": added_images, "added_new_boxes": added_boxes,
+                  "added_split_counts": split_counts, "excluded_holdout_images": excluded_locked})
+    return stats
+
+
+def name_prefix_vz(name: str) -> str:
+    return "vz_" + name
+
+
 def train_or_resume(data_yaml: Path, run_dir: Path, *, epochs: int, imgsz: int, batch: int):
     import torch
     from ultralytics import YOLO
@@ -396,7 +515,8 @@ def main():
         apico_ood: list = []
         yaml_a, stats_a = prepare_31(data_out, holdout=holdout, exclusions=exclusions_a)
         stats_apico = prepare_apico(data_out / "track_A_core31", holdout=holdout, exclusions=exclusions_a, ood_holdout=apico_ood)
-        yaml_a = write_yaml(data_out / "track_A_core31", NAMES31)  # apico birleşimi sonrası yeniden yaz
+        stats_vz = prepare_vzrad2(data_out / "track_A_core31", holdout=holdout, exclusions=exclusions_a)
+        yaml_a = write_yaml(data_out / "track_A_core31", NAMES31)  # apico + vzrad2 birleşimi sonrası yeniden yaz
         rows_a = build_train_manifest(data_out/"track_A_core31")
         verdict_a = assert_no_holdout_leak(rows_a, holdout, label="track_A_core31")
         (export/"train_manifest_track_A.json").write_text(json.dumps(rows_a, ensure_ascii=False), encoding="utf-8")
@@ -405,8 +525,8 @@ def main():
             "note": "apico_715 test split — ASLA eğitime girmedi; ENDO_POST OOD doğrulama havuzu (GT kutulu)",
             "class_map": {"0": "ENDO_POST"}, "rows": apico_ood,
         }, ensure_ascii=False, indent=1), encoding="utf-8")
-        train_or_resume(yaml_a, runs/"vision48_core31_v3", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
-        manifest["tracks"]["A"] = {"stats": stats_a, "apico": stats_apico, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v3", export, "vision48_core31v3_best.pt", yaml_a, args.imgsz)}
+        train_or_resume(yaml_a, runs/"vision48_core31_v5", epochs=args.epochs, imgsz=args.imgsz, batch=args.batch)
+        manifest["tracks"]["A"] = {"stats": stats_a, "apico": stats_apico, "vzrad2": stats_vz, "leakage_verdict": verdict_a, "excluded_holdout_images": len(exclusions_a), "result": export_run(runs/"vision48_core31_v5", export, "vision48_core31v5_best.pt", yaml_a, args.imgsz)}
 
     if args.track in {"B", "all"}:
         exclusions_b: list = []

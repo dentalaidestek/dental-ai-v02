@@ -219,3 +219,117 @@ class ApicoAugmentationTests(unittest.TestCase):
                         os.environ.pop(k, None)
                     else:
                         os.environ[k] = v
+
+
+class Vzrad2AugmentationTests(unittest.TestCase):
+    """v5 eğitim takviyesi (vzrad2-v6 → ENDO_POST/RESIDUAL_ROOT/MANDIBULAR_CANAL) sözleşme testleri."""
+
+    def _make_vzrad2_source(self, root: Path) -> Path:
+        src = root / "vzrad2_src"
+        plan = {  # stem → (renk, etiket satırları) — içerik/bölme bağımsız ve benzersiz
+            "vzA": ((10, 90, 150), ["9 0.5 0.5 0.2 0.2"]),                                   # RCT → ENDO_POST
+            "vzB": ((40, 90, 150), ["10 0.3 0.3 0.1 0.1", "5 0.7 0.7 0.15 0.1"]),            # RootPiece + MandibularCanal
+            "vzC": ((70, 90, 150), ["0 0.5 0.5 0.2 0.2", "2 0.6 0.6 0.1 0.1"]),             # yalnız eşlenmeyen sınıflar
+        }
+        for split, stems in (("train", ["vzA", "vzB"]), ("valid", ["vzC"])):
+            img_d = src / split / "images"; lbl_d = src / split / "labels"
+            img_d.mkdir(parents=True, exist_ok=True); lbl_d.mkdir(parents=True, exist_ok=True)
+            for stem in stems:
+                color, lines = plan[stem]
+                Image.new("RGB", (64, 64), color=color).save(img_d / f"{stem}.jpg")
+                (lbl_d / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (src / "data.yaml").write_text("train: train/images\nval: valid/images\nnc: 14\nnames: [...]\n")
+        return src
+
+    def test_prepare_vzrad2_merges_and_respects_lock(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_vzrad2_source(root)
+            track_out = root / "track_A_core31"
+            (track_out / "train" / "images").mkdir(parents=True)
+            (track_out / "train" / "labels").mkdir(parents=True)
+            # Hazır havuzda bir görüntü: vzA ile AYNI dosya (birleştirme yolu) + kendi etiketi
+            Image.new("RGB", (64, 64), color=(10, 90, 150)).save(track_out / "train" / "images" / "prepared_same.jpg")  # vzA ile aynı içerik
+            (track_out / "train" / "labels" / "prepared_same.txt").write_text("4 0.4 0.4 0.2 0.2\n", encoding="utf-8")
+            import hashlib
+            same_sha = hashlib.sha256((src / "train" / "images" / "vzA.jpg").read_bytes()).hexdigest()
+            lock = {same_sha}  # vzA kilitli → DIŞLANMALI; birleştirme testi vzB ile yapılır
+
+            env = {"DENTALAI_VZRAD2_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                stats = v48.prepare_vzrad2(track_out, holdout=lock, exclusions=[])
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            # vzA kilitli → dışlandı; eğitime girmedi
+            self.assertEqual(stats["excluded_holdout_images"], 1)
+            # vzB: yeni görüntü (hazır havuzda SHA'sı yok) → 'vz_' önekiyle eklendi
+            self.assertEqual(stats["added_new_images"], 1)
+            self.assertTrue((track_out / "train" / "labels" / "vz_vzB.txt").read_text().strip())
+            lbl_b = (track_out / "train" / "labels" / "vz_vzB.txt").read_text()
+            self.assertIn("0 ", lbl_b.splitlines()[0])   # Root Piece → RESIDUAL_ROOT(0)
+            self.assertTrue(any(l.startswith("6 ") for l in lbl_b.splitlines()))  # Mandibular Canal → 6
+            # vzC: yalnız eşlenmeyen sınıflar → hiç eklenmedi
+            self.assertFalse((track_out / "valid" / "labels" / "vz_vzC.txt").exists())
+            # prepared_same'in etiketi DEĞİŞMEDİ (vzA dışlandığından birleştirme olmadı)
+            self.assertEqual((track_out / "train" / "labels" / "prepared_same.txt").read_text().strip(),
+                             "4 0.4 0.4 0.2 0.2")
+
+    def test_prepare_vzrad2_merge_appends_new_classes_to_existing_label(self):
+        import os
+        import training.vision48_specialists as v48
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = self._make_vzrad2_source(root)
+            track_out = root / "track_A_core31"
+            (track_out / "train" / "images").mkdir(parents=True)
+            (track_out / "train" / "labels").mkdir(parents=True)
+            # vzB aynı dosya olarak hazır havuzda (farklı ad) → birleştirme yolu
+            shutil_copy = v48.shutil.copy2
+            (root / "prep").mkdir()
+            shutil_copy(src / "train" / "images" / "vzB.jpg", track_out / "train" / "images" / "existing_copy.jpg")
+            (track_out / "train" / "labels" / "existing_copy.txt").write_text("3 0.2 0.2 0.1 0.1\n", encoding="utf-8")
+            env = {"DENTALAI_VZRAD2_INPUT_DIR": str(src)}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                stats = v48.prepare_vzrad2(track_out, holdout=set(), exclusions=[])
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            # vzB hazır havuzda bulundu → mevcut etikete yeni sınıflar EKLENDİ;
+            # vzA (kilit DIŞI, hazır havuzda yok) → yeni görüntü olarak eklendi (doğru davranış)
+            self.assertEqual(stats["merged_into_existing_files"], 1)
+            self.assertEqual(stats["added_new_images"], 1)
+            content = (track_out / "train" / "labels" / "existing_copy.txt").read_text()
+            lines = [l for l in content.splitlines() if l.strip()]
+            classes = sorted(int(l.split()[0]) for l in lines)
+            self.assertEqual(classes, [0, 3, 6])  # eski ENDO_POST(3) + yeni RESIDUAL_ROOT(0) + MANDIBULAR(6)
+
+    def test_prepare_vzrad2_env_override_fails_closed_on_missing_dir(self):
+        import os
+        import training.vision48_specialists as v48
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"DENTALAI_VZRAD2_INPUT_DIR": str(Path(tmp) / "no_such_input")}
+            old = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                with self.assertRaises(RuntimeError):
+                    v48.prepare_vzrad2(Path(tmp) / "out", holdout=set(), exclusions=[])
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
