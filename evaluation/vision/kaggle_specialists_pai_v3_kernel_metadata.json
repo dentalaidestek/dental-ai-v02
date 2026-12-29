@@ -1,0 +1,22 @@
+{
+  "id": "cihanakak47/dentalai-vision48-specialists-pai-v3",
+  "title": "DentalAI Vision48 Specialists PAI V3",
+  "code_file": "kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": [
+    "cihanakak47/dentalai-apical3926-pai-training",
+    "cihanakak47/dentalai-apico715",
+    "truthisneverlinear/dentex-challenge-2023",
+    "lokisilvres/dental-disease-panoramic-detection-dataset",
+    "zaidalshafi/periapical-x-rays-caries-lesions-restorations"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
