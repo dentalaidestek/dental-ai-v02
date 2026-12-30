@@ -10,7 +10,10 @@ from vision_service.derived48 import derive_findings
 from vision_service.engine import VisionError, analyze as analyze_fdi
 from vision_service.model_manifest import model_path
 from vision_service.model_sources import optional_model_path
+from vision_service.motors.adjacent_finder import find_adjacent_findings
 from vision_service.motors.catalog import FINDING_CATALOG
+from vision_service.motors.integration48 import integrate_report
+from vision_service.motors.visual_analyzer import analyze_findings as analyze_visual_evidence
 from vision_service.motors.findings9 import normalize_class as normalize_findings9
 from vision_service.motors.impacted_tooth import normalize_class as normalize_impacted
 from vision_service.motors.insmile12 import normalize_class as normalize_insmile12
@@ -364,6 +367,30 @@ def analyze_panorama(image_path: str, *, patient_age: int | None = None) -> dict
     derived = derive_findings(image_path, teeth, evidence_findings, helpers, patient_age=patient_age)
     final_findings = _merge_findings(released_strong + rescued + derived)
 
+    # MOTOR 6 — GÖRSEL ANALİZ: bulgu bölgelerine varyant benzerlik kanıtı ekler.
+    # Skorlara dokunmaz; sadece metadata üretir.
+    visual_evidence: list[dict] = []
+    try:
+        visual_evidence = analyze_visual_evidence(image_path, final_findings, teeth)
+    except Exception as exc:
+        warnings.append({"motor": "visual_analyzer", "error_type": type(exc).__name__, "message": str(exc)})
+
+    # MOTOR 7 — BİTİŞİK BULGU: ikinci tarama önerileri üretir.
+    # Adaylar asla kullanıcıya görünür bulgu olamaz (candidate_only=True).
+    adjacent_candidates: list[dict] = []
+    try:
+        adjacent_candidates = find_adjacent_findings(final_findings, teeth, controls=controls)
+    except Exception as exc:
+        warnings.append({"motor": "adjacent_finder", "error_type": type(exc).__name__, "message": str(exc)})
+
+    # MOTOR 8 — ENTEGRASYON: tespit + görsel kanıt + bitişik önerileri tek raporda
+    # birleştirir; yeni bulgu icat etmez, güven skoru eklemez.
+    integrated: dict = {}
+    try:
+        integrated = integrate_report(final_findings, visual_evidence, adjacent_candidates)
+    except Exception as exc:
+        warnings.append({"motor": "integration48", "error_type": type(exc).__name__, "message": str(exc)})
+
     return {
         "engine": "dental_ai_panorama_48_v1",
         "modality": "PANORAMIC",
@@ -375,6 +402,9 @@ def analyze_panorama(image_path: str, *, patient_age: int | None = None) -> dict
         "anatomy_contour_source": "panorama_image_edges_v1" if anatomy_contours else "unavailable",
         "finding_count": len(final_findings),
         "findings": final_findings,
+        "visual_analysis": visual_evidence,
+        "adjacent_suggestions": adjacent_candidates,
+        "integrated_report": integrated,
         "internal_candidate_threshold": PANORAMIC_INTERNAL_CANDIDATE_THRESHOLD,
         "display_threshold": PANORAMIC_DISPLAY_THRESHOLD,
         "control_min_confidence": PANORAMIC_CONTROL_MIN_CONFIDENCE,
