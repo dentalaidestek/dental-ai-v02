@@ -1,0 +1,156 @@
+{
+ "track_A": {
+  "PANORAMIC:RESIDUAL_ROOT": {
+   "modality": "PANORAMIC",
+   "finding_code": "RESIDUAL_ROOT",
+   "TP": 12,
+   "FN": 3,
+   "TN": 15,
+   "FP": 0,
+   "localization_rate": 0.8,
+   "tested_cases": 30,
+   "errors": [],
+   "observed_codes": {
+    "BONE_LOSS_GENERIC": {
+     "count": 2,
+     "max_confidence": 0.564
+    },
+    "ENDO_POST": {
+     "count": 12,
+     "max_confidence": 0.7503
+    },
+    "MANDIBULAR_CANAL_HELPER": {
+     "count": 2,
+     "max_confidence": 0.5204
+    },
+    "RESIDUAL_ROOT": {
+     "count": 42,
+     "max_confidence": 0.8134
+    }
+   },
+   "train_overlap_cases": 0,
+   "leakage_audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "decision": "TRAIN",
+   "run_tag": "specialists_track_A",
+   "model_checkpoint": "/kaggle/input/notebooks/cihanakak47/dentalai-vision48-specialists-v1/vision48_training/export/vision48_core31v5_best.pt",
+   "model_checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+   "model_file": "vision48_core31v5_best.pt",
+   "imgsz": 960,
+   "conf_threshold": 0.5,
+   "iou_threshold": 0.3,
+   "utc": "2026-12-29T20:35:01Z"
+  },
+  "PANORAMIC:ORTHODONTIC_APPLIANCE": {
+   "modality": "PANORAMIC",
+   "finding_code": "ORTHODONTIC_APPLIANCE",
+   "TP": 0,
+   "FN": 15,
+   "TN": 15,
+   "FP": 0,
+   "localization_rate": 0.0,
+   "tested_cases": 30,
+   "errors": [],
+   "observed_codes": {
+    "ENDO_POST": {
+     "count": 2,
+     "max_confidence": 0.5041
+    },
+    "MANDIBULAR_CANAL_HELPER": {
+     "count": 1,
+     "max_confidence": 0.5089
+    },
+    "RESIDUAL_ROOT": {
+     "count": 2,
+     "max_confidence": 0.6883
+    }
+   },
+   "train_overlap_cases": 0,
+   "leakage_audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "decision": "TRAIN",
+   "run_tag": "specialists_track_A",
+   "model_checkpoint": "/kaggle/input/notebooks/cihanakak47/dentalai-vision48-specialists-v1/vision48_training/export/vision48_core31v5_best.pt",
+   "model_checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+   "model_file": "vision48_core31v5_best.pt",
+   "imgsz": 960,
+   "conf_threshold": 0.5,
+   "iou_threshold": 0.3,
+   "utc": "2026-12-29T20:35:01Z"
+  },
+  "PANORAMIC:ENDO_POST": {
+   "modality": "PANORAMIC",
+   "finding_code": "ENDO_POST",
+   "TP": 5,
+   "FN": 10,
+   "TN": 14,
+   "FP": 1,
+   "localization_rate": 0.3333333333333333,
+   "tested_cases": 30,
+   "errors": [],
+   "observed_codes": {
+    "BONE_LOSS_GENERIC": {
+     "count": 3,
+     "max_confidence": 0.5968
+    },
+    "ENDO_POST": {
+     "count": 7,
+     "max_confidence": 0.6491
+    },
+    "RESIDUAL_ROOT": {
+     "count": 10,
+     "max_confidence": 0.8348
+    }
+   },
+   "train_overlap_cases": 0,
+   "leakage_audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "decision": "TRAIN",
+   "run_tag": "specialists_track_A",
+   "model_checkpoint": "/kaggle/input/notebooks/cihanakak47/dentalai-vision48-specialists-v1/vision48_training/export/vision48_core31v5_best.pt",
+   "model_checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+   "model_file": "vision48_core31v5_best.pt",
+   "imgsz": 960,
+   "conf_threshold": 0.5,
+   "iou_threshold": 0.3,
+   "utc": "2026-12-29T20:35:02Z"
+  },
+  "PANORAMIC:TOOTH_FRACTURE": {
+   "modality": "PANORAMIC",
+   "finding_code": "TOOTH_FRACTURE",
+   "TP": 0,
+   "FN": 15,
+   "TN": 15,
+   "FP": 0,
+   "localization_rate": 0.0,
+   "tested_cases": 30,
+   "errors": [],
+   "observed_codes": {
+    "BONE_LOSS_GENERIC": {
+     "count": 1,
+     "max_confidence": 0.5061
+    },
+    "ENDO_POST": {
+     "count": 2,
+     "max_confidence": 0.71
+    },
+    "PRIMARY_TOOTH_HELPER": {
+     "count": 5,
+     "max_confidence": 0.7971
+    },
+    "RESIDUAL_ROOT": {
+     "count": 17,
+     "max_confidence": 0.8203
+    }
+   },
+   "train_overlap_cases": 0,
+   "leakage_audit_status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "decision": "TRAIN",
+   "run_tag": "specialists_track_A",
+   "model_checkpoint": "/kaggle/input/notebooks/cihanakak47/dentalai-vision48-specialists-v1/vision48_training/export/vision48_core31v5_best.pt",
+   "model_checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+   "model_file": "vision48_core31v5_best.pt",
+   "imgsz": 960,
+   "conf_threshold": 0.5,
+   "iou_threshold": 0.3,
+   "utc": "2026-12-29T20:35:03Z"
+  }
+ }
+}
