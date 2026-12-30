@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "generated_utc": "2026-12-27T17:17:54Z",
+  "verification_method": "Downloaded each release asset from GitHub Releases on 2026-12-27 and computed SHA-256 locally; compared against vision_service/model_manifest.py declared values.",
+  "pinned_production_models": [
+    {
+      "key": "motor1_fdi",
+      "asset": "YOLOv11x-seg.pt",
+      "release_tag": "vision-model-v1",
+      "size_bytes": 124978401,
+      "declared_sha256": "2d0c07b878e9f9730eb845a901e85abf3535d49cf4034d2246592f76201ac8af",
+      "verified_sha256": "2d0c07b878e9f9730eb845a901e85abf3535d49cf4034d2246592f76201ac8af",
+      "sha256_match": true,
+      "role": "FDI tooth detection/segmentation (dental_ai_vision_motor_1)",
+      "class_map": "FDI quadrant-digit labels validated by _is_valid_fdi (11-48)",
+      "inference_image_sizes": [
+        1280,
+        1536
+      ],
+      "commercial_use_allowed": true,
+      "provenance": "first-party release"
+    },
+    {
+      "key": "findings9",
+      "asset": "YOLO26_Dental_Findings_9.pt",
+      "release_tag": "vision-findings9-v1",
+      "size_bytes": 44110553,
+      "declared_sha256": "8070505857f354aae4f18bf621b9b79f0e3b48a2904e44f57a2bc598ed692849",
+      "verified_sha256": "8070505857f354aae4f18bf621b9b79f0e3b48a2904e44f57a2bc598ed692849",
+      "sha256_match": true,
+      "role": "Panoramic 9-finding direct detector (dental_findings_9_v1)",
+      "class_map": {
+        "Apical Periodontitis": "PERIAPICAL_RADIOLUCENCY",
+        "Decay": "CARIES",
+        "Missing Tooth": "MISSING_TOOTH",
+        "Dental Filling": "FILLING",
+        "Root Canal Filling": "ROOT_CANAL_TREATED",
+        "Implant": "IMPLANT",
+        "Porcelain Crown": "CROWN",
+        "Ceramic Bridge": "BRIDGE",
+        "Wisdom Tooth": "WISDOM_TOOTH_PRESENT (auxiliary, never 'impacted')"
+      },
+      "inference_image_sizes": [
+        1280
+      ],
+      "commercial_use_allowed": true,
+      "provenance": "first-party release"
+    },
+    {
+      "key": "impacted_tooth",
+      "asset": "OralGuard_Impacted.pt",
+      "release_tag": "vision-impacted-v1",
+      "size_bytes": 52062546,
+      "declared_sha256": "c3303656e72ede3f3d3229e58b2da276448fa204046d3e7a11e13f4d77bc723a",
+      "verified_sha256": "c3303656e72ede3f3d3229e58b2da276448fa204046d3e7a11e13f4d77bc723a",
+      "sha256_match": true,
+      "role": "4-class OralGuard panoramic detector (oralguard4_panoramic_v1)",
+      "class_map": {
+        "caries": "CARIES",
+        "deep_caries": "DEEP_CARIES",
+        "periapical_lesion": "PERIAPICAL_RADIOLUCENCY",
+        "impacted_tooth": "IMPACTED_TOOTH"
+      },
+      "inference_image_sizes": [
+        1280
+      ],
+      "commercial_use_allowed": true,
+      "provenance": "first-party release"
+    }
+  ],
+  "all_pinned_sha256_match": true,
+  "optional_models_not_recommended_for_production": [
+    {
+      "key": "liodon3",
+      "license": "cc-by-nc-4.0",
+      "commercial_use_allowed": false,
+      "note": "control/fallback motor only"
+    },
+    {
+      "key": "tvem11",
+      "license": "cc-by-nc-4.0",
+      "commercial_use_allowed": false,
+      "note": "helper signals only; disease output cannot create final findings"
+    },
+    {
+      "key": "tvem_bone_loss",
+      "license": "cc-by-nc-4.0",
+      "commercial_use_allowed": false,
+      "note": "helper only"
+    },
+    {
+      "key": "tvem_canal_sinus",
+      "license": "cc-by-nc-4.0",
+      "commercial_use_allowed": false,
+      "note": "anatomy helper only"
+    },
+    {
+      "key": "tvem_periapical3",
+      "license": "cc-by-nc-4.0",
+      "commercial_use_allowed": false,
+      "note": "helper only"
+    },
+    {
+      "key": "yolo31",
+      "license": "other/unverified",
+      "commercial_use_allowed": null,
+      "note": "helper+weak-control only; license must be confirmed before any production role"
+    },
+    {
+      "key": "insmile12",
+      "license": "unverified",
+      "commercial_use_allowed": null,
+      "note": "helper+weak-control only"
+    },
+    {
+      "key": "panoreader_periapical",
+      "license": "unverified",
+      "commercial_use_allowed": null,
+      "note": "weak control only"
+    },
+    {
+      "key": "panoreader_toothseg",
+      "license": "unverified",
+      "commercial_use_allowed": null,
+      "note": "helper only"
+    },
+    {
+      "key": "panoreader_restoration",
+      "license": "unverified",
+      "commercial_use_allowed": null,
+      "note": "fallback classifier only"
+    }
+  ],
+  "license_policy": "Non-commercial (CC BY-NC) or unverified-license optional models stay in research/control roles and must never become commercial production dependencies (vision_service/model_sources.py production_license_blockers).",
+  "candidate_model_status": "No vision48 specialist checkpoint (Track A/Track B of training/vision48_specialists.py) exists in any reachable location as of 2026-12-27 (repo, releases, Kaggle outputs all checked). Any claim of an improved specialist model without a new artifact is FALSE."
+}

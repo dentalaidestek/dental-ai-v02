@@ -1,0 +1,174 @@
+{
+  "workspace": "/kaggle/working/vision48_training",
+  "holdout_file": "/kaggle/working/locked_holdout_hashes_564.txt",
+  "holdout_file_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+  "holdout_hash_count": 564,
+  "tracks": {
+    "A": {
+      "stats": {
+        "train": {
+          "positive_images": 2222,
+          "negative_images": 222,
+          "annotations": {
+            "7": 2554,
+            "0": 1940,
+            "3": 235,
+            "4": 372,
+            "5": 115,
+            "8": 4,
+            "9": 1,
+            "2": 3,
+            "1": 5,
+            "6": 488
+          },
+          "images_per_class": {
+            "7": 1234,
+            "0": 704,
+            "3": 127,
+            "4": 202,
+            "5": 36,
+            "8": 4,
+            "9": 1,
+            "2": 2,
+            "1": 4,
+            "6": 253
+          },
+          "excluded_holdout_images": 243
+        },
+        "valid": {
+          "positive_images": 404,
+          "negative_images": 0,
+          "annotations": {
+            "0": 405,
+            "7": 459,
+            "3": 33,
+            "4": 38,
+            "8": 1,
+            "5": 110,
+            "6": 72
+          },
+          "images_per_class": {
+            "0": 172,
+            "7": 201,
+            "3": 21,
+            "4": 22,
+            "8": 1,
+            "5": 9,
+            "6": 36
+          },
+          "excluded_holdout_images": 70
+        },
+        "test": {
+          "positive_images": 110,
+          "negative_images": 0,
+          "annotations": {
+            "6": 40,
+            "0": 300
+          },
+          "images_per_class": {
+            "0": 96,
+            "6": 21
+          },
+          "excluded_holdout_images": 34
+        }
+      },
+      "leakage_verdict": {
+        "label": "track_A_core31",
+        "manifest_images": 2958,
+        "holdout_hashes": 564,
+        "intersection": 0,
+        "leaked_hashes": []
+      },
+      "excluded_holdout_images": 347,
+      "result": {
+        "run": "vision48_core31_v2",
+        "best": "/kaggle/working/vision48_training/runs/vision48_core31_v2/weights/best.pt",
+        "last": "/kaggle/working/vision48_training/runs/vision48_core31_v2/weights/last.pt",
+        "map50": 0.5086156939535115,
+        "map50_95": 0.2522677155302952,
+        "map75": 0.21602646367636916,
+        "export_best": "/kaggle/working/vision48_training/export/vision48_core31_best.pt"
+      }
+    },
+    "B": {
+      "stats": {
+        "train": {
+          "positive_images": 916,
+          "negative_images": 92,
+          "annotations": {
+            "1": 1205,
+            "0": 2763,
+            "2": 268,
+            "3": 66,
+            "5": 451,
+            "4": 5
+          },
+          "images_per_class": {
+            "0": 438,
+            "1": 416,
+            "2": 190,
+            "3": 42,
+            "5": 196,
+            "4": 4
+          },
+          "excluded_holdout_images": 0
+        },
+        "valid": {
+          "positive_images": 94,
+          "negative_images": 0,
+          "annotations": {
+            "0": 297,
+            "5": 51,
+            "1": 171,
+            "2": 23,
+            "3": 4
+          },
+          "images_per_class": {
+            "0": 49,
+            "5": 18,
+            "1": 43,
+            "2": 15,
+            "3": 1
+          },
+          "excluded_holdout_images": 0
+        },
+        "test": {
+          "positive_images": 50,
+          "negative_images": 0,
+          "annotations": {
+            "0": 118,
+            "2": 18,
+            "1": 33,
+            "5": 25,
+            "3": 4
+          },
+          "images_per_class": {
+            "0": 22,
+            "2": 9,
+            "1": 13,
+            "5": 15,
+            "3": 2
+          },
+          "excluded_holdout_images": 0
+        }
+      },
+      "leakage_verdict": {
+        "label": "track_B_zenodo14",
+        "manifest_images": 1152,
+        "holdout_hashes": 564,
+        "intersection": 0,
+        "leaked_hashes": []
+      },
+      "excluded_holdout_images": 0,
+      "result": {
+        "run": "vision48_zenodo14_v2",
+        "best": "/kaggle/working/vision48_training/runs/vision48_zenodo14_v2/weights/best.pt",
+        "last": "/kaggle/working/vision48_training/runs/vision48_zenodo14_v2/weights/last.pt",
+        "map50": 0.3757868358956568,
+        "map50_95": 0.16063687685855704,
+        "map75": 0.11423678019842125,
+        "export_best": "/kaggle/working/vision48_training/export/vision48_zenodo14_best.pt"
+      }
+    }
+  }
+}

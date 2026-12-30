@@ -1,0 +1,1458 @@
+{
+ "crosswalk": {
+  "PANORAMIC:PERIAPICAL_RADIOPACITY": [
+   "periapical__radiopaque"
+  ],
+  "PANORAMIC:JAW_RADIOPAQUE_LESION": [
+   "inter_radicular__radiopaque",
+   "non_odontogenic__radiopaque"
+  ],
+  "PANORAMIC:JAW_RADIOLUCENT_LESION": [
+   "non_odontogenic__radiolucent",
+   "pericoronal__radiolucent"
+  ]
+ },
+ "crosswalk_excluded": {
+  "periapical__mixed_septae_calcification": "periapical__mixed_septae_calcification — karışık dansite periapikal; saf PERIAPICAL_RADIOPACITY sayılmaz, anatomik olarak çene gövdesi de değil; temiz kanonik karşılığı YOK",
+  "non_odontogenic__none": "non_odontogenic__none — dansite bilinmiyor (önceki dürüstlük kaydı)",
+  "non_odontogenic__mixed_septae_calcification": "non_odontogenic__mixed — MIXED_DENSITY_JAW_LESION'a 3 görüntü yetersiz (3 < 15)",
+  "periapical__?": "periapical__? — belirsiz",
+  "pericoronal__mixed_septae_calcification": "pericoronal__mixed — tekil",
+  "pericoronal__radiopaque": "pericoronal__radiopaque — tekil"
+ },
+ "selection": {
+  "PANORAMIC:JAW_RADIOLUCENT_LESION": {
+   "positive_available": 58,
+   "positive_selected": 15,
+   "negative_selected": 15,
+   "positive_gt_boxes": 15
+  },
+  "PANORAMIC:JAW_RADIOPAQUE_LESION": {
+   "positive_available": 77,
+   "positive_selected": 15,
+   "negative_selected": 15,
+   "positive_gt_boxes": 15
+  },
+  "PANORAMIC:PERIAPICAL_RADIOPACITY": {
+   "positive_available": 43,
+   "positive_selected": 15,
+   "negative_selected": 15,
+   "positive_gt_boxes": 15
+  }
+ },
+ "counts": {
+  "targets_extended": 3,
+  "cases": 90,
+  "distinct_images": 90,
+  "old_lock": 564,
+  "new_lock": 654,
+  "negatives_pool_none_images": 660
+ },
+ "leakage": {
+  "new_vs_old564": 0,
+  "new_vs_train_manifests": 0,
+  "train_manifest_hashes": 3977
+ },
+ "honesty_notes": [
+  "Tufts aynasında hasta kimliği yok (numerik dosya adları) — dosya-düzeyi ayrıklık garantili, hasta-düzeyi ayrıklık doğrulanamaz; kısıt olarak taşınır",
+  "Negatifler yalnızca uzman değerlendirmesinde hiç bulgu çıkmayan (none) görüntülerdir; bulgu taşıyan görüntünün diğer hedef için negatif sayılması yapılmaz",
+  "Lisans: CC BY-NC-SA 3.0 IGO — research_only; ticari eğitim havuzuna girmez"
+ ],
+ "cases": [
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "559.JPG",
+   "sha256": "02d1e74a972c1fea8b70de2ddfc271e7726cd27daeb4eca757312100e0b4298a",
+   "gt_boxes_yolo": [
+    [
+     0.503406,
+     0.470238,
+     0.024768,
+     0.047619
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "264.JPG",
+   "sha256": "02da8da4d840eb3c988796db30abe98f0a503f997e200ef6026e1ec410baeb0b",
+   "gt_boxes_yolo": [
+    [
+     0.513003,
+     0.377381,
+     0.491022,
+     0.145238
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "630.JPG",
+   "sha256": "0901d3b2ac461e7758eafd82514b0ea070a0e02cb91d43c74c5d7ba7ebbb5955",
+   "gt_boxes_yolo": [
+    [
+     0.498142,
+     0.425,
+     0.540557,
+     0.145238
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "897.JPG",
+   "sha256": "0b9141151d5848b7d5abfbc759b1cdf30c0e72d196610b7fc110aaf4ee800e18",
+   "gt_boxes_yolo": [
+    [
+     0.733127,
+     0.439881,
+     0.039628,
+     0.105952
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "829.JPG",
+   "sha256": "0d44461c95ce2f80e545c517e410091268ce941e090a5a9fd5705f661c6e28a9",
+   "gt_boxes_yolo": [
+    [
+     0.579257,
+     0.817262,
+     0.062539,
+     0.075
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "895.JPG",
+   "sha256": "0d8001a179779320dac28402abd5e68a4eeb63d5e88e3046d1ccb0887b347035",
+   "gt_boxes_yolo": [
+    [
+     0.492879,
+     0.682738,
+     0.764087,
+     0.425
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "521.JPG",
+   "sha256": "0eb5286e0e6c8db65463a15a87f9d1834ceb44700cc5e22979307b94fd3308f5",
+   "gt_boxes_yolo": [
+    [
+     0.501238,
+     0.516667,
+     0.512074,
+     0.37381
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "610.JPG",
+   "sha256": "114a91fb01c497adc51e58416589d217c1fbff615fc6d2d23758a8a0af3b3a8f",
+   "gt_boxes_yolo": [
+    [
+     0.494118,
+     0.485119,
+     0.504025,
+     0.14881
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "87.JPG",
+   "sha256": "1163f5920bd6e39e589aa9af4d1f39d06253392bf623765a2fa634390d5b1dee",
+   "gt_boxes_yolo": [
+    [
+     0.272755,
+     0.466071,
+     0.057585,
+     0.103571
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "103.JPG",
+   "sha256": "151360bb00542724891cc5f28e2f9cd83d7a330872e6b0322400d0d6489e4a66",
+   "gt_boxes_yolo": [
+    [
+     0.724149,
+     0.427976,
+     0.045201,
+     0.117857
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "938.JPG",
+   "sha256": "172e7d90aedc501f97e11df45c6aea941e96b46401742153990b20c2e8e45368",
+   "gt_boxes_yolo": [
+    [
+     0.235604,
+     0.534524,
+     0.066254,
+     0.15
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "906.JPG",
+   "sha256": "2c46f2c76a27c1c9fb950507a9e5adedb9f7c85611ff2d66cf3963855e5cb4a3",
+   "gt_boxes_yolo": [
+    [
+     0.509598,
+     0.328571,
+     0.395046,
+     0.130952
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "89.JPG",
+   "sha256": "2f588e12047ab540fe5bd06b9658ab6acd818da9a1957fda8e36a9910bdaa174",
+   "gt_boxes_yolo": [
+    [
+     0.236223,
+     0.664881,
+     0.050155,
+     0.132143
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "203.JPG",
+   "sha256": "31ff94fcf484e116b6bff2ce38086b0550d7e44eaa2b56f8e844cd57539f4547",
+   "gt_boxes_yolo": [
+    [
+     0.473065,
+     0.658929,
+     0.76904,
+     0.55119
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "positive",
+   "image": "371.JPG",
+   "sha256": "36a378ef4cbfc7575314dcdeddefa5901e6e377b3a6ff61997167bd41bb16d41",
+   "gt_boxes_yolo": [
+    [
+     0.393498,
+     0.341667,
+     0.068731,
+     0.116667
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "660.JPG",
+   "sha256": "006f7e036f2074d73b564858c836bfc6900b47970a3d13d36da571806d28c9f3",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "878.JPG",
+   "sha256": "009c590b92a7ea2c35bd6f940ba5781c08d887764693a47c103fc8d93e02ff9f",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "417.JPG",
+   "sha256": "00a1451156e9221b154308c7b1bae7e56ad7a4a4e93128e03d1042f06614cc22",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "166.JPG",
+   "sha256": "00aa2eb190085f5d2c009c03da5fd61b5dee07695d7de82be952b7b419e1fd1c",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "22.JPG",
+   "sha256": "01a1354b356773ee09ff6e6ec0faa0509cd373d4b0668c247dd4ef7e05360a78",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "436.JPG",
+   "sha256": "01a62e0529d741918c816c5cd1b0d2495148dc501cf32b443d08f26fb149eb3a",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "37.JPG",
+   "sha256": "01c384af486133712d78559a23eade2c45b1f1c0e5f5193fd24dd27176c4dbf9",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "739.JPG",
+   "sha256": "01f00d59dca0cb4b74950ce00061c7944b5a6d0faf516232464babbda53642a1",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "688.JPG",
+   "sha256": "03301a628ec431344e6e3e73ef237f227fd9a204379c4a99465f8ee1952d6389",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "987.JPG",
+   "sha256": "03832ca202e7965cfe17811e036479bb0275e7f2b67d5560e0b0ec70567a3590",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "145.JPG",
+   "sha256": "03c520a831621a2711402c96de48761f306b9fd08b9c90310f51418879ad9970",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "126.JPG",
+   "sha256": "04166204af4f5b31aa09ae560ca373e23eb71ee35c450e9a1306a65adf3136be",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "470.JPG",
+   "sha256": "0555bc5aac6ce8faece16482d79d8e9a00a4b4d9fad7d18816b00a1234148672",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "720.JPG",
+   "sha256": "05572fbd5361a471af3c206e25f83079851d5bb9d4c1914670e62d56e9615bb9",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOLUCENT_LESION",
+   "polarity": "negative",
+   "image": "914.JPG",
+   "sha256": "057db2dec40605da5152b0c29cb39aa0d68cef136b19bc23a2a7c02aef05deef",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "679.JPG",
+   "sha256": "0616316af85f9518698ff6e5418a1ea7055ea75807f71095f60722cd83822861",
+   "gt_boxes_yolo": [
+    [
+     0.335294,
+     0.389286,
+     0.094737,
+     0.119048
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "157.JPG",
+   "sha256": "062c1eb94c0d51cbbde2f18fff339b07c5b5e247273206d59b8f8ceef95f66ae",
+   "gt_boxes_yolo": [
+    [
+     0.812074,
+     0.770833,
+     0.032817,
+     0.053571
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "612.JPG",
+   "sha256": "0748a8464f714c8689d0fffd9399826c5383287faad763d2773560abfb6a41af",
+   "gt_boxes_yolo": [
+    [
+     0.725387,
+     0.502381,
+     0.108359,
+     0.097619
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "214.JPG",
+   "sha256": "082b3c945ab31ca705d054a8ec3c5d707977c6027edd4734afcf6e39ce36cb5d",
+   "gt_boxes_yolo": [
+    [
+     0.67709,
+     0.363095,
+     0.115789,
+     0.157143
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "162.JPG",
+   "sha256": "0877ff027b5bd541b22dd6b3514cdb3ca8aa503cc32502243cc5ae068803d6b2",
+   "gt_boxes_yolo": [
+    [
+     0.258514,
+     0.745833,
+     0.037771,
+     0.04881
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "566.JPG",
+   "sha256": "138109a6674cbc99229d19e84ad39fa522fa940ea381015d3c856eb6b6f1ac7b",
+   "gt_boxes_yolo": [
+    [
+     0.695046,
+     0.7125,
+     0.104644,
+     0.09881
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "404.JPG",
+   "sha256": "142ebbf03d1474649ab28cdded13a7d0076ee6afca109883c8a3091626f81d81",
+   "gt_boxes_yolo": [
+    [
+     0.664396,
+     0.336905,
+     0.071827,
+     0.128571
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "954.JPG",
+   "sha256": "19374cda631f4e4bf8c569e29d07a4cc524ead897f4a7e254ce275136195da53",
+   "gt_boxes_yolo": [
+    [
+     0.482663,
+     0.319643,
+     0.89969,
+     0.086905
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "856.JPG",
+   "sha256": "1b5db67dea9e56ac9387a70cebf840c6356e20ada2dff9b54a18d6e41b6df8de",
+   "gt_boxes_yolo": [
+    [
+     0.63096,
+     0.774405,
+     0.03096,
+     0.034524
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "696.JPG",
+   "sha256": "230e81257c835d6bc80daf71b7c8e0b357046f1c3c0ac2c34dcbe1d6ca8a6b05",
+   "gt_boxes_yolo": [
+    [
+     0.417647,
+     0.860119,
+     0.035294,
+     0.067857
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "224.JPG",
+   "sha256": "2433948c245dcb480649cc282dc324cd9ca68e9f430a53ef0ac4e4dd33e06e9c",
+   "gt_boxes_yolo": [
+    [
+     0.327864,
+     0.544643,
+     0.024149,
+     0.05119
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "497.JPG",
+   "sha256": "2bb4e9bf4b62aa2cda5beee5c3a52482381d1625b5063f345a724f55dab09299",
+   "gt_boxes_yolo": [
+    [
+     0.50743,
+     0.744643,
+     0.457585,
+     0.070238
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "627.JPG",
+   "sha256": "2f4c27f3cdae36ac6fd6147bff01fff8285b7ee8885355b1a261a367c6e5db36",
+   "gt_boxes_yolo": [
+    [
+     0.639009,
+     0.820238,
+     0.027245,
+     0.045238
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "315.JPG",
+   "sha256": "34acc39a606cbb4348b5955536e53179ac16f0292d27d67733d48d50f7e6fea8",
+   "gt_boxes_yolo": [
+    [
+     0.310836,
+     0.330952,
+     0.016099,
+     0.047619
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "positive",
+   "image": "837.JPG",
+   "sha256": "369e8af79988cdf9db002c95e1ca61a0c08167160ec4a592c4af01226f36147b",
+   "gt_boxes_yolo": [
+    [
+     0.342415,
+     0.784524,
+     0.028483,
+     0.038095
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "835.JPG",
+   "sha256": "0624bd839e71b4e22ba06b88fc89acf2af3e698c2cfc602ffe687288ae27255a",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "117.JPG",
+   "sha256": "0720eff0d5ce522e609a595008fad737dd2c9e1bad37fdbfcc7f2e86e2f0cdcb",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "891.JPG",
+   "sha256": "077336f0b0b42e59e19c1ac6b5ad7d6e9099cfddb38ad376b888d489927518c9",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "1021.JPG",
+   "sha256": "07ddb7f089951ae7261a47fcf2be7b5e5e2ef44b1bc78e61f1f257cc5085d8fa",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "201.JPG",
+   "sha256": "08503b0c83bcc8a49d102cd4a751269e9e53601e264d4d1a7ca30123ae4ba3bb",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "970.JPG",
+   "sha256": "08a7489d4cc48f71e6ddf683ea9ccb44dfb6f331ea1f50b37ef9bbe28725fb76",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "625.JPG",
+   "sha256": "08ae2e80c8921070febc07e949bd22b20b75ef728d3f19b5a169d6780417ec3b",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "567.JPG",
+   "sha256": "08b89f4d2d482e19bf7cb200f39ed54b1f0665056a7feb1b5b9fdfca56c2322b",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "931.JPG",
+   "sha256": "0922231ff8331fc9d0d48a23a5f1703678091d4e0927d5beda9954c6c359ec54",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "338.JPG",
+   "sha256": "095d85f723163b7b0f09bb0b37d0b23fe9441baa012386d95584428f8f99179d",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "1044.JPG",
+   "sha256": "09892712feb445522cd462755a69d5938cfe89d3647e063e443861802c233655",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "39.JPG",
+   "sha256": "0a6d0061b8aafbc45dd03f8f2bc5fb07e7f398234b127354b5fc309a23dd3bb4",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "555.JPG",
+   "sha256": "0b31d987003dbaca4fc4b9007909875a8bf0cb0f675b892c73692a51a4578883",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "976.JPG",
+   "sha256": "0b8adbfc154112aa9ad56b3fd7e4bc49fe66f0e6b14ad0fab0cbd2f71ae28c7f",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:JAW_RADIOPAQUE_LESION",
+   "polarity": "negative",
+   "image": "379.JPG",
+   "sha256": "0bdfb4bfa17c2afe12eb640145d5a765729c1e1d68a042837a2b5d4b404d5638",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "571.JPG",
+   "sha256": "0443057390cbe20559b4986a5844772a1f4b6a95c8e8317063c1e9bb02e446c7",
+   "gt_boxes_yolo": [
+    [
+     0.339319,
+     0.788095,
+     0.047059,
+     0.133333
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "653.JPG",
+   "sha256": "06ca48361546003963333703f58b1c07f999451e5cf52d802ff8f95b05968c59",
+   "gt_boxes_yolo": [
+    [
+     0.727245,
+     0.470833,
+     0.025387,
+     0.075
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "359.JPG",
+   "sha256": "094f25b1da62b10b5d8d1569336a66b2e5f5937c5dc2e5f48f3f67517e6986d8",
+   "gt_boxes_yolo": [
+    [
+     0.305882,
+     0.758333,
+     0.03839,
+     0.066667
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "361.JPG",
+   "sha256": "108ac9dba174c9f1443671bdd9379f86e2d97aad6d421bf388008c267262eefa",
+   "gt_boxes_yolo": [
+    [
+     0.22291,
+     0.600595,
+     0.034675,
+     0.075
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "360.JPG",
+   "sha256": "1808f230948bf4b090a16a496068fc77f942c14689bb45639ff1425ee0280a24",
+   "gt_boxes_yolo": [
+    [
+     0.678328,
+     0.780357,
+     0.081115,
+     0.091667
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "134.JPG",
+   "sha256": "25f68a8b4a5fcc9168a18c2fa9b543c2239cce1fc4fe7e7fdd6066dd7d42a709",
+   "gt_boxes_yolo": [
+    [
+     0.271517,
+     0.744643,
+     0.026625,
+     0.067857
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "107.JPG",
+   "sha256": "2ac8115ee88f2be28de76efb46e6bd645298c7db96a7bb3d3a27678ff59cd79a",
+   "gt_boxes_yolo": [
+    [
+     0.400619,
+     0.796429,
+     0.012384,
+     0.028571
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "693.JPG",
+   "sha256": "3eb28277c2f9f983a89ccbbb00ca09150a718147bc7c84c8bcb4ff108df48fbb",
+   "gt_boxes_yolo": [
+    [
+     0.433127,
+     0.750595,
+     0.043963,
+     0.20119
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "588.JPG",
+   "sha256": "43a19801bd20b215d8c8ec046577d26b9ee931d195f682c0de217412d31f0374",
+   "gt_boxes_yolo": [
+    [
+     0.573375,
+     0.796429,
+     0.063158,
+     0.069048
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "776.JPG",
+   "sha256": "4520e9aa70b4eafe6444feef1b45264201f6215629e46ac8e0cca3abac96f1c9",
+   "gt_boxes_yolo": [
+    [
+     0.320124,
+     0.758929,
+     0.029721,
+     0.044048
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "749.JPG",
+   "sha256": "4a8dbc51e09d961eb7671fd5c2dcdf3b310ea3839ac5276d03a39148c75bcf69",
+   "gt_boxes_yolo": [
+    [
+     0.399071,
+     0.502976,
+     0.017957,
+     0.079762
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "1011.JPG",
+   "sha256": "4aca3390791bfd286fd3e81529bd85a65b57e6c0eca1c0851b0005fcba85c91a",
+   "gt_boxes_yolo": [
+    [
+     0.401238,
+     0.77619,
+     0.04582,
+     0.102381
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "780.JPG",
+   "sha256": "4b389258cdaf2790b6fb0a95c8a93d8cb5872695de4aff5ca2627b4b2b0717fd",
+   "gt_boxes_yolo": [
+    [
+     0.517957,
+     0.749405,
+     0.35356,
+     0.158333
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "968.JPG",
+   "sha256": "60ad974e182d440690ba90efca173f63bed17e1aa76c9256cf87565ace7d5738",
+   "gt_boxes_yolo": [
+    [
+     0.655728,
+     0.505357,
+     0.101548,
+     0.04881
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "positive",
+   "image": "105.JPG",
+   "sha256": "627cce7533f84d3d101a110bc564bc7f06cd30b395e506a9f49cdef5f67515c8",
+   "gt_boxes_yolo": [
+    [
+     0.346749,
+     0.778571,
+     0.034675,
+     0.059524
+    ]
+   ],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "691.JPG",
+   "sha256": "0cc014fe13d28a7092caa257390ae810b43957bcd1c898c062c6b2630d6cf891",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "169.JPG",
+   "sha256": "0ccecb57a84d0667340380173fdfc5da64981dd9c95508c621daf535ab2902e2",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "165.JPG",
+   "sha256": "0e0e6f7ec83a2610f1a79e329c7423c964b6f506f4a4db8ef4d270016bdf8128",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "168.JPG",
+   "sha256": "0e232edaf524d5fef207b1b5330d056cdf42ec6d2ea8c3ffe9e182be7843ac8d",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "777.JPG",
+   "sha256": "0e2ce60b0755403fc1b53967d1929ee807ad61b6c0e682e71f23ae70c91026b5",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "890.JPG",
+   "sha256": "0ead5e233603b350e5edd7b418aa8876de641d23bf298251b3a70f3690c6d7c4",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "146.JPG",
+   "sha256": "0f582c2803fca3d02fcab4917d1d6793ae9dddfb65ab9512f157a60ada779e58",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "475.JPG",
+   "sha256": "0fc06e3c563eb71272b7fe4732001959fbc548bc75cc3dcfe4cc4d7d8b9d5b73",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "154.JPG",
+   "sha256": "100c9ec4f4189876c34674d722aad84d43c6ca26f99b4f8564d730c832adbbcd",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "270.JPG",
+   "sha256": "1021afd0ed1949a7a4c1462a551aced71fe173cb019ab6acb80a156d6b027a58",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "443.JPG",
+   "sha256": "10579a4dec9ad60aebe690fe87a1d37a2df5da4709b9e936da562af3043cd927",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "842.JPG",
+   "sha256": "10f97a4f00fba48732c979410878612f14b87b2262dceeb6ce2d3f05748e89cf",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "746.JPG",
+   "sha256": "112bf38b379f102f2488edf7aee9d7891e8a00819a050c1ef51021e1bfc974fd",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "915.JPG",
+   "sha256": "1135a0745b9826fec9cb9ec63041bdb41b7363c14c386bf5005bc07735fd4513",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  },
+  {
+   "modality": "PANORAMIC",
+   "finding_code": "PANORAMIC:PERIAPICAL_RADIOPACITY",
+   "polarity": "negative",
+   "image": "638.JPG",
+   "sha256": "11fdb4c0fad78a2d951e20331952a26f572ed8dfe9bdfeb7757bfaf02b7bd1a2",
+   "gt_boxes_yolo": [],
+   "source": "tufts_tdd_research",
+   "mapping_quality": "EXACT_SAFE",
+   "positive_gt_quality": "EXPERT_POLYGON_GT",
+   "negative_gt_quality": "EXPERT_REVIEWED_NONE"
+  }
+ ]
+}

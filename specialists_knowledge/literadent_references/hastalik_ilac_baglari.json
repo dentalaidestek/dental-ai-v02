@@ -1,0 +1,406 @@
+{
+ "tablololar": [
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 📊 Durum",
+   "satirlar": [
+    [
+     "",
+     "Önce",
+     "Sonra"
+    ],
+    [
+     "İlaç bağı olan sistemik hastalık",
+     "135",
+     "507"
+    ],
+    [
+     "Toplam bağ",
+     "319",
+     "1.740"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🧭 Üç katman, üç ayrı dayanak",
+   "satirlar": [
+    [
+     "Katman",
+     "Dayanak",
+     "Bağ"
+    ],
+    [
+     "K1 — ilaç → hastalık",
+     "İlaç kaydının kendi endikasyon cümlesi",
+     "644"
+    ],
+    [
+     "K2 — hastalık → ilaç",
+     "Hastalık kaydının metni ilacı hastanın kullandığı ilaç olarak anıyor",
+     "52"
+    ],
+    [
+     "K3 — dış otoriteler",
+     "MeSH → MED-RT → RxCUI → openFDA doğrulaması",
+     "732"
+    ],
+    [
+     "",
+     "Toplam yazma işlemi",
+     "1428 (1421 ayrı bağ)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 1️⃣ K1 ve K2 — uygulamanın kendi metinleri > K2 bağlarının cümle düzeyinde kaynak denetimi",
+   "satirlar": [
+    [
+     "Dayanak düzeyi",
+     "Bağ"
+    ],
+    [
+     "Konu düzeyi — kaynak kaydın konusunu ele alıyor",
+     "21"
+    ],
+    [
+     "Cümle düzeyi — kaynağın özeti / MeSH başlıkları okundu",
+     "14"
+    ],
+    [
+     "Cümle düzeyi — kaynağın tam metni okundu",
+     "7"
+    ],
+    [
+     "Kanonik iddia kütüphanesi (kılavuz düzeyi karar)",
+     "6"
+    ],
+    [
+     "Tek tek okuma denetiminde doğrulanmış yayın",
+     "4"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 1️⃣ K1 ve K2 — uygulamanın kendi metinleri > K2 bağlarının cümle düzeyinde kaynak denetimi",
+   "satirlar": [
+    [
+     "Belge",
+     "İçerik"
+    ],
+    [
+     "LiteraDent-ILAC-REFERANSLAR.md",
+     "2227 ilaç kaydının tamamı: TİTCK KÜB, FDA SPL, EMA ürün bilgisi, Health Canada monografisi, dental kılavuzlar"
+    ],
+    [
+     "LiteraDent-ILAC-KAYNAKCA.md",
+     "Kayıt bazında INN, ATC, eşleşme yöntemi, kendi FDA etiketi"
+    ],
+    [
+     "LiteraDent-HASTALIK-KAYNAKCA.md",
+     "Hastalık kayıtlarının yön bazlı kaynakları"
+    ],
+    [
+     "LiteraDent-hastalik-madde-kaynak.json",
+     "Madde/cümle düzeyinde kaynak eşlemesi"
+    ],
+    [
+     "LiteraDent-HASTALIK-KAYNAKCA-METODOLOJI.md",
+     "Hastalık kaynakçasının kurulma yöntemi"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 1 — NCBI MeSH (Medical Subject Headings)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Ulusal Tıp Kütüphanesi (U.S. National Library of Medicine, NLM)"
+    ],
+    [
+     "Kullanım amacı",
+     "Hastalık kavramını denetimli tanımlayıcıya (MeSH UI) bağlamak"
+    ],
+    [
+     "Uç",
+     "eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=mesh + esummary.fcgi"
+    ],
+    [
+     "Veritabanı",
+     "355819 kayıt, son güncelleme 2026/09/06 03:21"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "976 terim sorgulandı, 959 tanımlayıcı bulundu (%98)"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 2 — MED-RT may_treat (RxClass üzerinden)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Tam ad",
+     "Medication Reference Terminology (MED-RT)"
+    ],
+    [
+     "Kurum",
+     "ABD Gazi İşleri Bakanlığı (Department of Veterans Affairs); NLM'nin RxClass servisi üzerinden sunulur"
+    ],
+    [
+     "Kullanım amacı",
+     "Bir hastalığı hangi etkin maddelerin tedavi ettiği"
+    ],
+    [
+     "Uç",
+     "rxnav.nlm.nih.gov/REST/rxclass/classMembers.json?classId= &relaSource=MEDRT&rela=may_treat"
+    ],
+    [
+     "RxNav API sürümü",
+     "3.1.355"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "958 hastalık sorgulandı, 7190 ilaç–hastalık ilişkisi döndü"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 3 — RxNorm",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Ulusal Tıp Kütüphanesi (NLM)"
+    ],
+    [
+     "Kullanım amacı",
+     "Türkçe ilaç kaydını uluslararası etkin madde kimliğine bağlamak"
+    ],
+    [
+     "Uç",
+     "rxnav.nlm.nih.gov/REST/allconcepts.json?tty=IN ve tty=PIN"
+    ],
+    [
+     "Sürüm",
+     "03-Aug-2026"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "18322 etkin madde kavramı indirildi"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 2️⃣ K3 — dış otoriteler > 🏛️ Kaynak 4 — openFDA ilaç etiketleri (çift kaynak doğrulaması)",
+   "satirlar": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Kurum",
+     "ABD Gıda ve İlaç Dairesi (U.S. Food and Drug Administration)"
+    ],
+    [
+     "Kullanım amacı",
+     "İlacın onaylı etiketinde bu endikasyonun gerçekten yazılı olup olmadığını denetlemek"
+    ],
+    [
+     "Uç",
+     "api.fda.gov/drug/label.json — indications_and_usage bölümü"
+    ],
+    [
+     "Veri son güncelleme",
+     "2026-09-04"
+    ],
+    [
+     "Erişim",
+     "06.09.2026"
+    ],
+    [
+     "Kullanıldığı ölçü",
+     "826 etkin madde sorgulandı, 679'inde etiket metni bulundu"
+    ],
+    [
+     "Lisans / şartlar",
+     "https://open.fda.gov/license/ · https://open.fda.gov/terms/"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🚧 Eleme kapıları",
+   "satirlar": [
+    [
+     "Kapı",
+     "Neyi engelliyor"
+    ],
+    [
+     "Hastanın ilacı / hekimin yazdığı / kaçınılacak ayrımı",
+     "'Amoksisilin 2 g, işlemden 30-60 dk önce' — hekimin profilaksisi"
+    ],
+    [
+     "İlacın hastalığa neden olduğu kalıplar elenir",
+     "Kloramfenikol → Aplastik Anemi"
+    ],
+    [
+     "Ayırt edici im veriden kurulur",
+     "Tip 1 / Tip 2 karışması"
+    ],
+    [
+     "Yanlış organ",
+     "'oküler hipertansiyon' göz damlası ≠ sistemik hipertansiyon"
+    ],
+    [
+     "Gen simgesi eşleşmesi elenir",
+     "ACVR1 → miyelofibrozis ilacı"
+    ],
+    [
+     "Şablon cümle elenir",
+     "Onlarca kayıtta yinelenen genel MRONJ uyarısı"
+    ],
+    [
+     "Parça kayıt birleştirme",
+     "'Amlodipin (2)', '(3)' üç ayrı bağ üretiyordu"
+    ],
+    [
+     "openFDA doğrulaması zorunlu (K3)",
+     "MED-RT'nin desteksiz geniş listeleri"
+    ],
+    [
+     "15 bağdan sonrası elenir (K3)",
+     "MeSH kavramının kayıttan geniş olması"
+    ],
+    [
+     "Yerel yollu ilaç sistemik hastalığa bağlanmaz",
+     "Göz damlası timolol"
+    ],
+    [
+     "Kombinasyonda bütün bileşenler kümede olmalı",
+     "Bimatoprost ve Timolol → Kalp Yetmezliği"
+    ]
+   ]
+  },
+  {
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🔁 Tekrar üretilebilirlik",
+   "satirlar": [
+    [
+     "Belge",
+     "İçerik"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG.md",
+     "K1'in 644 bağı, kanıt cümleleriyle"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG-K2-KAYNAK.md",
+     "K2'nin bağları, cümle düzeyi kaynak koduyla"
+    ],
+    [
+     "LiteraDent-HASTALIK-ILAC-BAG-KAYNAKLI.md",
+     "K3'ün 732 bağı, MeSH UI + RxCUI + INN ile"
+    ]
+   ]
+  }
+ ],
+ "aciklamalar": [
+  {
+   "baslik": "📊 Durum",
+   "metin": "Bu çalışmada 1428 yazma işlemi yapıldı. Tamamı yazıldıktan sonra canlı API'den doğrulandı — eksik 0, hata 0.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 📊 Durum"
+  },
+  {
+   "baslik": "🧭 Üç katman, üç ayrı dayanak",
+   "metin": "Bağlar tek bir yöntemle kurulmadı. Her bağın hangi katmandan geldiği arşivde izlenebilir. K1 ve K2 uygulamanın kendi doğrulanmış metinlerine, K3 dış otoritelere dayanır.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🧭 Üç katman, üç ayrı dayanak"
+  },
+  {
+   "baslik": "1️⃣ K1 ve K2 — uygulamanın kendi metinleri",
+   "metin": "Bu iki katmanda dışarıdan yeni kaynak kullanılmadı. Bağlar, uygulamada zaten bulunan ve daha önceki turlarda akademik kaynaklara bağlanmış metinlerden çıkarıldı. Her bağın kanıt cümlesi saklandı. K1 (644 bağ, 185 hastalık, 529 ilaç): bir ilaç kaydının açıklama alanındaki endikasyon cümlesinde hastalık adı geçiyor. K2 (52 bağ, 42 hastalık): hastalık kaydının metni ilacı hastanın kullandığı ilaç olarak anıyor.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 1️⃣ K1 ve K2 — uygulamanın kendi metinleri"
+  },
+  {
+   "baslik": "2️⃣ K3 — dış otoriteler",
+   "metin": "K1'de metinde karşılığı bulunmayan hastalıklar için dört bağımsız otoriteden oluşan bir zincir kuruldu. Bir bağın yazılabilmesi için zincirin tamamından geçmesi gerekti. Süreç: 1026 hastalık işlendi → 820 aday üretildi → tamamı elle okundu, 88 yanlış bağ çıkarıldı → 732 bağ (240 hastalık, 387 ilaç). Zincirin kapılarında ayrıca 1663 bağ elendi.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 2️⃣ K3 — dış otoriteler"
+  },
+  {
+   "baslik": "⚠️ Kaynak olmayan, benim kararım olan adımlar",
+   "metin": "Kaynakçanın dürüst olması için zincirin hangi halkalarının otoriteye değil benim yargıma dayandığı ayrıca yazılmalıdır: 1. Türkçe hastalık adı → İngilizce MeSH terimi. 1341 kaydın tamamı için İngilizce terimi ben yazdım. Otomatik harf çevirisi denendi ve %8–18 başarıyla ('agorafoby', 'aarscog-scott' gibi çıktılarla) başarısız olduğu için bırakıldı. Bu bir çeviri kararıdır, kaynak değildir. Eşleşen MeSH etiketlerinin tamamı elle denetlendi. 2. Kavram karşılığı yazılmayan 315 kayıt. Bir kaydın MeSH'te kesin karşılığı yoksa üst kavrama bağlanmadı. Kalibrasyonda bunun yanlış bağ ürettiği ölçüldü: Phelan-McDermid Sendromu → Chromosome Disorders, Palmoplantar Püstüloz → Psoriasis (99 ilaç). Bu kayıtlar boş bırakıldı. 3. Türkçe ilaç adı → RxCUI eşleşmesi. Türkçe kayıt adları INN'in Türkçe imlasıdır (siprofloksasin ← ciprofloxacin). Eşleştirme, yazım farklarını yutan indirgenmiş bir alfabede ad benzerliğiyle yapıldı; resmî bir çapraz tablo kullanılmadı, çünkü yok. Bilinen doğru çiftlerle sınandı (24/27) ve katalogun %84'ü eşleşti. Eşleşmeyen kayıtlar bağ almadı. 4. Elle denetim kararları. Üç katmanda toplam 132 bağ, otomatik kapılardan geçtiği hâlde elle okunarak çıkarıldı. Bu kararların gerekçeleri bağ belgelerinde tek tek yazılıdır.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > ⚠️ Kaynak olmayan, benim kararım olan adımlar"
+  },
+  {
+   "baslik": "🚧 Eleme kapıları",
+   "metin": "Her kapı, gerçekten görülmüş bir hata örüntüsüne karşılık gelir: K3'te elenen bağların sebep dağılımı: 912 — İlacın FDA etiketi bu endikasyonu anmıyor 312 — MeSH kavramı kayıttan geniş — hastalık tümüyle elendi 224 — ABD'de etiketi yok — doğrulanamadı 215 — Yerel yollu ilaç, sistemik hastalığa bağlanmadı",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🚧 Eleme kapıları"
+  },
+  {
+   "baslik": "📌 Sınırlar — bilinmesi gerekenler",
+   "metin": "openFDA ABD veri tabanıdır. Türkiye'de ruhsatlı olup ABD'de olmayan etkin maddelerde etiket bulunmaz; bu kayıtlar çift kaynak kuralını geçemediği için bağ almadı. Bu bir yokluktur, ret değildir. MED-RT may_treat 'olabilir' der, 'her hastada' demez. Alan zaten muhtemel ilaçları listeler; bir bağ o hastanın o ilacı kullandığı anlamına gelmez. MeSH kapsamı nadir sendromlarda sınırlıdır. Adams-Oliver, Phelan-McDermid, Aarskog-Scott, Coffin-Siris sendromlarının MeSH tanımlayıcısı yoktur (tek tek sorgulandı); MED-RT'de de ilaçları yoktur. Bu kayıtların boş kalması yöntemin eksiği değil, veri gerçeğidir. Katalogda yazım hatalı ikiz kayıtlar var — Diltizem Hcl / Diltiazem Hidroklorür, Atrformoterol / Arformoterol, Pridoksin Hcl, Lidoksin Hcl, Pantaprazol Sodyum. Yeni bağlarda ikizler ayıklandı; kayıtların kendisi hâlâ çifttir ve ayrı bir temizlik işidir. Hiçbir bağ kullanıcı onayı olmadan yazılmadı.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 📌 Sınırlar — bilinmesi gerekenler"
+  },
+  {
+   "baslik": "🔁 Tekrar üretilebilirlik",
+   "metin": "K3 zincirinin her adımı tek tek çalıştırılabilir. Örnek — Hipotiroidi: Arşiv: yapılan her yazımın öncesi/sonrası, katmanı, kanıtı ve MeSH/RxCUI kimlikleri LiteraDent-hastalik-ilac-bag-arsivi.json dosyasındadır (1428 kayıt). Bağ listeleri: Bu kaynakça 06.09.2026 tarihinde üretildi (kaynakca.py). Sürüm ve tarih bilgileri her üretimde kaynakların kendi uçlarından yeniden alınır; elle yazılmaz. Toplu kaynakça 06.09.2026 tarihinde toplu_kaynakca.py ile üretildi. İki bölümün içeriği kaynak belgelerinden olduğu gibi alınır; başlık düzeyleri tek H1 altında toplanacak biçimde bir kademe indirilir. Sürüm 2.1 · Bu sayfa, LiteraDent uygulamasındaki Sistemik ve Dental Hastalıklar modüllerinin kaynakçasının TAMAMIDIR: kayıt bazında kaynak dizini, kullanılan yayınların künyesi ve hastalık ↔ ilaç bağlarının dayanağı. Uygulama içindeki Referanslar bölümü yalnızca bu sayfanın adresini verir.",
+   "bolum": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası > 🔁 Tekrar üretilebilirlik"
+  }
+ ],
+ "yontem_paragraflari": [
+  {
+   "baslik": "📘 BÖLÜM B — Hastalık ↔ İlaç Bağları Kaynakçası",
+   "metin": "Uygulamadaki Hastanın Kullanması Muhtemel İlaçlar bölümünün (likely_medications alanı) hangi kaynaklara dayandığını gösterir. Son güncelleme 06.09.2026 · Künyeler uçların kendisinden doğrulandı, elle yazılmadı."
+  },
+  {
+   "baslik": "📊 Durum",
+   "metin": "@@TABLE14@@ Bu çalışmada 1428 yazma işlemi yapıldı. Tamamı yazıldıktan sonra canlı API'den doğrulandı — eksik 0, hata 0."
+  },
+  {
+   "baslik": "🧭 Üç katman, üç ayrı dayanak",
+   "metin": "Bağlar tek bir yöntemle kurulmadı. Her bağın hangi katmandan geldiği arşivde izlenebilir. @@TABLE15@@ K1 ve K2 uygulamanın kendi doğrulanmış metinlerine, K3 dış otoritelere dayanır."
+  },
+  {
+   "baslik": "1️⃣ K1 ve K2 — uygulamanın kendi metinleri",
+   "metin": "Bu iki katmanda dışarıdan yeni kaynak kullanılmadı. Bağlar, uygulamada zaten bulunan ve daha önceki turlarda akademik kaynaklara bağlanmış metinlerden çıkarıldı. Her bağın kanıt cümlesi saklandı. K1 (644 bağ, 185 hastalık, 529 ilaç): bir ilaç kaydının açıklama alanındaki endikasyon cümlesinde hastalık adı geçiyor. K2 (52 bağ, 42 hastalık): hastalık kaydının metni ilacı hastanın kullandığı ilaç olarak anıyor."
+  },
+  {
+   "baslik": "2️⃣ K3 — dış otoriteler",
+   "metin": "K1'de metinde karşılığı bulunmayan hastalıklar için dört bağımsız otoriteden oluşan bir zincir kuruldu. Bir bağın yazılabilmesi için zincirin tamamından geçmesi gerekti. Süreç: 1026 hastalık işlendi → 820 aday üretildi → tamamı elle okundu, 88 yanlış bağ çıkarıldı → 732 bağ (240 hastalık, 387 ilaç). Zincirin kapılarında ayrıca 1663 bağ elendi."
+  },
+  {
+   "baslik": "⚠️ Kaynak olmayan, benim kararım olan adımlar",
+   "metin": "Kaynakçanın dürüst olması için zincirin hangi halkalarının otoriteye değil benim yargıma dayandığı ayrıca yazılmalıdır: 1. Türkçe hastalık adı → İngilizce MeSH terimi. 1341 kaydın tamamı için İngilizce terimi ben yazdım. Otomatik harf çevirisi denendi ve %8–18 başarıyla ('agorafoby', 'aarscog-scott' gibi çıktılarla) başarısız olduğu için bırakıldı. Bu bir çeviri kararıdır, kaynak değildir. Eşleşen MeSH etiketlerinin tamamı elle denetlendi. 2. Kavram karşılığı yazılmayan 315 kayıt. Bir kaydın MeSH'te kesin karşılığı yoksa üst kavrama bağlanmadı. Kalibrasyonda bunun yanlış bağ ürettiği ölçüldü: Phelan-McDermid Sendromu → Chromosome Disorders, Palmoplantar Püstüloz → Psoriasis (99 ilaç). Bu kayıtlar boş bırakıldı. 3. Türkçe ilaç adı → RxCUI eşleşmesi. Türkçe kayıt adları INN'in Türkçe imlasıdır (siprofloksasin ← ciprofloxacin). Eşleştirme, yazım farklarını yutan indirgenmiş bir alfabede ad benzerliğiyle yapıldı; resmî bir çapraz tablo kullanılmadı, çünkü yok. Bilinen doğru çiftlerle sınandı (24/27) ve katalogun %84'ü eşleşti. Eşleşmeyen kayıtlar bağ almadı. 4. Elle denetim kararları. Üç katmanda toplam 132 bağ, otomatik kapılardan geçtiği hâlde elle okunarak çıkarıldı. Bu kararların gerekçeleri bağ belgelerinde tek tek yazılıdır."
+  },
+  {
+   "baslik": "🚧 Eleme kapıları",
+   "metin": "Her kapı, gerçekten görülmüş bir hata örüntüsüne karşılık gelir: @@TABLE22@@ K3'te elenen bağların sebep dağılımı: 912 — İlacın FDA etiketi bu endikasyonu anmıyor 312 — MeSH kavramı kayıttan geniş — hastalık tümüyle elendi 224 — ABD'de etiketi yok — doğrulanamadı 215 — Yerel yollu ilaç, sistemik hastalığa bağlanmadı"
+  },
+  {
+   "baslik": "📌 Sınırlar — bilinmesi gerekenler",
+   "metin": "openFDA ABD veri tabanıdır. Türkiye'de ruhsatlı olup ABD'de olmayan etkin maddelerde etiket bulunmaz; bu kayıtlar çift kaynak kuralını geçemediği için bağ almadı. Bu bir yokluktur, ret değildir. MED-RT may_treat 'olabilir' der, 'her hastada' demez. Alan zaten muhtemel ilaçları listeler; bir bağ o hastanın o ilacı kullandığı anlamına gelmez. MeSH kapsamı nadir sendromlarda sınırlıdır. Adams-Oliver, Phelan-McDermid, Aarskog-Scott, Coffin-Siris sendromlarının MeSH tanımlayıcısı yoktur (tek tek sorgulandı); MED-RT'de de ilaçları yoktur. Bu kayıtların boş kalması yöntemin eksiği değil, veri gerçeğidir. Katalogda yazım hatalı ikiz kayıtlar var — Diltizem Hcl / Diltiazem Hidroklorür, Atrformoterol / Arformoterol, Pridoksin Hcl, Lidoksin Hcl, Pantaprazol Sodyum. Yeni bağlarda ikizler ayıklandı; kayıtların kendisi hâlâ çifttir ve ayrı bir temizlik işidir. Hiçbir bağ kullanıcı onayı olmadan yazılmadı."
+  },
+  {
+   "baslik": "🔁 Tekrar üretilebilirlik",
+   "metin": "K3 zincirinin her adımı tek tek çalıştırılabilir. Örnek — Hipotiroidi: Arşiv: yapılan her yazımın öncesi/sonrası, katmanı, kanıtı ve MeSH/RxCUI kimlikleri LiteraDent-hastalik-ilac-bag-arsivi.json dosyasındadır (1428 kayıt). Bağ listeleri: @@TABLE23@@ Bu kaynakça 06.09.2026 tarihinde üretildi (kaynakca.py). Sürüm ve tarih bilgileri her üretimde kaynakların kendi uçlarından yeniden alınır; elle yazılmaz. Toplu kaynakça 06.09.2026 tarihinde toplu_kaynakca.py ile üretildi. İki bölümün içeriği kaynak belgelerinden olduğu gibi alınır; başlık düzeyleri tek H1 altında toplanacak biçimde bir kademe indirilir. Sürüm 2.1 · Bu sayfa, LiteraDent uygulamasındaki Sistemik ve Dental Hastalıklar modüllerinin kaynakçasının TAMAMIDIR: kayıt bazında kaynak dizini, kullanılan yayınların künyesi ve hastalık ↔ ilaç bağlarının dayanağı. Uygulama içindeki Referanslar bölümü yalnızca bu sayfanın adresini verir."
+  }
+ ]
+}

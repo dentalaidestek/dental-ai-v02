@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "record_type": "DENTALOPG_SIXCLASS_232_CONTENT_VERIFICATION",
+ "doi": "10.17632/c4hhrkxytw.4",
+ "kaynak": "Mendeley c4hhrkxytw v4 — Dental OPG XRAY Dataset (Prescription Point Ltd, Lab Aid Specialized Hospital, Ibn Sina Diagnostic and Imaging Center; android telefon çekimi, anonimleştirilmiş, aydınlatılmış onay beyanı kayıtta)",
+ "indirme": {
+  "yontem": "Mendeley public API bireysel dosya URL'leri + klasör bazlı ağaç",
+  "toplam_dosya": 2187,
+  "sha256_eslesen": 2187,
+  "sha256_hatali": 0,
+  "toplam_boyut_bayt": 209584618,
+  "dogrulama": "API'nin bildirdiği her dosya SHA-256'si ile birebir karşılaştırma (fail-closed)"
+ },
+ "lisans_gozyonu": {
+  "mendeley_kaydi": "CC BY 4.0 (data_licence alanı: 'You can share, copy and modify...' http://creativecommons.org/licenses/by/4.0)",
+  "katalog_notu_eski": "research_only — CC BY-NC 4.0 (ITU dataset list + Data Brief 110970 beyanı)",
+  "karar": "LİSANS ÇAKIŞMASI: kurum kaydı CC BY 4.0, ikincil liste NC beyan ediyor — muhafazakar kural gereği katalogda research_only KALIR; çözüm sahip/koordinatör kararı"
+ },
+ "sinif_eslemesi": {
+  "yontem": "orijinal tespit klasöründe sınıf-başına-dosya sayısı ↔ kayıt açıklamasındaki kompozisyon (Healthy 223 / Caries 119 / Impacted 87 / BDC-BDR 52 / Infection 23 / Fractured 13) birebir eşleşmesiyle çözüldü; tahmin değil, sayısal kanıt",
+  "esleme": {
+   "0": "Caries (118 dosya ≈ 119)",
+   "1": "Infection (23 ≈ 23)",
+   "2": "Impacted (87 ≈ 87)",
+   "3": "FRACTURED TEETH (13 ≈ 13)",
+   "4": "Broken Down Crown/Root — BDC/BDR (51 ≈ 52)",
+   "5": "Healthy (222 ≈ 223)"
+  }
+ },
+ "kutu_sayimi": {
+  "orijinal_tespit_klasoru": {
+   "jpg": 231,
+   "txt": 231,
+   "kutu": {
+    "caries": 195,
+    "infection": 37,
+    "impacted": 198,
+    "FRACTURED_TEETH": 14,
+    "BDC_BDR": 98,
+    "healthy": 653
+   },
+   "dosya": {
+    "caries": 118,
+    "infection": 23,
+    "impacted": 87,
+    "FRACTURED_TEETH": 13,
+    "BDC_BDR": 51,
+    "healthy": 222
+   }
+  },
+  "artirilmis_etiketli_klasorler": {
+   "a4b0ae34_train": 558,
+   "3aec5117": 23,
+   "d5476a2c": 23,
+   "toplam": 604,
+   "not": "bildirilen 604 artırılmış etiketle birebir (558+23+23)"
+  },
+  "siniflandirma_klasorleri": {
+   "healthy": 223,
+   "caries": 119,
+   "impacted": 87,
+   "BDC_BDR": 52,
+   "infection": 23,
+   "FRACTURED": 13,
+   "not": "kompozisyonla birebir; aynı 232 hastanın sınıf bazlı ayrımı"
+  }
+ },
+ "TOOTH_FRACTURE_etkisi": "orijinal sette 13 görüntü / 14 KIRIK kutusu — mevcut specialist eğitim manifestindeki 5 kutunun neredeyse 3 katı; kilitli test eşiği 15 pozitif için tek başına yetersiz ama Tufts (6) + kaggle31 (9 train kutusu) ile birleşince havuz yeniden kurulabilir; BDC/BDR 51 görüntü RESIDUAL_ROOT sinyalini takviye eder",
+ "PII": "dosya adları sayısaldır (1.jpg, 1_jpg.rf.*.jpg) — kaggle31'deki gibi hasta adı YOK",
+ "sizinti": "kilitli 564 holdout ile kesişim denetimi eğitim-öncesi zorunludur (bu belge yalnızca içerik doğrulamasıdır)"
+}

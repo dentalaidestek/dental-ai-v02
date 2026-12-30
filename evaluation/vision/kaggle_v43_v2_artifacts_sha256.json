@@ -1,0 +1,92 @@
+[
+ {
+  "path": "dentalai-80x80-v4-3-continue.log",
+  "bytes": 32327,
+  "sha256": "03e98501d536657975b157f0786c36ed82b0f9e5f2e82ecc29948338b30036c0"
+ },
+ {
+  "path": "dentalai_80_control/reports/coverage_80.csv",
+  "bytes": 10441,
+  "sha256": "4184c1e5909dad75845cd240bf157149be783b30ea3ded0e6e0f959146d3795f"
+ },
+ {
+  "path": "dentalai_80_control/reports/coverage_80.json",
+  "bytes": 40700,
+  "sha256": "6ea850fe49ec7982033c77baddbe7c3d4e5c1b5ef0ec74140d565b3d5ef8b8a4"
+ },
+ {
+  "path": "dentalai_80_control/reports/dataset_meta.json",
+  "bytes": 351889,
+  "sha256": "a1d8e0a5d5f7b613102464be93580e842d14a4154160623d1b787d73b6c75d48"
+ },
+ {
+  "path": "dentalai_80_control/reports/final_80_status.csv",
+  "bytes": 12595,
+  "sha256": "175ac91ae1531a22aa64c6df76dfccecfe03713488f0450e1b39ff69cb4d1794"
+ },
+ {
+  "path": "dentalai_80_control/reports/final_80_status.json",
+  "bytes": 51677,
+  "sha256": "15a5d2459bb69f833cd232b7bfc5691463fd45e8ce3e83deb521a622d3b4413c"
+ },
+ {
+  "path": "dentalai_80_control/reports/mapping_audit.csv",
+  "bytes": 3813,
+  "sha256": "0400b1fb6ef01c2362a13826607a34ee45c43aa1cce08799826dae58620ca7b6"
+ },
+ {
+  "path": "dentalai_80_control/reports/run_summary.json",
+  "bytes": 404,
+  "sha256": "f989292661c59914d6f55b478faed1181032e844f6ee7279cc6584875f3f5908"
+ },
+ {
+  "path": "dentalai_80_control/reports/source_acquisition.json",
+  "bytes": 5635,
+  "sha256": "6aed2d337c07ec34c8427b48af1213626c5976bcc6cd275e7ef217fdc510b839"
+ },
+ {
+  "path": "dentalai_80_control/reports/source_status.json",
+  "bytes": 3874,
+  "sha256": "bfc627226111ae0d56d07bc32857d697f6f89b83ac75857233f71693fa12d2bf"
+ },
+ {
+  "path": "dentalai_80_control/reports/source_target_contribution.csv",
+  "bytes": 2097,
+  "sha256": "269c5ab23594c05788aa75f5383eb7850f88b364d23e32985ad6d67f36c0b0e5"
+ },
+ {
+  "path": "dentalai_80_control/reports/source_target_contribution.json",
+  "bytes": 7447,
+  "sha256": "818515533a3ef95917775b5bfeb371380e9c37c3d743a2f9a82d525aebdd2f3c"
+ },
+ {
+  "path": "dentalai_80_control/reports/training_leakage_audit.json",
+  "bytes": 147,
+  "sha256": "ac7bd71be0005d2dea39043e651d3b348bb9dc2886f992c7cca83d64e432fe7e"
+ },
+ {
+  "path": "dentalai_80_control/state/case_results.json",
+  "bytes": 336498,
+  "sha256": "7a21ccf4b474992813f44c3f428db1fc146b7373d34bac7380fb07b0da92bc7a"
+ },
+ {
+  "path": "dentalai_80_control/state/holdout_exclusion_sha256.txt",
+  "bytes": 36660,
+  "sha256": "4447b9d826f677c4bbec70adc2ddd2046591dbe02e814d03a5d8886b64451601"
+ },
+ {
+  "path": "dentalai_80_control/state/locked_manifest.json",
+  "bytes": 389671,
+  "sha256": "2a0dbd35aebb9d68b4491349bf9f96642093608a792f7dd49c4b03bf53c9510d"
+ },
+ {
+  "path": "dentalai_80_control/state/target_results.json",
+  "bytes": 17023,
+  "sha256": "decb4a3e5e0311de9688c711aeddef3407096f05b3e4988111b647c0c7cac0bc"
+ },
+ {
+  "path": "dentalai_80_control_artifact_v4_2.zip",
+  "bytes": 149454,
+  "sha256": "a70a9563fc390497362c6158844309c7b18a0dc043d353805d83e3dc8d30230c"
+ }
+]

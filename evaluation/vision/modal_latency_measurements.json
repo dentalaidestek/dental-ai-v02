@@ -1,0 +1,43 @@
+{
+ "endpoint": "https://dentalaidestek--dental-ai-inference-api.modal.run/infer?modality=PANORAMIC",
+ "input": {
+  "format": "synthetic grayscale PNG",
+  "size_bytes": 3250,
+  "note": "transport/latency smoke only — NOT clinical validation"
+ },
+ "measurements": [
+  {
+   "attempt": 1,
+   "http": 200,
+   "elapsed_s": 18.35,
+   "bytes": 78
+  },
+  {
+   "attempt": 2,
+   "http": 200,
+   "elapsed_s": 3.59,
+   "bytes": 78
+  },
+  {
+   "attempt": 3,
+   "http": 200,
+   "elapsed_s": 3.34,
+   "bytes": 78
+  },
+  {
+   "attempt": 4,
+   "http": 200,
+   "elapsed_s": 3.15,
+   "bytes": 78
+  },
+  {
+   "attempt": 5,
+   "http": 200,
+   "elapsed_s": 3.48,
+   "bytes": 78
+  }
+ ],
+ "median_elapsed_s": 3.41,
+ "measured_utc": "2026-12-27T17:11:24Z",
+ "median_definition": "warm median: calls 2-5 (excludes the 18.35 s cold start); overall median incl. cold = 3.48 s"
+}
