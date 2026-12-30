@@ -39,29 +39,10 @@ import re
 # harf koşturma ("çooook"), emoji, noktalama kaybı, BAĞIRMA. Tüm kalıp
 # eşleşmesi bu kanonik kat üzerinde yapılır; kalıplar da aynı dönüşümden
 # geçirilip modül yüklenirken katlanır (tek biçim, çift kayıt yok).
-_FOLD_MAP = str.maketrans("çğıöşü", "cgiosu")
-
-
-def _fold_soft(text: str) -> str:
-    """Yumuşak katlama (harf koşturması ÇÖKERTMESİZ): konu ipucu araması
-    bunu kullanır — çökertme "cerrahi" gibi gerçek çift harfli kelimeleri
-    ("cerahi" yaparak) yanlışlıkla bozuyordu."""
-    if not text:
-        return ""
-    t = text.replace("İ", "i").replace("I", "i").lower().translate(_FOLD_MAP)
-    t = re.sub(r"[^a-z0-9\s]", " ", t)
-    return " ".join(t.split())
-
-
-def _fold_for_match(text: str) -> str:
-    """Kanonik eşleşme biçimi: küçük harf + diakritiksiz + yalnız harf/rakam
-    + 3+ harf koşturmasını tekleme + boşluk normalizasyonu."""
-    if not text:
-        return ""
-    t = text.replace("İ", "i").replace("I", "i").lower().translate(_FOLD_MAP)
-    t = re.sub(r"[^a-z0-9\s]", " ", t)
-    t = re.sub(r"(.)\1+", r"\1", t)  # "hicbiiir"/"zarrari" -> "hicbir"/"zarari"
-    return " ".join(t.split())
+# Paylaşılan Türkçe metin çekirdeği (Academic AI ile ORTAK — app/turkish_text).
+# İki anlama hattı da aynı katlama yüzeyini kullanır; kopya kural YOK.
+from app.turkish_text import soft_fold as _fold_soft
+from app.turkish_text import canonical_fold as _fold_for_match
 
 
 # --- Güçlü devam işaretleri (yalnızca bunlar tespit tetikler) -----------------
