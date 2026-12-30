@@ -74,6 +74,9 @@ def _slim_result(result: dict, *, source_image_id: str | None = None) -> dict:
         # Preserve only genuine image-derived anatomy contours. The viewer must
         # never manufacture sinus/jaw geometry from tooth positions.
         "anatomy_contours": result.get("anatomy_contours") or result.get("contours") or {},
+        # Entegrasyon paketi (varsa) aynen taşınır: bitişik adaylar candidate_only
+        # ve izleme listesi bulgu değildir; display bulgu listesine dahil edilmez.
+        "entegrasyon": result.get("entegrasyon") if isinstance(result.get("entegrasyon"), dict) else None,
     }
 
 
@@ -86,6 +89,42 @@ def _route(modality_hint: str) -> str:
     if any(token in hint for token in ("INTRAORAL", "CLINICAL_PHOTO", "AĞIZ İÇİ", "AGIZ ICI")):
         return "INTRAORAL_PHOTO"
     return "PANORAMIC"
+
+
+def _attach_fdi_local(item: dict, teeth: list) -> None:
+    """Bulgu kaydına FDI ata: merkez-bulunurluk önce, sonra IoU düşümü.
+
+    pipeline._attach_fdi ile aynı anlambilim; Modal yolu yerel olduğundan burada
+    tekrarlanır (ağır motor importları yapılmaz). Atanamazsa fdi yazılmaz.
+    """
+    bbox = item.get("bbox") or []
+    if len(bbox) != 4 or not teeth:
+        return
+    try:
+        cx = (float(bbox[0]) + float(bbox[2])) / 2.0
+        cy = (float(bbox[1]) + float(bbox[3])) / 2.0
+    except (TypeError, ValueError):
+        return
+    containing = []
+    for tooth in teeth:
+        tb = tooth.get("bbox") or []
+        if len(tb) != 4:
+            continue
+        if tb[0] <= cx <= tb[2] and tb[1] <= cy <= tb[3]:
+            area = max(1.0, (tb[2] - tb[0]) * (tb[3] - tb[1]))
+            containing.append((area, tooth))
+    if containing:
+        item["fdi"] = min(containing, key=lambda x: x[0])[1].get("fdi")
+        return
+    scored = []
+    for tooth in teeth:
+        tb = tooth.get("bbox") or []
+        if len(tb) == 4:
+            scored.append((bbox_iou(bbox, tb), tooth))
+    if scored:
+        score, tooth = max(scored, key=lambda x: x[0])
+        if score >= 0.04:
+            item["fdi"] = tooth.get("fdi")
 
 
 def _modal_infer(path: str, modality: str) -> dict:
@@ -191,7 +230,20 @@ def _modal_panorama_result(path: str) -> dict:
             rescued.append({**item,"candidate_only":False,"display_eligible":True,"fusion_supported":True,"support_motor":support.get("motor"),"support_confidence":support.get("confidence"),"support_iou":round(bbox_iou(box(item),box(support)),4)})
     for item in strong:
         item.update({"candidate_only":False,"display_eligible":True,"fusion_supported":False})
-    return {"ok":True,"engine":"dental_ai_panorama_modal_v1","modality":"PANORAMIC","findings":strong+rescued,"tooth_count":len(teeth),"unique_fdi_count":len({str(t.get("fdi")) for t in teeth}),"teeth":teeth,"anatomy_contours":anatomy_contours,"warnings":[] if teeth else ["FDI_LOCALIZATION_EMPTY"]}
+    # Entegrasyon motoru: yayınlanmış bulgulara FDI ata, bitişik bulgu analizini
+    # ve izleme listesini kur. Zayıf adaylar kanıt olarak verilir; hiçbir skor
+    # eklenmez/değiştirilmez. Entegrasyon hatası asla yolu bozmaz.
+    for item in strong + rescued:
+        _attach_fdi_local(item, teeth)
+    for item in weak:
+        _attach_fdi_local(item, teeth)  # zayif adaylar da kanitta FDI ile tasinir (pipeline ile ayni anlam)
+    result = {"ok":True,"engine":"dental_ai_panorama_modal_v1","modality":"PANORAMIC","findings":strong+rescued,"tooth_count":len(teeth),"unique_fdi_count":len({str(t.get("fdi")) for t in teeth}),"teeth":teeth,"anatomy_contours":anatomy_contours,"warnings":[] if teeth else ["FDI_LOCALIZATION_EMPTY"]}
+    try:
+        from vision_service.motors.entegrasyon_motoru import entegre_paket
+        result["entegrasyon"] = entegre_paket(result, zayif_adaylar=weak)
+    except Exception:
+        pass
+    return result
 
 
 def structured_vision_payload(image_paths: list[str] | None, modality_hint: str = "", image_types: list[str] | None = None) -> dict:
