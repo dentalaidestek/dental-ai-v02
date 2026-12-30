@@ -247,3 +247,127 @@ def test_standalone_question_unchanged(engine, monkeypatch):
     assert record["followup_intent"] == ""
     assert record["resolved_question"] == ""
     assert routed_q["q"] == "Diş çekimi sonrası kanama ne zaman durur?"
+
+
+# --- 1b) Konu-uyumlu niyetler: safety / cost / continuation (2026-12-31) ----
+
+@pytest.mark.parametrize("text,intent", [
+    # referans zamiri ile
+    ("Bunun yan etkisi olur mu bende?", "followup_safety"),
+    ("Peki bunun zararı var mı?", "followup_safety"),
+    ("Bunu yaptırırsam risk eder mi?", "followup_safety"),
+    ("Sigorta bunu kapsar mı?", "followup_cost"),
+    ("Bunun maliyeti ne kadar tutar?", "followup_cost"),
+    ("Peki bunun için kaç para öderim?", "followup_cost"),
+    # devam bağlacı + somut konu ipucu yok
+    ("Peki ya sonrası, ne olacak o zaman?", "followup_continuation"),
+    ("Bir de sonrasında neye dikkat etmeliyim?", "followup_continuation"),
+    ("Peki o zaman doktora mı gitmem gerek?", "followup_continuation"),
+    # çıplak işaret sıfatı (bu ağrı)
+    ("Peki bu ağrı kaç gün sürer?", "followup_continuation"),
+    # yeni detail varyantları
+    ("Bunu biraz daha açar mısın?", "followup_detail"),
+    ("Biraz daha aç benim için", "followup_detail"),
+])
+def test_detect_followup_topical_positive(text, intent):
+    assert turkish_followup.detect_followup(text) == intent
+
+
+@pytest.mark.parametrize("text", [
+    # SOMUT konulu başlı başına sorular: takip DEĞİL
+    "İmplantın yan etkileri nelerdir?",
+    "Kanal tedavisi sonrası neye dikkat etmeliyim?",
+    "Diş taşını temizletmek kaç para tutar?",
+    "Beyazlatma fiyatları ne kadar?",
+    "Diş çekimi ne kadar sürer?",
+    "İğneden bayılır mıyım korkuyorum panik oluyorum",
+    # "bu" kelime içi geçemez referans sayılmaz ("burnumda" ≠ "bu")
+    "Burnumda ağrı var, ne zaman geçer?",
+    # tek başına zayıf bağlaç: tetiklememeli
+    "Peki sigorta nedir, nasıl çalışır?",
+])
+def test_detect_followup_topical_negative(text):
+    assert turkish_followup.detect_followup(text) is None
+
+
+def test_clarification_text_new_intents():
+    for intent, frag in (
+        ("followup_safety", "olası risklerini anlatmamı"),
+        ("followup_cost", "maliyetini anlatmamı"),
+        ("followup_continuation", "sonrasını anlatmamı"),
+    ):
+        assert frag in turkish_followup.clarification_text(intent)
+
+
+def test_topical_intent_resolves_to_previous_topic():
+    resolved = turkish_followup.resolve_followup(
+        "Bunun yan etkisi olur mu bende?",
+        "Kullanıcı: Yirmi yaş dişim gömülü kalırsa ne olur?\nAsistan: yanıtladı",
+        "followup_safety",
+    )
+    assert "Yirmi yaş dişim" in resolved
+    assert "RİSK" in resolved
+
+
+# --- 1c) Geniş ifade yelpazesi: normalizasyon (2026-12-31) -------------------
+
+@pytest.mark.parametrize("text,intent", [
+    ("bn bunu anlamadm daha detay anlat", "followup_detail"),        # yazım hatası
+    ("DISIM AGRIYOR ANLAMADM TEKRAR ANLAT", "followup_detail"),      # BAĞIRMA
+    ("çooook uzun oldu ozet gec basim agrdi", "followup_summary"),   # koşturma+typo
+    ("bunu ozetler misin cok uzun oldu", "followup_summary"),        # diakritiksiz
+    ("peki bunun zararı var mı?", "followup_safety"),
+    ("zarrari var mı bunda korktum şimdi", "followup_safety"),       # çift harf
+    ("Doktora sorayım mı diyordum, risk taşıyor mu?", "followup_safety"),
+    ("tmm da ondan başka yol yok mu", "followup_alternative"),
+    ("Onun dışında seçenek yok mu bunun?", "followup_alternative"),
+    ("Korkuyorum, riskli bir şey mi bu?", "followup_safety"),
+    ("Sonrası için ilaç falan gerekir mi?", "followup_continuation"),
+    ("TL;DR yapsak ne olur?", "followup_summary"),
+    ("örneklermisin bi kaç tane gerçekten olmuş", "followup_example"),
+    ("eee şey sonrasında neye dikkat etmeliyim yani", "followup_continuation"),  # sesli döküm
+])
+def test_detect_followup_noisy_writing(text, intent):
+    assert turkish_followup.detect_followup(text) == intent
+
+
+@pytest.mark.parametrize("text", [
+    # çift harfli gerçek kelimeler ipucu eşleşmesini KIRMAMALI
+    "Hocam Stage III Grade B periodontitis hastasında cerrahi sonrası SPT aralığı ne olmalı?",
+    # "taşıyor" ≠ "taş" (diş taşı): ipucu çakışması YOK
+    "İĞNE SONRASI KALBİM ÇARPİYOR VE ELİM TİTRİYOR ALLERJİ Mİ OLDUM!!!",
+    "Hocam bruksizm hastasında splint sonrası kas hassasiyeti ne zaman beklenir?",
+])
+def test_detect_followup_no_false_positive_on_doubles(text):
+    assert turkish_followup.detect_followup(text) is None
+
+
+# --- 4b) Zincir takip: takip-only satır atlanır, İLK SOMUT konuya gidilir ---
+def test_last_user_question_skips_pure_followup_lines():
+    dialogue = (
+        "Kullanıcı: Yirmi yaş dişim gömülü kalırsa ne olur?\n"
+        "Asistan: Gömülü diş izlenebilir ya da çekilebilir.\n"
+        "Kullanıcı: Ben bunu anlamadım, daha detaylı anlat\n"
+        "Asistan: (detaylı anlatıldı)\n"
+    )
+    assert "Yirmi yaş" in turkish_followup.last_user_question(dialogue)
+
+
+def test_chain_followup_resolves_to_original_topic():
+    resolved = turkish_followup.resolve_followup(
+        "Peki onun yerine ne var?",
+        "Kullanıcı: Kanal tedavisi nasıl yapılır?\n"
+        "Asistan: adım adım anlatıldı\n"
+        "Kullanıcı: Ben bunu anlamadım, daha detaylı anlat\n"
+        "Asistan: detaylı anlatıldı",
+        "followup_alternative",
+    )
+    assert "Kanal tedavisi" in resolved
+    assert "ALTERNATİF" in resolved
+    # takip-only satır konu OLMAMALI
+    assert "anlamadım" not in resolved
+
+
+def test_all_followup_only_dialogue_returns_empty():
+    dialogue = "Kullanıcı: Bunu özetler misin?\nAsistan: ..."
+    assert turkish_followup.last_user_question(dialogue) == ""
