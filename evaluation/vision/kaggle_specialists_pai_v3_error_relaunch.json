@@ -1,47 +1,43 @@
 {
   "schema": "vision48_pai_v3_error_and_relaunch",
-  "recorded_utc": "2026-12-30T05:20:00Z",
+  "recorded_utc": "2026-12-30T06:20:49Z",
   "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v3",
-  "failed_version": {
-    "version": 1,
-    "status": "error",
-    "observed_utc": "2026-12-30T05:05:39Z",
-    "failure_message": "Kaggle API failureMessage bos (hasFailureMessage=false); kernel log API uzerinden okunamiyor"
-  },
-  "output_evidence_version_1": {
-    "total_output_files": 7853,
-    "completed_stage": "apical3926 cikarma/kopyalama",
-    "apical3926_manifest": {
-      "path": "pai_extracted/pai_yolo/manifest_pai.json",
-      "extracted_images": 3924,
-      "boxes_total": 21833,
-      "boxes_PAI3": 13836,
-      "boxes_PAI4": 5671,
-      "boxes_PAI5": 2326,
-      "lock_v1_intersections": 0,
-      "lock_v2_intersections": 0,
-      "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE"
+  "failed_versions": [
+    {
+      "version": 1,
+      "status": "error",
+      "observed_utc": "2026-12-30T05:05:39Z",
+      "failure_message": "Kaggle API failureMessage bos (hasFailureMessage=false); kernel log API uzerinden okunamiyor",
+      "completed_stage": "apical3926 cikarma/kopyalama (3924 goruntu, 21833 kutu, kilit kesisimi 0/0, LEAKAGE_FREE manifest)",
+      "root_cause": "BELIRSIZ — kernel log API'den okunamadi; sahne-duzeyi tani (diag/stage_*.json) eklenerek v2 relaunch yapildi"
     },
-    "missing_stage_outputs": [
-      "vision48_training_pai_v3/ (pool, checkpoint, results.csv, pai_presence_v3_manifest.json) hic uretilmedi"
-    ]
-  },
-  "diagnosis": {
-    "crash_window": "build_apical3926 bittikten sonra, havuz yazimi ve egitim oncesi",
-    "candidates": [
-      "build_pl916 (5. kaynak — v3'te YENI kod; v2'de calisan 4 builder degismedi)",
-      "apico/dentex/kaggle31 builder'lari (kod v2 ile ayni; deterministik dataset)",
-      "havuz yazimi / G1-G2 guard ici beklenmeyen istisna"
-    ],
-    "root_cause": "BELIRSIZ — kernel log'u API'den indirilemedigi icin kesin satir bilinmiyor; tahmin yayimlanmaz"
-  },
-  "relaunch": {
-    "action": "Mantik/seed/guard'lar AYNEN korunarak sahne-duzeyi tani eklendi (diag/stage_<n>_<OK|FAIL|EXCEPTION>.json + run STARTED/COMPLETED + main seviyesi traceback)",
-    "pushed_utc": "2026-12-30T05:13:00Z",
+    {
+      "version": 2,
+      "status": "error",
+      "observed_utc": "2026-12-30T06:12:12Z",
+      "failure_message": "SystemExit: FAIL-CLOSED: DENTEX icinde data.yaml/dataset.yaml yok",
+      "diag_evidence": {
+        "stage_run_STARTED_utc": "2026-12-30T05:18:12Z",
+        "stage_1_apical3926": "OK 2026-12-30T05:26:04Z — positive_images=3924, boxes=21833, lock_excluded=0",
+        "stage_2_apico715": "OK 2026-12-30T05:27:16Z — positive_images=55, boxes=69, lock_excluded=0; test bolumu OOD disiplini geregi egitimde yok",
+        "stage_3_dentex": "FAIL 2026-12-30T05:27:17Z — SystemExit: FAIL-CLOSED: DENTEX icinde data.yaml/dataset.yaml yok",
+        "stage_main": "SYSEXIT 2026-12-30T05:27:17Z"
+      },
+      "root_cause": "KESIN: bagli truthisneverlinear/dentex-challenge-2023 veri seti RAW DENTEX COCO formatinda (YOLO data.yaml/dataset.yaml yok); kernel yalniz YOLO ihracati bekliyordu. Fail-closed dogru calisti: egitim baslamadi, hicbir metrik yayimlanmadi."
+    }
+  ],
+  "relaunch_v3": {
+    "action": ("build_dentex iki-format destekli yeniden yazildi (mantik/guard'lar aynen): "
+               "(A) YOLO yaml yolu korundu; (B) YOLO yoksa RAW DENTEX COCO diagnosis JSON yolu: "
+               "categories icinde 'periapical lesion' id'si aranir; bbox [x,y,w,h] piksel -> normalize merkez xywh; "
+               "COCO images listesinde kayitli ama PAI kutusu olmayan goruntuler negatif; dosya yolu once dogrudan, "
+               "yoksa rglob basename ile cozulur. Ayrica agac envanteri diag/stage_3_dentex_tree.json'a yazilir. "
+               "Fail-closed degismedi: COCO doc yoksa, 0 kayit veya 0 pozitifte SystemExit; G1-G6 aynen."),
+    "pushed_utc": "2026-12-30T06:20:49Z (push sonrasi queued gozlemi)",
     "http_status": 200,
-    "new_version": 2,
+    "new_version": 3,
     "status_after_push": "queued",
-    "note": "Basarisiz surumde metrik YOK; egitim gerceklesmedigi icin hicbir sayi yayimlanmadi"
+    "note": "v1/v2'de egitim gerceklesmedigi icin hicbir metrik yayimlanmadi; v3 kuyruktadir"
   },
   "fail_closed_rules_respected": {
     "no_metrics_published": true,
