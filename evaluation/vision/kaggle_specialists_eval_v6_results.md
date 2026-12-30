@@ -1,10 +1,15 @@
-# eval-v6 — Track A kilitli-havuz değerlendirme sonuçları (2026-12-30)
+# eval-v6 — Track A kilitli-havuz değerlendirme sonuçları (2026-12-30, DÜZELTİLMİŞ)
 
 **Kernel:** `cihanakak47/dentalai-vision48-specialists-eval-v6-tracka-v5` (version 1, COMPLETE)
-**Checkpoint (iki koşuda birebir aynı):** `vision48_core31v5_best.pt` — sha256 `4e1893d1cc981506…28da17e`
-**Karşılaştırma tabanı:** eval-v5 Track A (`kaggle_specialists_eval_v5_tracka_*`, commit'li kanıt)
+**Yeni ölçümün checkpoint'i:** `vision48_core31v5_best.pt` — sha256 `4e1893d1cc981506…28da17e` (E5 pin)
+**Eski ölçümün (eval-v5 TrackA) checkpoint'i:** `vision48_core31v3_best.pt` — sha256 `664a7d54f6126ead…7975bc`
+(kanıt: `kaggle_specialists_v1_v4_artifacts_sha256.json` + eval-v5 TrackA `target_results` satırları)
 
-## 1) Guard sonuçları — TÜMÜ PASS
+> **Düzeltme notu:** İlk raporda "checkpoint iki koşuda birebir aynı" yazılıydı — YANLIŞ.
+> İki koşu **farklı core modelleri** ölçtü. Aşağıdaki tablo bu düzeltmeyle yeniden
+> yorumlanmıştır. Vaka setleri ise sha-bazlı birebir aynıdır.
+
+## 1) Guard sonuçları — TÜMÜ PASS (veri bütünlüğü)
 
 | Guard | Kontrol | Sonuç |
 |---|---|---|
@@ -14,45 +19,52 @@
 | E3 | ENDO_POST havuz birebir aynı | PASS (comparison_pool_identical=true) |
 | E3b | tüm kapsanan hedeflerde havuz aynı | PASS (4/4) |
 | E4 | leakage audit overlap = 0 | PASS (6108 eğitim hash ∩ 564 kilit = 0) |
-| E5 | checkpoint sha256 = v5 pin | PASS (4e1893d1…) |
+| E5 | checkpoint sha256 = v5 pin | PASS (kernel, pin'lenen core31v5'i kullandı) |
 | E6 | değerlendirme hataları boş | PASS (errors yok, eval_skipped=[]) |
 
-## 2) Eski ↔ yeni (AYNI checkpoint, AYNI 30'ar vaka)
+## 2) core31v3 (eski ölçüm) ↔ core31v5 (eval-v6) — AYNI 30'ar kilitli vaka
 
-Case setleri sha-bazlı doğrulandı: dört hedefin 30'ar vaka kümesi eval-v5 Track A ile
-**birebir aynı** (karşılaştırma elma-elmayla; tahmin yok, dosyadan okundu).
+Case setleri sha-bazlı doğrulandı: dört hedefin 30'ar vaka kümesi iki koşuda birebir aynı
+→ bu, iki core sürümü arasında **elma-elmayla bir karşılaştırmadır**.
 
-| Hedef | v5 TP/15 | v6 TP/15 | Δ recall | v5 loc | v6 loc | v5 karar | v6 karar |
-|---|---|---|---|---|---|---|---|
-| ENDO_POST | 7 | 5 | −0.133 | 0.400 | 0.333 | TRAIN | TRAIN |
-| RESIDUAL_ROOT | 13 | 12 | −0.067 | 0.867 | 0.800 | ACCEPT | TRAIN |
-| ORTHODONTIC_APPLIANCE | 9 | 0 | −0.600 | 0.600 | 0.000 | TRAIN | TRAIN |
-| TOOTH_FRACTURE | 0 | 0 | 0.000 | 0.000 | 0.000 | TRAIN | TRAIN |
+| Hedef | v3-core TP/15 | v5-core TP/15 | Δ recall | v3 loc | v5 loc | karar (v3→v5) |
+|---|---|---|---|---|---|---|
+| ENDO_POST | 7 | **5** | −0.133 | 0.400 | 0.333 | TRAIN → TRAIN |
+| RESIDUAL_ROOT | 13 | **12** | −0.067 | 0.867 | 0.800 | ACCEPT → TRAIN |
+| ORTHODONTIC_APPLIANCE | 9 | **0** | −0.600 | 0.600 | 0.000 | TRAIN → TRAIN |
+| TOOTH_FRACTURE | 0 | 0 | 0.000 | 0.000 | 0.000 | TRAIN → TRAIN |
+
+`observed_codes` kanıtı: v3-core ORTHO havuzunda sınıf `ORTHODONTIC_APPLIANCE`'dan 9 bulgu
+üretti; v5-core **0** bulgu üretti (ENDO_POST/RESIDUAL gibi diğer sınıfların bulguları
+varken). Yani ORTHO kaybı karar katmanı eşikinden değil, **modelin o sınıfta bulgu
+üretmemesinden** kaynaklanıyor.
 
 Case-düzeyi flip analizi (`kaggle_specialists_eval_v6_old_vs_new_comparison.json`):
 
-- **ENDO_POST:** 2 TP→FN (biri v6'da bulgusuz, biri bulgu var ama pozitif karar yok), 1 yeni TN→FP.
-- **RESIDUAL_ROOT:** 2 TP→FN, 1 FN→TP, net −1.
-- **ORTHODONTIC_APPLIANCE:** 9 TP→FN; v6'da 30 vakada yalnız 5 raw bulgu ve **0 pozitif karar**.
-- **TOOTH_FRACTURE:** v6'da 11 raw bulgu var, 0 pozitif karar (v5'te de 0 TP idi).
+- **ENDO_POST:** 2 TP→FN (biri v5-core'da bulgusuz, biri bulgu var ama pozitif karar yok), 1 yeni TN→FP.
+- **RESIDUAL_ROOT:** 2 TP→FN, 1 FN→TP (net −1).
+- **ORTHODONTIC_APPLIANCE:** 9 TP→FN — v5-core bu vakalarda ORTHO sınıfı bulgusu üretmiyor.
+- **TOOTH_FRACTURE:** her iki modelde de 0 TP (iki koşuda da TOOTH_FRACTURE sınıf bulgusu yok).
 
-## 3) Bulgu: gerileme modelden değil, değerlendirme makinesinden
+## 3) Bulgu — dürüst okuma
 
-Checkpoint sha'sı iki koşuda birebir aynı (E5) ve case setleri birebir aynı. Yine de
-dört hedefin tamamında gerileme var. ORTHO ve FRACTURE'da raw bulgular mevcutken
-case-düzeyi `predicted` kararı 0 kalıyor → v6'nın 80-control entegrasyonundaki
-**karar katmanı** (bulgu→vaka kararı eşiği/sınıf eşlemesi) v5 Track A'dan farklı
-ölçüyor. Bu bir makine davranışı farkıdır; model kalitesi hakkında yorum yapılamaz.
+1. Veri bütünlüğü guard'ları PASS: kilitli havuz birebir, sızıntı 0, bağımsız yeniden sayım uyumlu.
+2. **Asıl bulgu model karşılaştırmasıdır:** güncel core hattı (v5), önceki core'a (v3)
+   kıyasla specialist kilitli havuzlarında üç hedefte daha zayıf: ORTHO 9→0,
+   ENDO_POST 7→5, RESIDUAL 13→12. v5 core'un genel mAP50'si (0.5299, kendi val'i)
+   yüksek olsa da, **specialist hedef davranışı gerilemiş**.
+3. **Başarı beyanı YAPILMIYOR.** ENDO_POST kabul kararı VERİLMEDİ; decision TRAIN kaldı.
+   v5-core'un ENDO_POST kilitli havuz ölçümü: 5/15 (recall 0.333, loc 0.333).
 
-## 4) Sonuç
+## 4) eval-v7 planı (push YOK — kullanıcı onayı gerekir)
 
-- Veri bütünlüğü guard'ları PASS: havuz kilidi, sızıntı 0, checkpoint pin, bağımsız sayım uyumu.
-- **Başarı beyanı YOK.** ENDO_POST için kabul kararı VERİLMEDİ; decision TRAIN kaldı.
-- eval-v7 (kilitli havuz + PAI-v3 specialist'leri) YALNIZCA v6 karar katmanı teşhisi
-  (ORTHO/FRACTURE'da bulgu→pozitif karar kaybının kök nedeni) düzeltildikten sonra
-  planlanır; push için kullanıcı onayı bekler.
-- RESIDUAL_ROOT'un v5'teki ACCEPT kararı v6 makinesinde tekrarlanamadı (12/15, TRAIN) —
-  bu hedef için de karar katmanı teşhisi aynı gündem maddesidir.
+- (a) v3-core (664a7d54) ile v5-core (4e1893d1)'u **tüm kilitli specialist havuzlarında**
+  yan yana ölçen tek bir karşılaştırma kernel'i (aynı makine, iki checkpoint) — sürüm
+  kararının veriye dayandırılması için.
+- (b) Specialist hedefleri için v5 hattında sınıf-dengeli ince ayar/örnekleme denemesi
+  (ORTHO ve ENDO_POST sınıf kağıtlarının zayıflamasına karşı).
+- (c) Üretim hattında specialist hedefleri için core seçimi (v3 vs v5) — ürün kararı,
+  ölçüm verisi (a) tamamlandıktan sonra.
 
 ## 5) İlgili: PAI-v3 durumu
 
@@ -60,5 +72,5 @@ PAI-v3 (`dentalai-vision48-specialists-pai-v3`) version 1 **error** ile bitti:
 apical3926 çıkarma aşaması tamamlandı (3.924 görsel, 21.833 kutu, kilit kesişimi 0/0,
 LEAKAGE_FREE manifest) ancak eğitim aşaması hiçbir çıktı üretmedi. Kernel log'u API'den
 okunamadığı için sahne-düzeyi tanı dosyaları eklenerek (diag/stage_*.json) **version 2
-relaunch edildi** (HTTP 200). Metrik yayımlanmadı — eğitim gerçekleşmedi. Ayrıntı:
-`kaggle_specialists_pai_v3_error_relaunch.json`.
+relaunch edildi** (HTTP 200, RUNNING). Metrik yayımlanmadı — eğitim gerçekleşmedi.
+Ayrıntı: `kaggle_specialists_pai_v3_error_relaunch.json`.
