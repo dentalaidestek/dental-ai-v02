@@ -1,6 +1,6 @@
 {
  "schema": "vision48_eval_v6_old_vs_new",
- "created_utc": "2026-12-30T05:27:00Z",
+ "created_utc": "2026-12-30T06:21:35Z",
  "method": "v5 Track A case kayıtları (kaggle_specialists_eval_v5_tracka_case_records.jsonl) ile v6 case_results_specialists sha-bazlı birebir karşılaştırma; tahmin yok, dosyadan okuma. Not (2026-12-30 düzeltme): eski ve yeni koşuların checkpoint'leri karşılaştırıldı — AYNI DEĞİL; aşağıdaki checkpoint alanları doğrudur.",
  "old_checkpoint": {
   "sha256": "664a7d54f6126eadaa5bb4d92c034e52321138851b24109c78d7a352b87975bc",
