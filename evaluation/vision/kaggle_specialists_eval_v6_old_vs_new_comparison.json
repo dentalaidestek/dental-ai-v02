@@ -1,0 +1,281 @@
+{
+ "schema": "vision48_eval_v6_old_vs_new",
+ "created_utc": "2026-12-30T05:19:10Z",
+ "method": "v5 Track A case kayıtları (kaggle_specialists_eval_v5_tracka_case_records.jsonl) ile v6 case_results_specialists sha-bazlı birebir karşılaştırma; tahmin yok, dosyadan okuma",
+ "checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+ "checkpoint_identical_both_runs": true,
+ "old_source": "kaggle_specialists_eval_v5_tracka_locked_pool_comparison.json (commit'li)",
+ "new_source": "dentalai_80_control/reports/specialists_locked_pool_comparison.json (eval-v6 çıktısı)",
+ "headline": "AYNI v5 checkpoint'i, AYNI 30'ar vaka: dört hedefin tamamında gerileme. ENDO_POST 7→5 TP; RESIDUAL_ROOT 13→12 (decision ACCEPT→TRAIN); ORTHODONTIC_APPLIANCE 9→0; TOOTH_FRACTURE 0→0. Başarı beyanı YOK; karar katmanı farkı teşhisi gerekir.",
+ "per_target": [
+  {
+   "finding_code": "ENDO_POST",
+   "case_set_identical_to_v5": true,
+   "positive_cases": 15,
+   "negative_cases": 15,
+   "old_v5_trackA": {
+    "TP": 7,
+    "FN": 8,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.4666666666666667,
+    "localization_rate": 0.4,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "new_v6_trackA": {
+    "TP": 5,
+    "FN": 10,
+    "TN": 14,
+    "FP": 1,
+    "recall": 0.3333333333333333,
+    "localization_rate": 0.3333333333333333,
+    "specificity": 0.9333333333333333,
+    "decision": "TRAIN"
+   },
+   "delta": {
+    "TP": -2,
+    "recall": -0.1333,
+    "localization_rate": -0.0667
+   },
+   "per_case_flips": {
+    "TP_to_FN": [
+     {
+      "sha256": "0cce5c018c33ff88baa2e7ed2278b0f2357bc8da27c95fb79ef9dbed3a841a73",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 1,
+      "v5_loc_hit": false,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "a9d602b4ece374767f50834ceef0a4bddc2b0a89bb3994a78b6e4d7066c7669d",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     }
+    ],
+    "FN_to_TP": [],
+    "TN_to_FP": [
+     {
+      "sha256": "9a47125cf1c4ef4cdab7fcc2998dc517813fbc3713070a1d1e389a12e82627c2",
+      "v5": "TN",
+      "v6": "FP",
+      "v6_raw_findings": 1
+     }
+    ]
+   },
+   "v6_case_layer_note": "raw_findings>0 olan vaka sayısı: 13; predicted=True pozitif: 5"
+  },
+  {
+   "finding_code": "ORTHODONTIC_APPLIANCE",
+   "case_set_identical_to_v5": true,
+   "positive_cases": 15,
+   "negative_cases": 15,
+   "old_v5_trackA": {
+    "TP": 9,
+    "FN": 6,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.6,
+    "localization_rate": 0.6,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "new_v6_trackA": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.0,
+    "localization_rate": 0.0,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "delta": {
+    "TP": -9,
+    "recall": -0.6,
+    "localization_rate": -0.6
+   },
+   "per_case_flips": {
+    "TP_to_FN": [
+     {
+      "sha256": "03123b65362b188a3b7b720610b82f5b300e889d2dd913f3cf9a29cf27fd17d7",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "17c29f2460f5a627e696dce3f9dbd32ce8334192367ff9d3752ce168831e149e",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "2cd5af5c229e492fda58c7daf3560f59045317a61a170338a7ea23d37f90b31a",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "5a14cb9e45e0aaa49f4c255e66117228f2bb0aabb6d4911ffde0cd64e58b1ea1",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "aeab0d572bf94ac7f846873cc533ea3f0303a79f6e33a07fb8d475c6bb27cbdf",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "bc4d017d8c6e7eff3ce2ff61782af882a194355a36c2c46e21f96fa22d59e24c",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "bfa28b888cd0b7780808018d599dbea2aeab449ef1411218f6f5a359301ca7da",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "dcbf0e59e4c4d7dfeb28342f656ca92de86960d405bdfa322c5078cc0a7970d9",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "e17fdd0d9e8a5f972f83d9eb4fe5c176018bf06fc85cae2432df5d06e56dc5f6",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     }
+    ],
+    "FN_to_TP": [],
+    "TN_to_FP": []
+   },
+   "v6_case_layer_note": "raw_findings>0 olan vaka sayısı: 5; predicted=True pozitif: 0"
+  },
+  {
+   "finding_code": "RESIDUAL_ROOT",
+   "case_set_identical_to_v5": true,
+   "positive_cases": 15,
+   "negative_cases": 15,
+   "old_v5_trackA": {
+    "TP": 13,
+    "FN": 2,
+    "TN": 14,
+    "FP": 1,
+    "recall": 0.8666666666666667,
+    "localization_rate": 0.8666666666666667,
+    "specificity": 0.9333333333333333,
+    "decision": "ACCEPT"
+   },
+   "new_v6_trackA": {
+    "TP": 12,
+    "FN": 3,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.8,
+    "localization_rate": 0.8,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "delta": {
+    "TP": -1,
+    "recall": -0.0667,
+    "localization_rate": -0.0667
+   },
+   "per_case_flips": {
+    "TP_to_FN": [
+     {
+      "sha256": "726d6916b4a915dbd1c8d7a12c64401b84420152f5d2949d3cb2f169bf31f557",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     },
+     {
+      "sha256": "851c2096a2b5a1bea56d044d4849acf6ec976512d61ec1f8ac7c07b5d763a625",
+      "v5": "TP",
+      "v6": "FN",
+      "v6_raw_findings": 0,
+      "v5_loc_hit": true,
+      "v6_loc_hit": false
+     }
+    ],
+    "FN_to_TP": [
+     {
+      "sha256": "f86bcb184829134fe826ecea1dc9af0a250ecf30cfd5fb97b7ca7ac35f7ec85d",
+      "v5": "FN",
+      "v6": "TP"
+     }
+    ],
+    "TN_to_FP": []
+   },
+   "v6_case_layer_note": "raw_findings>0 olan vaka sayısı: 15; predicted=True pozitif: 12"
+  },
+  {
+   "finding_code": "TOOTH_FRACTURE",
+   "case_set_identical_to_v5": true,
+   "positive_cases": 15,
+   "negative_cases": 15,
+   "old_v5_trackA": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.0,
+    "localization_rate": 0.0,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "new_v6_trackA": {
+    "TP": 0,
+    "FN": 15,
+    "TN": 15,
+    "FP": 0,
+    "recall": 0.0,
+    "localization_rate": 0.0,
+    "specificity": 1.0,
+    "decision": "TRAIN"
+   },
+   "delta": {
+    "TP": 0,
+    "recall": 0.0,
+    "localization_rate": 0.0
+   },
+   "per_case_flips": {
+    "TP_to_FN": [],
+    "FN_to_TP": [],
+    "TN_to_FP": []
+   },
+   "v6_case_layer_note": "raw_findings>0 olan vaka sayısı: 11; predicted=True pozitif: 0"
+  }
+ ],
+ "conclusion": "Guard'lar (E1-E6) PASS: havuz birebir aynı, sızıntı 0, checkpoint sha pinli, bağımsız yeniden sayım uyumlu. Gerileme modelden değil (sha aynı), eval-v6'nın 80-control entegrasyon karar katmanından geliyor: ORTHO/FRACTURE'da raw_findings varken predicted=0 kalıyor (9 ve 11 vakada bulgu var, 0 pozitif karar). ENDO_POST kabul kararı VERİLEMEDİ; decision TRAIN olarak kaldı. eval-v7 öncesi karar katmanı teşhisi zorunlu."
+}
