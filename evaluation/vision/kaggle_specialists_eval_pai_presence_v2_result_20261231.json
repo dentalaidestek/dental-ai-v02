@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "doc": "PAI-PRESENCE V2 kilitli havuz eski-yeni eval sonuc kaniti — bagimsiz dogrulama (job 590715 tetigi 2026-12-31T01:00+08)",
+  "created_utc": "2026-12-31T01:05:00Z",
+  "branch": "ai-motor/10-kaggle-vision-20261227",
+  "kernel": {
+    "slug": "cihanakak47/dentalai-vision48-specialists-eval-pai-presence-v2",
+    "status": "COMPLETE",
+    "run_created_utc": "2026-12-30T15:06:28Z",
+    "derived_from": "eval-v6-tracka-v5 (havuz hucelleri degismeden cerrahi turetme)",
+    "training_kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2"
+  },
+  "download": {
+    "method": "Kaggle API (KGAT, CLI kaggle kernels output) — 2026-12-30T17:03Z",
+    "note": "16:30Z'de raporlanan KGAT /kernels/output 403 'users.get' engeli (DURUM B) BU TETIKTE KALDIRILMIS: indirme basarili. Engelin kalkmasi pai-v3 diag dosyalarinin da indirilebilecegi anlamina gelir (pai-v3 kendi izleyici job'inda)."
+  },
+  "kernel_guard_p1_p6": {
+    "source": "reports/pai_eval_verdict.json (kernel ici, checked_utc 2026-12-30T15:06:28Z)",
+    "pass": true,
+    "checks": [
+      {"label": "P1 eski-yeni vaka seti sha bazli birebir (30/30)", "detail": "old_missing=0 new_missing=0", "ok": true},
+      {"label": "P2 yeni olcum 30 vaka", "detail": "30", "ok": true},
+      {"label": "P3 degerlendirme hatalari bos", "detail": "[]", "ok": true},
+      {"label": "P4 checkpoint sha256 pin", "detail": "1fd1a22b2858567d", "ok": true},
+      {"label": "P5 train manifest ∩ kilitli havuz = 0", "detail": "0", "ok": true},
+      {"label": "P6 case cache 30/30 (eski+yeni)", "detail": "new=30 old=30", "ok": true}
+    ]
+  },
+  "independent_verification": {
+    "lock_v2_654_file": {
+      "repo_path": "evaluation/vision/locked_holdout_hashes_654_v2.txt",
+      "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+      "line_count": 654,
+      "kernel_claim": "attached holdout file sha256: 9620b08159d5472d | expected match: True",
+      "match": true
+    },
+    "checkpoint_pin": {
+      "file": "vision48_pai_presence_v2_best.pt",
+      "sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+      "launch_proof_pin_match": true,
+      "source": "target_results_specialists.json + pai_old_vs_new_comparison.json"
+    },
+    "leakage_audit": {
+      "status": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+      "train_manifest_hashes": 6088,
+      "locked_hashes": 564,
+      "overlap_count": 0,
+      "manifest_sha256_verified": true,
+      "note": "audit tum kilitli havuz (564 benzersiz sha) uzerinden — PAI 30 alt kumesinden daha katı"
+    },
+    "artifact_sha256_independently_computed": {
+      "reports/pai_eval_verdict.json": "7e1dfba4bf76f1fcfa86377f872cc6ae50ec95b93572756fb06dae673c4f19b3",
+      "reports/pai_old_vs_new_comparison.json": "fb4527e80b3f268070902cb4562d4d4295164fb29f16f0dbf2d4d7e253a642c9",
+      "reports/pai_eval_run_summary.json": "db4500fd3247b328c55b0c967bda24743af2116a5c3e6c7b56cf63c0807c79e8",
+      "state/pai_leakage_audit.json": "cf75abd7c8b3192b9c6c68d7f63904a7444e133a82df38c09bc937f1fdf6f4cf",
+      "state/target_results_specialists.json": "fb358890ae0407d53b0d13870bcc5bac7525774cd0e9c384ab5a81fd493106e2",
+      "kernel_log": "7baf673fc8822572f40393a3d25a98a7e5ec816fdc0d784ba6f9d8fe30294922"
+    }
+  },
+  "old_vs_new_locked_pool": {
+    "rule": "TP>=13 TN>=13 loc>=0.80 conf=0.5 IoU=0.3 (BIREBIR, guard dusurulmedi)",
+    "target": "PANORAMIC:PERIAPICAL_RADIOLUCENCY",
+    "case_set": "15 pozitif + 15 negatif kilitli vaka (sha-pinli, eval-v6-tracka-v5 ile ayni havuz manifesti)",
+    "pool_identity_verified": true,
+    "old_V43_embedded_baseline": {"TP": 2, "FN": 13, "TN": 15, "FP": 0, "localization_rate": 0.0, "decision": "TRAIN"},
+    "new_pai_presence_v2": {"TP": 0, "FN": 15, "TN": 15, "FP": 0, "localization_rate": 0.0, "decision": "TRAIN"},
+    "flips": {
+      "TP_to_FN": 2,
+      "FN_to_TP": 0,
+      "TN_to_FP": 0,
+      "FP_to_TN": 0,
+      "regressed_shas": ["4215e8d7cbdd966e", "8b947cde178f8d2f"]
+    },
+    "context_eval_v3_ordinal": {"TP": 4, "FN": 11, "TN": 14, "FP": 1, "localization_rate": 0.0, "decision": "TRAIN", "lock_version": "lock_v1_564", "note": "farkli model (ordinal tek-kurum) + lock v1 havuzu — baglam degeri, birebir havuz karsilastirmasi DEGIL"}
+  },
+  "honest_read": "GERILEME: yeni pai presence v2, ayni 30 kilitli vakada eski V4.3 gomulu baza karsi TP 2->0 dustu (2 vaka TP->FN), loc her ikisinde 0.0. Basari beyani YOK. Her iki taraf icin karar TRAIN. Yeni model conf=0.5 ustunde hic bulgu uretmedi (15 pozitif vakanin 15'i FN); 15 negatif dogru reddedildi (TN 15/15, FP 0). val mAP50 0.3141 (egitim guard'i) kilitli havuz davranisini ongormuyor — zayif sonuc zayif diye raporlandi.",
+  "skips": {"not_model_covered": 15, "reason": "NO_PAI_MODEL_FOR_TARGET (pai_presence yalniz PERIAPICAL_RADIOLUCENCY kapsar)", "eval_skipped": []},
+  "chain_state_after_this": {
+    "track_A": "COMPLETE (egitim v5 + guard G1-G5 + eval-v6-tracka-v5 + eski-yeni karsilastirma + kanit push + #287) — 13:47Z yorumunda bagimsiz dogrulandi",
+    "pai": "COMPLETE (egitim pai-v2 + guard + eval pai-presence-v2 P1-P6 PASS + karsilastirma + bu kanit + #287)",
+    "out_of_scope_note": "pai-v3 kernel ERROR — ayri izleyici job (cron) takibinde; bu job kapsami degil. KGAT output izni geri geldigi icin diag indirme artik mumkun."
+  },
+  "next": "Iki egitim VE iki eval zinciri tamam (guard PASS + kanit push + #287) -> cron job 590715 silinir; sahibe KGAT+PAT token rotasyonu hatirlatilir."
+}
