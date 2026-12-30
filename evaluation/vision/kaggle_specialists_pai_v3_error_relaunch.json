@@ -1,0 +1,51 @@
+{
+  "schema": "vision48_pai_v3_error_and_relaunch",
+  "recorded_utc": "2026-12-30T05:20:00Z",
+  "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v3",
+  "failed_version": {
+    "version": 1,
+    "status": "error",
+    "observed_utc": "2026-12-30T05:05:39Z",
+    "failure_message": "Kaggle API failureMessage bos (hasFailureMessage=false); kernel log API uzerinden okunamiyor"
+  },
+  "output_evidence_version_1": {
+    "total_output_files": 7853,
+    "completed_stage": "apical3926 cikarma/kopyalama",
+    "apical3926_manifest": {
+      "path": "pai_extracted/pai_yolo/manifest_pai.json",
+      "extracted_images": 3924,
+      "boxes_total": 21833,
+      "boxes_PAI3": 13836,
+      "boxes_PAI4": 5671,
+      "boxes_PAI5": 2326,
+      "lock_v1_intersections": 0,
+      "lock_v2_intersections": 0,
+      "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE"
+    },
+    "missing_stage_outputs": [
+      "vision48_training_pai_v3/ (pool, checkpoint, results.csv, pai_presence_v3_manifest.json) hic uretilmedi"
+    ]
+  },
+  "diagnosis": {
+    "crash_window": "build_apical3926 bittikten sonra, havuz yazimi ve egitim oncesi",
+    "candidates": [
+      "build_pl916 (5. kaynak — v3'te YENI kod; v2'de calisan 4 builder degismedi)",
+      "apico/dentex/kaggle31 builder'lari (kod v2 ile ayni; deterministik dataset)",
+      "havuz yazimi / G1-G2 guard ici beklenmeyen istisna"
+    ],
+    "root_cause": "BELIRSIZ — kernel log'u API'den indirilemedigi icin kesin satir bilinmiyor; tahmin yayimlanmaz"
+  },
+  "relaunch": {
+    "action": "Mantik/seed/guard'lar AYNEN korunarak sahne-duzeyi tani eklendi (diag/stage_<n>_<OK|FAIL|EXCEPTION>.json + run STARTED/COMPLETED + main seviyesi traceback)",
+    "pushed_utc": "2026-12-30T05:13:00Z",
+    "http_status": 200,
+    "new_version": 2,
+    "status_after_push": "queued",
+    "note": "Basarisiz surumde metrik YOK; egitim gerceklesmedigi icin hicbir sayi yayimlanmadi"
+  },
+  "fail_closed_rules_respected": {
+    "no_metrics_published": true,
+    "no_success_claim": true,
+    "issue_287_reported": true
+  }
+}
