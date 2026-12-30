@@ -66,11 +66,23 @@ Case-düzeyi flip analizi (`kaggle_specialists_eval_v6_old_vs_new_comparison.jso
 - (c) Üretim hattında specialist hedefleri için core seçimi (v3 vs v5) — ürün kararı,
   ölçüm verisi (a) tamamlandıktan sonra.
 
-## 5) İlgili: PAI-v3 durumu
+## 5) İlgili: PAI-v3 durumu (v1+v2 error → v3 relaunch)
 
-PAI-v3 (`dentalai-vision48-specialists-pai-v3`) version 1 **error** ile bitti:
-apical3926 çıkarma aşaması tamamlandı (3.924 görsel, 21.833 kutu, kilit kesişimi 0/0,
-LEAKAGE_FREE manifest) ancak eğitim aşaması hiçbir çıktı üretmedi. Kernel log'u API'den
-okunamadığı için sahne-düzeyi tanı dosyaları eklenerek (diag/stage_*.json) **version 2
-relaunch edildi** (HTTP 200, RUNNING). Metrik yayımlanmadı — eğitim gerçekleşmedi.
-Ayrıntı: `kaggle_specialists_pai_v3_error_relaunch.json`.
+PAI-v3 (`dentalai-vision48-specialists-pai-v3`) iki kez **error** ile bitti:
+
+- **v1** — apical3926 çıkarma tamamlandı (3.924 görsel, 21.833 kutu, kilit kesişimi 0/0,
+  LEAKAGE_FREE manifest) ancak eğitim aşaması hiçbir çıktı üretmedi; kernel log'u API'den
+  okunamadı. Sahne-düzeyi tanı dosyaları eklenerek (diag/stage_*.json) v2 relaunch edildi.
+- **v2** — tanı sayesinde kök neden **kesin** olarak bulundu: stage 1 (apical3926:
+  3.924 pozitif/21.833 kutu, kilit-dışı 0) ve stage 2 (apico715: 55 pozitif/69 kutu) OK;
+  **stage 3 (dentex) FAIL-CLOSED: "DENTEX içinde data.yaml/dataset.yaml yok"**.
+  Bağlı `truthisneverlinear/dentex-challenge-2023` veri seti RAW DENTEX **COCO**
+  formatındadır (YOLO ihracatı değil). Fail-closed doğru çalıştı — metrik yayımlanmadı.
+- **v3 (relaunch, 2026-12-30)** — `build_dentex` iki-format destekli yeniden yazıldı:
+  (A) YOLO yolu korundu; (B) YOLO yoksa RAW COCO diagnosis JSON yolu ('periapical
+  lesion' kategorisi; bbox piksel → normalize merkez-xywh; COCO images listesinde
+  kayıtlı ama PAI kutusu olmayan görüntüler negatif; dosya çözümü önce doğrudan, sonra
+  rglob). Ağaç envanteri `diag/stage_3_dentex_tree.json`'a yazılır. Fail-closed
+  kuralları değişmedi (COCO doc yoksa/0 pozitifse SystemExit; G1-G6 aynen). Push
+  HTTP 200 — **version 3, queued**. Eğitim gerçekleşmeden hiçbir metrik yayımlanmaz.
+  Ayrıntı: `kaggle_specialists_pai_v3_error_relaunch.json`.
