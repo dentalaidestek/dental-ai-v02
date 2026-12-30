@@ -1,0 +1,65 @@
+{
+ "not_model_covered": [
+  {
+   "key": "PANORAMIC:MISSING_TOOTH",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:SUPERNUMERARY_TOOTH",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:IMPACTED_TOOTH",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:FILLING",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:CROWN",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:IMPLANT",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:ROOT_CANAL_TREATED",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:CARIES",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "PANORAMIC:PERIAPICAL_RADIOLUCENCY",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "INTRAORAL_PHOTO:VISIBLE_CARIES",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "INTRAORAL_PHOTO:GINGIVAL_INFLAMMATION",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  },
+  {
+   "key": "INTRAORAL_PHOTO:ORAL_ULCER_CANDIDATE",
+   "reason": "NO_SPECIALIST_MODEL_CLASS",
+   "previous_decision": "TRAIN"
+  }
+ ],
+ "eval_skipped": []
+}
