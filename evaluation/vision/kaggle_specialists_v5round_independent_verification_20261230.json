@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "record_type": "V5_ROUND_INDEPENDENT_VERIFICATION_REPO_SIDE",
+ "created_utc": "2026-12-30T13:46:02Z",
+ "verifier": "AI-MOTOR/Ekip10 takip tetigi (job 590715, 2026-12-30 21:00 +08:00)",
+ "method": "kernel ciktilari KAGGLE API pageToken paginasyonu ile YENIDEN indirildi (v1: 12323 dosya listelendi, 11 kanit dosyasi; pai: 20080 dosya listelendi - 15000 cap kesildi, 7+3 kanit dosyasi); SHA-256 ve audit'ler sifirdan hesaplandi",
+ "specialists_v1_v5_v6_run": {
+  "kernel": "cihanakak47/dentalai-vision48-specialists-v1",
+  "status": "COMPLETE",
+  "checkpoint_export": "vision48_core31v5_best.pt",
+  "checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+  "run_best_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+  "run_last_sha256": "6c4df18407fcdf66dfacad1f86a70ade572054218786c5ec32f14e8b2b9fc8ac",
+  "g1_g3_checkpoint_vs_proof": "MATCH (kanit 4e1893d1cc981506... birebir)",
+  "g2_official_audit": {
+   "tool": "scripts/manifest_leakage_audit.py --train-manifest train_manifest_track_A.json --holdout locked_holdout_hashes_654_v2.txt",
+   "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "train_rows": 6132,
+   "train_unique": 6108,
+   "overlap_v2_654": 0,
+   "overlap_union_v1v2": 0
+  },
+  "g5_results_csv": {
+   "epochs": 70,
+   "final_map50": 0.47814,
+   "best_map50": 0.52983,
+   "manifest_map50": 0.529905276269118
+  },
+  "g4_per_class_disclosure": {
+   "note": "ultra-nadir 3 sinifin val pozitifi 0: TOOTH_FRACTURE (train 5 kutu/4 goruntu), ROOT_RESORPTION_GENERIC (train 3 kutu/2 goruntu), BONE_DEFECT_HELPER (train 1 kutu/1 goruntu). Manifest bunu ACIKCA kaydediyor (sessiz dusus DEGIL); kaynak veride bu bulgular bu kadar nadir. Bu siniflarin val AP olcumu mumkun degil; genel mAP50 0.5299 gercektir.",
+   "val_zero_classes": [
+    1,
+    2,
+    9
+   ],
+   "train_and_val_positive_all_other_classes": true
+  },
+  "leakage_verdict_kernel_side": {
+   "intersection": 0,
+   "holdout_hashes": 654
+  }
+ },
+ "pai_v2_run": {
+  "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2",
+  "status": "COMPLETE",
+  "checkpoint_export": "vision48_pai_presence_v2_best.pt",
+  "checkpoint_sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+  "run_best_sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+  "run_last_sha256": "e6e29cc642a1d44b0646d1326bf2b07f81d55128b02ef8ae411c5c28dde9b676",
+  "g1_g3_checkpoint_vs_proof": "MATCH (kanit 1fd1a22b2858567d... birebir)",
+  "g2_official_audit": {
+   "tool": "scripts/manifest_leakage_audit.py --train-manifest pai_presence_v2_manifest.image_manifest (6088 satir) --holdout locked_holdout_hashes_654_v2.txt",
+   "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+   "train_rows": 6088,
+   "train_unique": 6088,
+   "overlap_v2_654": 0,
+   "overlap_union_v1v2": 0
+  },
+  "g5_results_csv": {
+   "epochs": 45,
+   "final_map50": 0.31392,
+   "best_map50": 0.31396,
+   "manifest_map50": 0.314091374484425
+  },
+  "g4_g1b": {
+   "train_positive": 4108,
+   "train_negative": 1067,
+   "val_positive": 725,
+   "val_negative": 188,
+   "sources_positive": {
+    "apical3926": 3924,
+    "apico_715": 55,
+    "dentex": 115,
+    "kaggle31": 800
+   }
+  }
+ },
+ "eval_v6_tracka_v5": {
+  "kernel": "cihanakak47/dentalai-vision48-specialists-eval-v6-tracka-v5",
+  "status": "COMPLETE",
+  "checkpoint_pin_vs_downloaded": "MATCH (4e1893d1cc981506... = indirilen export best sha)",
+  "guards": "E1-E6 ALL PASS (repo kanit kaggle_specialists_eval_v6_verdict.json)",
+  "note": "kayitli notebook kaynak dosyasinda loc satiri bozulmus (calistirilan surumde degil - E6 errors bos kaniti); PAI turetmesinde satir duzeltildi"
+ },
+ "honesty": {
+  "locked_pool_claim": "YOK - sadece kernel val metrikleri ve tamamlanan kilitli havuz olcumleri raporlanir",
+  "weak_results": "eval-v6 sonucu ZAYIF: 3 hedefte eski core'a gore gerileme (ORTHO 9->0, ENDO_POST 7->5, RESIDUAL 13->12); basari beyani yapilmaz"
+ }
+}
