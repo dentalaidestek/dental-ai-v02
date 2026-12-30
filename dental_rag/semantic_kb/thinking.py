@@ -102,6 +102,60 @@ class Hypothesis:
         return self.evidence_weight
 
 
+# ---------------------------------------------------------------------------
+# ADAY HİJYENİ (v3) — hasta TANISI olmayan kartlar hipotez havuzuna giremez.
+# 500-vaka eksik testi (hyp_deficiency_report.json) kanıtı: başarısız vakaların
+# top-6'sını yönetim/tedavi/bağlantı kartları dolduruyordu (ör. "Sistemik
+# Hastalığın Belirtisi Olarak Periodontitis" 268 vakada, "CAR-T Hücre Tedavisi"
+# 153 vakada). Bunlar hasta tanısı DEĞİL; sistemik durumun dental yönetimi /
+# ilişki derlemesi / saf tedavi kartıdır. Üç oy katmanında da TEK süzgeç.
+# ---------------------------------------------------------------------------
+_NOISE_TAILS = (
+    "yönetim", "yönetimi", "dental hazırlık", "dental etkiler", "ilişkisi",
+    "endikasyonları", "endikasyonlar", "yaklaşım", "genel çerçeve",
+    "genel bakış", "klinik uygulamalar", "ayırtıcı tanı", "ayırıcı tanı",
+    "diş hekimliğinde", "ajanları", "tedavi öncesi",
+)
+_NOISE_ANYWHERE = ("belirtisi olarak",)
+_TREAT_TAILS = ("tedavi", "tedavisi", "terapi", "terapisi", "kullanımı",
+                "hazırlığı", "değerlendirmesi")
+
+
+def is_diagnosis_card(name: str) -> bool:
+    """Kart hasta tanısı olarak hipotez olabilir mi?
+
+    Saf tedavi/yönetim/bağlantı kartları hariç; 'X Tedavisi Sonrası Y' biçimli
+    TEDAVİ SONRASI DURUM kartları tanıdır (korunur).
+    """
+    n = norm_tr(name)
+    parts = n.split("—")
+    head = parts[0].strip()
+    core = re.sub(r"\s*\([^)]*\)$", "", head).strip()
+    # em-dash sonundaki ek yönetim/tedavi bağlamıysa kart yönetim kartıdır:
+    # "Stabil Anjina Pektoris — İlaç Tedavisi ve Dental Etkileşimler"
+    tail = parts[-1].strip() if len(parts) > 1 else ""
+    if tail and any(w in tail for w in ("tedavi", "terapi", "yönetim", "etkileşim",
+                                         "etkiler", "kullanım", "bazlı", "yaklaşım")):
+        return False
+    if any(p in n for p in _NOISE_ANYWHERE):
+        return False
+    # "X Komplikasyonları" tanı kartlarıdır (kemik grefti komplikasyonu vb.);
+    # yalnız adında tedavi/terapi de geçenler yönetim kartıdır (CAR-T ...).
+    if core.endswith("komplikasyonları") and any(
+            w in core for w in ("tedavi", "terapi", "kullanım")):
+        return False
+    if any(core.endswith(t) for t in _NOISE_TAILS if t != "komplikasyonları"):
+        return False
+    if any(core.endswith(t) for t in _TREAT_TAILS) and "sonrası" not in core \
+            and "sonrasi" not in core:
+        return False
+    # parantez içi tamamen tedavi/yönetim bağlamı: "Meme Kanseri (Sistemik Tedavi)"
+    m = re.search(r"\(([^)]*)\)$", head)
+    if m and any(w in m.group(1) for w in ("tedavi", "yönetim", "kullanım", "hazırlık")):
+        return False
+    return True
+
+
 class ClinicalThinkingEngine:
     """Çok adımlı klinik düşünme motoru (deterministik düşünce izi üretir)."""
 
@@ -113,19 +167,117 @@ class ClinicalThinkingEngine:
         # ders/derleme kartları) HASTALIK değildir: aday havuzundan çıkarılır.
         # Pilotta kanıtlandı (R0009/R0011 izlemleri): bu kartlar hipotez
         # listesinde gürültü olarak LLM'i saptırıyor.
-        _META_TAIL = (
-            "ayırtıcı tanı", "yönetim", "ayırıcı tanı", "endikasyonları",
-            "endikasyonlar", "genel çerçeve", "diş hekimliğinde", "genel bakış",
-            "klinik uygulamalar", "general", "yaklaşım",
-        )
+        # ADAY HİJYENİ v3: is_diagnosis_card() süzgeci burada da uygulanır —
+        # yönetim/tedavi/bağlantı kartları (hasta tanısı değil) aday havuzundan
+        # çıkar; 500-vaka eksik testi gürültünün ana kaynağı bunlardı.
+        # v3 JENERİK TOKEN TEMİZLİĞİ: "hastalık", "değişiklik", "minimal" gibi
+        # kart adı tokenları her birimde geçtiği için (c) tarayıcısında gürültü
+        # üretir ("Lepra (Hansen Hastalığı)" → 'hastalığ' üzerinden perio biriminden
+        # oy alıyordu). Bu tokenlar eşleştirmede kullanılmaz; kart (a) varlık
+        # köprüsü ve (b) disease_links yollarıyla hâlâ aday kalır.
+        _GENERIC_NAME_TOKENS = {
+            "hastalığ", "hastalık", "hastal", "değişiklik", "degisiklik",
+            "minimal", "genel", "klinik", "belirt", "tablo", "tablos",
+            "sendrom", "sendromu", "durum", "olgu", "hastalarda", "hastane",
+        }
+        # v3 IDF: birimler üzerinden ters-belge-sıklığı — "ağrı/enfeksiyon/kemik"
+        # gibi yaygın tokenlar düşük, "lökoplaki/periradiküler" gibi ayırt edici
+        # tokenlar yüksek ağırlık taşır. Kart adı eşleşmesi ayırt edicilikle
+        # puanlanır (500-vaka eksik testinin 2. tur gürültü kaynağı).
+        import math as _math
+        from collections import Counter as _Counter
+        df: dict[str, int] = _Counter()
+        for u in self.kb.units:
+            for t in set(tokens((u.get("statement") or "") + " "
+                                + (u.get("details") or "") + " "
+                                + (u.get("topic") or ""))):
+                df[t] += 1
+        n_units = max(1, len(self.kb.units))
+        self._idf: dict[str, float] = {
+            t: _math.log(n_units / c) for t, c in df.items()}
+        self._idf_default = _math.log(n_units)  # hiçbir birimde geçmeyen token
         self._card_tokens: dict[str, set[str]] = {}
+        self._card_idf_sum: dict[str, float] = {}
         for d in self.kb.entities["diseases"]:
-            nm = norm_tr(d["name"])
-            if any(nm.endswith(t) for t in _META_TAIL):
+            if not is_diagnosis_card(d["name"]):
                 continue
-            toks = {t for t in tokens(d["name"]) if len(t) >= 5}
+            toks = {t for t in tokens(d["name"])
+                    if len(t) >= 5 and t not in _GENERIC_NAME_TOKENS}
             if toks:
                 self._card_tokens[d["name"]] = toks
+                self._card_idf_sum[d["name"]] = sum(
+                    self._idf.get(t, self._idf_default) for t in toks)
+
+        # v3 (d) KATMANI — KART-TANIMI BM25 DİZİNİ: her tanı kartının tanım
+        # birimleri (entity_units köprüsü) tek belge halinde; bulgu metni
+        # doğrudan kart TANIMINDA aranır. Not-birimleri gürültülü olduğundan
+        # (a)(b)(c) katmanlarının ulaşamadığı kartlar (ör. periradiküler kist
+        # — pedo pulpa notları üzerinden değil, kendi tanımı üzerinden) bu
+        # katmanla aday olur.
+        self._def_names: list[str] = []
+        def_texts: list[str] = []
+        for d in self.kb.entities["diseases"]:
+            if not is_diagnosis_card(d["name"]):
+                continue
+            parts = []
+            for uu in self.kb.entity_units(d["name"], top_k=12):
+                parts.append((uu.get("statement") or "") + " "
+                             + (uu.get("details") or ""))
+            text = " ".join(parts)[:3000]
+            if len(text) >= 60:
+                self._def_names.append(d["name"])
+                def_texts.append(text)
+        self._def_tf: list[dict] = []
+        for t in def_texts:
+            tf = defaultdict(int)
+            for tok in tokens(t):
+                if len(tok) >= 3:
+                    tf[tok] += 1
+            self._def_tf.append(tf)
+        n_docs = max(1, len(self._def_tf))
+        ddf: dict[str, int] = defaultdict(int)
+        for tf in self._def_tf:
+            for t in tf:
+                ddf[t] += 1
+        self._def_idf: dict[str, float] = {t: _math.log(n_docs / c) for t, c in ddf.items()}
+        self._def_len = [sum(tf.values()) for tf in self._def_tf]
+        self._def_avg = max(1.0, sum(self._def_len) / n_docs)
+
+    # jenerik semptom kelimeleri — tek başlarına tanı KARTI tanımlamaz
+    _SYMPTOM_GENERIC = {
+        "ağrı", "ağrilar", "sızı", "şişlik", "şiş", "kızarıklık", "kızarık",
+        "kanama", "enfeksiyon", "ateş", "ödem", "hassasiyet", "iltihap",
+        "süpürasyon", "akıntı", "lezyon", "ülser", "rahatsızlık", "hastalık",
+        "bulgu", "belirti", "şikayet", "problemi", "bozukluk", "rahatsız",
+    }
+
+    def _search_card_defs(self, query: str, top_k: int = 6) -> list[tuple[str, float]]:
+        """(d) katmanı: bulgu metnini kart TANIM belgelerinde ara (BM25).
+
+        Ayırt edicilik şartı: eşleşen tokenların içinde en az BİR adet
+        jenerik-semptom olmayan token olmalı ("ağrı+şişlik" tek başına
+        apse/enfeksiyon kartlarını tetikleyemez; "pulpa" veya "protez"
+        gibi ayırt edici bir token da eşleşmeli).
+        """
+        q = {t for t in tokens(query) if len(t) >= 3 and t not in QUERY_STOP}
+        if not q:
+            return []
+        k1, b = 1.4, 0.72
+        out: list[tuple[str, float]] = []
+        for i, tf in enumerate(self._def_tf):
+            score = 0.0
+            matched = set()
+            for t in q:
+                if t not in tf:
+                    continue
+                matched.add(t)
+                idf = self._def_idf.get(t, 0.0)
+                score += idf * (tf[t] * (k1 + 1)) / (
+                    tf[t] + k1 * (1 - b + b * self._def_len[i] / self._def_avg))
+            if score > 0 and (matched - self._SYMPTOM_GENERIC):
+                out.append((self._def_names[i], score))
+        out.sort(key=lambda x: -x[1])
+        return out[:top_k]
 
     # ------------------------------------------------------------------
     # ADIM 1 — ANLAMA: vaka metninden bulgu ve bağlam çıkarımı
@@ -193,7 +345,8 @@ class ClinicalThinkingEngine:
         card = {}
 
         for dis in self.kb.entities["diseases"]:
-            card[norm_tr(dis["name"])] = dis
+            if is_diagnosis_card(dis["name"]):
+                card[norm_tr(dis["name"])] = dis
 
         def add_vote(dname: str, weight: float, finding_key: str):
             votes[dname] += weight
@@ -216,11 +369,11 @@ class ClinicalThinkingEngine:
                 unit_toks = set(tokens((u.get("statement") or "") + " "
                                        + (u.get("details") or "") + " "
                                        + (u.get("topic") or "")))
-                spec_mult = 1.5 if u.get("specialty") in specialties else 1.0
+                spec_mult = 1.8 if u.get("specialty") in specialties else 1.0
                 # (b) disease_links — metin destekliyse tam, değilse zayıf işaret oyu
                 for dname in (u.get("disease_links") or []):
-                    dcard = card.get(norm_tr(dname)) or self.kb.disease(dname)
-                    if dcard is None:
+                    dcard = card.get(norm_tr(dname))
+                    if dcard is None:  # tanı kartı değil (yönetim/tedavi/bağlantı) → aday olamaz
                         continue
                     name_toks = {t for t in tokens(dname) if len(t) >= 5}
                     supported = bool(name_toks & unit_toks)
@@ -228,15 +381,39 @@ class ClinicalThinkingEngine:
                         min(s / 4.0, 3.0) * spec_mult * (1.0 if supported else 0.3))
                     if supported:
                         text_supported[dcard["name"]] = True
-                # (c) metin tarayıcı — birim metninde geçen TÜM kart adları
+                # (c) metin tarayıcı — birim metninde geçen kart adları.
+                # v3 AYRIMI: eşleşmenin İFADE metninde geçen kısmı varsa tam oy
+                # (birim gerçekten o konuyu anlatıyor); eşleşme YALNIZ konu
+                # başlığında kalıyorsa (kartın kendi bölüm başlığı üzerinden
+                # kendine oy vermesi) kart adının ≥%75'i kapsanmadan tam oy yok.
+                stmt_toks = set(tokens((u.get("statement") or "") + " "
+                                       + (u.get("details") or "")))
+                _idf = self._idf
+                _idf_default = self._idf_default
                 for dname, name_toks in self._card_tokens.items():
                     inter = name_toks & unit_toks
                     if not inter:
                         continue
-                    coverage = len(inter) / len(name_toks)
+                    # IDF-ağırlıklı kapsama: yalnız yaygın kelimeler ("ağrı",
+                    # "enfeksiyon") eşleşmişse kapsam düşük kalır.
+                    wsum = self._card_idf_sum[dname]
+                    if wsum <= 0:
+                        continue
+                    wcov = sum(_idf.get(t, _idf_default) for t in inter) / wsum
+                    in_stmt = bool(inter & stmt_toks)
                     diag_mult = 1.3 if u.get("role") == "TEŞHİS" else 1.0
-                    raw[dname].append(min(s / 3.5, 3.5) * (0.5 + 0.5 * coverage)
-                                      * spec_mult * diag_mult)
+                    if in_stmt and wcov >= 0.20:
+                        raw[dname].append(min(s / 3.5, 3.0) * (0.35 + 0.65 * wcov)
+                                          * spec_mult * diag_mult)
+                        text_supported[dname] = True
+                    elif wcov >= 0.75:
+                        raw[dname].append(min(s / 5.0, 1.0) * spec_mult)
+                        text_supported[dname] = True
+            # (d) kart-tanımı oyları — bulgu, kartın kendi tanım metnine
+            # benziyorsa doğrudan aday olur (not-gürültüsünden bağımsız).
+            for dname, s_def in self._search_card_defs(f, top_k=6):
+                if dname in card:
+                    raw[dname].append(min(s_def / 6.0, 2.8))
                     text_supported[dname] = True
             # uzlaşı hükmü uygula
             for dname, wlist in raw.items():
@@ -252,7 +429,7 @@ class ClinicalThinkingEngine:
             q = " ".join(findings[:3]) or specialties[0]
             for u, s in self.kb.search(q, top_k=10):
                 for dname in (u.get("disease_links") or []):
-                    dcard = card.get(norm_tr(dname)) or self.kb.disease(dname)
+                    dcard = card.get(norm_tr(dname))
                     if dcard is None:
                         continue
                     votes[dcard["name"]] += min(s / 6.0, 1.5)

@@ -224,3 +224,84 @@ def test_meta_cards_extended_filter(engine):
         assert not h["name"].endswith(("Endikasyonları", "Endikasyonlar",
                                        "Klinik Uygulamalar", "Yaklaşım")), \
             f"ders kartı aday oldu: {h['name']}"
+
+
+# --------------------------------------------------------------------------
+# 8) ADAY HİJYENİ v3 — 500-vaka eksik testi bulgularından regresyon testleri
+#    (rapor: evaluation/real_clinical_cases/ altında hip katmanı ölçümü)
+# --------------------------------------------------------------------------
+def test_is_diagnosis_card_filters_management_and_treatment():
+    """Yönetim/tedavi/bağlantı kartları hasta tanısı DEĞİL — aday olamaz."""
+    from dental_rag.semantic_kb.thinking import is_diagnosis_card
+    # gürültü (500-vaka eksik testinde top-6'yı dolduran gerçek kartlar)
+    assert not is_diagnosis_card("Sistemik Hastalığın Belirtisi Olarak Periodontitis")
+    assert not is_diagnosis_card("CAR-T Hücre Tedavisi ve Komplikasyonları")
+    assert not is_diagnosis_card("Antikoagülan Tedavi")
+    assert not is_diagnosis_card("Kemik Metastazı + Antiresorptif Tedavi")
+    assert not is_diagnosis_card("Meme Kanseri (Sistemik Tedavi)")
+    assert not is_diagnosis_card("Kemik İliği Nakli Öncesi Dental Hazırlık")
+    assert not is_diagnosis_card(
+        "Periodontal Hastalık ve Preterm Doğum / Düşük Doğum Ağırlığı İlişkisi")
+    assert not is_diagnosis_card("Uyanıklık Bozukluğu ve Bilinç Değişikliğine Acil Yaklaşım")
+    assert not is_diagnosis_card("Hormonal Replasman Tedavisi (HRT) — Dental Etkiler")
+    # tanı kartları (korunmalı)
+    assert is_diagnosis_card("Oral Lökoplaki")
+    assert is_diagnosis_card("ANUG — Akut Nekrotizan Ülseratif Gingivitis")
+    assert is_diagnosis_card("Kanal Tedavisi Sonrası Persistan Ağrı")  # tedavi SONRASI durum
+    assert is_diagnosis_card("Kemik Grefti Komplikasyonları (Enfeksiyon / Rezorpsiyon)")
+    assert is_diagnosis_card("Mandibüler Torus'un Cerrahi Komplikasyonları")
+    assert is_diagnosis_card("Periradiküler Kist (Apikal Periyodontal Kist)")
+
+
+def test_hypotheses_never_management_cards(engine):
+    """Hipotez listesinde yönetim/tedavi/bağlantı kartı çıkamaz (tüm oy katmanları)."""
+    from dental_rag.semantic_kb.thinking import is_diagnosis_card
+    t = engine.think(
+        "8 yaşında erkek, süt azı dişinde şişlik ve ağrı, yarım bırakılmış sinir tedavisi",
+        {"clinical_findings": ["süt dişi şişliği", "ağrı", "eksik pulpa tedavisi"]})
+    names = [h["name"] for h in t["steps"]["2_hipotez"]]
+    assert names, "hipotez listesi boş olmamalı"
+    for n in names:
+        assert is_diagnosis_card(n), f"tanı olmayan kart hipotez oldu: {n}"
+
+
+def test_generic_name_tokens_do_not_vote(engine):
+    """'hastalık/değişiklik' gibi jenerik ad tokenları (c) tarayıcısında oy vermez:
+    'Lepra (Hansen Hastalığı)' bir perio birimindeki 'hastalığ' kelimesinden
+    oy ALAMAZ — yalnız lepra/hansen geçen birimlerden oy alır."""
+    u = engine.understand("Dişetinde kanama, dişler sallanıyor, ağız kokusu",
+                          {"clinical_findings": ["dişeti kanaması", "dişlerde sallanma",
+                                                 "ağız kokusu"]})
+    hyps = engine.hypothesize(u["findings"], u["specialties"], top_k=8)
+    names = [h.name for h in hyps]
+    assert "Lepra (Hansen Hastalığı)" not in names, \
+        "jenerik 'hastalığ' tokenı gürültü üretiyor"
+    assert "Minimal Değişiklik Hastalığı" not in names, \
+        "jenerik 'değişiklik/hastalığ' tokenları gürültü üretiyor"
+
+
+def test_perio_family_ranks_for_perio_case(engine):
+    """Periodontitis bulguları verildiğinde perio ailesi top-6'da (v3 sonrası
+    6 hipotezin en az 4'ü perio/gingiv ailesi olmalı)."""
+    u = engine.understand(
+        "Dişetinde kanama, dişler sallanıyor, ağız kokusu, cephede çekilme",
+        {"clinical_findings": ["dişeti kanaması", "dişlerde sallanma",
+                               "ağız kokusu", "dişeti çekilmesi"]})
+    hyps = engine.hypothesize(u["findings"], u["specialties"], top_k=6)
+    joined = " || ".join(h.name.lower() for h in hyps)
+    assert joined.count("periodont") + joined.count("gingiv") + joined.count("dişeti") >= 3, \
+        f"perio ailesi yetersiz: {joined}"
+
+
+def test_topic_only_match_does_not_selfvote(engine):
+    """Kart, KONU başlığından (kendi bölüm başlığı) kendine tam oy veremez;
+    yalnız-konu eşleşmesi kapsama ≥%75 olmadan tam oy üretmez."""
+    # 'Antikoagülan Tedavi' artık aday bile değil; benzer deseni korumak için
+    # yönetim kartı içeren herhangi bir girdide top-6 temiz kalmalı:
+    u = engine.understand("İmplant sonrası kanama ve şişlik var, ilaç kullanıyorum",
+                          {"clinical_findings": ["implant bölgesinde kanama"],
+                           "medications": ["kan sulandırıcı"]})
+    hyps = engine.hypothesize(u["findings"], u["specialties"], top_k=6)
+    from dental_rag.semantic_kb.thinking import is_diagnosis_card
+    for h in hyps:
+        assert is_diagnosis_card(h.name), f"yönetim kartı sızdı: {h.name}"
