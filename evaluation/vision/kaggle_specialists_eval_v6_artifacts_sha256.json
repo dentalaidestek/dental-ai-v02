@@ -1,0 +1,15 @@
+{
+ "schema": "vision48_eval_v6_artifacts_sha256",
+ "created_utc": "2026-12-30T05:19:10Z",
+ "artifacts": {
+  "kaggle_specialists_eval_v6_case_records.jsonl": "d83795dbb25fcb306243a3431cf87969354fb267920a2a1462bd1aa626381de6",
+  "kaggle_specialists_eval_v6_leakage_audit.json": "ef83298c3c6e0dbe24169176ee3ed9d1aa38f07dd3fe4ef0de2a788f70102306",
+  "kaggle_specialists_eval_v6_locked_pool_comparison.json": "ea56ca230953dfef1da851b32b53c8d0b6fee5ade971a4cde4b67ac2c178f2b9",
+  "kaggle_specialists_eval_v6_old_vs_new_comparison.json": "162776074a7bd4b60b37cb9a26eeef7397fc6ad04cbd4b392d2582cf7a211e4f",
+  "kaggle_specialists_eval_v6_results.md": "22b35b4f48f097df54a409c97c45bb4c5fe6fb462e6bd3522d8d006c509fcf8a",
+  "kaggle_specialists_eval_v6_run_summary.json": "a9b294c14ab48fecac371b3676c501376593b7656c27a4808ac573a26d816629",
+  "kaggle_specialists_eval_v6_skips.json": "900bbb8bedd443f821583e6a375cc6cb86fc7d48ddfabfb1358340fe65e21b9f",
+  "kaggle_specialists_eval_v6_target_results.json": "02f95f57011547b59ec98e5ba5ba0644cb37188963c629029829d1d9e770a275",
+  "kaggle_specialists_eval_v6_verdict.json": "81bd78c45526acd12c28951a36ce3d62818c59f6c75e051125c70ae19582724e"
+ }
+}
