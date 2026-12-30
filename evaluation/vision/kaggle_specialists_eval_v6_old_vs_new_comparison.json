@@ -1,12 +1,24 @@
 {
  "schema": "vision48_eval_v6_old_vs_new",
- "created_utc": "2026-12-30T05:19:10Z",
- "method": "v5 Track A case kayıtları (kaggle_specialists_eval_v5_tracka_case_records.jsonl) ile v6 case_results_specialists sha-bazlı birebir karşılaştırma; tahmin yok, dosyadan okuma",
- "checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
- "checkpoint_identical_both_runs": true,
- "old_source": "kaggle_specialists_eval_v5_tracka_locked_pool_comparison.json (commit'li)",
- "new_source": "dentalai_80_control/reports/specialists_locked_pool_comparison.json (eval-v6 çıktısı)",
- "headline": "AYNI v5 checkpoint'i, AYNI 30'ar vaka: dört hedefin tamamında gerileme. ENDO_POST 7→5 TP; RESIDUAL_ROOT 13→12 (decision ACCEPT→TRAIN); ORTHODONTIC_APPLIANCE 9→0; TOOTH_FRACTURE 0→0. Başarı beyanı YOK; karar katmanı farkı teşhisi gerekir.",
+ "created_utc": "2026-12-30T05:27:00Z",
+ "method": "v5 Track A case kayıtları (kaggle_specialists_eval_v5_tracka_case_records.jsonl) ile v6 case_results_specialists sha-bazlı birebir karşılaştırma; tahmin yok, dosyadan okuma. Not (2026-12-30 düzeltme): eski ve yeni koşuların checkpoint'leri karşılaştırıldı — AYNI DEĞİL; aşağıdaki checkpoint alanları doğrudur.",
+ "old_checkpoint": {
+  "sha256": "664a7d54f6126eadaa5bb4d92c034e52321138851b24109c78d7a352b87975bc",
+  "artifact": "vision48_training/export/vision48_core31v3_best.pt",
+  "label": "core31v3 (önceki core hattı; eval-v5 TrackA'nın ölçtüğü model)",
+  "source_evidence": "kaggle_specialists_v1_v4_artifacts_sha256.json (commit'li) + eval-v5 TrackA target_results model_checkpoint_sha256"
+ },
+ "new_checkpoint": {
+  "sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+  "artifact": "vision48_core31v5_best.pt",
+  "label": "core31v5 (güncel core hattı; eval-v6 pin'i, E5 guard)",
+  "source_evidence": "eval-v6 target_results_specialists.json model_checkpoint_sha256"
+ },
+ "checkpoint_identical_both_runs": false,
+ "case_sets_identical_both_runs": true,
+ "old_source": "kaggle_specialists_eval_v5_tracka_locked_pool_comparison.json (commit'li; model=core31v3)",
+ "new_source": "dentalai_80_control/reports/specialists_locked_pool_comparison.json (eval-v6 çıktısı; model=core31v5)",
+ "headline": "FARKLI iki core model (v3-core 664a7d54 vs v5-core 4e1893d1), AYNI 30'ar kilitli vaka: v5-core dört hedefin üçünde daha zayıf. ENDO_POST 7→5 TP; RESIDUAL_ROOT 13→12 (decision ACCEPT→TRAIN); ORTHODONTIC_APPLIANCE 9→0 (v3-core 9 ORTHO bulgusu → v5-core 0 bulgu); TOOTH_FRACTURE 0→0. Başarı beyanı YOK.",
  "per_target": [
   {
    "finding_code": "ENDO_POST",
@@ -277,5 +289,5 @@
    "v6_case_layer_note": "raw_findings>0 olan vaka sayısı: 11; predicted=True pozitif: 0"
   }
  ],
- "conclusion": "Guard'lar (E1-E6) PASS: havuz birebir aynı, sızıntı 0, checkpoint sha pinli, bağımsız yeniden sayım uyumlu. Gerileme modelden değil (sha aynı), eval-v6'nın 80-control entegrasyon karar katmanından geliyor: ORTHO/FRACTURE'da raw_findings varken predicted=0 kalıyor (9 ve 11 vakada bulgu var, 0 pozitif karar). ENDO_POST kabul kararı VERİLEMEDİ; decision TRAIN olarak kaldı. eval-v7 öncesi karar katmanı teşhisi zorunlu."
+ "conclusion": "Guard'lar (E1-E6) PASS: havuz birebir aynı, sızıntı 0, checkpoint sha pinli, bağımsız yeniden sayım uyumlu. Gerilemenin birincil nedeni KARAR KATMANI DEĞİL, MODEL DEĞİŞİMİDİR: eski ölçüm core31v3 (664a7d54), yeni ölçüm core31v5 (4e1893d1) ile yapıldı — vaka setleri birebir aynı olduğu için bu doğrudan core-sürüm karşılaştırmasıdır ve v5-core, specialist kilitli havuzlarında daha zayıftır (ORTHO sınıfı bulgusu 9→0; ENDO_POST 7→5 TP). ORTHO/FRACTURE'da raw_findings azlığı/pozitif kararın 0 olması bu model değişiminin sonucudur. ENDO_POST kabul kararı VERİLEMEDİ; decision TRAIN olarak kaldı. eval-v7 planı: (a) v3-core ile v5-core'u TÜM kilitli havuzlarda yan yana ölç, (b) specialist hedefleri için v5 hattında sınıf-dengeli ince ayar değerlendir — push yalnızca kullanıcı onayı ile."
 }
