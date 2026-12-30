@@ -294,14 +294,105 @@ def _label_for_image(img, image_root):
 
 
 def build_dentex(lock):
-    """DENTEX: 'periapical lesion' adlı sınıfı barındıran YOLO ihracatı;
-    periapical kutulu görüntü pozitif, etiketli ama periapical'sız görüntü negatif."""
+    """DENTEX: 'periapical lesion' PAI kutuları — İKİ format tolere edilir (fail-closed):
+    A) YOLO ihracatı (data.yaml/dataset.yaml + labels);
+    B) RAW DENTEX COCO diagnosis JSON (images/annotations/categories; bbox=[x,y,w,h] piksel).
+    Periapical kutulu görüntü pozitif, etiketli ama periapical'sız görüntü negatif.
+    Hiçbiri yoksa ağaç envanteri diag/stage_3_dentex_tree'e yazılır ve FAIL-CLOSED."""
     log("== Kaynak 3/5: DENTEX ('periapical lesion') ==")
     dentex_dir = find_attached("dentex", "DENTEX")
     import yaml as _yaml
     yamls = sorted(set(dentex_dir.rglob("data.yaml")) | set(dentex_dir.rglob("dataset.yaml")))
+    jsons_all = sorted(dentex_dir.rglob("*.json"))
+    try:
+        top = [p.name + ("/" if p.is_dir() else "") for p in sorted(dentex_dir.iterdir())]
+        diag_write("3_dentex_tree", "OK", json.dumps({
+            "root": str(dentex_dir), "top_entries": top[:80],
+            "yaml_count": len(yamls), "json_count": len(jsons_all),
+            "yamls": [str(y.relative_to(dentex_dir)) for y in yamls][:40],
+            "jsons": [str(j.relative_to(dentex_dir)) for j in jsons_all][:60],
+        }, ensure_ascii=False))
+    except Exception:
+        pass
     if not yamls:
-        raise SystemExit("FAIL-CLOSED: DENTEX içinde data.yaml/dataset.yaml yok")
+        # ---- B) RAW DENTEX COCO diagnosis yolu (YOLO ihracatı yoksa) ----
+        coco_docs = []
+        for j in jsons_all:
+            try:
+                if j.stat().st_size > 200 * 1024 * 1024:
+                    continue
+                doc = json.loads(j.read_text(errors="ignore"))
+            except Exception:
+                continue
+            if not (isinstance(doc, dict) and doc.get("images")
+                    and doc.get("annotations") is not None and doc.get("categories")):
+                continue
+            cats = {c.get("id"): (c.get("name") or "") for c in (doc.get("categories") or [])
+                    if isinstance(c, dict) and c.get("id") is not None}
+            pai_ids = {i for i, n in cats.items()
+                       if n.lower().strip() in ("periapical lesion", "periapical lesions")}
+            if not pai_ids:
+                continue
+            coco_docs.append((j, doc, pai_ids))
+            log(f"  COCO diagnosis doc: {j.name} | images={len(doc.get('images') or [])} "
+                f"| periapical-id={sorted(pai_ids)} | sınıflar={sorted(set(cats.values()))[:8]}")
+        if not coco_docs:
+            raise SystemExit("FAIL-CLOSED: DENTEX içinde YOLO yaml da 'periapical lesion' "
+                             "kategorili COCO diagnosis JSON da yok (ağaç: diag/stage_3_dentex_tree)")
+        records, excluded, unresolved = [], 0, 0
+        seen = set()
+        for j, doc, pai_ids in coco_docs:
+            imgs = {im.get("id"): im for im in (doc.get("images") or [])
+                    if isinstance(im, dict) and im.get("id") is not None}
+            boxes_by_img = defaultdict(list)
+            for a in (doc.get("annotations") or []):
+                if not isinstance(a, dict) or a.get("category_id") not in pai_ids:
+                    continue
+                bb = a.get("bbox") or []
+                if len(bb) != 4:
+                    continue
+                boxes_by_img[a.get("image_id")].append(tuple(float(v) for v in bb))
+            n_res = 0
+            for iid, im in imgs.items():
+                fn = str(im.get("file_name") or "")
+                stem = Path(fn).stem
+                if not stem or stem in seen:
+                    continue
+                cand = dentex_dir / fn
+                if not cand.is_file():
+                    hits = sorted(p for p in dentex_dir.rglob(Path(fn).name) if p.is_file())
+                    cand = hits[0] if hits else None
+                if cand is None:
+                    unresolved += 1
+                    continue
+                seen.add(stem)
+                n_res += 1
+                W = float(im.get("width") or 0)
+                H = float(im.get("height") or 0)
+                boxes = []
+                for (x, y, w, h) in boxes_by_img.get(iid, []):
+                    if W <= 0 or H <= 0:
+                        continue
+                    xc, yc = (x + w / 2.0) / W, (y + h / 2.0) / H
+                    boxes.append([0, *clamp_box(xc, yc, w / W, h / H)])
+                d = sha256_file(cand)
+                if d in lock:
+                    excluded += 1
+                    continue
+                pol = "positive" if boxes else "negative"
+                records.append({"source": "dentex", "image": cand, "sha256": d,
+                                "boxes": boxes, "polarity": pol})
+            log(f"  doc {j.name}: images={len(imgs)} cozulen={n_res} cozulenemeyen={len(imgs) - n_res}")
+        pos = [r for r in records if r["polarity"] == "positive"]
+        neg = [r for r in records if r["polarity"] == "negative"]
+        if not records:
+            raise SystemExit(f"FAIL-CLOSED: DENTEX COCO yolu kayıt üretmedi (çözülemeyen={unresolved})")
+        if not pos:
+            raise SystemExit("FAIL-CLOSED: DENTEX COCO yolu pozitif üretmedi — 'periapical lesion' kutusu yok")
+        log(f"dentex(COCO): pozitif={len(pos)} negatif={len(neg)} kilit-dışı={excluded} çözülemeyen={unresolved}")
+        return records, {"positive_images": len(pos), "negative_images": len(neg),
+                         "lock_excluded": excluded, "boxes": sum(len(r["boxes"]) for r in pos),
+                         "format": "coco_diagnosis_json"}
     matched = []
     for y in yamls:
         try:
