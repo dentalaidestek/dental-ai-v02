@@ -1,0 +1,35 @@
+{
+ "schema": "dentalai.pai_presence_eval_launch.v1",
+ "created_utc": "2026-12-30T13:46:02Z",
+ "kernel_id": "cihanakak47/dentalai-vision48-specialists-eval-pai-presence-v2",
+ "kernel_slug_note": "Kaggle slug'i basliktan turetilmistir: eval-pai-presence-v2",
+ "derived_from": "cihanakak47/dentalai-vision48-specialists-eval-v6-tracka-v5 (cells 1-6 DEGISMEDEN alindi: sabit ayarlar, gomulu kilitli havuz manifesti, havuz kurulum + 15+15 sha koruma, 80-satir plan; kural seti birebir)",
+ "rule_verbatim": "TP>=13 TN>=13 loc>=0.80 conf=0.5 IoU=0.3 (dusurme YASAK)",
+ "target": "PANORAMIC:PERIAPICAL_RADIOLUCENCY presence (15+15 kilitli vaka, kaggle31 kaynakli, sha-pinli)",
+ "new_checkpoint_pin": {
+  "file": "vision48_pai_presence_v2_best.pt",
+  "sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5"
+ },
+ "train_manifest_pin": {
+  "file": "pai_presence_v2_manifest.json",
+  "sha256": "b41e1d2742969f268afb7f96d09571d2bdfc2233a65299bec89f2e4de8f34587",
+  "dict_adaptation": "manifest dict semali - image_manifest satirlari okunur; duz iterate etseydik sizinti denetimi SESSIZCE boslardı (engellendi, fail-closed)"
+ },
+ "holdout_file_pin": {
+  "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+  "note": "pai-v2 ciktisindaki assets/locked_holdout_hashes_654_v2.txt monte edilir ve kernel icinde sha dogrulanir; eslesmezse koşu durur"
+ },
+ "old_side": {
+  "primary": "gomulu baseline case_results (V4.3 kontrol kosusu, baseline:PANORAMIC:PERIAPICAL_RADIOLUCENCY:* 30 vaka sha-pinli - ayni vaka seti)",
+  "context": "eval-v3 ordinal PAI: TP=4/15 loc=0.0 (lock_v1 havuzu; baglam degeri, birebir havuz karsilastirmasi degil)"
+ },
+ "fix_disclosure": "eval-v6 kayitli kaynak dosyasindaki bozuk loc satiri turetmede duzeltildi ((m['bbox_pixel'][0]/w,...) tuple formu); calistirilan v6'da bu satir dogruydu (E6 errors bos)",
+ "gpu_batch": "push anindaki GPU yuku: pai-v3 v5 (QUEUED) + bu eval = 2 kernel, limit 2",
+ "expected_outputs": [
+  "pai_old_vs_new_comparison.json",
+  "pai_eval_verdict.json",
+  "pai_eval_run_summary.json",
+  "pai_case_records.jsonl",
+  "pai_leakage_audit.json"
+ ]
+}
