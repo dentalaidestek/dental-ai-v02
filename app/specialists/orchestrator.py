@@ -206,7 +206,7 @@ def _resolve_with_source_precedence(contradictions: list[dict], drafts: list[dic
 
 
 def answer_question(session, owner_user_id: int, question: str,
-                    *, max_targets: int = 3) -> dict:
+                    *, max_targets: int = 3, dialogue: str = "") -> dict:
     """Orkestratör ana girdi noktası. Returns tam yapılandırılmış yanıt dict'i.
 
     Backbone (SPECIALIST_BACKBONE_ENABLED=1): soru önce büyük modelle anlaşılır,
@@ -214,22 +214,44 @@ def answer_question(session, owner_user_id: int, question: str,
     Backbone herhangi bir adımda başarısız olursa deterministik akış (kural
     yönlendirmesi + dikiş birleştirme) sorunsuz devreye girer; soru sahipsiz
     kalmaz. Kapalıyken (varsayılan) davranış öncekiyle birebir aynıdır.
+
+    Türkçe devam (takip) sorusu desteği (2026-12-31, turkish_followup şartnamesi):
+    - "bunu anlamadım / onun yerine / özetle" gibi bağlam gerektiren sorular
+      önce tespit edilir. Bağlam (dialogue) YOKSA → tek cümlelik netleştirme
+      sorusu döner (uydurma konuya yönlendirme/asla tam tur harcanmaz).
+    - Bağlam VARSA → takip sorusu, önceki somut kullanıcı konusuyla ARA-SORU'ya
+      çözümlenir; yönlendirme/erişim/taslak/sentez ara-soruyla çalışır.
     """
     if not agents_enabled():
         raise SpecialistUnavailable("Uzmanlık ajanları bu dağıtımda etkin değil "
                                     "(SPECIALIST_AGENTS_ENABLED=0).")
+
+    # Türkçe devam (takip) sorusu tespiti — niyet, yönlendirmeden ÖNCE gelir.
+    from app.specialists import turkish_followup
+    followup_intent = turkish_followup.detect_followup(question)
+    resolved_question = question
+    if followup_intent and not (dialogue or "").strip():
+        # Devam niyeti + bağlam yok → netleştirme (şartname m.4):
+        # hiçbir uzmanlık/erişim çağrısı yapılmaz, konu UYDURULMAZ.
+        return _clarification_record(question, followup_intent)
+    if followup_intent:
+        resolved_question = turkish_followup.resolve_followup(
+            question, dialogue, followup_intent)
+        logger.info("followup resolved intent=%s resolved_question=%.120s",
+                    followup_intent, resolved_question)
+
     understanding = None
-    decision: RouteDecision = route_question(question, max_targets=max_targets)
+    decision: RouteDecision = route_question(resolved_question, max_targets=max_targets)
     retrieval_queries: list[str] | None = None
     backbone_mode = "deterministic"
     backbone_model = ""
     try:
         from app.specialists import backbone
         if backbone.backbone_enabled():
-            understanding = backbone.understand(question)
+            understanding = backbone.understand(resolved_question, dialogue=dialogue)
             decision = backbone.route_from_understanding(
-                understanding, question, max_targets=max_targets)
-            retrieval_queries = understanding.retrieval_context_queries(question)
+                understanding, resolved_question, max_targets=max_targets)
+            retrieval_queries = understanding.retrieval_context_queries(resolved_question)
             backbone_mode = "llm"
             backbone_model = understanding.model
     except Exception as exc:
@@ -243,7 +265,7 @@ def answer_question(session, owner_user_id: int, question: str,
     # tam garanti); genişletme yalnızca ek slotları besler. Backbone'un
     # ürettiği arama terimlerinin yanına eklenir, onları ezmez.
     from app.specialists import patient_language
-    language_terms = patient_language.expand_query(question)
+    language_terms = patient_language.expand_query(resolved_question)
     if language_terms:
         base_queries = retrieval_queries if retrieval_queries is not None else [question]
         retrieval_queries = base_queries + [
@@ -265,7 +287,7 @@ def answer_question(session, owner_user_id: int, question: str,
                 errors.append(f"{target.specialty}: boş bilgi bağlamı — taslak atlandı")
                 logger.info("empty context, draft skipped specialty=%s", target.specialty)
                 continue
-            drafts.append(_draft_from_context(target.specialty, question,
+            drafts.append(_draft_from_context(target.specialty, resolved_question,
                                                context, citations))
         except SpecialistUnavailable as exc:
             errors.append(f"{target.specialty}: {exc}")
@@ -292,8 +314,8 @@ def answer_question(session, owner_user_id: int, question: str,
     peer_debate_active = debate_module.debate_enabled() and len(drafts) >= 2
     if peer_debate_active:
         debate_mode = "on"
-        challenges = debate_module.run_challenge_round(session, question, drafts)
-        responses = debate_module.run_response_round(session, question, drafts, challenges)
+        challenges = debate_module.run_challenge_round(session, resolved_question, drafts)
+        responses = debate_module.run_response_round(session, resolved_question, drafts, challenges)
         if not challenges:
             debate_mode = "on_no_objections"
 
@@ -313,7 +335,7 @@ def answer_question(session, owner_user_id: int, question: str,
             challenger_context, _cites, _items = _build_context(
                 primary_specialty, retrieval_queries or [question], session)
             challenger_outcome = challenger_module.run_challenger(
-                primary_specialty, question, drafts[0], challenger_context)
+                primary_specialty, resolved_question, drafts[0], challenger_context)
             challenger_summary = challenger_outcome.summary()
         except Exception as exc:
             logger.info("challenger layer skipped: %s", exc)
@@ -324,9 +346,9 @@ def answer_question(session, owner_user_id: int, question: str,
     if understanding is not None:
         try:
             from app.specialists import backbone
-            synthesized = backbone.synthesize(question, drafts, contradictions,
-                                              challenger=challenger_summary,
-                                              challenges=challenges, responses=responses)
+            synthesized = backbone.synthesize(resolved_question, drafts, contradictions,
+                                               challenger=challenger_summary,
+                                               challenges=challenges, responses=responses)
         except Exception as exc:
             logger.info("backbone synthesize unavailable, legacy merge: %s", exc)
             synthesized = None
@@ -334,7 +356,7 @@ def answer_question(session, owner_user_id: int, question: str,
     if synthesized is not None:
         final_answer = synthesized.strip()
     else:
-        final_answer = _legacy_merge(question, drafts, contradictions,
+        final_answer = _legacy_merge(resolved_question, drafts, contradictions,
                                      challenger=challenger_outcome)
     if challenges:
         final_answer = debate_module.append_debate_section(final_answer, challenges, responses)
@@ -377,6 +399,9 @@ def answer_question(session, owner_user_id: int, question: str,
         "backbone": {"mode": backbone_mode, "model": backbone_model,
                      "intent": getattr(understanding, "intent", "") or "",
                      "retrieval_queries": getattr(understanding, "retrieval_queries", []) or []},
+        "clarification": False,
+        "followup_intent": followup_intent or "",
+        "resolved_question": "" if resolved_question == question else resolved_question,
     }
     try:
         from app.specialists.memory import SpecialistConsultation, SpecialistConsultationDebate
@@ -398,6 +423,35 @@ def answer_question(session, owner_user_id: int, question: str,
         logger.exception("consultation persist failed")
         session.rollback()
     return record
+
+
+def _clarification_record(question: str, followup_intent: str) -> dict:
+    """Bağlamsız Türkçe devam sorusu için netleştirme yanıtı (şartname m.4).
+
+    Tam tur (yönlendirme + erişim + taslak + sentez) HARCANMAZ; uydurma konu
+    üretilmez. Yanıt biçimi normal kayıtla aynıdır ki arayan taraf sözleşme
+    değişikliği yaşamasın; backbone.mode='followup_clarification' ile ayırt edilir.
+    """
+    from app.specialists import turkish_followup
+    return {
+        "question": question,
+        "routed": [{"specialty": "general_dentistry", "score": 0.0,
+                    "reasons": [f"Türkçe devam niyeti ({followup_intent}) ancak "
+                                "sohbet bağlamı yok → netleştirme sorusu"]}],
+        "drafts": [],
+        "contradictions": [],
+        "knowledge_contradictions": [],
+        "debate": {"mode": "off", "challenges": [], "responses": []},
+        "bibliography_only": [],
+        "final_answer": turkish_followup.clarification_text(followup_intent),
+        "specialties": ["general_dentistry"],
+        "errors": [],
+        "backbone": {"mode": "followup_clarification", "model": "",
+                     "intent": followup_intent, "retrieval_queries": []},
+        "clarification": True,
+        "followup_intent": followup_intent,
+        "resolved_question": "",
+    }
 
 
 def _backbone_flag_on() -> bool:
@@ -520,4 +574,7 @@ def public_answer(record: dict) -> dict:
         "reasoning": {"mode": backbone.get("mode") or "deterministic",
                       "model": backbone.get("model") or "",
                       "intent": backbone.get("intent") or ""},
+        "clarification": bool(record.get("clarification")),
+        "followup_intent": record.get("followup_intent") or "",
+        "resolved_question": record.get("resolved_question") or "",
     }

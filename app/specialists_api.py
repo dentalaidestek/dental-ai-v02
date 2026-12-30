@@ -61,6 +61,11 @@ def ask_specialists(request: Request, body: dict = Body(...)):
     question = str(body.get("question") or "").strip()
     if not question or len(question) > 4000:
         raise HTTPException(status_code=422, detail="Soru 1-4000 karakter olmalı.")
+    # Türkçe devam (takip) sorusu için yakın konuşma bağlamı (opsiyonel):
+    # "Kullanıcı: ...\nAsistan: ..." satır biçimi; son 10 tur önerilir.
+    dialogue = str(body.get("dialogue") or "").strip()
+    if len(dialogue) > 6000:
+        dialogue = dialogue[-6000:]
     from app.specialists.memory import SpecialistConsultation, now
     from datetime import timedelta
     with _session() as session:
@@ -74,7 +79,7 @@ def ask_specialists(request: Request, body: dict = Body(...)):
     from app.specialists.provider import SpecialistUnavailable
     with _session() as session:
         try:
-            record = answer_question(session, user.id, question)
+            record = answer_question(session, user.id, question, dialogue=dialogue)
         except SpecialistUnavailable as exc:
             raise HTTPException(status_code=503, detail=str(exc))
     return public_answer(record)
