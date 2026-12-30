@@ -1,0 +1,69 @@
+{
+ "checked_utc": "2026-12-30T05:07:37Z",
+ "checks": [
+  {
+   "ok": true,
+   "label": "E1 covered_targets dolu",
+   "detail": "4"
+  },
+  {
+   "ok": true,
+   "label": "E2 ENDO_POST TP/FN/TN/FP tam ve toplam 30 vaka",
+   "detail": "TP=5 FN=10 TN=14 FP=1 toplam=30"
+  },
+  {
+   "ok": true,
+   "label": "E2b bağımsız yeniden sayım (case_results) comparison doc ile birebir",
+   "detail": "indep_TP=5 indepos_toplam=30"
+  },
+  {
+   "ok": true,
+   "label": "E3 ENDO_POST havuz birebir aynı",
+   "detail": "True"
+  },
+  {
+   "ok": true,
+   "label": "E3b tüm kapsanan hedeflerde havuz aynı",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "E4 sızıntı overlap 0",
+   "detail": "0"
+  },
+  {
+   "ok": true,
+   "label": "E5 checkpoint sha256 v5 pin'li",
+   "detail": "['4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e']"
+  },
+  {
+   "ok": true,
+   "label": "E6 değerlendirme hataları boş",
+   "detail": "[]"
+  }
+ ],
+ "pass": true,
+ "endo_post": {
+  "old_baseline": {
+   "TP": 0,
+   "FN": 15,
+   "TN": 15,
+   "FP": 0,
+   "decision": "TRAIN",
+   "localization_rate": 0.0,
+   "recall": 0.0,
+   "specificity": 1.0
+  },
+  "new_track_A": {
+   "TP": 5,
+   "FN": 10,
+   "TN": 14,
+   "FP": 1,
+   "decision": "TRAIN",
+   "localization_rate": 0.3333333333333333,
+   "recall": 0.3333333333333333,
+   "specificity": 0.9333333333333333
+  },
+  "comparison_pool_identical": true
+ }
+}
