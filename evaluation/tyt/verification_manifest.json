@@ -1,0 +1,79 @@
+{
+ "exam": "TYT Türkçe (Temel Yeterlilik Testi)",
+ "generated_utc": "2026-12-30",
+ "provenance": "ÖSYM'nin kamuya açık yayımladığı TYT kitapçıkları ve cevap anahtarları (2018-2025)",
+ "no_ai_generated_questions": true,
+ "total_questions": 233,
+ "paragraph_questions": 180,
+ "type_distribution": {
+  "SOZCUK_BAGLAM": 2,
+  "DIGER": 61,
+  "UZUN_METIN_ANLAMA": 146,
+  "CUMLE_SIRALAMA": 3,
+  "CIKARIM": 20,
+  "YAZAR_AMAC_TUTUM": 1
+ },
+ "honest_gaps": [
+  "Yılda 40 sorudan ~29-31'i çıkarılabildi: tablo/cümle-tamamlama tipi sorularda seçenek ızgarası metin katmanından güvenilir ayrıştırılamıyor (paragraf soruları ETKİLENMİYOR)",
+  "2026 YKS kitapçığı indirme sırasında sunucu erişim engeli döndü — 2026 dahil edilmedi"
+ ],
+ "answer_key_policy": "Anahtarlar YEREL work/exam_data/answer_keys/tyt_keys_LOCAL.jsonl; repoya ASLA girmez.",
+ "files": {
+  "2018": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2018/DUS/internetkitapcigi18092018.pdf",
+   "sha256": "5038277c0b41c6888992dc5a2c8568b4f0a467e5b9985cd5a859e30d7070d40f",
+   "questions_extracted": 21,
+   "paragraph_questions": 14
+  },
+  "2019": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2019/DUS/internetkitapcigi01102019.pdf",
+   "sha256": "148610a521470dc037bb4ac72863b93d8aa154d85015d1b0ecbfc336329de8a9",
+   "questions_extracted": 31,
+   "paragraph_questions": 26
+  },
+  "2020": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2020/DUS/internetkitapcigi_08032021.pdf",
+   "sha256": "3fde2444f78c887017ea3c2ae1df43217167e699a396191a0f8c799f8f2577f5",
+   "questions_extracted": 28,
+   "paragraph_questions": 19
+  },
+  "2021": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2021/DUS/internetkitapcik_03102021.pdf",
+   "sha256": "076f2b68748ebbe57ed517f6248422438450c8857c765d638dc23d533ed3ef8a",
+   "questions_extracted": 31,
+   "paragraph_questions": 20
+  },
+  "2022": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2022/DUS/internetkitapcik_16102022.pdf",
+   "sha256": "11a7cb4b0b184b134afe9aa668b37dc9d2ba9d979482ed7fa9aaaf8b07b1bd83",
+   "questions_extracted": 30,
+   "paragraph_questions": 25
+  },
+  "2023": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": null,
+   "sha256": null,
+   "questions_extracted": 30,
+   "paragraph_questions": 25
+  },
+  "2024": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": null,
+   "sha256": null,
+   "questions_extracted": 31,
+   "paragraph_questions": 24
+  },
+  "2025": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": null,
+   "sha256": null,
+   "questions_extracted": 31,
+   "paragraph_questions": 27
+  }
+ }
+}
