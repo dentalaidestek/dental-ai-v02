@@ -53,6 +53,14 @@ INTENTS = (
     "definition",         # tanım sorusu
     "exam_prep",          # sınav hazırlık / çıkmış odaklı
     "case_analysis",      # vaka analizi
+    "followup_detail",    # DEVAM: önceki konuyu DAHA DETAYLI anlat
+    "followup_summary",    # DEVAM: önceki konuyu KISACA özetle
+    "followup_example",    # DEVAM: önceki konuya ÖRNEK/VAKA ekle
+    "followup_simplify",   # DEVAM: önceki konuyu BASİT dille anlat
+    "followup_alternative",  # DEVAM: önceki konunun ALTERNATİFLERİ
+    "followup_safety",     # DEVAM: önceki konunun GÜVENLİK/risk boyutu
+    "followup_cost",       # DEVAM: önceki konunun ÜCRET/maliyet boyutu
+    "followup_continuation",  # DEVAM: önceki konunun SONRAKİ adımı/süreci
     "other",
 )
 
@@ -68,6 +76,15 @@ _UNDERSTAND_SYSTEM = """Sen bir diş hekimliği eğitim kurumunun başasistanıs
 
 Yalnızca JSON döndür, başka hiçbir şey yazma. Alanlar:
 - "intent": yukarıdaki değerlerden biri (mevcut istenen ÇIKTI neyse o).
+  ÖNCE şu soruyu kendine sor: "kullanıcı benden ne istiyor?" — niyeti
+  yönlendirmeden önce çözümle. YAKIN KONUŞMA verildiyse ve soru "bunu/onu/şunu"
+  zamirleri ya da "anlamadım / daha detaylı / özetle / örnek ver / onun yerine /
+  peki ya" gibi DEVAM ifadeleri içeriyorsa: sorunun KONUSUNU yakın konuşmadan
+  ÇÖZÜMLE, intent'i followup_* olarak ver ve retrieval_queries'i ÇÖZÜMLÜ
+  konunun terimleriyle kur (ör. konuşma kanal tedavisiyse ve soru "bunu
+  anlamadım"ysa → "kanal tedavisi adımları ayrıntılı"). Konu konuşmadan
+  çözümlenemiyorsa intent "other" ver ve clarification'a tek cümlelik
+  netleştirme sorusu yaz.
 - "specialties": en fazla 4 öğe; her öğe {"key": <anahtar>, "reason": <tek cümle gerekçe>,
   "confidence": 0-1}. Bu soruyu YANITLAMASI GEREKEN uzmanlar; sadece adı geçen
   değil, kavramsal olarak ilgisi olanlar da (ör. süt dişi pulpotomisi →
@@ -76,9 +93,11 @@ Yalnızca JSON döndür, başka hiçbir şey yazma. Alanlar:
   yap, aksi halde somut uzmanlıkları ön sıraya koy.
 - "retrieval_queries": en fazla 6 Türkçe arama ifadesi; bilgi tabanında hangi
   terimlerle arama yapılmalı (kullanıcının kullandığı terimler + tıpkarşılıkları,
-  örn. "amputasyon pulpotomi süt dişi endikasyon").
+  örn. "amputasyon pulpotomi süt dişi endikasyon"). Devam sorusunda bu sorgular
+  ÇÖZÜMLÜ konuya göre kurulur (asla "anlamadım/detaylı" gibi ifadelerle değil).
 - "clarification": soru gerçekten cevaplanamaz kadar belirsizse tek cümle
-  netleştirme sorusu; değilse boş dize ("").
+  netleştirme sorusu; değilse boş dize (""). Bağlamsız devam soruları
+  (konusu olmayan "bunu anlat" tarzı) DAHİL.
 - "language": "tr" veya "en" (yanıt dili)."""
 
 
