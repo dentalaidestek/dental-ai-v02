@@ -107,6 +107,10 @@ def test_migration_repeat_and_old_result_paths(pg, monkeypatch):
     monkeypatch.setattr(main, '_backfill_legacy_deadline_jobs_if_needed', lambda: None)
     monkeypatch.setattr(main, '_backfill_program_reminder_jobs', lambda: None)
     migrate.apply()
+    with engine.connect() as connection:
+        assert connection.execute(
+            text("SELECT to_regclass('specialistconsultation')")
+        ).scalar_one() is not None
     migrate.apply()
     migrate.require_schema(engine)
     with Session(engine) as s:

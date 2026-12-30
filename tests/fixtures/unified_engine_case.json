@@ -1,0 +1,128 @@
+{
+  "case_ref": "case-shadow01",
+  "data_version": 2,
+  "voice_context": {
+    "fields": {
+      "medications": {
+        "value": "Warfarin 5 mg günlük kullanıyorum",
+        "quote": "warfarin kullanıyorum",
+        "edited": false
+      },
+      "medical_history": {
+        "value": "Kalp kapak hastalığı öyküsü (hekim gözden geçirdi)",
+        "quote": "kalp rahatsızlığım var",
+        "edited": true
+      },
+      "plan": {
+        "value": "Aft için mikonazol ağız jeli planlandı",
+        "quote": null,
+        "edited": false
+      },
+      "pain": {
+        "value": "Ağrım yok",
+        "quote": "ağrım yok",
+        "edited": false
+      },
+      "age": {
+        "value": "62",
+        "quote": null,
+        "edited": false
+      }
+    },
+    "teeth": [
+      {
+        "tooth": 36
+      }
+    ]
+  },
+  "approved_fields": {
+    "allergies": "Penisilin alerjisi olduğunu bildiriyor"
+  },
+  "vision_payload": {
+    "status": "ok",
+    "route": "PANORAMIC",
+    "images": [
+      {
+        "ok": true,
+        "engine": "panorama_findings9",
+        "modality": "PANORAMIC",
+        "source_image_id": "analysis_asset:synthetic-77",
+        "findings": [
+          {
+            "finding_code": "periapical_radiolucency",
+            "label": "Periapikal radyolüsensi adayı",
+            "tooth_fdi": 36,
+            "surface": null,
+            "confidence": 0.62,
+            "candidate_only": true,
+            "bbox": [210.0, 330.5, 280.5, 395.0],
+            "source_motor": "findings9",
+            "review_state": "unreviewed"
+          }
+        ],
+        "auxiliary_radiographic_findings": [],
+        "image_level_findings": []
+      }
+    ]
+  },
+  "references": [
+    {
+      "id": "synthetic-review-1",
+      "title": "SENTETİK DERLEME — azol-warfarin etkileşimi (test amaçlı uydurma kaynak)",
+      "doc_type": "systematic_review",
+      "published_on": "2024-03-01",
+      "retrieved_at": "2026-12-01T09:00:00",
+      "excerpts": [
+        "Topikal mikonazol ağız jelinin sistemik emilimi INR'yi belirgin artırabilir."
+      ],
+      "clinical_use": true
+    },
+    {
+      "id": "synthetic-guideline-1",
+      "title": "SENTETİK KILAVUZ — antikoagülan hastada diş hekimliği yaklaşımı (test amaçlı)",
+      "doc_type": "guideline",
+      "published_on": "2023-11-01",
+      "retrieved_at": "2026-12-01T09:00:00",
+      "excerpts": [
+        "Antikoagülan kullanan hastada girişim öncesi güncel laboratuvar değerleri istenmelidir."
+      ],
+      "clinical_use": true
+    }
+  ],
+  "route": {
+    "ranked_specialties": [
+      { "specialty": "oral_medicine", "label": "Oral Medicine", "score": 5, "reasons": ["fixture"] },
+      { "specialty": "oral_diagnosis_radiology", "label": "Oral Diagnoz ve Oral Radyoloji", "score": 4, "reasons": ["fixture"] }
+    ],
+    "image_types": ["PANORAMIC"],
+    "routing_findings": ["[BOTH] 36 numaralı dişte periapikal radyolüsensi adayı"],
+    "signals": ["PAIN"],
+    "mode": "ai"
+  },
+  "legacy_result": {
+    "status": "FINAL",
+    "most_likely": "36 numaralı dişte irrigitasyonel pulpit olasılığı (sentetik örnek)",
+    "findings": ["Periapikal radyolüsensi adayı"],
+    "treatment_options": ["Kanal tedavisi değerlendirmesi"],
+    "treatment_cautions": ["Antikoagülan kullanımı nedeniyle laboratuvar kontrolü yapılmalı"],
+    "preferred_approach": "Vitalite testleri sonrası kanal tedavisi",
+    "differential": ["Periapikal patoloji"]
+  },
+  "claude_review": {
+    "questions": [
+      { "field": "medications", "text": "Güncel INR değeri nedir?" }
+    ],
+    "contradictions": [],
+    "clinical_items": [
+      {
+        "source_id": "synthetic-review-1",
+        "source_quote": "Topikal mikonazol ağız jelinin sistemik emilimi INR'yi belirgin artırabilir.",
+        "patient_field": "medications",
+        "patient_quote": "warfarin kullanıyorum",
+        "consideration": "Planlanan mikonazol jeli warfarin etkisini artırabilir; INR izlemi gündeme alınmalı (sentetik örnek).",
+        "missing_information": "Güncel INR değeri",
+        "alternative": ""
+      }
+    ]
+  }
+}

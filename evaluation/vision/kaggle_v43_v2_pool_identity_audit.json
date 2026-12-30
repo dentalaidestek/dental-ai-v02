@@ -1,0 +1,148 @@
+{
+ "schema": 1,
+ "record_type": "KAGGLE_V43_V2_POOL_IDENTITY_AUDIT",
+ "created_utc": "2026-12-27T22:56:20Z",
+ "filed_lock_file": "evaluation/vision/locked_holdout_hashes_564.txt",
+ "filed_lock_sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+ "original_v42_artifact": {
+  "path": "/home/z/my-project/kaggle_v43_probe/v43_embedded_artifact.zip",
+  "sha256": "550a94f59e03c60d7594c7c4597adeb67f9fd5569e0c6810b455528a99936715",
+  "exclusion_count": 564
+ },
+ "v2_output_exclusion": {
+  "count": 564,
+  "sha256_file": "state/holdout_exclusion_sha256.txt"
+ },
+ "set_equality": false,
+ "shared_hashes": 558,
+ "identity_ratio": 0.9894,
+ "repo_only_in_filed_lock_absent_from_v2_pool": [
+  "1f2069c013748af20207c540615e1e28fa08d978e7ffb2481d1bc478869bf031",
+  "5a1071c26094d0ece62ef54dda55e1a1774119766849ca24ae50da6fd8a0676d",
+  "63b20d7cfae224973943aea024ce1418761cdcc7d2ecccaad5494069713d34b3",
+  "64e5f5d9450451ca48973c10036d79ca55e318798221d4bfdee8855a4208ce39",
+  "ddc527f5c5d58e1ae23786e9cf0210fc85c11b3d78bf5102a9ce277d6cb19a66",
+  "fc8dde2cb26dd85217ec78097385da03a88ff948561b478f4dbd874b55dd4e3e"
+ ],
+ "repo_only_case_detail_original_artifact": [
+  {
+   "sha256": "1f2069c013748af20207c540615e1e28fa08d978e7ffb2481d1bc478869bf031",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_596.png"
+  },
+  {
+   "sha256": "ddc527f5c5d58e1ae23786e9cf0210fc85c11b3d78bf5102a9ce277d6cb19a66",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/unlabelled/xrays/train_682.png"
+  },
+  {
+   "sha256": "63b20d7cfae224973943aea024ce1418761cdcc7d2ecccaad5494069713d34b3",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_603.png"
+  },
+  {
+   "sha256": "5a1071c26094d0ece62ef54dda55e1a1774119766849ca24ae50da6fd8a0676d",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_490.png"
+  },
+  {
+   "sha256": "fc8dde2cb26dd85217ec78097385da03a88ff948561b478f4dbd874b55dd4e3e",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_397.png"
+  },
+  {
+   "sha256": "64e5f5d9450451ca48973c10036d79ca55e318798221d4bfdee8855a4208ce39",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/datasets/truthisneverlinear/dentex-challenge-2023/training_data/training_data/quadrant_enumeration/xrays/train_97.png"
+  }
+ ],
+ "kernel_only_new_in_v2_pool": [
+  "34424d6a544a43bff66a20fdf7de63c55a843a02a324bc544cc6fac85885bfce",
+  "3bf392fa6340729c7a7ad583e1c07f0124f16764cfc02353b81e22ddfcd6798b",
+  "3cfd03bce432e1e7527bf210b53aaba1e6228e127c1d9581bbe050e920b0921a",
+  "47fd2d7c70cb029f05df54ee6b52736e09443037f62083a611003d7841b94031",
+  "63953f4dcedb09f04900e893d66d7ccfbf41220bd5985e9bb48cd4907160a00c",
+  "aaffaa36c13975e509e5155401538d1929d89e7f514f12f83abee01749212f02"
+ ],
+ "kernel_only_case_detail_v2_pool": [
+  {
+   "sha256": "34424d6a544a43bff66a20fdf7de63c55a843a02a324bc544cc6fac85885bfce",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant-enumeration-disease/xrays/train_694.png"
+  },
+  {
+   "sha256": "aaffaa36c13975e509e5155401538d1929d89e7f514f12f83abee01749212f02",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant/xrays/train_371.png"
+  },
+  {
+   "sha256": "63953f4dcedb09f04900e893d66d7ccfbf41220bd5985e9bb48cd4907160a00c",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant/xrays/train_691.png"
+  },
+  {
+   "sha256": "47fd2d7c70cb029f05df54ee6b52736e09443037f62083a611003d7841b94031",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant/xrays/train_594.png"
+  },
+  {
+   "sha256": "3cfd03bce432e1e7527bf210b53aaba1e6228e127c1d9581bbe050e920b0921a",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant/xrays/train_358.png"
+  },
+  {
+   "sha256": "3bf392fa6340729c7a7ad583e1c07f0124f16764cfc02353b81e22ddfcd6798b",
+   "source": "dentex",
+   "modality": "PANORAMIC",
+   "finding_code": "DEEP_CARIES",
+   "polarity": "positive",
+   "mapping_quality": "EXACT_SAFE",
+   "image_path": "/kaggle/input/dentex-challenge-2023/training_data/training_data/quadrant/xrays/train_687.png"
+  }
+ ],
+ "interpretation": "6/564 (1.06%) locked-pool image hashes differ between the filed lock (V4.2 artifact, sha256 550a94f5...) and the v2 rebuilt pool. All 6 substituted images are DENTEX PANORAMIC DEEP_CARIES positives; the v2 relaunch mounted a different dentex dataset variant (quadrant/quadrant-enumeration-disease instead of quadrant_enumeration/unlabelled), so the same logical cases resolved to different files. Case count preserved (570/564 unique). This is pool IDENTITY DRIFT, not train leakage: none of the 6 filed-lock hashes appears anywhere in the v2 output (no train material exists in this run at all). Consequence: pixel-level cross-run comparison is invalid for those 6 cases only; the 80-target final_decision table and all 17 tested targets' TP/FN/TN/FP are unchanged (verified against the original artifact). Dataset version pinning is required before the next run; the filed lock file is intentionally NOT rewritten."
+}

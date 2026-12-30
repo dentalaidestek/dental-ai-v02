@@ -1,0 +1,40 @@
+{
+  "launch_utc": "2026-12-28T07:43:25.462020+00:00",
+  "action": "Kilitli havuz eski-yeni karsilastirma kerneli firlatildi (Ekip 10 planinin uygulamasi)",
+  "kernel": {
+    "slug": "dentalai-vision48-lockedpool-eval-v1",
+    "kernel_id": 155686718,
+    "version": 1,
+    "url": "https://www.kaggle.com/code/cihanakak47/dentalai-vision48-lockedpool-eval-v1",
+    "gpu": true,
+    "internet": true,
+    "private": true,
+    "inputs": {
+      "datasets": 19,
+      "kernel_sources": [
+        "cihanakak47/dentalai-vision48-specialists-v1"
+      ],
+      "invalid_sources": 0
+    }
+  },
+  "scope": {
+    "pool": "V4.2/V4.3 gomulu artifact kilitli havuzu: 570 vaka / 564 ozgun hash (egitimden DISLANAN ayni havuz)",
+    "targets": "16 TRAIN hedefi (baseline karar tablosundan)",
+    "models": [
+      "vision48_core31_best.pt (Track A, mAP50 0.509)",
+      "vision48_zenodo14_best.pt (Track B, mAP50 0.376)"
+    ],
+    "criteria": "v4-3 ile birebir: conf>=0.50, IoU>=0.30, TP>=13, TN>=13, loc>=0.80",
+    "beklenen_dogruluk": "Kapsam disi 12 hedef NO_SPECIALIST_MODEL olarak dürüstce kaydedilir (9 sabit bulgu bilinçli olarak eğitime alınmadı)"
+  },
+  "local_validation": {
+    "uctan_uca_test": "GECTI (sahte ultralytics + gerc?ek B64 artifact restore; 570/564 havuz, 16/16 hedef, 20 satir, artifact zip)",
+    "not": "Yerel testte sahte modeller kullanildi; gercek sonuclar kernel bittiginde ayri kaydedilir"
+  },
+  "guvenlik": "main degismedi, uretim degismedi, egitim yok — yalniz degerlendirme koşusu",
+  "initial_status": {
+    "status": "queued",
+    "failureMessage": "",
+    "hasFailureMessage": false
+  }
+}

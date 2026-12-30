@@ -1,0 +1,240 @@
+{
+  "INTRAORAL_PHOTO:GINGIVAL_INFLAMMATION": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "GINGIVAL_INFLAMMATION",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "INTRAORAL_PHOTO:ORAL_ULCER_CANDIDATE": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "ORAL_ULCER_CANDIDATE",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "INTRAORAL_PHOTO:VISIBLE_CARIES": {
+    "modality": "INTRAORAL_PHOTO",
+    "finding_code": "VISIBLE_CARIES",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:CARIES": {
+    "modality": "PANORAMIC",
+    "finding_code": "CARIES",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:CROWN": {
+    "modality": "PANORAMIC",
+    "finding_code": "CROWN",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:ENDO_POST": {
+    "modality": "PANORAMIC",
+    "finding_code": "ENDO_POST",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "applicable_models": [
+      "vision48_core31_best.pt"
+    ],
+    "per_model": {
+      "vision48_core31_best.pt": {
+        "TP": 5,
+        "FN": 10,
+        "TN": 15,
+        "FP": 0,
+        "localization_rate": 0.2,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "TRAIN"
+      }
+    }
+  },
+  "PANORAMIC:FILLING": {
+    "modality": "PANORAMIC",
+    "finding_code": "FILLING",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:IMPACTED_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "IMPACTED_TOOTH",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:IMPLANT": {
+    "modality": "PANORAMIC",
+    "finding_code": "IMPLANT",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:MISSING_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "MISSING_TOOTH",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:ORTHODONTIC_APPLIANCE": {
+    "modality": "PANORAMIC",
+    "finding_code": "ORTHODONTIC_APPLIANCE",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "applicable_models": [
+      "vision48_core31_best.pt",
+      "vision48_zenodo14_best.pt"
+    ],
+    "per_model": {
+      "vision48_core31_best.pt": {
+        "TP": 4,
+        "FN": 11,
+        "TN": 15,
+        "FP": 0,
+        "localization_rate": 0.26666666666666666,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "TRAIN"
+      },
+      "vision48_zenodo14_best.pt": {
+        "TP": 7,
+        "FN": 8,
+        "TN": 14,
+        "FP": 1,
+        "localization_rate": 0.4666666666666667,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "TRAIN"
+      }
+    },
+    "ANY_MODEL": {
+      "TP": 7,
+      "FN": 8,
+      "TN": 14,
+      "FP": 1,
+      "localization_rate": 0.4666666666666667,
+      "tested_cases": 30,
+      "decision": "TRAIN"
+    }
+  },
+  "PANORAMIC:PERIAPICAL_RADIOLUCENCY": {
+    "modality": "PANORAMIC",
+    "finding_code": "PERIAPICAL_RADIOLUCENCY",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:RESIDUAL_ROOT": {
+    "modality": "PANORAMIC",
+    "finding_code": "RESIDUAL_ROOT",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "applicable_models": [
+      "vision48_core31_best.pt",
+      "vision48_zenodo14_best.pt"
+    ],
+    "per_model": {
+      "vision48_core31_best.pt": {
+        "TP": 13,
+        "FN": 2,
+        "TN": 15,
+        "FP": 0,
+        "localization_rate": 0.8666666666666667,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "ACCEPT"
+      },
+      "vision48_zenodo14_best.pt": {
+        "TP": 3,
+        "FN": 12,
+        "TN": 15,
+        "FP": 0,
+        "localization_rate": 0.2,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "TRAIN"
+      }
+    },
+    "ANY_MODEL": {
+      "TP": 13,
+      "FN": 2,
+      "TN": 15,
+      "FP": 0,
+      "localization_rate": 0.8666666666666667,
+      "tested_cases": 30,
+      "decision": "ACCEPT"
+    }
+  },
+  "PANORAMIC:ROOT_CANAL_TREATED": {
+    "modality": "PANORAMIC",
+    "finding_code": "ROOT_CANAL_TREATED",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:SUPERNUMERARY_TOOTH": {
+    "modality": "PANORAMIC",
+    "finding_code": "SUPERNUMERARY_TOOTH",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "decision": "NO_SPECIALIST_MODEL",
+    "applicable_models": [],
+    "reason": "specialist sınıfları bu hedefi kapsamıyor (bilgi notu: 9 sabit bulgu eğitime bilinçli olarak alınmadı)"
+  },
+  "PANORAMIC:TOOTH_FRACTURE": {
+    "modality": "PANORAMIC",
+    "finding_code": "TOOTH_FRACTURE",
+    "locked_cases": 30,
+    "run_tag": "lockedpool_eval_v1",
+    "applicable_models": [
+      "vision48_core31_best.pt"
+    ],
+    "per_model": {
+      "vision48_core31_best.pt": {
+        "TP": 0,
+        "FN": 15,
+        "TN": 15,
+        "FP": 0,
+        "localization_rate": 0.0,
+        "tested_cases": 30,
+        "errors": [],
+        "hash_mismatches": [],
+        "decision": "TRAIN"
+      }
+    }
+  }
+}

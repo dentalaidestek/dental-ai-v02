@@ -1,0 +1,312 @@
+{
+  "mode": "offline",
+  "feature_flag_enabled": false,
+  "schema_version": "1.0.0",
+  "comparison": {
+    "case_ref": "case-shadow01",
+    "data_version": 2,
+    "feature_flag_default": false,
+    "legacy": {
+      "status": "uncertain",
+      "candidate_count": 2,
+      "candidates": [
+        "36 numaralı dişte irrigitasyonel pulpit olasılığı (sentetik örnek)",
+        "Kanal tedavisi değerlendirmesi"
+      ],
+      "question_count": 0,
+      "warning_count": 1,
+      "source_count": 0,
+      "physician_review_required": true
+    },
+    "claude": {
+      "status": "uncertain",
+      "candidate_count": 1,
+      "candidates": [
+        "Planlanan mikonazol jeli warfarin etkisini artırabilir; INR izlemi gündeme alınmalı (sentetik örnek)."
+      ],
+      "question_count": 1,
+      "warning_count": 0,
+      "source_count": 1,
+      "physician_review_required": true
+    },
+    "unified": {
+      "status": "support",
+      "candidate_count": 2,
+      "candidates": [
+        "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur.",
+        "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur."
+      ],
+      "question_count": 1,
+      "warning_count": 0,
+      "source_count": 1,
+      "physician_review_required": true
+    },
+    "unified_resource_trace": {
+      "calls": [
+        {
+          "provider": "llm",
+          "model": "specialist-agent",
+          "purpose": "specialist:oral_medicine",
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "latency_ms": 0.1,
+          "fallback": false,
+          "error": null,
+          "estimated_cost_usd": null
+        },
+        {
+          "provider": "llm",
+          "model": "specialist-agent",
+          "purpose": "specialist:oral_diagnosis_radiology",
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "latency_ms": 0.0,
+          "fallback": false,
+          "error": null,
+          "estimated_cost_usd": null
+        }
+      ],
+      "retrieval_ms": null,
+      "vision_ms": null,
+      "orchestration_ms": 0.2,
+      "total_latency_ms": 0.2
+    },
+    "comparison_notes": [
+      "Legacy sonuç kaynak bağlamaz; unified sonuç her adayı literature source_id'ye ankreler.",
+      "Claude review adayları patient_field -> fact id eşleşmesiyle ankrelenir.",
+      "Motor çıktısı adaydır; kesin tanı/tedavi kararı hekim onayına bağlıdır."
+    ]
+  },
+  "bundle": {
+    "encounter": {
+      "case_ref": "case-shadow01",
+      "schema_version": "1.0.0",
+      "data_version": 2,
+      "specialty_context": [
+        "oral_medicine",
+        "oral_diagnosis_radiology"
+      ]
+    },
+    "facts": [
+      {
+        "id": "fact-approved-allergies",
+        "field": "allergies",
+        "value": "Penisilin alerjisi olduğunu bildiriyor",
+        "negated": false,
+        "speaker": "patient",
+        "source": "structured_anamnesis",
+        "verification": "clinician_verified"
+      },
+      {
+        "id": "fact-voice-medications",
+        "field": "medications",
+        "value": "Warfarin 5 mg günlük kullanıyorum",
+        "negated": false,
+        "speaker": "patient",
+        "source": "transcript",
+        "quote": "warfarin kullanıyorum",
+        "verification": "patient_stated"
+      },
+      {
+        "id": "fact-voice-medical_history",
+        "field": "medical_history",
+        "value": "Kalp kapak hastalığı öyküsü (hekim gözden geçirdi)",
+        "negated": false,
+        "speaker": "patient",
+        "source": "transcript",
+        "quote": "kalp rahatsızlığım var",
+        "verification": "clinician_verified"
+      },
+      {
+        "id": "fact-voice-plan",
+        "field": "plan",
+        "value": "Aft için mikonazol ağız jeli planlandı",
+        "negated": false,
+        "speaker": "patient",
+        "source": "transcript",
+        "verification": "model_generated"
+      },
+      {
+        "id": "fact-voice-pain",
+        "field": "pain",
+        "value": "Ağrım yok",
+        "negated": false,
+        "speaker": "patient",
+        "source": "transcript",
+        "quote": "ağrım yok",
+        "verification": "patient_stated"
+      }
+    ],
+    "patient": {
+      "anamnesis": [
+        {
+          "id": "fact-approved-allergies",
+          "field": "allergies",
+          "value": "Penisilin alerjisi olduğunu bildiriyor",
+          "negated": false,
+          "speaker": "patient",
+          "source": "structured_anamnesis",
+          "verification": "clinician_verified"
+        }
+      ],
+      "conditions": [],
+      "allergies": [],
+      "medications": [
+        {
+          "drug": "Warfarin",
+          "dose": "5 mg günlük kullanıyorum",
+          "negated": false,
+          "fact_id": "fact-voice-medications"
+        }
+      ],
+      "past_procedures": [],
+      "planned_procedures": [],
+      "age": 62
+    },
+    "vision": [
+      {
+        "image_type": "PANORAMIC",
+        "finding_code": "periapical_radiolucency",
+        "label": "Periapikal radyolüsensi adayı",
+        "tooth_fdi": 36,
+        "score": 0.62,
+        "model_version": "findings9",
+        "source_motor": "findings9",
+        "bbox": [
+          210.0,
+          330.5,
+          280.5,
+          395.0
+        ],
+        "candidate_only": true,
+        "review_state": "unreviewed"
+      }
+    ],
+    "literature": [
+      {
+        "source_id": "synthetic-review-1",
+        "title": "SENTETİK DERLEME — azol-warfarin etkileşimi (test amaçlı uydurma kaynak)",
+        "doc_type": "systematic_review",
+        "published_on": "2024-03-01",
+        "retrieved_on": "2026-12-01",
+        "passages": [
+          "Topikal mikonazol ağız jelinin sistemik emilimi INR'yi belirgin artırabilir."
+        ],
+        "evidence_level": "systematic_review",
+        "clinical_use": true
+      },
+      {
+        "source_id": "synthetic-guideline-1",
+        "title": "SENTETİK KILAVUZ — antikoagülan hastada diş hekimliği yaklaşımı (test amaçlı)",
+        "doc_type": "guideline",
+        "published_on": "2023-11-01",
+        "retrieved_on": "2026-12-01",
+        "passages": [
+          "Antikoagülan kullanan hastada girişim öncesi güncel laboratuvar değerleri istenmelidir."
+        ],
+        "evidence_level": "guideline",
+        "clinical_use": true
+      }
+    ],
+    "specialists": [
+      {
+        "specialty": "oral_medicine",
+        "status": "support",
+        "summary": "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur.",
+        "evidence": [
+          {
+            "source_id": "synthetic-review-1",
+            "source_quote": "Topikal mikonazol ağız jelinin sistemik emilimi INR'yi belirgin artırabilir.",
+            "note": "offline stub"
+          }
+        ],
+        "supported_fact_ids": [],
+        "uncertain_fact_ids": [],
+        "uncertainties": [
+          "OFFLINE stub: doğrulanmamış yönler listelendi."
+        ],
+        "contradictions": [],
+        "questions": [
+          "OFFLINE stub: hekim netleştirme sorusu (üretim değil)."
+        ]
+      },
+      {
+        "specialty": "oral_diagnosis_radiology",
+        "status": "support",
+        "summary": "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur.",
+        "evidence": [
+          {
+            "source_id": "synthetic-review-1",
+            "source_quote": "Topikal mikonazol ağız jelinin sistemik emilimi INR'yi belirgin artırabilir.",
+            "note": "offline stub"
+          }
+        ],
+        "supported_fact_ids": [],
+        "uncertain_fact_ids": [],
+        "uncertainties": [
+          "OFFLINE stub: doğrulanmamış yönler listelendi."
+        ],
+        "contradictions": [],
+        "questions": [
+          "OFFLINE stub: hekim netleştirme sorusu (üretim değil)."
+        ]
+      }
+    ],
+    "engine_result": {
+      "status": "support",
+      "candidates": [
+        {
+          "description": "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur.",
+          "status": "support",
+          "supported_by": [],
+          "unsupported_by": [],
+          "cautions": [],
+          "open_questions": [
+            "OFFLINE stub: hekim netleştirme sorusu (üretim değil)."
+          ]
+        },
+        {
+          "description": "OFFLINE stub sentezi: doğrulanmış olgularla pasaj arasında kavramsal örtüşme varsa hekim incelemesine sunulur.",
+          "status": "support",
+          "supported_by": [],
+          "unsupported_by": [],
+          "cautions": [],
+          "open_questions": [
+            "OFFLINE stub: hekim netleştirme sorusu (üretim değil)."
+          ]
+        }
+      ],
+      "missing_information": [
+        "OFFLINE stub: doğrulanmamış yönler listelendi."
+      ],
+      "clarifying_questions": [
+        "OFFLINE stub: hekim netleştirme sorusu (üretim değil)."
+      ],
+      "warnings": [],
+      "source_ids": [
+        "synthetic-review-1"
+      ],
+      "physician_review_required": true
+    },
+    "resource_trace": {
+      "calls": [
+        {
+          "provider": "llm",
+          "model": "specialist-agent",
+          "purpose": "specialist:oral_medicine",
+          "latency_ms": 0.1,
+          "fallback": false
+        },
+        {
+          "provider": "llm",
+          "model": "specialist-agent",
+          "purpose": "specialist:oral_diagnosis_radiology",
+          "latency_ms": 0.0,
+          "fallback": false
+        }
+      ],
+      "orchestration_ms": 0.2,
+      "total_latency_ms": 0.2
+    }
+  }
+}

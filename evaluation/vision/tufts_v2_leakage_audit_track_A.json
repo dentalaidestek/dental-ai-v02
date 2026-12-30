@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "train_images_hashed": 2958,
+ "train_unique_hashes": 2952,
+ "train_duplicate_images": 6,
+ "holdout_unique_hashes": 654,
+ "overlap_hashes": [],
+ "overlap_count": 0,
+ "leakage_free": true,
+ "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE",
+ "decision_rule": "UNKNOWN_NO_TRAIN_MANIFEST closes only when verdict=LEAKAGE_FREE_MANIFEST_COMPLETE: a complete manifest exists, was hashed end-to-end, and its intersection with the 564 locked holdout hashes is empty. Any overlap blocks every model metric.",
+ "train_manifest_source": "evaluation/vision/kaggle_specialists_v2_train_manifest_track_A.json",
+ "holdout_source": "evaluation/vision/locked_holdout_hashes_654_v2.txt"
+}
