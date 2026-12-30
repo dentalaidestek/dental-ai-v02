@@ -1,0 +1,18 @@
+{
+ "schema": "dentalai.pai_v3_v5_relaunch.v1",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v3",
+ "created_utc": "2026-12-30T13:46:02Z",
+ "v4_error_root_cause": {
+  "source": "kernel diag ciktilari (diag/stage_3_dentex_FAIL.json, diag/stage_3_dentex_cats1_OK.json, diag/stage_3_dentex_tree_OK.json) - gercek kok neden, uydurma yok",
+  "detail": "v4 gevsetilmis eslesmesi yalniz doc['categories'] anahtarina bakti; DENTEX quadrant-enumeration-disease json'unda kategoriler categories_1/2/3 GRUPLARI altinda (disease grubunda id 2 = 'Periapical Lesion') ve annotasyon alani category_id_3'tur. Duz categories anahtari olmayan doc kapida atlandi (cats diag'inda yalniz 1. doc vardi - quadrant doc'u, kategoriler ['1','2','3','4']). Fail-closed dogru calisti; egitim baslamadi, metrik yayimlanmadi."
+ },
+ "v5_fix": {
+  "action": "PAI-v2'de Kaggle'da KANITLANMIS COCO okuma blogu (115 pozitif/555 negatif/157 PL kutu uretti) pai-v3 build_dentex'e port edildi: categories VE categories_* gruplari taranir; 'periapical'+'lesion' ad eslesmesi; annotasyon alani categories_N -> category_id_N (alan taramasi TUM annotasyonlarda - anns[0] tek basina yeterli degil dersi sentetik testten); annotasyonsuz goruntu negatif DEGIL; width/height eksikse FAIL-CLOSED; images_missing_on_mount sayaci; disease klasoru oncelikli deterministik gorsel indeksi; YOLO yaml yolu korundu.",
+  "semantic_change": "YOK - DENTEX kutulari v4'teki gibi sinif 0'a gider; guard'lar ve fail-closed kurallari aynen",
+  "synthetic_test": "PASS - sentetik DENTEX yapisi (categories_1/2/3 + category_id_3 + quadrant decoy): pozitif/negatif/kilit-disi/annotasyonsuz-yok-sayim alanlari dogru; box normalize dogru",
+  "pushed_utc": "2026-12-30 (bu tetik)",
+  "new_version": 5,
+  "status_after_push": "QUEUED",
+  "note": "v1-v4'te egitim gerceklesmedigi icin hicbir metrik yayimlanmadi"
+ }
+}
