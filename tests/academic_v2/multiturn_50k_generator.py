@@ -75,9 +75,19 @@ def _noise(s,style,r):
 
 SURFACES={
  "explain":("anlat","açıkla","özetle","mantığını anlat","temel noktalarını açıkla"),
- "follow":("peki komplikasyonları?","bunun riskleri neler?","devamında ne olur?","klinikte neye dikkat edilir?","önemli sonuçları neler?"),
- "detail":("biraz daha detaylandır","daha ayrıntılı açıkla","biraz aç bunu","mekanizmasıyla anlat","detaylarını ekle"),
- "short":("daha kısa ve sınavlık yap","kısa özetle","sınav için özünü ver","en kritik yerleri kısalt","özet ve sınav odaklı yap"),
+ # 2026-12-31: geniş Türkçe ifade yelpazesinden (v2 takip bankası, 127 kalıp)
+ # beslenen yüzeyler — hasta/kullanıcı söyleyişleri, argo ve gürültülü biçimler dahil.
+ "follow":("peki komplikasyonları?","bunun riskleri neler?","devamında ne olur?","klinikte neye dikkat edilir?",
+  "önemli sonuçları neler?","peki bunun zararı var mı?","yani nasıl oluyor bunu tam çözemedim?",
+  "bunun maliyeti ne kadar tutar?","sigorta bunu kapsar mı?","bn bunu anlamadm daha detay anlat",
+  "peki ya sonrası ne olacak o zaman?","bunu çocuk anlasın gibi sade anlat","peki bu kaç gün sürer?",
+  "onun yerine baska care yok mu yani","tmm da ondan sonra ne olcak","tldr yapsak ne olur?",
+  "bi ornek versene kafamda canlanmadi"),
+ "detail":("biraz daha detaylandır","daha ayrıntılı açıkla","biraz aç bunu","mekanizmasıyla anlat",
+  "detaylarını ekle","bunu biraz daha açar mısın?","kafam allak bullak oldu sakin anlat",
+  "hangı kısımdan bahsedıyorsun anlamadım","orayı atladın gibi oldu tekrar eder misin?"),
+ "short":("daha kısa ve sınavlık yap","kısa özetle","sınav için özünü ver","en kritik yerleri kısalt",
+  "özet ve sınav odaklı yap","uzun geldi iki cümleyle geç","lafın özü ne?","ana fikri söyler misin"),
 }
 
 def build(i:int,seed=20261004)->Case:

@@ -230,15 +230,20 @@ def answer_question(session, owner_user_id: int, question: str,
     from app.specialists import turkish_followup
     followup_intent = turkish_followup.detect_followup(question)
     resolved_question = question
+    resolution_source = ""
     if followup_intent and not (dialogue or "").strip():
         # Devam niyeti + bağlam yok → netleştirme (şartname m.4):
         # hiçbir uzmanlık/erişim çağrısı yapılmaz, konu UYDURULMAZ.
         return _clarification_record(question, followup_intent)
     if followup_intent:
-        resolved_question = turkish_followup.resolve_followup(
+        # Academic AI köprüsü (2026-12-31): çözümleme önce Academic v2'nin
+        # olgun çok-turlu çözümleyicisine gider (hitap/sarmal temizliği, konu
+        # geçişi, soru referansı); çözümleyemezse deterministik omurga yedek.
+        from app.specialists import academic_bridge
+        resolved_question, resolution_source = academic_bridge.resolve_followup(
             question, dialogue, followup_intent)
-        logger.info("followup resolved intent=%s resolved_question=%.120s",
-                    followup_intent, resolved_question)
+        logger.info("followup resolved source=%s intent=%s resolved_question=%.120s",
+                    resolution_source, followup_intent, resolved_question)
 
     understanding = None
     decision: RouteDecision = route_question(resolved_question, max_targets=max_targets)
@@ -402,6 +407,7 @@ def answer_question(session, owner_user_id: int, question: str,
         "clarification": False,
         "followup_intent": followup_intent or "",
         "resolved_question": "" if resolved_question == question else resolved_question,
+        "resolution_source": (resolution_source if followup_intent else ""),
     }
     try:
         from app.specialists.memory import SpecialistConsultation, SpecialistConsultationDebate
