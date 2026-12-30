@@ -167,6 +167,11 @@ def run(lane, tag, limit=None, offset=0):
             ev = kb_evidence(rec["text"])
         out = zai(build_prompt(rec, ev), SYS_DUS)
         letter = extract_letter(out)
+        if letter is None:
+            # kota/hata: kayıt YAZMA — qid 'done' olmasın, sonraki turda tekrar dene
+            print("  [atlandı]", rec["qid"], "— yanıt yok", flush=True)
+            time.sleep(60)
+            continue
         pred = {"qid": rec["qid"], "session": rec["session"], "test": rec["test"],
                 "number": rec["number"], "specialty": rec["specialty"],
                 "lane": lane, "pred": letter,

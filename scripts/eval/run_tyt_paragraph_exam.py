@@ -100,6 +100,11 @@ def run(lane, tag, limit=None, paragraph_only=True):
         sysp = SYS_TYT if lane == "llm_direct" else SYS_TYT_CHAIN
         out = zai(build_prompt(rec), sysp)
         letter = extract_letter(out)
+        if letter is None:
+            # kota/hata: kayıt YAZMA — qid 'done' olmasın, sonraki turda tekrar dene
+            print("  [atlandı]", rec["qid"], "— yanıt yok", flush=True)
+            time.sleep(60)
+            continue
         pred = {"qid": rec["qid"], "year": rec["year"], "number": rec["number"],
                 "type": rec["type"], "lane": lane, "pred": letter,
                 "raw": (out or "")[:80], "sec": round(time.time() - t0, 1)}
