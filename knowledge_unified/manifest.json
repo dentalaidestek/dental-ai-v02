@@ -1,0 +1,68 @@
+{
+ "accounting": [
+  {
+   "source": "specialists_knowledge/specialties/*/units_full.jsonl",
+   "kind": "notes_full",
+   "read": 17424,
+   "kept": 60077,
+   "dup": 4144,
+   "noise": 31995,
+   "note": "17424 note_section → cümlelere bölündü"
+  },
+  {
+   "source": "specialists_knowledge/specialties/*/units.jsonl",
+   "kind": "notes_llm",
+   "read": 1814,
+   "kept": 1684,
+   "dup": 105,
+   "noise": 25,
+   "note": ""
+  },
+  {
+   "source": "dental_rag/knowledge_base/**/*.{md,txt}",
+   "kind": "guideline_card",
+   "read": 499,
+   "kept": 395,
+   "dup": 187,
+   "noise": 70,
+   "note": ""
+  },
+  {
+   "source": "work/kb_expansion/staged_kb/semantic_units.jsonl.gz",
+   "kind": "staged_kb",
+   "read": 76103,
+   "kept": 52226,
+   "dup": 14868,
+   "noise": 9009,
+   "note": "corpus=treatment_reference atlandı (paket kopyası)"
+  },
+  {
+   "source": "specialties/*/units_tedavi_referansi.jsonl",
+   "kind": "treatment_reference",
+   "read": 72,
+   "kept": 72,
+   "dup": 0,
+   "noise": 0,
+   "note": "bibliyografik; clinical_use=false"
+  },
+  {
+   "source": "literadent_references/public_health_candidates_unverified.jsonl",
+   "kind": "public_health_candidate",
+   "read": 47,
+   "kept": 0,
+   "dup": 47,
+   "noise": 0,
+   "note": "karantina: candidate_only=true"
+  },
+  {
+   "source": "/home/z/my-project/work/repo/specialists_knowledge/literadent_references/tedavi_referans_dogrulama.json",
+   "kind": "literadent_audit",
+   "read": 109,
+   "kept": 109,
+   "dup": 0,
+   "noise": 0,
+   "note": "karantina: candidate_only=true"
+  }
+ ],
+ "failed_sources_note": "9 çıkarılamayan kaynak dosya (8'i okunaksız geçmiş sınav fotoğrafı/PDF, 1'i uzantısız ders dosyası) manifest'te 'failed' durumla korunur; bu depoya metinleri girmedi."
+}

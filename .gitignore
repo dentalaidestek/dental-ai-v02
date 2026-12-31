@@ -65,3 +65,4 @@ work/exam_data/answer_keys/
 
 # AI-motor shadow run artifacts (local only; never patient data)
 evaluation/ai_motor_shadow/runs/
+knowledge_unified/units.jsonl.gz
