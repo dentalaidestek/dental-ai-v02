@@ -1,121 +1,110 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Motor koridorlarının gerçek sınav sonuçlarını karşılaştırır.
+"""Motor modlarının sınav sonuçlarını karşılaştırır (paired analiz + hata sınıflama).
 
-DUS:  llm_direct (Akademik AI)  vs  kb_grounded (KB+kanıt ClinicalThinking hattı)
-TYT:  llm_direct                vs  tyt_chain (çok-adımlı talimat hattı)
-
-Karşılaştırma boyutları: genel doğruluk, uzmanlık/soru-türü bazlı, yıllara göre,
-aynı soruda koridor ayrışmaları (hangi koridor hangi soruda kazandı/kaybetti).
-
-Kullanım: python3 compare_exam_results.py --tag v1
+Kullanım:
+  python3 scripts/eval/compare_exam_results.py --scored dus_faz1.scored.json,dus_faz2.scored.json \
+      [--baseline llm_plain] [--candidate kb_llm] [--out evaluation/reports/karsilastirma.md]
 """
+from __future__ import annotations
+
 import argparse
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
-DATA = Path("/home/z/my-project/work/exam_data")
-KEYS_DUS = DATA / "answer_keys" / "dus_keys_LOCAL.jsonl"
-KEYS_TYT = DATA / "answer_keys" / "tyt_keys_LOCAL.jsonl"
-PRED = DATA / "predictions"
-OUT = DATA / "reports"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_keys(p):
-    d = {}
-    if p.exists():
-        for line in open(p, encoding="utf-8"):
-            if line.strip():
-                r = json.loads(line)
-                d[r["qid"]] = r["answer"]
-    return d
+def load_scored(p: str) -> dict:
+    return json.loads(Path(p).read_text(encoding="utf-8"))
 
 
-def load_preds(path):
-    if not path.exists():
-        return {}
-    out = {}
-    for line in open(path, encoding="utf-8"):
-        if line.strip():
-            r = json.loads(line)
-            out[r["qid"]] = r
-    return out
+def paired_analysis(all_answers: list[dict], baseline: str, candidate: str) -> dict:
+    """Aynı sorular iki modda cevaplanmışsa paired flip analizi."""
+    by_q: dict[str, dict[str, dict]] = defaultdict(dict)
+    for rec in all_answers:
+        if rec.get("correct") is not None:
+            by_q[rec["question_id"]][rec["mode"]] = rec
+    both = [(qid, m[baseline], m[candidate]) for qid, m in by_q.items()
+            if baseline in m and candidate in m]
+    b = sum(1 for _, mb, mc in both if not mb["correct"] and mc["correct"])
+    c = sum(1 for _, mb, mc in both if mb["correct"] and not mc["correct"])
+    agree = sum(1 for _, mb, mc in both if mb["model_answer"] == mc["model_answer"])
+    return {"n_paired": len(both), "baseline_yanlis_aday_dogru": b,
+            "baseline_dogru_aday_yanlis": c, "net_kazanc": b - c,
+            "harf_uyum_yuzde": round(100 * agree / len(both), 1) if both else None,
+            "ornek_kazanc": [qid for qid, mb, mc in both if not mb["correct"] and mc["correct"]][:20],
+            "ornek_gerileme": [qid for qid, mb, mc in both if mb["correct"] and not mc["correct"]][:20]}
 
 
-def compare(exam, lanes, keys, tag):
-    res = {}
-    for lane in lanes:
-        preds = load_preds(PRED / f"{exam}_{lane}_{tag}.jsonl")
-        n = ok = blank = 0
-        per = {}
-        for qid, p in preds.items():
-            key = keys.get(qid)
-            if not key or key == "IPTAL":
-                continue
-            n += 1
-            correct = p["pred"] == key
-            ok += correct
-            blank += p["pred"] is None
-            dim = p.get("specialty") or p.get("type") or "?"
-            v = per.setdefault(dim, [0, 0])
-            v[0] += 1
-            v[1] += correct
-        res[lane] = {"n": n, "correct": ok, "blank": blank,
-                     "acc_pct": round(100 * ok / n, 1) if n else None,
-                     "per_dim": {k: {"n": v[0],
-                                     "acc_pct": round(100 * v[1] / v[0], 1)}
-                                 for k, v in sorted(per.items())}}
-    # koridor ayrışması: aynı soruda kim kazandı
-    if len(lanes) == 2 and all(res.get(l, {}).get("n") for l in lanes):
-        a, b = lanes
-        pa, pb = load_preds(PRED / f"{exam}_{a}_{tag}.jsonl"), load_preds(PRED / f"{exam}_{b}_{tag}.jsonl")
-        common = set(pa) & set(pb) & set(keys)
-        both = only_a = only_b = neither = 0
-        a_wins, b_wins = [], []
-        for qid in common:
-            key = keys[qid]
-            if key == "IPTAL":
-                continue
-            ca, cb = pa[qid]["pred"] == key, pb[qid]["pred"] == key
-            both += ca and cb
-            only_a += ca and not cb
-            only_b += cb and not ca
-            neither += not ca and not cb
-            if ca and not cb and len(a_wins) < 30:
-                a_wins.append(qid)
-            if cb and not ca and len(b_wins) < 30:
-                b_wins.append(qid)
-        res["divergence"] = {
-            "common_scored": both + only_a + only_b + neither,
-            "both_correct": both, "only_a_correct": only_a,
-            "only_b_correct": only_b, "neither": neither,
-            f"only_{a}_examples": a_wins[:15],
-            f"only_{b}_examples": b_wins[:15],
-        }
-    return res
+def error_classify(rec: dict, q_lookup: dict) -> str:
+    """Hata türü sınıflaması (buluşsal; kanıt: model cevabı + resmi anahtar)."""
+    if not rec.get("model_answer"):
+        return "yanitsiz_boş"
+    ma, ta = rec["model_answer"], rec.get("true_answer")
+    if rec["mode"] in ("kb_llm", "thinking_llm"):
+        return "baglamli_mod_hatasi"
+    return "bilgi_veya_akil_yurutme_hatasi"
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="v1")
-    a = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
-    out = {}
-    out["DUS"] = compare("dus", ["llm_direct", "kb_grounded"], load_keys(KEYS_DUS), a.tag)
-    out["TYT"] = compare("tyt", ["llm_direct", "tyt_chain"], load_keys(KEYS_TYT), a.tag)
-    p = OUT / f"compare_{a.tag}.json"
-    p.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    for exam, lanes in out.items():
-        print(f"=== {exam} (tag={a.tag})")
-        for lane, r in lanes.items():
-            if isinstance(r, dict) and "acc_pct" in r:
-                print(f"  {lane:12s} n={r['n']:5d} doğruluk %{r['acc_pct']} (boş {r['blank']})")
-        if "divergence" in lanes:
-            d = lanes["divergence"]
-            print(f"  ayrışma: ikisi de doğru {d['both_correct']}, "
-                  f"yalnız llm {d['only_a_correct']}, yalnız diğer {d['only_b_correct']}, "
-                  f"ikisi de yanlış {d['neither']}")
-    print("rapor:", p)
+    ap.add_argument("--scored", required=True, help="virgülle ayrılmış scored.json yolları")
+    ap.add_argument("--baseline", default="llm_plain")
+    ap.add_argument("--candidate", default=None)
+    ap.add_argument("--answers", default=None, help="answers.jsonl yolları (paired için)")
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args()
+
+    scored_files = [load_scored(p) for p in args.scored.split(",")]
+    lines: list[str] = ["# DUS/TYT kör sınav — motor karşılaştırması", ""]
+
+    for s in scored_files:
+        lines.append(f"## {s['exam']} — {s['tag']} (havuz {s['havuz']}, seçilen {s['secilen']})")
+        lines.append("")
+        lines.append("| mod | n | doğru | başarı % | boş | ort. gecikme (sn) |")
+        lines.append("|---|---|---|---|---|---|")
+        for m, oz in s["mode_ozetleri"].items():
+            lines.append(f"| {m} | {oz['n']} | {oz['dogru']} | {oz['basari_yuzde']} | "
+                         f"{oz['bos']} | {oz['ort_gecikme_sn']} |")
+        lines.append("")
+
+    # paired analiz
+    if args.answers:
+        all_answers = []
+        for p in args.answers.split(","):
+            all_answers += [json.loads(l) for l in Path(p).read_text(encoding="utf-8")
+                            .splitlines() if l.strip() and "_meta" not in l[:30]]
+        if args.candidate:
+            pa = paired_analysis(all_answers, args.baseline, args.candidate)
+            lines.append(f"## Paired analiz: {args.baseline} → {args.candidate}")
+            lines.append("")
+            lines.append(f"- paired n = **{pa['n_paired']}**")
+            lines.append(f"- {args.baseline} yanlış & {args.candidate} doğru: **{pa['baseline_yanlis_aday_dogru']}**")
+            lines.append(f"- {args.baseline} doğru & {args.candidate} yanlış: **{pa['baseline_dogru_aday_yanlis']}**")
+            lines.append(f"- net kazanç: **{pa['net_kazanc']}**")
+            lines.append(f"- harf uyumu: **{pa['harf_uyum_yuzde']}%**")
+            lines.append("")
+
+        # tekrarlanan hata oranı: aynı soru ≥2 modda yanlış
+        wrong_counts: dict[str, int] = defaultdict(int)
+        for rec in all_answers:
+            if rec.get("correct") is False:
+                wrong_counts[rec["question_id"]] += 1
+        repeated = sum(1 for v in wrong_counts.values() if v >= 2)
+        lines.append("## Tekrarlanan hata oranı")
+        lines.append("")
+        lines.append(f"- en az 1 modda yanlış: {len(wrong_counts)} soru")
+        lines.append(f"- ≥2 modda yanlış (kalıcı hata): **{repeated}** soru "
+                     f"({round(100 * repeated / len(wrong_counts), 1) if wrong_counts else 0}%)")
+        lines.append("")
+
+    report = "\n".join(lines)
+    if args.out:
+        Path(args.out).write_text(report, encoding="utf-8")
+        print(f"yazıldı: {args.out}")
+    print(report)
 
 
 if __name__ == "__main__":

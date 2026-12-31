@@ -1,181 +1,171 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TYT TÜRKÇE kör sınav koşucusu — GERÇEK ÖSYM paragraf soruları.
+"""TYT Türkçe kör sınav koşucusu — gerçek ÖSYM paragraf/okuma soruları.
 
-Türkçe paragraf anlama bir DİL KAVRAMA görevidir: LLM katmanı (glm-4-plus)
-sınanır; radyografik Vision motoru BU görevde kullanılmaz (motor-task eşleşmesi
-korunur). İki koridor:
-  llm_direct : glm-4-plus tek atış
-  tyt_chain  : Akademik AI tarzı çok-adımlı talimat (önce parçayı çözümle,
-               sonra harfi ver) — üretim 'uzun yanıt' hattının temsili
+Modlar:
+  llm_plain     : yalnız LLM (tek atış)
+  stepwise_llm  : adımlı Türkçe okuma protokolü (paragraf analizi -> seçenek eleme -> karar)
 
-ALTIN DİSİPLİN: anahtar (answer_keys/tyt_keys_LOCAL.jsonl) yalnız puanlamada.
+Not (görev madde 6 — dürüst kapsam): TYT Türkçe soruları radyografik Vision motorunun,
+bitişik bulgu motorunun ve görünüm kütüphanesinin görevi DEĞİLDİR; bu motorlar bu sınava
+dahil edilmez. Semantik diş-hekimliği bilgi tabanı da genel Türkçe okumada bağlam olarak
+kullanılmaz (alan uyumsuzluğu).
 
 Kullanım:
-  python3 run_tyt_paragraph_exam.py --lane llm_direct [--paragraph-only] [--tag v1]
-  python3 run_tyt_paragraph_exam.py --score --tag v1
+  python3 scripts/eval/run_tyt_paragraph_exam.py --modes llm_plain,stepwise_llm \
+      --limit 30 --seed 2026 --tag faz1
 """
+from __future__ import annotations
+
 import argparse
 import json
-import re
-import subprocess
 import sys
-import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
-BASE = Path("/home/z/my-project")
-DATA = BASE / "work" / "exam_data"
-PRED_DIR = DATA / "predictions"
-PRED_DIR.mkdir(parents=True, exist_ok=True)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-SYS_TYT = ("TYT Türkçe testi koşucususun. Paragrafı dikkatle oku, soruyu ve "
-           "seçenekleri incele, YALNIZCA doğru seçeneğin harfini (A, B, C, D veya E) "
-           "yaz. Açıklama yok, sadece tek harf.")
-SYS_TYT_CHAIN = ("TYT Türkçe testi koşucususun. Önce parçanın ana düşüncesini "
-                 "kendine belirle, ardından çeldiricileri ele. Yanıt olarak "
-                 "YALNIZCA doğru seçeneğin harfini (A-E) yaz.")
+import time as _time
 
+from exam_common import (SYSTEM_BASE, SYSTEM_STEPWISE, append_jsonl, extract_answer,  # noqa: E402
+                         load_jsonl, render_question, sample_questions, sha256_file, zai_chat)
 
-def zai(prompt, system=None, retries=5):
-    waits = [30, 60, 120, 180, 240]
-    for attempt in range(retries):
-        try:
-            cmd = ["z-ai", "chat", "-p", prompt, "-o", "/tmp/_zai_tyt_out.json"]
-            if system:
-                cmd += ["-s", system]
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-            if r.returncode != 0:
-                raise RuntimeError(f"rc={r.returncode}")
-            d = json.loads(Path("/tmp/_zai_tyt_out.json").read_text(encoding="utf-8"))
-            content = (d.get("choices") or [{}])[0].get("message", {}).get("content", "")
-            if content.strip():
-                return content.strip()
-            raise RuntimeError("boş yanıt")
-        except Exception as e:
-            wait = waits[min(attempt, len(waits) - 1)]
-            print(f"  [yeniden {attempt+1}/{retries}] {str(e)[:60]} — {wait}s", flush=True)
-            time.sleep(wait)
-    return ""
+DEFAULT_QUESTIONS = REPO_ROOT / "evaluation/tyt/questions.jsonl"
+LOCAL_KEYS = REPO_ROOT / "evaluation/answer_keys/local/tyt_keys.jsonl"
 
 
-def build_prompt(rec):
-    opts = "\n".join(f"{k}) {v}" for k, v in sorted(rec["options"].items()))
-    return ("PARÇA VE SORU:\n" + rec["text"] + "\n\nSEÇENEKLER:\n" + opts +
-            "\n\nYanıt: yalnız A/B/C/D/E harfi.")
-
-
-def extract_letter(text):
-    m = re.search(r"\b([A-E])\b", (text or "").strip().upper())
-    return m.group(1) if m else None
-
-
-def load_questions(paragraph_only=True):
-    recs = []
-    with open(DATA / "tyt_records_LOCAL.jsonl", encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            if paragraph_only and not r.get("is_paragraph"):
-                continue
-            recs.append({k: r[k] for k in ("qid", "year", "number", "text",
-                                           "options", "type", "is_paragraph")})
-    return recs
-
-
-def run(lane, tag, limit=None, paragraph_only=True):
-    assert lane in ("llm_direct", "tyt_chain")
-    preds_path = PRED_DIR / f"tyt_{lane}_{tag}.jsonl"
-    done = set()
-    if preds_path.exists():
-        for line in open(preds_path, encoding="utf-8"):
-            if line.strip():
-                done.add(json.loads(line)["qid"])
-    recs = [r for r in load_questions(paragraph_only) if r["qid"] not in done]
-    if limit:
-        recs = recs[:limit]
-    print(f"[{lane}] {len(recs)} soru koşulacak ({len(done)} zaten var)", flush=True)
-    t0 = time.time()
-    for i, rec in enumerate(recs):
-        sysp = SYS_TYT if lane == "llm_direct" else SYS_TYT_CHAIN
-        out = zai(build_prompt(rec), sysp)
-        letter = extract_letter(out)
-        if letter is None:
-            # kota/hata: kayıt YAZMA — qid 'done' olmasın, sonraki turda tekrar dene
-            print("  [atlandı]", rec["qid"], "— yanıt yok", flush=True)
-            time.sleep(60)
-            continue
-        pred = {"qid": rec["qid"], "year": rec["year"], "number": rec["number"],
-                "type": rec["type"], "lane": lane, "pred": letter,
-                "raw": (out or "")[:80], "sec": round(time.time() - t0, 1)}
-        with open(preds_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(pred, ensure_ascii=False) + "\n")
-        if (i + 1) % 10 == 0:
-            print(f"  {i+1}/{len(recs)} (%.0f sn)" % (time.time() - t0), flush=True)
-    print(f"[{lane}] bitti: {preds_path}", flush=True)
-
-
-def score(tag, paragraph_only=True):
-    KEYS = DATA / "answer_keys" / "tyt_keys_LOCAL.jsonl"
-    keys = {}
-    for line in open(KEYS, encoding="utf-8"):
-        if line.strip():
-            d = json.loads(line)
-            keys[d["qid"]] = d["answer"]
-    report = {}
-    for lane in ("llm_direct", "tyt_chain"):
-        p = PRED_DIR / f"tyt_{lane}_{tag}.jsonl"
-        if not p.exists():
-            continue
-        preds = [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
-        n = ok = blank = 0
-        by_type = by_year = {}
-        for pred in preds:
-            key = keys.get(pred["qid"])
-            if not key:
-                continue
-            n += 1
-            if pred["pred"] is None:
-                blank += 1
-            if pred["pred"] == key:
-                ok += 1
-            t = by_type.setdefault(pred["type"], [0, 0])
-            t[0] += 1
-            if pred["pred"] == key:
-                t[1] += 1
-            y = by_year.setdefault(pred["year"], [0, 0])
-            y[0] += 1
-            if pred["pred"] == key:
-                y[1] += 1
-        if n:
-            report[lane] = {
-                "n_scored": n, "correct": ok, "blank": blank,
-                "accuracy_pct": round(100 * ok / n, 1),
-                "by_type": {k: {"n": v[0], "acc_pct": round(100 * v[1] / v[0], 1)}
-                            for k, v in sorted(by_type.items())},
-                "by_year": {k: {"n": v[0], "acc_pct": round(100 * v[1] / v[0], 1)}
-                            for k, v in sorted(by_year.items())},
-            }
-    out = DATA / "reports" / f"tyt_score_{tag}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: {kk: v[kk] for kk in ("n_scored", "correct", "accuracy_pct")}
-                      for k, v in report.items()}, ensure_ascii=False, indent=1))
-    print("rapor:", out)
-
-
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lane", default="llm_direct")
-    ap.add_argument("--tag", default="v1")
+    ap.add_argument("--questions", default=str(DEFAULT_QUESTIONS))
+    ap.add_argument("--keys", default=str(LOCAL_KEYS))
+    ap.add_argument("--modes", default="llm_plain,stepwise_llm")
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--all", action="store_true", help="paragraf dışı sorular dahil")
-    ap.add_argument("--score", action="store_true")
-    a = ap.parse_args()
-    if a.score:
-        score(a.tag)
-    else:
-        run(a.lane, a.tag, a.limit, paragraph_only=not a.all)
+    ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--years", default=None)
+    ap.add_argument("--only-paragraf", action="store_true",
+                    help="yalnız paragraf/uzun metin soruları (type_classification)")
+    ap.add_argument("--tag", default="run")
+    ap.add_argument("--pace", type=float, default=4.0)
+    ap.add_argument("--out-dir", default=str(REPO_ROOT / "evaluation/reports"))
+    args = ap.parse_args()
+
+    questions = load_jsonl(args.questions)
+    if args.only_paragraf:
+        cls_path = REPO_ROOT / "evaluation/tyt/type_classification.json"
+        if cls_path.exists():
+            cls = json.loads(cls_path.read_text(encoding="utf-8"))
+            questions = [q for q in questions
+                         if cls.get(q["question_id"], {}).get("type_auto")
+                         in ("uzun_metin_anlama_cikarim", "ana_dusunce",
+                             "yardimci_dusunce", "cikarim", "yazarin_amac_tutumu")]
+            print(f"yalnız paragraf soruları: {len(questions)}")
+    years = [int(y) for y in args.years.split(",")] if args.years else None
+    pool = sample_questions(questions, args.limit, args.seed, years, None)
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ans_path = out_dir / f"tyt_{args.tag}.answers.jsonl"
+
+    print(f"TYT kör sınav | havuz={len(questions)} secilen={len(pool)} modlar={modes}")
+
+    done: set[tuple[str, str]] = set()
+    if ans_path.exists():
+        for rec in load_jsonl(ans_path):
+            done.add((rec["question_id"], rec["mode"]))
+
+    # ================= FAZ 1: CEVAPLAMA =================
+    for mode in modes:
+        for q in pool:
+            if (q["question_id"], mode) in done:
+                continue
+            qblock = render_question(q, exam="TYT")
+            if mode == "llm_plain":
+                prompt = qblock + "\n\nYalnızca doğru seçeneğin harfini yaz."
+                system = SYSTEM_BASE
+            elif mode == "stepwise_llm":
+                prompt = qblock + "\n\nAdımlı protokolü uygula; sonunda 'Cevap: X' yaz."
+                system = SYSTEM_STEPWISE
+            else:
+                raise SystemExit(f"bilinmeyen mod: {mode}")
+            content, latency, attempts = zai_chat(prompt, system)
+            ans = extract_answer(content)
+            append_jsonl(ans_path, {
+                "question_id": q["question_id"], "mode": mode,
+                "model_answer": ans, "latency_s": round(latency, 1),
+                "attempts": attempts, "prompt_chars": len(prompt),
+                "raw_len": len(content), "raw_head": content[:80],
+                "error": "" if ans else "yanit_alinamadi_vo_harf_cikarilamadi",
+                "year": q["year"],
+            })
+            done.add((q["question_id"], mode))
+            _time.sleep(args.pace)
+            print(f"  [{mode}] {q['question_id']} -> {ans or 'BOS'} ({latency:.0f}s, deneme {attempts})")
+
+    # ================= FAZ 2: PUANLAMA =================
+    keys = {k["question_id"]: k["answer"] for k in load_jsonl(args.keys)}
+    answers = load_jsonl(ans_path)
+    agg: dict[str, Counter] = defaultdict(Counter)
+    by_year: dict[tuple[str, int], Counter] = defaultdict(Counter)
+    errors: list[dict] = []
+    for rec in answers:
+        truth = keys.get(rec["question_id"])
+        if truth is None:
+            continue
+        rec["true_answer"] = truth
+        correct = rec["model_answer"] == truth
+        rec["correct"] = correct
+        m = rec["mode"]
+        agg[m]["n"] += 1
+        agg[m]["correct"] += int(correct)
+        agg[m]["blank"] += int(not rec["model_answer"])
+        agg[m]["latency_sum"] += rec["latency_s"]
+        by_year[(m, rec["year"])]["n"] += 1
+        by_year[(m, rec["year"])]["correct"] += int(correct)
+        if not correct:
+            errors.append({k: rec[k] for k in
+                           ("question_id", "mode", "model_answer", "true_answer", "year")})
+
+    cls = {}
+    cls_path = REPO_ROOT / "evaluation/tyt/type_classification.json"
+    if cls_path.exists():
+        cls = json.loads(cls_path.read_text(encoding="utf-8"))
+    by_type: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    for rec in answers:
+        t = cls.get(rec["question_id"], {}).get("type_auto", "?")
+        correct = rec.get("correct")
+        if correct is None:
+            continue
+        by_type[(rec["mode"], t)]["n"] += 1
+        by_type[(rec["mode"], t)]["correct"] += int(correct)
+
+    summary = {
+        "exam": "TYT", "tag": args.tag, "havuz": len(questions), "secilen": len(pool),
+        "modes": modes,
+        "questions_file_sha256": sha256_file(args.questions),
+        "keys_file_sha256": sha256_file(args.keys),
+        "anahtar_acilma_zamani": "yalnızca cevaplama fazindan sonra (kör sözleşme)",
+        "motor_kapsam_notu": ("TYT metin sorularında Vision/bitişik/görünüm motorları ve diş "
+                              "semantik KB kullanılmaz (alan uyumsuz); yalnız LLM ve okuma "
+                              "protokolü ölçülür."),
+        "mode_ozetleri": {
+            m: {"n": c["n"], "dogru": c["correct"],
+                "basari_yuzde": round(100 * c["correct"] / c["n"], 1) if c["n"] else None,
+                "bos": c["blank"],
+                "ort_gecikme_sn": round(c["latency_sum"] / c["n"], 1) if c["n"] else None}
+            for m, c in agg.items()
+        },
+        "yil_bazli": {f"{m}|{y}": {"n": c["n"], "dogru": c["correct"]}
+                      for (m, y), c in sorted(by_year.items())},
+        "tip_bazli": {f"{m}|{t}": {"n": c["n"], "dogru": c["correct"]}
+                      for (m, t), c in sorted(by_type.items())},
+        "hatalar": errors,
+    }
+    scored_path = out_dir / f"tyt_{args.tag}.scored.json"
+    scored_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(summary["mode_ozetleri"], ensure_ascii=False, indent=1))
+    print(f"puanlama yazıldı: {scored_path}")
 
 
 if __name__ == "__main__":
