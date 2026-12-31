@@ -30,10 +30,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import time as _time
 
 from exam_common import (SYSTEM_BASE, SYSTEM_STEPWISE, append_jsonl, extract_answer,  # noqa: E402
-                         load_jsonl, render_question, sample_questions, sha256_file, zai_chat)
+                         load_jsonl, normalize_question, render_question,
+                         sample_questions, sha256_file, zai_chat)
 
-DEFAULT_QUESTIONS = REPO_ROOT / "evaluation/tyt/questions.jsonl"
-LOCAL_KEYS = REPO_ROOT / "evaluation/answer_keys/local/tyt_keys.jsonl"
+DEFAULT_QUESTIONS = REPO_ROOT / "evaluation/tyt/tyt_questions.jsonl"
+WORK_DATA = Path("/home/z/my-project/work/exam_data")
+LOCAL_KEYS = WORK_DATA / "answer_keys" / "tyt_keys_LOCAL.jsonl"
+DEFAULT_OUT = WORK_DATA / "reports"
 
 
 def main() -> None:
@@ -44,23 +47,20 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--years", default=None)
-    ap.add_argument("--only-paragraf", action="store_true",
-                    help="yalnız paragraf/uzun metin soruları (type_classification)")
+    ap.add_argument("--include-non-paragraf", action="store_true",
+                    help="dil bilgisi/yazım tipi soruları da dahil et (pool politikası DIŞI)")
     ap.add_argument("--tag", default="run")
     ap.add_argument("--pace", type=float, default=4.0)
-    ap.add_argument("--out-dir", default=str(REPO_ROOT / "evaluation/reports"))
+    ap.add_argument("--out-dir", default=str(DEFAULT_OUT))
     args = ap.parse_args()
 
-    questions = load_jsonl(args.questions)
-    if args.only_paragraf:
-        cls_path = REPO_ROOT / "evaluation/tyt/type_classification.json"
-        if cls_path.exists():
-            cls = json.loads(cls_path.read_text(encoding="utf-8"))
-            questions = [q for q in questions
-                         if cls.get(q["question_id"], {}).get("type_auto")
-                         in ("uzun_metin_anlama_cikarim", "ana_dusunce",
-                             "yardimci_dusunce", "cikarim", "yazarin_amac_tutumu")]
-            print(f"yalnız paragraf soruları: {len(questions)}")
+    questions = [normalize_question(q, "TYT") for q in load_jsonl(args.questions)]
+    type_by_qid = {q.get("qid") or q.get("question_id"): q for q in load_jsonl(args.questions)}
+    if not args.include_non_paragraf:
+        # POOL POLİTİKASI (sahibi talimatı): aktif havuz YALNIZ paragraf sorularıdır
+        n_all = len(questions)
+        questions = [q for q in questions if q.get("is_paragraph")]
+        print(f"paragraf-only pool: {n_all} -> {len(questions)}")
     years = [int(y) for y in args.years.split(",")] if args.years else None
     pool = sample_questions(questions, args.limit, args.seed, years, None)
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
@@ -73,7 +73,8 @@ def main() -> None:
     done: set[tuple[str, str]] = set()
     if ans_path.exists():
         for rec in load_jsonl(ans_path):
-            done.add((rec["question_id"], rec["mode"]))
+            if rec.get("model_answer"):  # yalniz BASARILI cevaplar checkpoint sayilir;
+                done.add((rec["question_id"], rec["mode"]))  # hatalilar (429 vb.) resume'da tekrar denenir
 
     # ================= FAZ 1: CEVAPLAMA =================
     for mode in modes:
@@ -104,7 +105,7 @@ def main() -> None:
             print(f"  [{mode}] {q['question_id']} -> {ans or 'BOS'} ({latency:.0f}s, deneme {attempts})")
 
     # ================= FAZ 2: PUANLAMA =================
-    keys = {k["question_id"]: k["answer"] for k in load_jsonl(args.keys)}
+    keys = {k.get("question_id") or k.get("qid"): k["answer"] for k in load_jsonl(args.keys)}
     answers = load_jsonl(ans_path)
     agg: dict[str, Counter] = defaultdict(Counter)
     by_year: dict[tuple[str, int], Counter] = defaultdict(Counter)
@@ -127,10 +128,8 @@ def main() -> None:
             errors.append({k: rec[k] for k in
                            ("question_id", "mode", "model_answer", "true_answer", "year")})
 
-    cls = {}
-    cls_path = REPO_ROOT / "evaluation/tyt/type_classification.json"
-    if cls_path.exists():
-        cls = json.loads(cls_path.read_text(encoding="utf-8"))
+    cls = {qid: {"type_auto": (q.get("type") or "?").lower()}
+           for qid, q in type_by_qid.items()}
     by_type: dict[tuple[str, str], Counter] = defaultdict(Counter)
     for rec in answers:
         t = cls.get(rec["question_id"], {}).get("type_auto", "?")

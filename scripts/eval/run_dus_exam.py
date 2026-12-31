@@ -32,11 +32,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import time as _time
 
 from exam_common import (SYSTEM_BASE, SYSTEM_THINKING, append_jsonl, extract_answer,  # noqa: E402
-                         kb_context, load_jsonl, render_question, sample_questions,
-                         sha256_file, thinking_trace, zai_chat)
+                         kb_context, load_jsonl, normalize_question, render_question,
+                         sample_questions, sha256_file, thinking_trace, zai_chat)
 
-DEFAULT_QUESTIONS = REPO_ROOT / "evaluation/dus/questions.jsonl"
-LOCAL_KEYS = REPO_ROOT / "evaluation/answer_keys/local/dus_keys.jsonl"
+DEFAULT_QUESTIONS = REPO_ROOT / "evaluation/dus/dus_questions.jsonl"
+WORK_DATA = Path("/home/z/my-project/work/exam_data")
+LOCAL_KEYS = WORK_DATA / "answer_keys" / "dus_keys_LOCAL.jsonl"
+DEFAULT_OUT = WORK_DATA / "reports"
 
 
 def main() -> None:
@@ -47,13 +49,13 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--years", default=None, help="virgulle ayrik yillar")
-    ap.add_argument("--sections", default=None, help="TBT,KBT")
+    ap.add_argument("--sections", default="TBT,KBT", help="TBT,KBT")
     ap.add_argument("--tag", default="run")
     ap.add_argument("--pace", type=float, default=4.0)
-    ap.add_argument("--out-dir", default=str(REPO_ROOT / "evaluation/reports"))
+    ap.add_argument("--out-dir", default=str(DEFAULT_OUT))
     args = ap.parse_args()
 
-    questions = load_jsonl(args.questions)
+    questions = [normalize_question(q, "DUS") for q in load_jsonl(args.questions)]
     years = [int(y) for y in args.years.split(",")] if args.years else None
     sections = args.sections.split(",") if args.sections else None
     pool = sample_questions(questions, args.limit, args.seed, years, sections)
@@ -79,7 +81,8 @@ def main() -> None:
     done: set[tuple[str, str]] = set()
     if ans_path.exists():
         for rec in load_jsonl(ans_path):
-            done.add((rec["question_id"], rec["mode"]))
+            if rec.get("model_answer"):  # yalniz BASARILI cevaplar checkpoint sayilir;
+                done.add((rec["question_id"], rec["mode"]))  # hatalilar (429 vb.) resume'da tekrar denenir
         print(f"checkpoint: {len(done)} cevap atlanacak")
 
     # ================= FAZ 1: CEVAPLAMA (anahtar YOK) =================
@@ -122,7 +125,7 @@ def main() -> None:
             print(f"  [{mode}] {q['question_id']} -> {ans or 'BOS'} ({latency:.0f}s, deneme {attempts})")
 
     # ================= FAZ 2: PUANLAMA (anahtar SADECE burada) =================
-    keys = {k["question_id"]: k["answer"] for k in load_jsonl(args.keys)}
+    keys = {k.get("question_id") or k.get("qid"): k["answer"] for k in load_jsonl(args.keys)}
     answers = load_jsonl(ans_path)
     per_q: dict[str, dict] = {}
     agg: dict[str, Counter] = defaultdict(Counter)
