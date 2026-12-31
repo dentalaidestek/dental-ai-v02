@@ -1,79 +1,98 @@
 {
  "exam": "TYT Türkçe (Temel Yeterlilik Testi)",
- "generated_utc": "2026-12-30",
+ "generated_utc": "2026-12-31",
  "provenance": "ÖSYM'nin kamuya açık yayımladığı TYT kitapçıkları ve cevap anahtarları (2018-2025)",
  "no_ai_generated_questions": true,
- "total_questions": 233,
+ "total_questions": 180,
  "paragraph_questions": 180,
  "type_distribution": {
-  "SOZCUK_BAGLAM": 2,
-  "DIGER": 61,
   "UZUN_METIN_ANLAMA": 146,
-  "CUMLE_SIRALAMA": 3,
-  "CIKARIM": 20,
-  "YAZAR_AMAC_TUTUM": 1
+  "CIKARIM": 16,
+  "DIGER": 14,
+  "SOZCUK_BAGLAM": 2,
+  "CUMLE_SIRALAMA": 2
  },
  "honest_gaps": [
   "Yılda 40 sorudan ~29-31'i çıkarılabildi: tablo/cümle-tamamlama tipi sorularda seçenek ızgarası metin katmanından güvenilir ayrıştırılamıyor (paragraf soruları ETKİLENMİYOR)",
   "2026 YKS kitapçığı indirme sırasında sunucu erişim engeli döndü — 2026 dahil edilmedi"
  ],
- "answer_key_policy": "Anahtarlar YEREL work/exam_data/answer_keys/tyt_keys_LOCAL.jsonl; repoya ASLA girmez.",
+ "answer_key_policy": "Anahtarlar YEREL work/exam_data/answer_keys/tyt_keys_LOCAL.jsonl; repoya ASLA girmez. Anahtarlar ÖSYM PDF'lerinden deterministik türetilir (scripts/derive_answer_keys.py); türetim yeniden üretilebilir ve önceki oturum çıktısıyla 233/233 birebir doğrulanmıştır.",
  "files": {
   "2018": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
-   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2018/DUS/internetkitapcigi18092018.pdf",
-   "sha256": "5038277c0b41c6888992dc5a2c8568b4f0a467e5b9985cd5a859e30d7070d40f",
+   "source": "ÖSYM (kitapçık arşivi)",
+   "url": null,
+   "sha256": "e6ba4a863d26ecfb1461a2c65cca19bbc3c5c0a4",
    "questions_extracted": 21,
    "paragraph_questions": 14
   },
   "2019": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
-   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2019/DUS/internetkitapcigi01102019.pdf",
-   "sha256": "148610a521470dc037bb4ac72863b93d8aa154d85015d1b0ecbfc336329de8a9",
+   "source": "ÖSYM (kitapçık arşivi)",
+   "url": null,
+   "sha256": "e6c3e63b42aa",
    "questions_extracted": 31,
    "paragraph_questions": 26
   },
   "2020": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
-   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2020/DUS/internetkitapcigi_08032021.pdf",
-   "sha256": "3fde2444f78c887017ea3c2ae1df43217167e699a396191a0f8c799f8f2577f5",
+   "source": "ÖSYM (kitapçık arşivi)",
+   "url": null,
+   "sha256": "cb221da0c0e4",
    "questions_extracted": 28,
    "paragraph_questions": 19
   },
   "2021": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
-   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2021/DUS/internetkitapcik_03102021.pdf",
-   "sha256": "076f2b68748ebbe57ed517f6248422438450c8857c765d638dc23d533ed3ef8a",
+   "source": "ÖSYM (kitapçık arşivi)",
+   "url": null,
+   "sha256": "c9220ca9ffde",
    "questions_extracted": 31,
    "paragraph_questions": 20
   },
   "2022": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
-   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2022/DUS/internetkitapcik_16102022.pdf",
-   "sha256": "11a7cb4b0b184b134afe9aa668b37dc9d2ba9d979482ed7fa9aaaf8b07b1bd83",
+   "source": "ÖSYM (kitapçık arşivi)",
+   "url": null,
+   "sha256": "52dcd45bdcc1",
    "questions_extracted": 30,
    "paragraph_questions": 25
   },
   "2023": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "source": "ÖSYM (kitapçık arşivi)",
    "url": null,
-   "sha256": null,
+   "sha256": "0dc9541d8812",
    "questions_extracted": 30,
    "paragraph_questions": 25
   },
   "2024": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "source": "ÖSYM (kitapçık arşivi)",
    "url": null,
-   "sha256": null,
+   "sha256": "5b517eba3f59",
    "questions_extracted": 31,
    "paragraph_questions": 24
   },
   "2025": {
-   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "source": "ÖSYM (kitapçık arşivi)",
    "url": null,
-   "sha256": null,
+   "sha256": "f14164d59354",
    "questions_extracted": 31,
    "paragraph_questions": 27
   }
+ },
+ "paragraph_only_policy": "Sahibi talimatı (2026-12-31): kör sınav havuzu YALNIZ Türkçe paragraf/okuma sorularıdır (180 kayıt; aktif kapı-temiz havuz 178). Ham çıkarımdaki 53 dil bilgisi/yazım/noktalama sorusu aktif havuza ASLA alınmaz; koşucu varsayılanı da paragraf-onlydır.",
+ "subject_audit_2026_12_31": "Sahibe şikâyeti üzerine bağımsız denetim: matematik=0, din kültürü=0 kayıt. Bilim/tarih KONULU paragraf metinleri (balina, servi ağacı vb.) Türkçe okuma sorusu olup ders bulaşması değildir.",
+ "repo_raw_extraction_file": "evaluation/tyt/tyt_questions.jsonl — 233 kayıtlık HAM çıkarım (veri kaybı olmaması için korunur); AKTİF kör sınav havuzu bu dosyadan is_paragraph=true filtresiyle türetilir: 180 kayıt (scripts/eval/filter_tyt_paragraph_only.py, deterministik)",
+ "deneme_sources": {
+  "isleronline_tyt_turkce_deneme_1_1": {
+   "source": "öğretmen kaynak sitesi (isleronline.com) — OCR ile ayıklama",
+   "url": "https://yeni.isleronline.com/uploads/assets/soruhavuzu_test/isleronline-1684173721.pdf",
+   "sha256": "yerel manifestte (work/exam_data/manifests/deneme_download_manifest.json)",
+   "questions_parsed": 10,
+   "keys": "PDF son sayfası cevap anahtarı; 1. soru anahtarı OCR'da okunamadı, havuza alınmadı",
+   "pool": "LOCAL work/exam_data/tyt_deneme_records_LOCAL.jsonl (telif: soru metinleri repoya işlenmez)"
+  }
+ },
+ "rejected_sources": {
+  "evvelcevap": "cevap anahtarı 6-40 arası 'A D B E C' desenini mekanik tekrar ediyor + 'bu oturumda' AI-oturum dili",
+  "benzersor": "anahtar yalnız mobil uygulamada (uydurma anahtar yasak)",
+  "lisedestek": "Cloudflare bot koruması",
+  "archive.org": "koşu ortamından erişilemiyor",
+  "scribd": "oturum gerektiriyor"
  }
 }
