@@ -1,0 +1,95 @@
+{
+ "schema": "dentalai.pai_v3_v5_error_diag.v1",
+ "created_utc": "2026-12-31T21:45:00Z",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v3",
+ "version": 5,
+ "pushed_utc": "2026-12-30T13:46:02Z",
+ "probe": "2026-12-31T21:32:54Z -> error",
+ "kok_neden": "stage 5 FAIL-CLOSED: pl916 'periapical' sinifi cozulemedi (data.yaml bulunamadi ya da sinif adi farkli) — egitim baslamadi, metrik yayimlanmadi; fail-closed dogru calisti",
+ "stage_sonuclari": {
+  "stage_1_apical3926_OK": "OK",
+  "stage_2_apico715_OK": "OK",
+  "stage_3_dentex_OK": "OK",
+  "stage_3_dentex_annfield_OK": "OK",
+  "stage_3_dentex_cats1_OK": "OK",
+  "stage_3_dentex_cats2_OK": "OK",
+  "stage_3_dentex_tree_OK": "OK",
+  "stage_4_kaggle31_OK": "OK",
+  "stage_5_pl916_FAIL": "FAIL",
+  "stage_main_SYSEXIT": "SYSEXIT",
+  "stage_run_STARTED": "STARTED"
+ },
+ "stage_detaylari": {
+  "stage_1_apical3926_OK": {
+   "stage": "1_apical3926",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:02Z",
+   "detail": "{\"positive_images\": 3924, \"lock_excluded\": 0, \"boxes\": 21833}"
+  },
+  "stage_2_apico715_OK": {
+   "stage": "2_apico715",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:38Z",
+   "detail": "{\"positive_images\": 55, \"lock_excluded\": 0, \"boxes\": 69, \"note\": \"yalnız train bölmesi + sınıf1; test bölmesi OOD disiplini gereği eğitimde yok\"}"
+  },
+  "stage_3_dentex_OK": {
+   "stage": "3_dentex",
+   "status": "OK",
+   "utc": "2026-12-30T14:17:32Z",
+   "detail": "{\"positive_images\": 115, \"negative_images\": 555, \"lock_excluded\": 8, \"boxes\": 157, \"images_missing_on_mount\": 0, \"ann_field\": \"category_id_3\", \"format\": \"coco_diagnosis_json\"}"
+  },
+  "stage_3_dentex_annfield_OK": {
+   "stage": "3_dentex_annfield",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:40Z",
+   "detail": "{\"doc\": \"training_data/training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json\", \"ann_field\": \"category_id_3\", \"pai_ids\": [2]}"
+  },
+  "stage_3_dentex_cats1_OK": {
+   "stage": "3_dentex_cats1",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:39Z",
+   "detail": "{\"doc\": \"training_data/training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json\", \"groups\": {\"categories_1\": [\"1\", \"2\", \"3\", \"4\"], \"categories_2\": [\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\"], \"categories_3\": [\"caries\", \"deep caries\", \"impacted\", \"periapical lesion\"]}, \"periapical_groups\": {\"categories_3\": [2]}}"
+  },
+  "stage_3_dentex_cats2_OK": {
+   "stage": "3_dentex_cats2",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:40Z",
+   "detail": "{\"doc\": \"training_data/training_data/quadrant_enumeration/train_quadrant_enumeration.json\", \"groups\": {\"categories_1\": [\"1\", \"2\", \"3\", \"4\"], \"categories_2\": [\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\"]}, \"periapical_groups\": {}}"
+  },
+  "stage_3_dentex_tree_OK": {
+   "stage": "3_dentex_tree",
+   "status": "OK",
+   "utc": "2026-12-30T14:16:39Z",
+   "detail": "{\"root\": \"/kaggle/input/dentex-challenge-2023\", \"top_entries\": [\"training_data/\", \"validation_data/\"], \"yaml_count\": 0, \"json_count\": 3, \"yamls\": [], \"jsons\": [\"training_data/training_data/quadrant/train_quadrant.json\", \"training_data/training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json\", \"training_data/training_data/quadrant_enumeration/train_quadrant_enumeration.json\"]}"
+  },
+  "stage_4_kaggle31_OK": {
+   "stage": "4_kaggle31",
+   "status": "OK",
+   "utc": "2026-12-30T14:32:20Z",
+   "detail": "{\"positive_images\": 800, \"positive_available\": 2286, \"negative_images\": 700, \"negative_available\": 11299, \"lock_excluded\": 347, \"boxes\": 1755}"
+  },
+  "stage_5_pl916_FAIL": {
+   "stage": "5_pl916",
+   "status": "FAIL",
+   "utc": "2026-12-30T14:32:20Z",
+   "detail": "SystemExit: FAIL-CLOSED: pl916 'periapical' sınıfı çözülemedi (data.yaml bulunamadı ya da sınıf adı farklı) — yanlış sınıf-id sessiz zehir üretir; eğitim başlamaz"
+  },
+  "stage_main_SYSEXIT": {
+   "stage": "main",
+   "status": "SYSEXIT",
+   "utc": "2026-12-30T14:32:20Z",
+   "detail": "SystemExit: FAIL-CLOSED: pl916 'periapical' sınıfı çözülemedi (data.yaml bulunamadı ya da sınıf adı farklı) — yanlış sınıf-id sessiz zehir üretir; eğitim başlamaz"
+  },
+  "stage_run_STARTED": {
+   "stage": "run",
+   "status": "STARTED",
+   "utc": "2026-12-30T14:06:02Z",
+   "detail": ""
+  }
+ },
+ "ek_kanit": [
+  "assets/locked_holdout_hashes_564_v1.txt (36660 B)",
+  "assets/locked_holdout_hashes_654_v2.txt (42510 B)",
+  "pai_extracted/pai_yolo/data.yaml (138 B)"
+ ]
+}
