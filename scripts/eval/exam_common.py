@@ -98,6 +98,31 @@ def extract_answer(content: str) -> str:
 
 
 # ------------------------------------------------------------------ soru sunumu
+def normalize_question(q: dict, exam: str) -> dict:
+    """Depo şemasını (qid/session/test/text) koşucu şemasına çevirir.
+
+    Gerçek kayıtlar: {qid, session|year, test, number, text, options, ...}
+    Koşucu sözleşmesi: {question_id, stem, passage?, options, year, section}
+    Metin DEĞİŞTİRİLMEZ — yalnız alan eşlemesi yapılır.
+    """
+    if q.get("question_id") and q.get("stem"):
+        return q
+    n = dict(q)
+    n["question_id"] = q.get("qid") or q.get("question_id")
+    n["stem"] = q.get("text") or q.get("stem") or ""
+    if exam == "DUS":
+        m = re.search(r"(20\d{2})", str(q.get("session", "")))
+        n["year"] = int(m.group(1)) if m else 0
+        n["section"] = q.get("test") or ""
+    else:
+        y = q.get("year")
+        n["year"] = y if y is not None else "deneme"
+        n["section"] = "TURKCE"
+    if not q.get("passage"):
+        n["passage"] = None
+    return n
+
+
 def render_question(q: dict, exam: str) -> str:
     parts: list[str] = []
     if exam == "TYT" and q.get("passage") and q["passage"] != q.get("stem"):
@@ -176,7 +201,8 @@ def sample_questions(questions: list[dict], limit: int | None, seed: int,
                      years: list[int] | None, sections: list[str] | None) -> list[dict]:
     pool = questions
     if years:
-        pool = [q for q in pool if q["year"] in years]
+        yset = {str(y) for y in years}
+        pool = [q for q in pool if str(q.get("year")) in yset]
     if sections:
         pool = [q for q in pool if q.get("section") in sections]
     if limit and limit < len(pool):
