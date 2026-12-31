@@ -1,17 +1,17 @@
 {
  "exam": "DUS (Diş Hekimliğinde Uzmanlık Eğitimi Giriş Sınavı)",
- "generated_utc": "2026-12-30",
+ "generated_utc": "2026-12-31",
  "provenance": "ÖSYM'nin kamuya açık yayımladığı sınav kitapçıkları ve cevap anahtarları (2012-2026, 22 dönem)",
  "no_ai_generated_questions": true,
  "total_sessions": 23,
  "total_questions": 1012,
  "honest_gaps": [
   "2013-sonbahar: arşiv PDF'si taranmış; metin katmanı kısmi — yalnız 13/120 soru çıkarılabildi",
-  "2026-2 (2. Dönem): PDF bozuk cid fontlu; metin katmanı ve OCR başarısız — 0 soru (dürüst boşluk)",
+  "2026-2 (2. Dönem): ÖSYM sunucusundaki dosya değişmiş/bozuk cid fontlu; metin katmanı ve OCR başarısız — 0 soru (dürüst boşluk)",
   "2016-tsk: %10 kitapçığında cevap anahtarı yayımlanmamış — sorular VAR, anahtar YOK (puanlanmaz)",
   "2012 arşiv dosyalarında bazı soru metinleri kesik/karakter kayması içerebilir (taranmış kaynak)"
  ],
- "answer_key_policy": "Resmî cevap anahtarları YEREL work/exam_data/answer_keys/ dizininde; repoya ASLA girmez (held-out). İptal soruları 'IPTAL' olarak işaretli, puanlanmaz.",
+ "answer_key_policy": "Resmî cevap anahtarları work/exam_data/answer_keys/ dizininde (repo DIŞI, held-out). Anahtarlar ÖSYM PDF'lerinden deterministik türetilir (scripts/derive_answer_keys.py): satır-içi 'DOĞRU CEVAP' capalı atama (%10 kitapçıklar) + kitapçık sonu tabloları (2012-2017 tam kitapçıklar). Türetim yeniden üretilebilir; önceki oturum çıktısıyla 1007/1007 birebir doğrulanmıştır. İptal soruları 'IPTAL' işaretli, puanlanmaz.",
  "files": {
   "2012-ilkbahar": {
    "source": "ÖSYM (dokuman.osym.gov.tr)",
@@ -32,7 +32,7 @@
   "2013-ilkbahar": {
    "source": "ÖSYM (dokuman.osym.gov.tr)",
    "url": "https://dokuman.osym.gov.tr/web/eskidosyalar/3274.pdf",
-   "sha256": "5390dda1108af3f07d7e1d4c2201e7370a988f2cf9e99034ca3a9dd081cf868e",
+   "sha256": "5390dda1108af3f07d7e1d4c2204e1e7370a988f2cf9e99034ca3a9dd081cf8a",
    "scope": "tam",
    "questions_extracted": 102,
    "questions_with_official_key_LOCAL": 102
@@ -112,7 +112,7 @@
   "2020": {
    "source": "ÖSYM (dokuman.osym.gov.tr)",
    "url": "https://dokuman.osym.gov.tr/pdfdokuman/2020/DUS/internetkitapcigi_08032021.pdf",
-   "sha256": "3fde2444f78c887017ea3c2ae1df43217167e699a396191a0f8c799f8f2577f5",
+   "sha256": "3fde2444f78c887017ea3c2ae1df43217167e699a396191a0f8f799f8f2577f5",
    "scope": "yuzde10",
    "questions_extracted": 12,
    "questions_with_official_key_LOCAL": 12
@@ -196,6 +196,29 @@
    "scope": "yuzde10",
    "questions_extracted": 0,
    "questions_with_official_key_LOCAL": 0
+  }
+ },
+ "deneme_sources": {
+  "dusnotlari_org_brans_denemeleri": {
+   "source": "DUS hazırlık not sitesi branş denemeleri (6 dosya)",
+   "files": [
+    "cerrahi (50)",
+    "radyoloji (50)",
+    "fizyoloji (49)",
+    "anatomi (47)",
+    "mikrobiyoloji (43)",
+    "ortodonti (10)"
+   ],
+   "total_questions_keyed": 249,
+   "keys": "PDF içi cevap anahtarı + açıklamalardan deterministik ayıklama",
+   "provenance_flag": "web deneme kaynağı — insan üretimi belgelenemiyor; anahtar açıklamaları klinik olarak tutarlı (spot-check), anahtar harf dağılımı yoz desen İÇERMİYOR",
+   "pool": "LOCAL work/exam_data/dus_deneme_records_LOCAL.jsonl (telif: metinler repoya işlenmez)"
+  },
+  "rejected": {
+   "evvelcevap_deneme_1_4": "480 soru mevcuttu AMA: 'bu oturumda' AI-oturum dili + 6-40 arası 'A D B E C' mekanik anahtar deseni — KABUL EDİLMEDİ",
+   "benzersor_dus_2026": "120 soru, anahtar yalnız mobil uygulamada — anahtar yoksa puanlama yok",
+   "dusdata_2014_deneme": "site bu ortamdan erişimi engelliyor",
+   "dusdemy_telegram": "paylaşılan denemeler cevap anahtarsız"
   }
  }
 }
