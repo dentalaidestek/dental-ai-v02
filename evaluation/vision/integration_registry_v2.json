@@ -1,0 +1,745 @@
+{
+ "schema": "dentalai.integration_registry.v2",
+ "created_utc": "2026-12-31T21:47:51Z",
+ "doc": "ENTEGRASYON MOTORU v2 — görsel eğitim hattı + bilgi tabanı TEK kayıtta",
+ "zincir_a_vizyon": {
+  "schema": "dentalai.integration_registry.v1",
+  "created_utc": "2026-12-31T21:35:20Z",
+  "doc": "Tüm mevcut vision eğitim zinciri varlıklarının TEK kaydı — entegrasyon motoru çıktısı",
+  "models": {
+   "pai_presence_v2": {
+    "kernel": "cihanakak47/dentalai-vision48-specialists-pai-v2",
+    "checkpoint_sha256": "1fd1a22b2858567d5f9375b66d0efa348d5a81deb8c86b252e9fefc2cd7123f5",
+    "train": {
+     "epochs": 45,
+     "imgsz": 960,
+     "batch": 8,
+     "seed": 42,
+     "base_model": "yolo11s.pt",
+     "final_epoch": 45
+    },
+    "pool": {
+     "train": 5175,
+     "val": 913,
+     "train_positive": 4108,
+     "train_negative": 1067,
+     "val_positive": 725,
+     "val_negative": 188,
+     "unique_images": 6088
+    },
+    "val_metrics": {
+     "map50": 0.314091374484425,
+     "map50_95": 0.1429770465475742,
+     "per_class_ap50": [
+      0.314091374484425
+     ]
+    },
+    "guards": {
+     "G1_sources_nonzero": true,
+     "G2_lock_intersection": 0,
+     "G4_sampled_labels_nonempty": "train 20/20, val 20/20",
+     "G5_final_map50_positive": true
+    },
+    "sources": {
+     "apical3926": {
+      "positive_images": 3924,
+      "lock_excluded": 0,
+      "boxes": 21833
+     },
+     "apico_715": {
+      "positive_images": 55,
+      "lock_excluded": 0,
+      "boxes": 69,
+      "note": "yalnız train bölmesi + sınıf1; test bölmesi OOD disiplini gereği eğitimde yok"
+     },
+     "dentex": {
+      "positive_images": 115,
+      "negative_images": 555,
+      "lock_excluded": 8,
+      "boxes": 157,
+      "images_missing_on_mount": 0,
+      "note": "DENTEX quadrant-enumeration-disease COCO; PL kutuları diş-seviyesinde"
+     },
+     "kaggle31": {
+      "positive_images": 800,
+      "positive_available": 2286,
+      "negative_images": 700,
+      "negative_available": 11299,
+      "lock_excluded": 347,
+      "boxes": 1755
+     }
+    },
+    "kaynak_kanit": "kaggle_specialists_pai_v2_manifest_summary.json"
+   },
+   "core31_v5_track_a": {
+    "run": "vision48_core31_v5",
+    "checkpoint_sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+    "train": {
+     "positive_images": 2222,
+     "negative_images": 222,
+     "annotations": {
+      "7": 2554,
+      "0": 1940,
+      "3": 235,
+      "4": 372,
+      "5": 115,
+      "8": 4,
+      "9": 1,
+      "2": 3,
+      "1": 5,
+      "6": 488
+     },
+     "images_per_class": {
+      "7": 1234,
+      "0": 704,
+      "3": 127,
+      "4": 202,
+      "5": 36,
+      "8": 4,
+      "9": 1,
+      "2": 2,
+      "1": 4,
+      "6": 253
+     },
+     "excluded_holdout_images": 243
+    },
+    "valid": {
+     "positive_images": 404,
+     "negative_images": 0,
+     "annotations": {
+      "0": 405,
+      "7": 459,
+      "3": 33,
+      "4": 38,
+      "8": 1,
+      "5": 110,
+      "6": 72
+     },
+     "images_per_class": {
+      "0": 172,
+      "7": 201,
+      "3": 21,
+      "4": 22,
+      "8": 1,
+      "5": 9,
+      "6": 36
+     },
+     "excluded_holdout_images": 70
+    },
+    "test": {
+     "positive_images": 110,
+     "negative_images": 0,
+     "annotations": {
+      "6": 40,
+      "0": 300
+     },
+     "images_per_class": {
+      "0": 96,
+      "6": 21
+     },
+     "excluded_holdout_images": 34
+    },
+    "val_metrics": {
+     "map50": 0.529905276269118,
+     "map50_95": 0.26297837533482016,
+     "map75": 0.2259005821515409
+    },
+    "manifest_images": 6132,
+    "leakage_verdict": {
+     "label": "track_A_core31",
+     "manifest_images": 6132,
+     "holdout_hashes": 654,
+     "intersection": 0,
+     "leaked_hashes": []
+    },
+    "vzrad2_katki": {
+     "source_root": "/kaggle/input/dental-vzrad2-yolo26",
+     "class_map": {
+      "Retained root": 0,
+      "Root Piece": 0,
+      "Root Canal Treatment": 3,
+      "Mandibular Canal": 6
+     },
+     "excluded_class": "Caries/Crown/Filling/Implant/Malaligned/Missing teeth/Periapical lesion/croen/impacted tooth/maxillary sinus — Track A karşılığı yok",
+     "merged_into_existing_files": 934,
+     "merged_new_boxes": 4851,
+     "added_new_images": 2692,
+     "added_new_boxes": 9979,
+     "added_split_counts": {
+      "train": 1513,
+      "valid": 658,
+      "test": 521
+     },
+     "excluded_holdout_images": 193
+    },
+    "apico": {
+     "source_root": "/kaggle/input/dentalai-apico715/main_data_V1/paper_data",
+     "class_map": {
+      "0": "ENDO_POST"
+     },
+     "excluded_class": {
+      "1": "apicoectomy — Track A sınıfı yok, eğitime alınmadı"
+     },
+     "train": {
+      "positive_images": 438,
+      "negative_images": 44,
+      "annotations": {
+       "3": 1663
+      },
+      "images_per_class": {
+       "3": 438
+      },
+      "excluded_holdout_images": 0
+     },
+     "ood_holdout_images": 138,
+     "ood_positive_images": 97,
+     "ood_boxes": 393
+    },
+    "kaynak_kanit": "kaggle_specialists_v5_training_manifest.json"
+   }
+  },
+  "evals": {
+   "eval_v6_tracka_v5": {
+    "guard_pass": true,
+    "checked_utc": "2026-12-30T06:12:25Z",
+    "old_checkpoint": {
+     "sha256": "664a7d54f6126eadaa5bb4d92c034e52321138851b24109c78d7a352b87975bc",
+     "artifact": "vision48_training/export/vision48_core31v3_best.pt",
+     "label": "core31v3 (önceki core hattı; eval-v5 TrackA'nın ölçtüğü model)",
+     "source_evidence": "kaggle_specialists_v1_v4_artifacts_sha256.json (commit'li) + eval-v5 TrackA target_results model_checkpoint_sha256"
+    },
+    "new_checkpoint": {
+     "sha256": "4e1893d1cc981506e623f044a06bab3cb94ca9c28608ce67ba5fa28ae28da17e",
+     "artifact": "vision48_core31v5_best.pt",
+     "label": "core31v5 (güncel core hattı; eval-v6 pin'i, E5 guard)",
+     "source_evidence": "eval-v6 target_results_specialists.json model_checkpoint_sha256"
+    },
+    "headline": "FARKLI iki core model (v3-core 664a7d54 vs v5-core 4e1893d1), AYNI 30'ar kilitli vaka: v5-core dört hedefin üçünde daha zayıf. ENDO_POST 7→5 TP; RESIDUAL_ROOT 13→12 (decision ACCEPT→TRAIN); ORTHODONTIC_APPLIANCE 9→0 (v3-core 9 ORTHO bulgusu → v5-core 0 bulgu); TOOTH_FRACTURE 0→0. Başarı beyanı YOK.",
+    "per_target": [
+     {
+      "finding": "ENDO_POST",
+      "old_TP": 7,
+      "new_TP": 5,
+      "old_recall": 0.4666666666666667,
+      "new_recall": 0.3333333333333333,
+      "old_decision": "TRAIN",
+      "new_decision": "TRAIN"
+     },
+     {
+      "finding": "ORTHODONTIC_APPLIANCE",
+      "old_TP": 9,
+      "new_TP": 0,
+      "old_recall": 0.6,
+      "new_recall": 0.0,
+      "old_decision": "TRAIN",
+      "new_decision": "TRAIN"
+     },
+     {
+      "finding": "RESIDUAL_ROOT",
+      "old_TP": 13,
+      "new_TP": 12,
+      "old_recall": 0.8666666666666667,
+      "new_recall": 0.8,
+      "old_decision": "ACCEPT",
+      "new_decision": "TRAIN"
+     },
+     {
+      "finding": "TOOTH_FRACTURE",
+      "old_TP": 0,
+      "new_TP": 0,
+      "old_recall": 0.0,
+      "new_recall": 0.0,
+      "old_decision": "TRAIN",
+      "new_decision": "TRAIN"
+     }
+    ],
+    "kaynak_kanit": [
+     "kaggle_specialists_eval_v6_verdict.json",
+     "kaggle_specialists_eval_v6_old_vs_new_comparison.json"
+    ]
+   },
+   "eval_pai_presence_v2": {
+    "kernel": "cihanakak47/dentalai-vision48-specialists-eval-pai-presence-v2",
+    "status": "COMPLETE",
+    "guard_p1_p6_pass": true,
+    "target": "PANORAMIC:PERIAPICAL_RADIOLUCENCY",
+    "case_set": "15 pozitif + 15 negatif kilitli vaka (lock_v2_654 manifesti)",
+    "old_V43_embedded_baseline": {
+     "TP": 2,
+     "FN": 13,
+     "TN": 15,
+     "FP": 0,
+     "localization_rate": 0.0,
+     "decision": "TRAIN"
+    },
+    "new_pai_presence_v2": {
+     "TP": 0,
+     "FN": 15,
+     "TN": 15,
+     "FP": 0,
+     "localization_rate": 0.0,
+     "decision": "TRAIN"
+    },
+    "honest_read": "GERILEME: yeni pai presence v2, ayni 30 kilitli vakada eski V4.3 gomulu baza karsi TP 2->0 dustu (2 vaka TP->FN), loc her ikisinde 0.0. Basari beyani YOK. Her iki taraf icin karar TRAIN. Yeni model conf=0.5 ustunde hic bulgu uretmedi (15 pozitif vakanin 15'i FN); 15 negatif dogru reddedildi (TN 15/15, FP 0). val mAP50 0.3141 (egitim guard'i) kilitli havuz davranisini ongormuyor — zayif sonuc zayif diye raporlandi.",
+    "kaynak_kanit": "kaggle_specialists_eval_pai_presence_v2_result_20261231.json"
+   }
+  },
+  "locks": {
+   "lock_v1_564": {
+    "file_sha256_local_recomputed": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+    "file_sha256_manifest_claim": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+    "unique_hashes_local_count": 564,
+    "unique_hashes_manifest_claim": 564,
+    "status": "ARCHIVED — yerinde kalır (geçmiş koşuların denetim araçları bu adı kullanır); yeni koşular için değil",
+    "sha_dosya_eslesme": true,
+    "satir_eslesme": true
+   },
+   "lock_v2_654": {
+    "file_sha256_local_recomputed": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+    "file_sha256_manifest_claim": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+    "unique_hashes_local_count": 654,
+    "unique_hashes_manifest_claim": 654,
+    "status": "ACTIVE — bundan sonraki eğitim ve değerlendirme hatları bu kilidi esas alır",
+    "sha_dosya_eslesme": true,
+    "satir_eslesme": true
+   },
+   "independent_recompute": {
+    "v1_kesisim_v2": 564,
+    "v1_birlesim_v2": 654,
+    "v1_v2_alt_kume_mi": true
+   },
+   "apical3926_manifest_3924": {
+    "hash_sayisi": 3865,
+    "kesisim_v1": 0,
+    "kesisim_v2": 0,
+    "manifest_keskim_iddia": {
+     "lock_v1_564_intersections": 0,
+     "lock_v2_654_intersections": 0,
+     "verdict": "LEAKAGE_FREE_MANIFEST_COMPLETE"
+    }
+   }
+  },
+  "data": {
+   "guar_kapsamli_islenen_havuzlar": {
+    "pai_v2_havuzu": {
+     "train": 5175,
+     "val": 913,
+     "train_positive": 4108,
+     "train_negative": 1067,
+     "val_positive": 725,
+     "val_negative": 188,
+     "unique_images": 6088
+    },
+    "core31_v5_havuzu": {
+     "manifest_images": 6132,
+     "train_poz": 2222,
+     "train_neg": 222,
+     "valid_poz": 404,
+     "test_poz": 110
+    }
+   },
+   "kaynak_bazli_islenen": {
+    "apical3926": {
+     "poz": 3924,
+     "kutu": 21833
+    },
+    "apico_715": {
+     "poz": 55,
+     "kutu": 69
+    },
+    "dentex": {
+     "poz": 115,
+     "neg": 555,
+     "kutu": 157
+    },
+    "kaggle31": {
+     "poz": 800,
+     "neg": 700,
+     "available_poz": 2286,
+     "available_neg": 11299
+    },
+    "vzrad2_trackA": {
+     "merge_dosya": 934,
+     "yeni_image": 2692
+    },
+    "pl916": {
+     "durum": "ÇÖZÜLEMEDİ (pai-v3 stage 5 FAIL-CLOSED) — işlenen 0"
+    }
+   },
+   "not_100_binlerce": "Guard'lı kanıtlarda yüz binlerce işlenmiş görüntü YOK; en büyük ham 'available' rakamı kaggle31 (2,286 poz + 11,299 neg = 13,585). İşlenmiş+guard'lı havuzlar binlik mertebede: PAI-v2 6,088; core31-v5 6,132."
+  },
+  "pai_v3_line": {
+   "amaç": "5 kaynaklı PANORAMIC PAI eğitim motoru (apical3926+apico_715+dentex+kaggle31+pl916)",
+   "v1_v5_durum": [
+    {
+     "version": 1,
+     "status": "error",
+     "note": "DENTEX raw COCO formati; YOLO data.yaml bekleniyordu"
+    },
+    {
+     "version": 2,
+     "status": "error",
+     "note": ""
+    },
+    {
+     "version": 3,
+     "status": "error",
+     "note": ""
+    },
+    {
+     "version": 5,
+     "status": "error",
+     "note": "stage 5 pl916 sınıfı çözülemedi"
+    }
+   ],
+   "v5_diag_kanıt": {
+    "1_apical3926": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:02Z",
+     "detail": "{\"positive_images\": 3924, \"lock_excluded\": 0, \"boxes\": 21833}"
+    },
+    "2_apico715": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:38Z",
+     "detail": "{\"positive_images\": 55, \"lock_excluded\": 0, \"boxes\": 69, \"note\": \"yalnız train bölmesi + sınıf1; test bölmesi OOD disiplini gereği eğitimde yok\"}"
+    },
+    "3_dentex": {
+     "status": "OK",
+     "utc": "2026-12-30T14:17:32Z",
+     "detail": "{\"positive_images\": 115, \"negative_images\": 555, \"lock_excluded\": 8, \"boxes\": 157, \"images_missing_on_mount\": 0, \"ann_field\": \"category_id_3\", \"format\": \"coco_diagnosis_json\"}"
+    },
+    "3_dentex_annfield": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:40Z",
+     "detail": "{\"doc\": \"training_data/training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json\", \"ann_field\": \"category_id_3\", \"pai_ids\": [2]}"
+    },
+    "3_dentex_cats1": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:39Z",
+     "detail": "{\"doc\": \"training_data/training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json\", \"groups\": {\"categories_1\": [\"1\", \"2\", \"3\", \"4\"], \"categories_2\": [\"1\", \"2\", \"3\", \"4\", \"5\", \""
+    },
+    "3_dentex_cats2": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:40Z",
+     "detail": "{\"doc\": \"training_data/training_data/quadrant_enumeration/train_quadrant_enumeration.json\", \"groups\": {\"categories_1\": [\"1\", \"2\", \"3\", \"4\"], \"categories_2\": [\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\"]}, "
+    },
+    "3_dentex_tree": {
+     "status": "OK",
+     "utc": "2026-12-30T14:16:39Z",
+     "detail": "{\"root\": \"/kaggle/input/dentex-challenge-2023\", \"top_entries\": [\"training_data/\", \"validation_data/\"], \"yaml_count\": 0, \"json_count\": 3, \"yamls\": [], \"jsons\": [\"training_data/training_data/quadrant/tr"
+    },
+    "4_kaggle31": {
+     "status": "OK",
+     "utc": "2026-12-30T14:32:20Z",
+     "detail": "{\"positive_images\": 800, \"positive_available\": 2286, \"negative_images\": 700, \"negative_available\": 11299, \"lock_excluded\": 347, \"boxes\": 1755}"
+    },
+    "5_pl916": {
+     "status": "FAIL",
+     "utc": "2026-12-30T14:32:20Z",
+     "detail": "SystemExit: FAIL-CLOSED: pl916 'periapical' sınıfı çözülemedi (data.yaml bulunamadı ya da sınıf adı farklı) — yanlış sınıf-id sessiz zehir üretir; eğitim başlamaz"
+    },
+    "main": {
+     "status": "SYSEXIT",
+     "utc": "2026-12-30T14:32:20Z",
+     "detail": "SystemExit: FAIL-CLOSED: pl916 'periapical' sınıfı çözülemedi (data.yaml bulunamadı ya da sınıf adı farklı) — yanlış sınıf-id sessiz zehir üretir; eğitim başlamaz"
+    },
+    "run": {
+     "status": "STARTED",
+     "utc": "2026-12-30T14:06:02Z",
+     "detail": ""
+    }
+   },
+   "v5_kök_neden": "stage 5 FAIL-CLOSED: pl916 'periapical' sınıfı çözülemedi (data.yaml yok/sınıf adı farklı) — stage 1-4 OK (DENTEX COCO düzeltmesi işledi: 115 poz/555 neg/157 kutu)",
+   "eğitim_başladı_mı": false,
+   "metrik_yayınlandı_mı": false
+  },
+  "structure_audit": {
+   "motor_öncesi_durum": {
+    "ayrı_eğitim_havuzları": 2,
+    "ayrı_kilit_dosyaları": 2,
+    "ayrı_eval_kanıt_setleri": 3,
+    "ortak_disiplin": "kilit_v2_654 tüm yeni hatlarda + fail-closed guard'lar (G1-G5, E1-E6, P1-P6) — bu kısım BİRLEŞİKTİ",
+    "eksik": "tek kayıt yoktu; sayılar 5+ ayrı manifest'te dağınıktı"
+   },
+   "motor_sonrası": {
+    "tek_kayıt": "integration_registry_v1.json",
+    "kapsam": [
+     "2 model (checkpoint sha pin'li)",
+     "2 kilit havuzu (bağımsız yeniden hesap)",
+     "2 eval zinciri (eski-yeni)",
+     "pai-v3 hata zinciri (diag kanıtlı)",
+     "kaynak bazlı veri muhasebesi"
+    ]
+   }
+  }
+ },
+ "zincir_b_bilgi_tabani": {
+  "literadent": {
+   "kaynak": "https://literadent.com (ilac-kaynaklar.html 506KB sha e6016726…, hastalik-kaynaklar.html 3.2MB sha 36f07afc… — meta.json)",
+   "uretim_araci": "scripts/literadent/parse_kaynaklar.py + build_reference_pack.py",
+   "manifest_sayilari": {
+    "ilac_kaynaklar": 61,
+    "ilac_kurumsal": 2,
+    "ilac_esleme": 2227,
+    "hastalik_kunyeler": 3678,
+    "kunye_tekrari_birlestirildi": 16,
+    "hastalik_maddeler": 154,
+    "hastalik_dizini": 2114,
+    "dizin_dental": 522,
+    "dizin_sistemik": 1592,
+    "denetim_degisikleri": 153,
+    "modul_referanslari": 109,
+    "units_references_toplam": 8279,
+    "tedavi_bagi_birimleri": 16,
+    "tedavi_modulu_referanslari": 109,
+    "yontem_birimleri": 16,
+    "yontem_hastalik": 15,
+    "yontem_ilac": 1,
+    "tedavi_referans_birimleri": 109
+   },
+   "bagimsiz_satir_sayimi": {
+    "units": 774,
+    "units_full": 9646,
+    "units_official": 47,
+    "units_references": 8263,
+    "units_tedavi_referansi": 72,
+    "units_tedavi": 16,
+    "units_yontem": 16
+   },
+   "hastalik_modulu": {
+    "dizin_kayit": 2114,
+    "dizin_dental": 522,
+    "dizin_sistemik": 1592,
+    "kunye": 3678,
+    "madde_dosya": 154,
+    "madde_cumle": "42.109",
+    "dayanakli_madde": "18.943 (%45)",
+    "acik_erisim_dogrulanan": "4.035",
+    "benzersiz_kaynak": "9.353"
+   },
+   "ilac_modulu": {
+    "esleme": 2227,
+    "ilac_kaynagi": 61,
+    "urun_belgeleri": {
+     "KUB_TITCK": 923,
+     "openFDA": 1029,
+     "EMA": 264,
+     "HealthCanada": 289,
+     "toplam": 2505
+    }
+   },
+   "tedavi_baglari": {
+    "birim": 16,
+    "bag": "1.785",
+    "benzersiz_ilac": "928"
+   },
+   "tedavi_referanslari": {
+    "tanim": "LiteraDent Tedavi Yöntemleri modülü — bölüm referanslarının dergi/kitap linki katmanı (units_tedavi_referansi.jsonl)",
+    "arac": "scripts/literadent/ingest_tedavi_referanslari.py",
+    "dogrulama": "PubMed E-utilities + Crossref API + hedefli web araması (scripts/literadent/verify_referans_*.py)",
+    "tarih": "2026-12-28",
+    "kaynak_sayisi": 109,
+    "durum_dagilimi": {
+     "DOGRULANAMADI": 20,
+     "DOGRULANDI": 72,
+     "KISMEN_DOGRULANDI": 17
+    },
+    "birim_dagilimi": {
+     "dental_materials": 15,
+     "endodontics": 15,
+     "implantology": 14,
+     "oral_diagnosis_radiology": 10,
+     "oral_surgery": 2,
+     "orthodontics": 14,
+     "pedodontics": 13,
+     "periodontology": 16,
+     "prosthodontics": 2,
+     "restorative": 5,
+     "surgical_disease": 3
+    },
+    "not": "Kullanıcının ekran görüntülerindeki tüm atıflar işlendi: 2026-12-27/28'de 13 ekran (Biyomalzeyeler/Ortodonti/Pedodonti/Radyoloji-AI/Gerodonti; 59 atıf), 2026-12-28'de 11 ekran daha (Periodontoloji 15 atıf, Endodonti-Rejenerasyon-Mikro-cerrahi 15 atıf, Ağız-Diş-Çene Cerrahisi & İmplantoloji 15 atıf, Restoratif 5 atıf + İlaç modülü web kaynak işaretçisi ekranı). Restoratif modülünün 1-10 numaralı kaynakları ekran görüntülerinde bulunmuyor; eşleşmeyen künyeler kanonik künye/uyumsuzluk/yakın kaynak alanlarıyla belgelendi."
+   },
+   "yontem_katmani": {
+    "tanim": "BÖLÜM A hastalık modülü kaynakça yöntemi (15) + ilaç modülü resmî veri tabanları (1)",
+    "arac": "scripts/literadent/ingest_yontem_katmani.py",
+    "tarih": "2026-12-27",
+    "not": "Kullanıcının bildirdiği unutulan başlık: hastalik_yontem.json ve ilac_yontem.json erişim katmanına units_yontem.jsonl olarak işlendi."
+   },
+   "k3_dis_otoriteler": [
+    "MeSH (976 terim → 959 tanımlayıcı, %98)",
+    "MED-RT (958 hastalık → 7,190 ilişki)",
+    "RxNorm (18,322 etkin madde kavramı)",
+    "openFDA (826 sorgu → 679 etiket)"
+   ]
+  },
+  "specialists_knowledge": {
+   "kaynak_klasorler": "3 Yandex Disk klasörü (kullanıcının eklediği) — SharePoint '4. Sınıf' klasörü ERİŞİLEMEDİ (403) = GAP",
+   "coverage_toplam": {
+    "dosya": 218,
+    "cikarilan": 209,
+    "konu": 217,
+    "alt_baslik_units_full": 9646
+   },
+   "coverage_notu": "units_full = her alt başlık için kaynak metnin tamamıyla deterministik bilgi birimi (örneklemesiz, LLM'siz); 'verified' 0 → sistem %100 kapsam göstermez (kendi disiplini)",
+   "bagimsiz_yeniden_sayim": {
+    "dental_anesthesiology": {
+     "units": 37,
+     "units_full": 48,
+     "units_official": 25,
+     "units_references": 9
+    },
+    "dental_materials": {
+     "units_references": 23,
+     "units_tedavi_referansi": 14
+    },
+    "emergency_first_aid": {
+     "units": 78,
+     "units_full": 177,
+     "units_references": 21
+    },
+    "endodontics": {
+     "units": 39,
+     "units_full": 291,
+     "units_references": 79,
+     "units_tedavi_referansi": 5
+    },
+    "forensic_dentistry": {
+     "units": 53,
+     "units_full": 45,
+     "units_official": 7,
+     "units_references": 16
+    },
+    "implantology": {
+     "units_references": 50,
+     "units_tedavi_referansi": 4
+    },
+    "laser_dentistry": {
+     "units": 31,
+     "units_full": 32,
+     "units_official": 6,
+     "units_references": 15
+    },
+    "occlusion": {
+     "units": 41,
+     "units_full": 365,
+     "units_references": 29
+    },
+    "oral_diagnosis_radiology": {
+     "units": 54,
+     "units_full": 1706,
+     "units_references": 352,
+     "units_tedavi_referansi": 10
+    },
+    "oral_pathology": {
+     "units": 55,
+     "units_full": 484,
+     "units_references": 159
+    },
+    "oral_surgery": {
+     "units": 53,
+     "units_full": 352,
+     "units_references": 261,
+     "units_tedavi_referansi": 2
+    },
+    "orthodontics": {
+     "units": 40,
+     "units_full": 2201,
+     "units_references": 25,
+     "units_tedavi_referansi": 12
+    },
+    "pedodontics": {
+     "units": 27,
+     "units_full": 623,
+     "units_official": 3,
+     "units_references": 29,
+     "units_tedavi_referansi": 10
+    },
+    "periodontology": {
+     "units": 49,
+     "units_full": 604,
+     "units_references": 121,
+     "units_tedavi_referansi": 9
+    },
+    "pharmacology": {
+     "units": 75,
+     "units_full": 668,
+     "units_references": 2383,
+     "units_tedavi": 16,
+     "units_yontem": 1
+    },
+    "prosthodontics": {
+     "units": 54,
+     "units_full": 786,
+     "units_references": 74,
+     "units_tedavi_referansi": 1
+    },
+    "public_health": {
+     "units": 20,
+     "units_full": 79,
+     "units_official": 6,
+     "units_references": 47
+    },
+    "restorative": {
+     "units": 51,
+     "units_full": 1019,
+     "units_references": 57,
+     "units_tedavi_referansi": 3
+    },
+    "surgical_disease": {
+     "units": 17,
+     "units_full": 166,
+     "units_references": 4513,
+     "units_tedavi_referansi": 2,
+     "units_yontem": 15
+    }
+   },
+   "bagimsiz_toplam": {
+    "units": 774,
+    "units_full": 9646,
+    "units_official": 47,
+    "units_references": 8263,
+    "units_tedavi_referansi": 72,
+    "units_tedavi": 16,
+    "units_yontem": 16
+   },
+   "manifest_uyum": {
+    "units_full": true,
+    "units_references": true,
+    "tedavi_bagi": true,
+    "yontem": true,
+    "tedavi_referansi_dogrulandi": true
+   },
+   "uzmanlik_sayisi": 19
+  },
+  "dental_rag_knowledge_base": {
+   "kılavuz_kartı_md": 122,
+   "kapsam": "17 uzmanlık klasörü (ADA/ESE/AAOMS/WHO/AAE… kılavuz özet kartları) — main dal",
+   "semantic_modüller": [
+    "app/academic_semantic_retrieval.py",
+    "app/dental_knowledge_graph.py",
+    "app/dental_knowledge_relations.py",
+    "app/dental_semantics.py"
+   ]
+  }
+ },
+ "net_toplam": {
+  "gorsel_veri": {
+   "PAI-v2 havuzu": 6088,
+   "core31_v5 havuzu": 6132,
+   "not": "iki farklı modelin iki ayrı guard'lı havuzu; kesişimleri bağımsız kilit denetimlerinde 0"
+  },
+  "bilgi_tabani_islenen": {
+   "units_full bilgi birimi (alt başlık başına tam metin)": 9646,
+   "özet birim (units + official)": 821,
+   "referans birim (units_references + yontem)": 8279,
+   "LiteraDent hastalık dizin kaydı": 2114,
+   "LiteraDent hastalık madde/cümle": 42109,
+   "LiteraDent künye": 3678,
+   "LiteraDent ilaç eşleme": 2227,
+   "İlaç ürün belgesi (4 resmî otorite)": 2505,
+   "dental_rag kılavuz kartı": 122
+  },
+  "jsonl_kayit_toplam_bağımsız": 18834,
+  "dürüst_not": "'42 bin madde' LiteraDent web kaynakçasındaki cümle düzeyi kayıtlardır; kullanıcı klasörlerinden işlenen deterministik bilgi birimi 9,646'dır. İkisi farklı katmanlar — ikisi de işlenmiş bilgidir."
+ }
+}
