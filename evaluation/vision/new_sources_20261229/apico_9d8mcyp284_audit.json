@@ -1,0 +1,51 @@
+{
+ "kaynak": "apico_715",
+ "mendeley": {
+  "id": "9d8mcyp284",
+  "doi": "10.17632/9d8mcyp284.1",
+  "surum": 1
+ },
+ "kaggle_pinned": "cihanakak47/dentalai-apico715",
+ "kaggle_ayna": "iaaaevent/datav3",
+ "indirme": {
+  "zip_bayt": 188112647,
+  "sha256_eslesen": 1,
+  "zip_icerik": {
+   "zip": "apico_zip/root/main_data_V1.zip",
+   "top_duzey": {
+    "paper_data": 3163
+   },
+   "uzanti": {
+    ".csv": 1,
+    ".txt": 715,
+    ".jpg": 715,
+    ".png": 1729
+   },
+   "dosya_sayisi": 3163
+  }
+ },
+ "anotasyon_denetimi": {
+  "txt_sayisi": 715,
+  "img_sayisi": 2444,
+  "kutu_siniflari": {
+   "0": 2056,
+   "1": 85
+  },
+  "sinif_dosyalari": {
+   "0": 535,
+   "1": 68
+  },
+  "hatali_satir": 0,
+  "klasorler": {
+   "paper_data": 3
+  }
+ },
+ "sizinti_denetimi_564": {
+  "kaynak": "apico_9d8mcyp284",
+  "goruntu_sayisi": 2444,
+  "holdout_kesisim": 0,
+  "ornekler": []
+ },
+ "lisans": "CC BY 4.0 (Mendeley sayfasında gözlendi, 2026-12-29)",
+ "hedef_karari": "PERIAPICAL_RADIOLUCENCY (endo başarısızlık) kilitli test uzatma adayı (sahip kararı) + ENDO_POST eğitim takviyesi"
+}

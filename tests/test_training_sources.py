@@ -45,14 +45,6 @@ class TrainingSourceTests(unittest.TestCase):
                     "oral_lesion_malignancy_80x80"):
             self.assertIn(key, commercial)
 
-    def test_mendeley_panorama_candidate_stays_out_of_commercial_pool_until_audited(self):
-        source = SOURCES["panoramic_apical_3926"]
-        self.assertEqual(source.license_lane, "unknown")
-        self.assertNotIn("panoramic_apical_3926",
-                         {item.key for item in commercial_training_sources()})
-        self.assertNotIn("panoramic_apical_3926",
-                         {item.key for item in automatic_sources()})
-
     def test_specialist_tracks_do_not_retrain_existing_nine_as_outputs(self):
         pinned = {
             "MISSING_TOOTH", "IMPACTED_TOOTH", "FILLING", "CROWN", "BRIDGE",
@@ -107,6 +99,37 @@ class TrainingSourceTests(unittest.TestCase):
         self.assertIn("FURCATION_BONE_LOSS", signals)
         self.assertNotEqual(SOURCES["roboflow_lamina_pdl"].access, "automatic_http")
         self.assertNotEqual(SOURCES["roboflow_lamina_pdl"].access, "automatic_kagglehub")
+
+    def test_new_verified_mendeley_sources_are_explicitly_allowlisted(self):
+        # no_silent_growth: the two 2026-12-29 sources are registered deliberately.
+        # They are SHA-256-verified, CC BY 4.0, holdout-intersection-zero datasets,
+        # but they stay OUT of the automatic transport pool (promotion is a
+        # separate explicit decision) and never change the 8-key automatic set.
+        expected = {"implant_system_300", "apico_715"}
+        self.assertTrue(expected <= set(SOURCES))
+        automatic = {s.key for s in automatic_sources()}
+        self.assertFalse(expected & automatic)
+        for key in expected:
+            self.assertEqual(SOURCES[key].access, "public_mendeley_verified")
+            self.assertEqual(SOURCES[key].license_lane, "commercial_ok")
+
+    def test_implant_source_does_not_claim_bone_loss_evidence(self):
+        # Implant-system brand boxes are a NEW capability; they are NOT bone-level
+        # geometry GT, so PERI_IMPLANT_BONE_LOSS must stay out of its signals.
+        signals = set(SOURCES["implant_system_300"].target_signals)
+        self.assertEqual(signals, {"IMPLANT"})
+        self.assertNotIn("PERI_IMPLANT_BONE_LOSS", signals)
+
+    def test_apico_source_maps_to_periapical_and_endo_targets_only(self):
+        signals = set(SOURCES["apico_715"].target_signals)
+        self.assertEqual(signals, {"PERIAPICAL_RADIOLUCENCY", "ENDO_POST"})
+
+    def test_panoramic_apical_3926_has_pai_severity_evidence_and_commercial_lane(self):
+        src = SOURCES["panoramic_apical_3926"]
+        self.assertIn("PAI_SEVERITY_HELPER", src.target_signals)
+        self.assertIn("PERIAPICAL_RADIOLUCENCY", src.target_signals)
+        self.assertEqual(src.license_lane, "commercial_ok")  # CC BY 4.0 verified 2026-12-29
+        self.assertIn("17,004/17,004", src.note)  # annotation verification proof stays pinned
 
 
 if __name__ == "__main__":

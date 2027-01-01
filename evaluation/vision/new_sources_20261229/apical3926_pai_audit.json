@@ -1,0 +1,37 @@
+{
+ "kaynak": "panoramic_apical_3926 (PAI anotasyonları)",
+ "mendeley": {
+  "id": "kx52tk2ddj",
+  "doi": "10.17632/kx52tk2ddj.3",
+  "surum": 3
+ },
+ "kaggle_pinned": "cihanakak47/dentalai-apical3926-pai-annotations",
+ "indirme": {
+  "xml_hedef": 17004,
+  "sha256_eslesen": 17004,
+  "hata": 0,
+  "goruntuler": "16.995 jpg (8,31 GB) — kernel içi indirme planlandı; görüntü taraflı sızıntı denetimi orada fail-closed yapılacak"
+ },
+ "manifest_istatistik": {
+  "toplam_dosya": 34002,
+  "uzanti_dagilimi": {
+   "jpg": 16995,
+   "xml": 17004,
+   "rar": 3
+  }
+ },
+ "anotasyon_denetimi": {
+  "xml_toplam": 17004,
+  "xml_parse_hata": 0,
+  "objeli_xml": 17004,
+  "jpg_sayisi": 0,
+  "sinif_kutulari": {
+   "3": 18547,
+   "4": 7597,
+   "5": 3075
+  },
+  "benzersiz_sinif": 3
+ },
+ "lisans": "CC BY 4.0 (Mendeley sayfa v3 canlı + 17.004/17.004 dosya SHA-256 doğrulandı, 2026-12-29)",
+ "hedef_karari": "İlk halka açık PAI-şiddet GT (PAI-3/4/5 ordinal); PERIAPICAL_RADIOLUCENCY + PAI_SEVERITY_HELPER"
+}

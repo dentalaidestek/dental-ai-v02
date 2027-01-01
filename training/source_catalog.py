@@ -85,7 +85,8 @@ SOURCES = {
             "Public 2026 project with explicit Unerupted Tooth and Resorbed Apex labels. "
             "Do not split generic/resorbed-apex evidence into EXTERNAL_ROOT_RESORPTION or "
             "INTERNAL_ROOT_RESORPTION. Local checkpoint SHA and panoramic-only suitability "
-            "must be verified before runtime use."
+            "must be verified before runtime use. 2026-12-29: project page returns "
+            "'Proje Bulunamadı' — likely removed; do not rely on this source until reconfirmed."
         ),
     ),
     "roboflow_lamina_pdl": TrainingSource(
@@ -158,22 +159,30 @@ SOURCES = {
     ),
     "panoramic_apical_3926": TrainingSource(
         key="panoramic_apical_3926",
-        access="public_mendeley_download_required",
-        locator="https://data.mendeley.com/datasets/kx52tk2ddj/3",
+        access="public_mendeley",
+        locator="https://data.mendeley.com/datasets/kx52tk2ddj",
         modality="PANORAMIC",
-        target_signals=("PERIAPICAL_RADIOLUCENCY",),
-        note=(
-            "Viet Do et al. (2024), Mendeley Data v3, DOI 10.17632/kx52tk2ddj.3. "
-            "Publisher data descriptor reports 3,926 original panoramic JPGs, XML lesion "
-            "annotations and 13,078 augmented derivatives; use originals only and never "
-            "mix augmented derivatives into locked holdout. Mendeley page reports CC BY 4.0. "
-            "Catalog locator corrected from unrelated/stale DOI 10.17632/3p6rbrp8yb.2. "
-            "FILE_DOWNLOADED, annotation counts and SHA-256 are still unverified; do not "
-            "mark TRAIN_ELIGIBLE until the exact v3 archive, XML labels, license and hashes "
-            "are audited. The artifact license has not been independently reconciled with "
-            "the conflicting secondary catalog metadata; keep the lane UNKNOWN meanwhile."
-        ),
-        license_lane="unknown",
+        target_signals=("PERIAPICAL_RADIOLUCENCY", "PAI_SEVERITY_HELPER"),
+        note="3,926 original panoramic radiographs with XML lesion localization, selected from 16,519 radiographs and annotated by three experienced dentists. Use originals only; never mix augmented derivatives into locked holdout. LOCATOR FIX 2026-12-29: old DOI 10.17632/3p6rbrp8yb.2 dead ('Dataset Not Found' on Mendeley); same dataset confirmed LIVE at data.mendeley.com/datasets/kx52tk2ddj (3,926 radiographs, 8.31 GB, open access) and PMC11103410 (Do HV 2024). PAI AUDIT 2026-12-29: all 17,004 annotation XMLs downloaded via the Mendeley public API and SHA-256 verified 17,004/17,004; labels are exactly three ordinal PAI grades ('3': 18,547 boxes, '4': 7,597 boxes, '5': 3,075 boxes) — first PAI-severity-graded public GT observed at the artifact; CC BY 4.0 observed live at the dataset page (v3).",
+        license_lane="commercial_ok",  # CC BY 4.0 (Mendeley page v3 live + 17,004/17,004 XML SHA-256 verified, 2026-12-29)
+    ),
+    "implant_system_300": TrainingSource(
+        key="implant_system_300",
+        access="public_mendeley_verified",
+        locator="https://data.mendeley.com/datasets/2ghjcpwphd",
+        modality="PERIAPICAL",
+        target_signals=("IMPLANT",),
+        note="Dental implant periapical set with PASCAL VOC boxes labeled by implant system brand: ITI 95, Astra 74, Bego 68, Bicon 62, MIS 56, Nobel 42 (397 boxes / 300 images / 6 classes) plus author split files (train/val/test/trainval). Downloaded 607/607 files via Mendeley public API, SHA-256 all matched; holdout intersection 0/564. NEW CAPABILITY (implant-system identification) — NOT bone-level geometry GT: does NOT close PERI_IMPLANT_BONE_LOSS; that target still requires CEJ/crest-style measurement evidence.",
+        license_lane="commercial_ok",  # CC BY 4.0 (dataset page + 607/607 files SHA-256 verified 2026-12-29)
+    ),
+    "apico_715": TrainingSource(
+        key="apico_715",
+        access="public_mendeley_verified",
+        locator="https://data.mendeley.com/datasets/9d8mcyp284",
+        modality="PANORAMIC",
+        target_signals=("PERIAPICAL_RADIOLUCENCY", "ENDO_POST"),
+        note="Apicoectomy-need panoramic set: 715 panoramic JPGs with YOLO labels — class 0 = root-canal-treated teeth (2,056 boxes / 535 files; ENDO_POST training support), class 1 = teeth an endodontist judged to need apicoectomy (85 boxes / 68 files; endodontic-failure periapical-lesion evidence). Plus 1,729 single-tooth PNG crops and a per-image binary CSV; author-provided train/test split. Zip downloaded via Mendeley public API, SHA-256 matched (188,112,647 bytes); holdout intersection 0/2,444 images. Kaggle mirror iaaaevent/datav3 exists. The 68 patient-disjoint class-1 positives are a candidate for the 15+15 locked-test extension of PERIAPICAL_RADIOLUCENCY (owner re-lock decision).",
+        license_lane="commercial_ok",  # CC BY 4.0 (dataset page + zip SHA-256 verified 2026-12-29)
     ),
     "oral_mamba_3365": TrainingSource(
         key="oral_mamba_3365",
@@ -352,7 +361,7 @@ SOURCES = {
             "UNERUPTED_TOOTH", "FURCATION_BONE_LOSS", "ENDO_POST", "VERTICAL_BONE_LOSS",
             "HORIZONTAL_BONE_LOSS", "MAXILLARY_SINUS_ABNORMALITY", "TMJ_ABNORMALITY",
         ),
-        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks.",
+        note="9,524 OPG-report pairs with tooth-level/region-level findings; gated access, so it is not a blocking source for the current automatic tracks. 2026-12-29: HF dataset page returns 404 to unauthenticated probes (previously 429); consistent with gated access or removal — verify from an authenticated browser session before any plan.",
     ),
 
     # --- 80x80 continuation line: mounted Kaggle inputs (verified live 2026-12-27) ---
@@ -601,7 +610,10 @@ SOURCES = {
             "MMOral (arXiv 2509.09254, github isbrycee/OralGPT): 20,563 annotated panoramic X-rays "
             "with 1.3M instruction instances (attributes / reports / VQA / chat). HF API 429 at "
             "probe time (2026-12-28); license not yet machine-readable. Report/VQA tarafı klinik "
-            "motor değerlendirmesi için ayrıca değerli; vision GT için değil."
+            "motor değerlendirmesi için ayrıca değerli; vision GT için değil. 2026-12-29: HF "
+            "artifact page VERIFIED live — it contains the 100-pano benchmark subset (491 "
+            "closed-ended + 578 open-ended questions); the 20,563-image figure is the arXiv "
+            "full collection. Do not conflate the two."
         ),
         license_lane="unknown",
     ),
