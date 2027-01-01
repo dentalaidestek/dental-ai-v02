@@ -1,0 +1,1954 @@
+{
+ "arac": "ask_motor.py yeni yol (understanding → case_flow / routing+belirti sinyali)",
+ "soru_tipi_motora_soylendi_mi": false,
+ "motor_surumu": "PR #306 dal + 2027-01-01 anlama/vaka/öğrenme katmanları",
+ "testler": [
+  {
+   "id": "A1",
+   "tip": "sesli_dialog",
+   "soru": "Hocam iki gündür sol tarafta dişimde sızı var, soğukta artıyor, gece de ağrıyor.",
+   "motor": {
+    "tip": "SESLI_VAKA",
+    "soru": "Hocam iki gündür sol tarafta dişimde sızı var, soğukta artıyor, gece de ağrıyor.",
+    "vaka": true,
+    "uzmanlik": "restorative",
+    "birim_sayisi": 8,
+    "yanit": {
+     "query": "Hocam iki gündür sol tarafta dişimde sızı var, soğukta artıyor, gece de ağrıyor.",
+     "anlama": {
+      "tip": "SESLI_VAKA",
+      "belirtiler": [
+       "sizi",
+       "soguk_hassasiyeti"
+      ],
+      "belirti_metinleri": [
+       "sizi",
+       "sogukta artiyor"
+      ],
+      "uzmanlik_sinyali": {
+       "restorative": 0.471,
+       "endodontics": 0.114,
+       "pedodontics": 0.225,
+       "prosthodontics": 0.065,
+       "oral_diagnosis_radiology": 0.362,
+       "laser_dentistry": 0.064
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "reversibl pulpitis"
+      ],
+      "tip_gerekceleri": [
+       "hasta konuşması: 1. tekil şahıs + belirti (sizi, soguk_hassasiyeti)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "sızı, soğuk hassasiyeti"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "kullandığı ilaçlar",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "reversibl pulpitis",
+       "kanit": [
+        {
+         "ifade": "Reversibl Pulpitis (dental): 1 kaynak — PMID 40653156 · J Endod 2025; kanıt düzeyi: sistematik derleme / meta-analiz",
+         "detay": "Kaynaklar: PMID 40653156 · J Endod 2025 | Kılavuz iddiaları: CÜMLE | Madde sayısı: 15 | Kapsam: ✅",
+         "kaynak": "literadent.com/hastalik-kaynaklar",
+         "uzmanlik": "endodontics",
+         "tur": "reference"
+        },
+        {
+         "ifade": "Kök kanal tedavisi endikedir",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf, s.105",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Etkilenen dişte pulpitis ve buna bağlı klinik semptomlar gelişebilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Söz konusu diş duyarlılık testine yanıt vermeyecektir ve ilerlemiş vakalarda renk değişikliği, sinüs yolu ve/veya perküsyon ve/veya palpasyonda hassasiyet gibi pulpitis veya apikal periodontit belirtileri ile ilişkili olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "reversibl pulpitis — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Spontan ağrılı nontravmatik pulpitisli daimi dişlerde kök kanal tedavisi tek olası biyolojik tedavi değildir; uygun seçilmiş olgularda tam pulpotomi de değerlendirilebilir.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPOTOMY_VS_RCT_SPONTANEOUS_PAIN_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Tedavi seçimi pulpa ekspozu, klinik semptomlar, restorabilite, kanama kontrolü, asepsi ve kalıcı koronal sızdırmazlık ile birlikte yapılmalıdır.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_VPT_NONSPONTANEOUS_PAIN_SYSTEMATIC_REVIEW_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Test sonucu tedavi olasılıklarını günceller; kesin karar diğer bulgularla birlikte verilir.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPITIS_DIAGNOSIS_SYSTEMATIC_REVIEW_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Komplike olmayan kuron kırığında mümkün olan en kısa sürede açık dentin tübülleri kapatılmalı ve geride kalan dentin 0.5 mm'den kalınsa diş doğrudan restore edilebilirken, 0.5 mm'den ince ise kalsiyum hidroksit üzerine restorasyon yapılmalıdır.",
+         "detay": "Kırık parça yoksa, reataşman mümkün değilse ve kompozit restorasyon için yeterli süre yoksa tübüller geçici olarak kapatılmalıdır; böylece bakterilerin girişi engellenerek ağrı ve pulpitis gelişimi engellenir. Tedavi seçenekleri mölleme, reataşman ve direk kompozit restorasyondur.",
+         "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.6",
+         "uzmanlik": "endodontics",
+         "tur": "decision_rule"
+        }
+       ]
+      }
+     ],
+     "riskler": [],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Kullandığı ilaçlar sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "literadent.com/hastalik-kaynaklar",
+       "kanit": "Reversibl Pulpitis (dental): 1 kaynak — PMID 40653156 · J Endod 2025; kanıt düzeyi: sistematik derleme / meta-analiz"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf, s.105",
+       "kanit": "Kök kanal tedavisi endikedir"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+       "kanit": "Etkilenen dişte pulpitis ve buna bağlı klinik semptomlar gelişebilir."
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPOTOMY_VS_RCT_SPONTANEOUS_PAIN_2023.md",
+       "kanit": "Spontan ağrılı nontravmatik pulpitisli daimi dişlerde kök kanal tedavisi tek olası biyolojik tedavi değildir; uygun seçilmiş olgularda tam p"
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_VPT_NONSPONTANEOUS_PAIN_SYSTEMATIC_REVIEW_2023.md",
+       "kanit": "Tedavi seçimi pulpa ekspozu, klinik semptomlar, restorabilite, kanama kontrolü, asepsi ve kalıcı koronal sızdırmazlık ile birlikte yapılmalı"
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPITIS_DIAGNOSIS_SYSTEMATIC_REVIEW_2023.md",
+       "kanit": "Test sonucu tedavi olasılıklarını günceller; kesin karar diğer bulgularla birlikte verilir."
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.6",
+       "kanit": "Komplike olmayan kuron kırığında mümkün olan en kısa sürede açık dentin tübülleri kapatılmalı ve geride kalan dentin 0.5 mm'den kalınsa diş "
+      }
+     ],
+     "birim_sayisi": 8
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "reversibl pulpitis"
+    ],
+    "riskler": [],
+    "anamnez_alanı": 1
+   }
+  },
+  {
+   "id": "A2",
+   "tip": "sesli_dialog",
+   "soru": "Alt çenedeki dişim sallanıyor, çektirmam gerek. Metformin kullanıyorum, şeker hastasıyım.",
+   "motor": {
+    "tip": "SESLI_VAKA",
+    "soru": "Alt çenedeki dişim sallanıyor, çektirmam gerek. Metformin kullanıyorum, şeker hastasıyım.",
+    "vaka": true,
+    "uzmanlik": "periodontology",
+    "birim_sayisi": 8,
+    "yanit": {
+     "query": "Alt çenedeki dişim sallanıyor, çektirmam gerek. Metformin kullanıyorum, şeker hastasıyım.",
+     "anlama": {
+      "tip": "SESLI_VAKA",
+      "belirtiler": [
+       "mobilite",
+       "dis_cekim"
+      ],
+      "belirti_metinleri": [
+       "disim sallaniyor",
+       "cektirmam"
+      ],
+      "uzmanlik_sinyali": {
+       "periodontology": 0.419,
+       "pedodontics": 0.152,
+       "oral_diagnosis_radiology": 0.136,
+       "orthodontics": 0.086
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [
+       "Metformin"
+      ],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "mobilite (periodontal/endodontik değerlendirme)"
+      ],
+      "tip_gerekceleri": [
+       "hasta konuşması: 1. tekil şahıs + belirti (mobilite, dis_cekim)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "diş mobilitesi (sallanma), diş çekimi isteği"
+      },
+      {
+       "alan": "kullandığı ilaçlar",
+       "değer": "Metformin"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "mobilite (periodontal/endodontik değerlendirme)",
+       "kanit": [
+        {
+         "ifade": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobilite, Kron-kök oranı, Pulpal tutulum.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt, s.23",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Mobilite, diş kaybı/çekimle ilişkili olabilir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Perio/Didem hoca/4-PERIODONTAL-HASTALIGIN-RISK-MARKIRLARIPREDIKTORLERI.pdf, s.9",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Klinik ataçman kaybı miktarı ve kemik kaybı yüzdesi, sondalama derinliği, açısal kemik defektlerinin varlığı ve kapsamı, furkasyon tutulumu, mobilite ve diş kaybı değişkenleri değerlendirildikten sonra belirlenir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx, s.98",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Diş desteğinin kaybı (kemik kaybı) mobilite ile sonuçlanır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Perio/Turgut hoca/Word/Periodontal hastalıkların klinik parametreleri  1.pdf, s.5",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "mobilite (periodontal/endodontik değerlendirme) — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Endodontik Sorunlar: Periodontal tedaviye endodontik tedavi en büyük yardımcı olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.18",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Hasta ile konuşma şekli, hastanın dental ve medikal şikayetlerini dinlemeye ve anamnez almaya dikkat edilmelidir.",
+         "detay": "Hastanın dental şikayetlerini dinleme; Ağrı, şişlik, kanama, kötü tat, çiğneme eksikliği v.b. Dental anamnez alma; Periodontal, Çürük-endodontik, diş çekimi, protetik-ortodontik problemleri var mı veya tedavi yaptırmış mı.. Medikal (tıbbi) anamnez alma; Hastalıkları, Geçirmiş olduğu Ameliyatlar, sis",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.1",
+         "uzmanlik": "periodontology",
+         "tur": "technique"
+        },
+        {
+         "ifade": "Şikayet, anamnez, klinik ve radyolojik değerlendirme",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.1",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt, s.23",
+       "kanit": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobi"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Perio/Didem hoca/4-PERIODONTAL-HASTALIGIN-RISK-MARKIRLARIPREDIKTORLERI.pdf, s.9",
+       "kanit": "Mobilite, diş kaybı/çekimle ilişkili olabilir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx, s.98",
+       "kanit": "Klinik ataçman kaybı miktarı ve kemik kaybı yüzdesi, sondalama derinliği, açısal kemik defektlerinin varlığı ve kapsamı, furkasyon tutulumu,"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Perio/Turgut hoca/Word/Periodontal hastalıkların klinik parametreleri  1.pdf, s.5",
+       "kanit": "Diş desteğinin kaybı (kemik kaybı) mobilite ile sonuçlanır."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.18",
+       "kanit": "Endodontik Sorunlar: Periodontal tedaviye endodontik tedavi en büyük yardımcı olabilir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+       "kanit": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.1",
+       "kanit": "Hasta ile konuşma şekli, hastanın dental ve medikal şikayetlerini dinlemeye ve anamnez almaya dikkat edilmelidir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.1",
+       "kanit": "Şikayet, anamnez, klinik ve radyolojik değerlendirme"
+      }
+     ],
+     "birim_sayisi": 8
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "mobilite (periodontal/endodontik değerlendirme)"
+    ],
+    "riskler": [],
+    "anamnez_alanı": 2
+   }
+  },
+  {
+   "id": "A3",
+   "tip": "sesli_dialog",
+   "soru": "Penisilin alerjim var, döküntü olmuştu. Dişim ağrıyor, antibiyotik yazılır mı?",
+   "motor": {
+    "tip": "SESLI_VAKA",
+    "soru": "Penisilin alerjim var, döküntü olmuştu. Dişim ağrıyor, antibiyotik yazılır mı?",
+    "vaka": true,
+    "uzmanlik": "endodontics",
+    "birim_sayisi": 0,
+    "yanit": {
+     "query": "Penisilin alerjim var, döküntü olmuştu. Dişim ağrıyor, antibiyotik yazılır mı?",
+     "anlama": {
+      "tip": "SESLI_VAKA",
+      "belirtiler": [
+       "dis_agrisi"
+      ],
+      "belirti_metinleri": [
+       "disim agriyor"
+      ],
+      "uzmanlik_sinyali": {
+       "endodontics": 0.257,
+       "oral_diagnosis_radiology": 0.229,
+       "oral_pathology": 0.143,
+       "pharmacology": 0.143
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [
+       "Penisilin"
+      ],
+      "dozlar": [],
+      "alerji": true,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [],
+      "tip_gerekceleri": [
+       "hasta konuşması: 1. tekil şahıs + belirti (dis_agrisi)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "diş ağrısı"
+      },
+      {
+       "alan": "kullandığı ilaçlar",
+       "değer": "Penisilin"
+      },
+      {
+       "alan": "alerji durumu",
+       "değer": "bildirildi (var)"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [],
+     "tedavi": [],
+     "riskler": [
+      {
+       "risk": "Alerji × ilaç riski",
+       "aciklama": "Bildirilen alerji + anestezi/antibiyotik planı: çapraz alerji kontrolü gerektirir."
+      }
+     ],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı.",
+      "Alerji geçmişini teyit edin."
+     ],
+     "kaynaklar": [],
+     "birim_sayisi": 0
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [],
+    "riskler": [
+     "Alerji × ilaç riski"
+    ],
+    "anamnez_alanı": 3
+   }
+  },
+  {
+   "id": "A4",
+   "tip": "sesli_dialog",
+   "soru": "Hekim bey, dört yıldır alendronat 70 mg alıyorum haftada bir, çenemde dişim sallanıyor.",
+   "motor": {
+    "tip": "SESLI_VAKA",
+    "soru": "Hekim bey, dört yıldır alendronat 70 mg alıyorum haftada bir, çenemde dişim sallanıyor.",
+    "vaka": true,
+    "uzmanlik": "periodontology",
+    "birim_sayisi": 8,
+    "yanit": {
+     "query": "Hekim bey, dört yıldır alendronat 70 mg alıyorum haftada bir, çenemde dişim sallanıyor.",
+     "anlama": {
+      "tip": "SESLI_VAKA",
+      "belirtiler": [
+       "mobilite"
+      ],
+      "belirti_metinleri": [
+       "disim sallaniyor"
+      ],
+      "uzmanlik_sinyali": {
+       "periodontology": 0.419,
+       "pedodontics": 0.152,
+       "oral_diagnosis_radiology": 0.136,
+       "orthodontics": 0.086
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [
+       "alendronat"
+      ],
+      "dozlar": [
+       "70 mg"
+      ],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "mobilite (periodontal/endodontik değerlendirme)"
+      ],
+      "tip_gerekceleri": [
+       "hasta konuşması: 1. tekil şahıs + belirti (mobilite)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "diş mobilitesi (sallanma)"
+      },
+      {
+       "alan": "kullandığı ilaçlar",
+       "değer": "alendronat (70 mg)"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "mobilite (periodontal/endodontik değerlendirme)",
+       "kanit": [
+        {
+         "ifade": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobilite, Kron-kök oranı, Pulpal tutulum.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt, s.23",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Mobilite, diş kaybı/çekimle ilişkili olabilir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Perio/Didem hoca/4-PERIODONTAL-HASTALIGIN-RISK-MARKIRLARIPREDIKTORLERI.pdf, s.9",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Klinik ataçman kaybı miktarı ve kemik kaybı yüzdesi, sondalama derinliği, açısal kemik defektlerinin varlığı ve kapsamı, furkasyon tutulumu, mobilite ve diş kaybı değişkenleri değerlendirildikten sonra belirlenir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx, s.98",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Diş desteğinin kaybı (kemik kaybı) mobilite ile sonuçlanır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Perio/Turgut hoca/Word/Periodontal hastalıkların klinik parametreleri  1.pdf, s.5",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "mobilite (periodontal/endodontik değerlendirme) — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Endodontik Sorunlar: Periodontal tedaviye endodontik tedavi en büyük yardımcı olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.18",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Hasta ile konuşma şekli, hastanın dental ve medikal şikayetlerini dinlemeye ve anamnez almaya dikkat edilmelidir.",
+         "detay": "Hastanın dental şikayetlerini dinleme; Ağrı, şişlik, kanama, kötü tat, çiğneme eksikliği v.b. Dental anamnez alma; Periodontal, Çürük-endodontik, diş çekimi, protetik-ortodontik problemleri var mı veya tedavi yaptırmış mı.. Medikal (tıbbi) anamnez alma; Hastalıkları, Geçirmiş olduğu Ameliyatlar, sis",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.1",
+         "uzmanlik": "periodontology",
+         "tur": "technique"
+        },
+        {
+         "ifade": "Şikayet, anamnez, klinik ve radyolojik değerlendirme",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.1",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [
+      {
+       "risk": "MRONJ riski",
+       "aciklama": "Antirezorptif ilaç öyküsü + çekim/cerrahi planı veya sallanan diş: MRONJ riski hekim kontrolü gerektirir."
+      }
+     ],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı.",
+      "İlaç dozlarını kutusundan doğrulayın."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt, s.23",
+       "kanit": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobi"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Perio/Didem hoca/4-PERIODONTAL-HASTALIGIN-RISK-MARKIRLARIPREDIKTORLERI.pdf, s.9",
+       "kanit": "Mobilite, diş kaybı/çekimle ilişkili olabilir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx, s.98",
+       "kanit": "Klinik ataçman kaybı miktarı ve kemik kaybı yüzdesi, sondalama derinliği, açısal kemik defektlerinin varlığı ve kapsamı, furkasyon tutulumu,"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Perio/Turgut hoca/Word/Periodontal hastalıkların klinik parametreleri  1.pdf, s.5",
+       "kanit": "Diş desteğinin kaybı (kemik kaybı) mobilite ile sonuçlanır."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.18",
+       "kanit": "Endodontik Sorunlar: Periodontal tedaviye endodontik tedavi en büyük yardımcı olabilir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+       "kanit": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf, s.1",
+       "kanit": "Hasta ile konuşma şekli, hastanın dental ve medikal şikayetlerini dinlemeye ve anamnez almaya dikkat edilmelidir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.1",
+       "kanit": "Şikayet, anamnez, klinik ve radyolojik değerlendirme"
+      }
+     ],
+     "birim_sayisi": 8
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "mobilite (periodontal/endodontik değerlendirme)"
+    ],
+    "riskler": [
+     "MRONJ riski"
+    ],
+    "anamnez_alanı": 2
+   }
+  },
+  {
+   "id": "B1",
+   "tip": "bilgi",
+   "soru": "Apikal periodontit nedir, tedavisi nasıl olur?",
+   "motor": {
+    "tip": "BILGI_SORUSU",
+    "soru": "Apikal periodontit nedir, tedavisi nasıl olur?",
+    "vaka": false,
+    "uzmanlik": "periodontology",
+    "birim_sayisi": 6,
+    "birimler": [
+     {
+      "ifade": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "sayfa": 9
+     },
+     {
+      "ifade": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir.",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "sayfa": 2
+     },
+     {
+      "ifade": "Periodontoloji, diş hekimliğinin dişleri destekleyen dokuların hastalıklarının önlenmesi, teşhisi ve tedavisi ile ilgilenen özel dalıdır.",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "sayfa": 2
+     },
+     {
+      "ifade": "Gingivitis ve periodontitis gibi enfeksiyonların teşhisi ve tedavisi",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "sayfa": 3
+     },
+     {
+      "ifade": "Henüz indifa etmemiş dişte olur.",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "sayfa": 71
+     },
+     {
+      "ifade": "Kök kanal tedavisi ve periodontal ilişki",
+      "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "sayfa": 7
+     }
+    ]
+   },
+   "degerlendirme": {
+    "karar": "yanlis",
+    "beklenen": "endodontics",
+    "not": "apikal periodontit endodonti konusudur (kanal tedavisi ile iyileşir)"
+   }
+  },
+  {
+   "id": "B2",
+   "tip": "bilgi",
+   "soru": "İmplant sonrası hangi antibiyotik verilir?",
+   "motor": {
+    "tip": "BILGI_SORUSU",
+    "soru": "İmplant sonrası hangi antibiyotik verilir?",
+    "vaka": false,
+    "uzmanlik": "oral_surgery",
+    "birim_sayisi": 6,
+    "birimler": [
+     {
+      "ifade": "Çekim sonrası sokete yerleştirilen spanç 30 dakika yerinde tutulmalı ve hastaya ilk 24 saat içinde sızıntı şeklinde kanama olabileceği söylenmelidir.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "sayfa": 63
+     },
+     {
+      "ifade": "Oroantral iletişimin tedavisi açıklığın boyutuna bağlıdır: çapı 2 mm veya daha az ise ek cerrahi tedavi gerekmez, yuvada yüksek kaliteli bir kan pıhtısı oluşturulmalı ve hastaya sinüs önlemleri önerilmelidir.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 85
+     },
+     {
+      "ifade": "İnferior alveolar sinir, intrabony kanalı boyunca travmatize olabilir.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 78
+     },
+     {
+      "ifade": "Sinüs önlemleri, maksiller sinüs hava basıncında pıhtıyı",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 85
+     },
+     {
+      "ifade": "İlk doz analjezik ilaç, lokal anestezinin etkisi geçmeden alınmalıdır.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 9
+     },
+     {
+      "ifade": "Enfeksiyon olasılığını azaltmak için antibiyotik verilmeli ve ameliyat sonrası rutin bakım sağlanmalıdır.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 45
+     }
+    ]
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "beklenen": null,
+    "not": "antibiyotik içeriği bulunmalı (farmakoloji/cerrahi)"
+   }
+  },
+  {
+   "id": "B3",
+   "tip": "bilgi",
+   "soru": "Artikainin maksimum dozu kaç miligramdır?",
+   "motor": {
+    "tip": "BILGI_SORUSU",
+    "soru": "Artikainin maksimum dozu kaç miligramdır?",
+    "vaka": false,
+    "uzmanlik": "oral_surgery",
+    "birim_sayisi": 6,
+    "birimler": [
+     {
+      "ifade": "Maksiller sinüse veya inferior alveoler kanala komşu, maksimum 3 mm boyutlu ve daha önce enfekte olmamış küçük bir kök parçasının çıkarılmaması önerilir.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "sayfa": 52
+     },
+     {
+      "ifade": "Eğer çok küçük bir parça( maksimum 3mm) maksiller",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "sayfa": 52
+     },
+     {
+      "ifade": "Bisturi sapı, maksimum kontrol sağlamak için kalem tutar gibi tutulur.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/2-Diş çekimi.pdf",
+      "sayfa": 31
+     },
+     {
+      "ifade": "Cerrahi işlemden sonra şişlik genellikle maksimum 36-48 saat",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 14
+     },
+     {
+      "ifade": "Trismus (ağız açıklığında sınırlanma), diş çekimi, mandibular anestezi uygulaması veya her ikisinin yarattığı travma ve çiğneme kaslarını içeren iltihaplanmadan kaynaklanır.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 18
+     },
+     {
+      "ifade": "Dahil olma olasılığı en yüksek olan kas, inferior alveolar sinir bloğu sırasında lokal anestezik iğnesi tarafından delinebilen medial pterygoid kastır.",
+      "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "sayfa": 18
+     }
+    ]
+   },
+   "degerlendirme": {
+    "karar": "yanlis",
+    "beklenen": "pharmacology",
+    "not": "artikain dozu bilgisinde depo oyu farmakolojide (8 birim); anesteziyolojide 1"
+   }
+  },
+  {
+   "id": "B4",
+   "tip": "bilgi",
+   "soru": "Amalgam dolgunun kontrendikasyonları nelerdir?",
+   "motor": {
+    "tip": "BILGI_SORUSU",
+    "soru": "Amalgam dolgunun kontrendikasyonları nelerdir?",
+    "vaka": false,
+    "uzmanlik": "dental_materials",
+    "birim_sayisi": 6,
+    "birimler": [
+     {
+      "ifade": "Kontakt Alerji / Dental Materyal Tip IV Hipersensitivite (dental): 1 kaynak — PMID 32049714 · Dermatitis 2020; kanıt düzeyi: olgu serisi / olgu sunumu",
+      "kaynak": "literadent.com/hastalik-kaynaklar",
+      "sayfa": null
+     },
+     {
+      "ifade": "Biyomalzemeler modülü referansı: Demarco ve ark. (2012) — Posterior kompozit restorasyonların klinik ömrü",
+      "kaynak": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "sayfa": null
+     },
+     {
+      "ifade": "Biyomalzemeler modülü referansı: Sofan ve ark. — Adeziv sistem sınıflandırması",
+      "kaynak": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "sayfa": null
+     },
+     {
+      "ifade": "Biyomalzemeler modülü referansı: Skallevold ve ark. (2021) — Diş hekimliğinde biyoaktif cam (derleme)",
+      "kaynak": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "sayfa": null
+     },
+     {
+      "ifade": "Biyomalzemeler modülü referansı: Chesterman ve ark. (2017) — Bulk-fill kompozit rezinler (derleme)",
+      "kaynak": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "sayfa": null
+     },
+     {
+      "ifade": "Biyomalzemeler modülü referansı: Ferracane (2011) — Rezin kompozitlerin güncel durumu",
+      "kaynak": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "sayfa": null
+     }
+    ]
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "beklenen": "dental_materials",
+    "not": "amalgam materyal bilgisidir"
+   }
+  },
+  {
+   "id": "C1",
+   "tip": "vaka",
+   "soru": "Kırk beş yaşında erkek hastam var, üç gündür sol alt azısında şiddetli ağrı var, sıcakla artıyor, gece uykudan uyandırıyor, ısırdığında hassas, hafif şişlik var. Ne yapmalıyım?",
+   "motor": {
+    "tip": "VAKA_ANLATIMI",
+    "soru": "Kırk beş yaşında erkek hastam var, üç gündür sol alt azısında şiddetli ağrı var, sıcakla artıyor, gece uykudan uyandırıyor, ısırdığında hassas, hafif şişlik var. Ne yapmalıyım?",
+    "vaka": true,
+    "uzmanlik": "oral_diagnosis_radiology",
+    "birim_sayisi": 24,
+    "yanit": {
+     "query": "Kırk beş yaşında erkek hastam var, üç gündür sol alt azısında şiddetli ağrı var, sıcakla artıyor, gece uykudan uyandırıyor, ısırdığında hassas, hafif şişlik var. Ne yapmalıyım?",
+     "anlama": {
+      "tip": "VAKA_ANLATIMI",
+      "belirtiler": [
+       "dis_agrisi",
+       "sicak_hassasiyeti",
+       "gece_agrisi",
+       "isirma_agrisi",
+       "sislik"
+      ],
+      "belirti_metinleri": [
+       "agri var",
+       "sicakla artiyor",
+       "gece uykudan uyandiriyor",
+       "isirdiginda hassas",
+       "sislik"
+      ],
+      "uzmanlik_sinyali": {
+       "endodontics": 0.257,
+       "oral_diagnosis_radiology": 1.729,
+       "oral_pathology": 0.303,
+       "pharmacology": 0.143,
+       "periodontology": 0.407,
+       "orthodontics": 0.088,
+       "pedodontics": 0.581,
+       "surgical_disease": 0.074,
+       "restorative": 0.128
+      },
+      "sure": null,
+      "yas": "Kırk beş yaşında",
+      "konum": null,
+      "ilaclar": [],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "irreversibl pulpitis",
+       "akut apikal periodontit",
+       "periapikal abse",
+       "çürüğe bağlı pulpitis"
+      ],
+      "tip_gerekceleri": [
+       "vaka anlatımı: Kırk beş yaşında yaş + belirti (dis_agrisi, sicak_hassasiyeti, gece_agrisi)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "diş ağrısı, sıcak hassasiyeti, gece ağrısı, ısırmada ağrı (perküsyon hassasiyeti), şişlik/ödem"
+      },
+      {
+       "alan": "yaş",
+       "değer": "Kırk beş yaşında"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "kullandığı ilaçlar",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "irreversibl pulpitis",
+       "kanit": [
+        {
+         "ifade": "Kök kanal tedavisi endikedir",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf, s.105",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Etkilenen dişte pulpitis ve buna bağlı klinik semptomlar gelişebilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Söz konusu diş duyarlılık testine yanıt vermeyecektir ve ilerlemiş vakalarda renk değişikliği, sinüs yolu ve/veya perküsyon ve/veya palpasyonda hassasiyet gibi pulpitis veya apikal periodontit belirtileri ile ilişkili olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "sağlıklı o Hiperplastik pulpitis",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/01-Dental Travmalar.pdf, s.87",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        }
+       ]
+      },
+      {
+       "ad": "akut apikal periodontit",
+       "kanit": [
+        {
+         "ifade": "Söz konusu diş duyarlılık testine yanıt vermeyecektir ve ilerlemiş vakalarda renk değişikliği, sinüs yolu ve/veya perküsyon ve/veya palpasyonda hassasiyet gibi pulpitis veya apikal periodontit belirtileri ile ilişkili olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Apse oluşumuyla birlikte akut apikal periodontitis",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.54",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Periapikal kist endodontik tedavi ile iyileşir mi!!!",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.34",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Kronik apikal periodontitis",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.58",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        }
+       ]
+      },
+      {
+       "ad": "periapikal abse",
+       "kanit": [
+        {
+         "ifade": "Periapikal kist endodontik tedavi ile iyileşir mi!!!",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.34",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Apse oluşumuyla birlikte akut apikal periodontitis",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.54",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Bu nedenle koronal parçanın endodontik tedavisi sadece apikal parçada periapikal patoloji görülmesi durumunda endikedir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.19",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Kronik apikal periodontitis",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.58",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        }
+       ]
+      },
+      {
+       "ad": "çürüğe bağlı pulpitis",
+       "kanit": [
+        {
+         "ifade": "Spontan ve sürekli ağrılar pulpitis ağrılarını taklit etmesine rağmen çürük ve periodontal hastalık yoktur.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/BÖLÜM 19 Kemoterapi.pdf, s.4",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Akut süpuratif pulpitis; yüksek faradik akıma cevap verir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/ORAL DİAGNOZ-2.ppt, s.32",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Akut seröz pulpitis; minimal faradik akıma cevap verir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/ORAL DİAGNOZ-2.ppt, s.32",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Kronik ülseratif pulpitis; yüksek faradik akıma cevap verir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/ORAL DİAGNOZ-2.ppt, s.32",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "irreversibl pulpitis — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Spontan ağrılı nontravmatik pulpitisli daimi dişlerde kök kanal tedavisi tek olası biyolojik tedavi değildir; uygun seçilmiş olgularda tam pulpotomi de değerlendirilebilir.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPOTOMY_VS_RCT_SPONTANEOUS_PAIN_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Tedavi seçimi pulpa ekspozu, klinik semptomlar, restorabilite, kanama kontrolü, asepsi ve kalıcı koronal sızdırmazlık ile birlikte yapılmalıdır.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_VPT_NONSPONTANEOUS_PAIN_SYSTEMATIC_REVIEW_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Test sonucu tedavi olasılıklarını günceller; kesin karar diğer bulgularla birlikte verilir.",
+         "detay": "",
+         "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPITIS_DIAGNOSIS_SYSTEMATIC_REVIEW_2023.md",
+         "uzmanlik": "endodontics",
+         "tur": "guideline_note"
+        },
+        {
+         "ifade": "Komplike olmayan kuron kırığında mümkün olan en kısa sürede açık dentin tübülleri kapatılmalı ve geride kalan dentin 0.5 mm'den kalınsa diş doğrudan restore edilebilirken, 0.5 mm'den ince ise kalsiyum hidroksit üzerine restorasyon yapılmalıdır.",
+         "detay": "Kırık parça yoksa, reataşman mümkün değilse ve kompozit restorasyon için yeterli süre yoksa tübüller geçici olarak kapatılmalıdır; böylece bakterilerin girişi engellenerek ağrı ve pulpitis gelişimi engellenir. Tedavi seçenekleri mölleme, reataşman ve direk kompozit restorasyondur.",
+         "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.6",
+         "uzmanlik": "endodontics",
+         "tur": "decision_rule"
+        }
+       ]
+      },
+      {
+       "bolum": "akut apikal periodontit — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Akut apikal periodontitiste rol alabilirler",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.50",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "AKUT APİKAL PERİODONTİTİS",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.40",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "akut inflamasyonun tetiklenmesi",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.43",
+         "uzmanlik": "endodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Kök ucu etrafındaki periodontal membranın akut iltihabıdır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Oral/Fatma hoca/1.Çenelerin iltihabi Hastalıkları.pdf, s.55",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Kullandığı ilaçlar sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf, s.105",
+       "kanit": "Kök kanal tedavisi endikedir"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+       "kanit": "Etkilenen dişte pulpitis ve buna bağlı klinik semptomlar gelişebilir."
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/01-Dental Travmalar.pdf, s.87",
+       "kanit": "sağlıklı o Hiperplastik pulpitis"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.54",
+       "kanit": "Apse oluşumuyla birlikte akut apikal periodontitis"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.34",
+       "kanit": "Periapikal kist endodontik tedavi ile iyileşir mi!!!"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.58",
+       "kanit": "Kronik apikal periodontitis"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.19",
+       "kanit": "Bu nedenle koronal parçanın endodontik tedavisi sadece apikal parçada periapikal patoloji görülmesi durumunda endikedir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/BÖLÜM 19 Kemoterapi.pdf, s.4",
+       "kanit": "Spontan ve sürekli ağrılar pulpitis ağrılarını taklit etmesine rağmen çürük ve periodontal hastalık yoktur."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/ORAL DİAGNOZ-2.ppt, s.32",
+       "kanit": "Akut süpuratif pulpitis; yüksek faradik akıma cevap verir."
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPOTOMY_VS_RCT_SPONTANEOUS_PAIN_2023.md",
+       "kanit": "Spontan ağrılı nontravmatik pulpitisli daimi dişlerde kök kanal tedavisi tek olası biyolojik tedavi değildir; uygun seçilmiş olgularda tam p"
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_VPT_NONSPONTANEOUS_PAIN_SYSTEMATIC_REVIEW_2023.md",
+       "kanit": "Tedavi seçimi pulpa ekspozu, klinik semptomlar, restorabilite, kanama kontrolü, asepsi ve kalıcı koronal sızdırmazlık ile birlikte yapılmalı"
+      },
+      {
+       "kaynak": "dental_rag/knowledge_base/endodontics/ESE_PULPITIS_DIAGNOSIS_SYSTEMATIC_REVIEW_2023.md",
+       "kanit": "Test sonucu tedavi olasılıklarını günceller; kesin karar diğer bulgularla birlikte verilir."
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf, s.6",
+       "kanit": "Komplike olmayan kuron kırığında mümkün olan en kısa sürede açık dentin tübülleri kapatılmalı ve geride kalan dentin 0.5 mm'den kalınsa diş "
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.50",
+       "kanit": "Akut apikal periodontitiste rol alabilirler"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.40",
+       "kanit": "AKUT APİKAL PERİODONTİTİS"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf, s.43",
+       "kanit": "akut inflamasyonun tetiklenmesi"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Oral/Fatma hoca/1.Çenelerin iltihabi Hastalıkları.pdf, s.55",
+       "kanit": "Kök ucu etrafındaki periodontal membranın akut iltihabıdır."
+      }
+     ],
+     "birim_sayisi": 24
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "irreversibl pulpitis",
+     "akut apikal periodontit",
+     "periapikal abse",
+     "çürüğe bağlı pulpitis"
+    ],
+    "riskler": [],
+    "anamnez_alanı": 2
+   }
+  },
+  {
+   "id": "C2",
+   "tip": "vaka",
+   "soru": "Hastamın dişetleri fırçalarken kanıyor, iki aydır süren ağız kokusu var, diş taşları belirgin. Nasıl bir plan yapayım?",
+   "motor": {
+    "tip": "VAKA_ANLATIMI",
+    "soru": "Hastamın dişetleri fırçalarken kanıyor, iki aydır süren ağız kokusu var, diş taşları belirgin. Nasıl bir plan yapayım?",
+    "vaka": true,
+    "uzmanlik": "periodontology",
+    "birim_sayisi": 8,
+    "yanit": {
+     "query": "Hastamın dişetleri fırçalarken kanıyor, iki aydır süren ağız kokusu var, diş taşları belirgin. Nasıl bir plan yapayım?",
+     "anlama": {
+      "tip": "VAKA_ANLATIMI",
+      "belirtiler": [
+       "diseti_kanamasi",
+       "agiz_kokusu",
+       "dis_tasi"
+      ],
+      "belirti_metinleri": [
+       "fircalarken kaniyor",
+       "agiz kokusu",
+       "dis taslari"
+      ],
+      "uzmanlik_sinyali": {
+       "periodontology": 1.605,
+       "oral_diagnosis_radiology": 0.681,
+       "surgical_disease": 0.1,
+       "pedodontics": 0.189,
+       "prosthodontics": 0.057,
+       "pharmacology": 0.097,
+       "restorative": 0.039
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "kronik periodontit"
+      ],
+      "tip_gerekceleri": [
+       "vaka anlatımı:  + belirti (diseti_kanamasi, agiz_kokusu, dis_tasi)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "dişeti kanaması, ağız kokusu (halitozis), diş taşı"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "kullandığı ilaçlar",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "kronik periodontit",
+       "kanit": [
+        {
+         "ifade": "PERIO-KVH: Periodontit ile aterosklerotik kardiyovasküler hastalık arasında epidemiyolojik ilişki vardır; periodontal tedavi sistemik inflamasyon belirteçlerini azaltır.",
+         "detay": "İddia: Periodontit ile aterosklerotik kardiyovasküler hastalık arasında epidemiyolojik ilişki vardır; periodontal tedavi sistemik inflamasyon belirteçlerini azaltır. | Okuma derinliği: özet okundu | Atıflar: Journal of clinical periodontology 2013;40 Suppl 14:S24-9 — PMID 23627332",
+         "kaynak": "literadent.com/hastalik-kaynaklar",
+         "uzmanlik": "periodontology",
+         "tur": "reference"
+        },
+        {
+         "ifade": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.2",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Gingivitis veya periodontitis teşhisi konmuş hastalar",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.5",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "kronik periodontit — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Kronik olarak iltihablı perikoronitisler ANUG için muhtemel bölgeler oluşturabilirler.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf, s.17",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Daha kapsamlı periodontal tedavi akut semptomlar geçinceye kadar ertelenmelidir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf, s.14",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Hastalığın kronik niteliği ve kişisel bakımın rolü açık bir şekilde anlatılmalıdır.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.13",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Tedavi; AHG çoğunlukla cocuklarda olur.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf, s.14",
+         "uzmanlik": "periodontology",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Kullandığı ilaçlar sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "literadent.com/hastalik-kaynaklar",
+       "kanit": "PERIO-KVH: Periodontit ile aterosklerotik kardiyovasküler hastalık arasında epidemiyolojik ilişki vardır; periodontal tedavi sistemik inflam"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.2",
+       "kanit": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.9",
+       "kanit": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx, s.5",
+       "kanit": "Gingivitis veya periodontitis teşhisi konmuş hastalar"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf, s.17",
+       "kanit": "Kronik olarak iltihablı perikoronitisler ANUG için muhtemel bölgeler oluşturabilirler."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf, s.14",
+       "kanit": "Daha kapsamlı periodontal tedavi akut semptomlar geçinceye kadar ertelenmelidir."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf, s.13",
+       "kanit": "Hastalığın kronik niteliği ve kişisel bakımın rolü açık bir şekilde anlatılmalıdır."
+      }
+     ],
+     "birim_sayisi": 8
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "kronik periodontit"
+    ],
+    "riskler": [],
+    "anamnez_alanı": 1
+   }
+  },
+  {
+   "id": "C3",
+   "tip": "vaka",
+   "soru": "Otuz yaşında kadın hasta, hamileliğinin ikinci trimesterinde, alt sol azısında derin çürük var, ısırdığında hassasiyet tarif ediyor. Tedavi planı nasıl olmalı?",
+   "motor": {
+    "tip": "VAKA_ANLATIMI",
+    "soru": "Otuz yaşında kadın hasta, hamileliğinin ikinci trimesterinde, alt sol azısında derin çürük var, ısırdığında hassasiyet tarif ediyor. Tedavi planı nasıl olmalı?",
+    "vaka": true,
+    "uzmanlik": "pedodontics",
+    "birim_sayisi": 8,
+    "yanit": {
+     "query": "Otuz yaşında kadın hasta, hamileliğinin ikinci trimesterinde, alt sol azısında derin çürük var, ısırdığında hassasiyet tarif ediyor. Tedavi planı nasıl olmalı?",
+     "anlama": {
+      "tip": "VAKA_ANLATIMI",
+      "belirtiler": [
+       "isirma_agrisi",
+       "curuk"
+      ],
+      "belirti_metinleri": [
+       "isirdiginda hassas",
+       "curuk var"
+      ],
+      "uzmanlik_sinyali": {
+       "oral_diagnosis_radiology": 0.34,
+       "pedodontics": 0.626,
+       "periodontology": 0.138,
+       "restorative": 0.447,
+       "public_health": 0.081,
+       "endodontics": 0.047
+      },
+      "sure": null,
+      "yas": "Otuz yaşında",
+      "konum": null,
+      "ilaclar": [],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": true,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "çürüğe bağlı pulpitis"
+      ],
+      "tip_gerekceleri": [
+       "vaka anlatımı: Otuz yaşında yaş + belirti (isirma_agrisi, curuk)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "ısırmada ağrı (perküsyon hassasiyeti), çürük (karies)"
+      },
+      {
+       "alan": "yaş",
+       "değer": "Otuz yaşında"
+      },
+      {
+       "alan": "gebelik/emzirme",
+       "değer": "bildirildi"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "kullandığı ilaçlar",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "çürüğe bağlı pulpitis",
+       "kanit": [
+        {
+         "ifade": "dişlerinde non vital pulpa tedavisi",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.54",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Reversible pulpitis tanısı koyulan dişlerdeki pulpa inflamasyonu geri dönüşümlüdür ve bu dişlere vital pulpa tedavileri uygulanır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Pedo/Periş hoca/1.Genc Daimi Dislerde Endodontik Tedaviler (1.vize sonrası).pdf, s.11",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "dentin depozisyonu ile sonuçlanmaktadır.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.6",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "için derin çürük dentinin kaldırılmadığı reversibl pulpitisli dişlerde uygulanır.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.6",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "çürüğe bağlı pulpitis — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Örneğin; yatarken ağrının artması pulpal hipereminin, yemek yemeyle başlayan bir ağrı reversible pulpitis, derin çürük veya gıda gömülmesine bağlı olabilir.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Pedodonti/Sera Hoca/ÇOCUKLARDA ANAMNEZ, MUAYENE VE TEDAVİ PLANLAMASI SON 2026.pdf, s.31",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": " Perforasyonun yeri: Okluzal perforasyonlarda tedavi daha başarılıdır.",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.25",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Apeksi kapanmamış genç sürekli dişlerde pulpanın sağlık durumuna bağlı olarak uygulanan tedavi yaklaşımları: apeksogenesis ve apeksifikasyondur.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Pedo/Periş hoca/1.Genc Daimi Dislerde Endodontik Tedaviler (1.vize sonrası).pdf, s.68",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Eğer süt dişlerinde meydana gelen çürük lezyonlarına bağlı diş çekimlerinde bölgede çürüğe bağlı meydana gelen plak birikimi gingivite sebep olabilir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Pedo/Aybike hoca/çocuklarda periodontal hastalık(1.vize sonrası).pdf, s.22",
+         "uzmanlik": "pedodontics",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [
+      {
+       "risk": "Gebelik × görüntüleme/ilaç",
+       "aciklama": "Gebelik bildirimi + görüntüleme/tedavi planı: tıbbi gereklilik ve güvenlik kontrolü gerektirir."
+      }
+     ],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Kullandığı ilaçlar sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.54",
+       "kanit": "dişlerinde non vital pulpa tedavisi"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Pedo/Periş hoca/1.Genc Daimi Dislerde Endodontik Tedaviler (1.vize sonrası).pdf, s.11",
+       "kanit": "Reversible pulpitis tanısı koyulan dişlerdeki pulpa inflamasyonu geri dönüşümlüdür ve bu dişlere vital pulpa tedavileri uygulanır."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.6",
+       "kanit": "dentin depozisyonu ile sonuçlanmaktadır."
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Pedodonti/Sera Hoca/ÇOCUKLARDA ANAMNEZ, MUAYENE VE TEDAVİ PLANLAMASI SON 2026.pdf, s.31",
+       "kanit": "Örneğin; yatarken ağrının artması pulpal hipereminin, yemek yemeyle başlayan bir ağrı reversible pulpitis, derin çürük veya gıda gömülmesine"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Pedodonti/Periş Hoca/02-Süt dişlerinde endodontik tedaviler.pdf, s.25",
+       "kanit": " Perforasyonun yeri: Okluzal perforasyonlarda tedavi daha başarılıdır."
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Pedo/Periş hoca/1.Genc Daimi Dislerde Endodontik Tedaviler (1.vize sonrası).pdf, s.68",
+       "kanit": "Apeksi kapanmamış genç sürekli dişlerde pulpanın sağlık durumuna bağlı olarak uygulanan tedavi yaklaşımları: apeksogenesis ve apeksifikasyon"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Pedo/Aybike hoca/çocuklarda periodontal hastalık(1.vize sonrası).pdf, s.22",
+       "kanit": "Eğer süt dişlerinde meydana gelen çürük lezyonlarına bağlı diş çekimlerinde bölgede çürüğe bağlı meydana gelen plak birikimi gingivite sebep"
+      }
+     ],
+     "birim_sayisi": 8
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "çürüğe bağlı pulpitis"
+    ],
+    "riskler": [
+     "Gebelik × görüntüleme/ilaç"
+    ],
+    "anamnez_alanı": 3
+   }
+  },
+  {
+   "id": "C4",
+   "tip": "vaka",
+   "soru": "Hastam dün dişini çektirdi, bu gece kanama başladı ve ağrı arttı, ağzında tatlı koku var. Şu an bana telefonla ulaştı, ne tavsiye ederim?",
+   "motor": {
+    "tip": "VAKA_ANLATIMI",
+    "soru": "Hastam dün dişini çektirdi, bu gece kanama başladı ve ağrı arttı, ağzında tatlı koku var. Şu an bana telefonla ulaştı, ne tavsiye ederim?",
+    "vaka": true,
+    "uzmanlik": "oral_surgery",
+    "birim_sayisi": 16,
+    "yanit": {
+     "query": "Hastam dün dişini çektirdi, bu gece kanama başladı ve ağrı arttı, ağzında tatlı koku var. Şu an bana telefonla ulaştı, ne tavsiye ederim?",
+     "anlama": {
+      "tip": "VAKA_ANLATIMI",
+      "belirtiler": [
+       "cekim_sonrasi_kanama",
+       "kuru_soket"
+      ],
+      "belirti_metinleri": [
+       "kanama basladi",
+       "tatli koku"
+      ],
+      "uzmanlik_sinyali": {
+       "oral_surgery": 1.15,
+       "pedodontics": 0.081,
+       "oral_diagnosis_radiology": 0.616,
+       "periodontology": 0.027,
+       "pharmacology": 0.062
+      },
+      "sure": null,
+      "yas": null,
+      "konum": null,
+      "ilaclar": [],
+      "dozlar": [],
+      "alerji": false,
+      "gebelik": false,
+      "olumsuzlama": false,
+      "korku": false,
+      "tani_adaylari": [
+       "alveolit / kuru soket",
+       "çekim sonrası kanama"
+      ],
+      "tip_gerekceleri": [
+       "vaka anlatımı:  + belirti (cekim_sonrasi_kanama, kuru_soket)"
+      ]
+     },
+     "anamnez_kartlari": [
+      {
+       "alan": "ana şikayet",
+       "değer": "çekim sonrası kanama, kuru soket/alveolit şüphesi"
+      }
+     ],
+     "eksik_anamnez": [
+      "tıbbi öykü",
+      "kullandığı ilaçlar",
+      "alerji durumu",
+      "diş hekimliği öyküsü",
+      "aile öyküsü",
+      "ağız alışkanlıkları"
+     ],
+     "tani_adaylari": [
+      {
+       "ad": "alveolit / kuru soket",
+       "kanit": [
+        {
+         "ifade": "İlk başta azalan ancak üçüncü veya dördüncü günde artmaya başlayan ameliyat sonrası ağrı, şişlik veya diğer semptomlar, enfeksiyon belirtileri eşlik etmese muhtemelen bir kuru soket (alveolit) belirtisidir.",
+         "detay": "Bu problem genellikle daha alt molar yuvalarla sınırlıdır ve bir enfeksiyonu temsil etmez. Sorunun üstesinden gelmek kolaydır, alveolit tedavisi yapılır ancak hastanın birkaç kez ofise gelmesi gerekebilir.",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.21",
+         "uzmanlik": "oral_surgery",
+         "tur": "decision_rule"
+        },
+        {
+         "ifade": "Bu can sıkıcı sorunun üstesinden gelmek kolaydır,alveolit tedavisi yapılır ancak hastanın birkaç kez ofise gelmesini gerektirebilir",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.21",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Dental Alveolit (Kuru Soket) (dental): 1 kaynak — PMID 36156769 · Cochrane Database Syst Rev 2022; kanıt düzeyi: sistematik derleme / meta-analiz",
+         "detay": "Kaynaklar: PMID 36156769 · Cochrane Database Syst Rev 2022 | Kılavuz iddiaları: AGRI-DOZ-COCUK, AGRI-DOZ-ERISKIN, CÜMLE, PANDAS-PROFILAKSI-YOK, İLAÇ-MODÜLÜ | Madde sayısı: 28 | Kapsam: ✅",
+         "kaynak": "literadent.com/hastalik-kaynaklar",
+         "uzmanlik": "oral_surgery",
+         "tur": "reference"
+        },
+        {
+         "ifade": "Aşırı Duyarlılık Pnömonisi (Ekstrinsik Alerjik Alveolit) (sistemik): 1 kaynak — PMID 39870058 · Respiration 2025; kanıt düzeyi: kılavuz / uzlaşı raporu",
+         "detay": "Kaynaklar: PMID 39870058 · Respiration 2025 | Kılavuz iddiaları: CÜMLE, GENEL-PROFILAKSI-GEREKMEZ | Madde sayısı: 22 | Kapsam: ✅",
+         "kaynak": "literadent.com/hastalik-kaynaklar",
+         "uzmanlik": "oral_surgery",
+         "tur": "reference"
+        }
+       ]
+      },
+      {
+       "ad": "çekim sonrası kanama",
+       "kanit": [
+        {
+         "ifade": "Hasta ağzı açmadan gazlı bezi yerinde tutmalıdır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "(B) Büyük veya yanlış yerleştirilmiş bir gazlı bez paketi",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Normal çaydaki tanik asit, yerel bir vazokonstriktör görevi görür.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Bir ekstraksiyon tamamlandıktan sonra, postoperatif kanamayı kontrol etmek için ilk manevra, katlanmış bir gazlı bezin doğrudan yuvanın üzerine yerleştirilmesidir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "tedavi": [
+      {
+       "bolum": "alveolit / kuru soket — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "İlk başta azalan, ancak üçüncü veya dördüncü günde artmaya başlayan ameliyat sonrası ağrı, şişlik veya diğer enfeksiyon belirtileri eşlik etmese de, muhtemelen bir kuru soket belirtisidir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.21",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Maksiller sinüse veya inferior alveoler kanala komşu, maksimum 3 mm boyutlu ve daha önce enfekte olmamış küçük bir kök parçasının çıkarılmaması önerilir.",
+         "detay": "Genel kural olarak işlem sırasında yumuşak ve sert dokulara aşırı zarar verilebileceği düşünülüyorsa parça bırakılabilir. Kırık kök parçaları mutlaka takip edilmelidir; parça sinüse veya mandibular kanala yakınsa soket içinde alet kullanılmamalı, bukkalden kemik kaldırılması tercih edilmeli, daha az",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf, s.52",
+         "uzmanlik": "oral_surgery",
+         "tur": "decision_rule"
+        },
+        {
+         "ifade": "Diş çekimi esnasında meydana gelen kök kırığını çıkarmaya çalışırken hatalı kuvvet uygulamaya bağlı gelişen oroantral açıklık görüntüsü",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.40",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Eğer osteomyelit diş çekimini takiben başlamışsa hastalığın ilk belirtisi, kemik tahribatı ve soketin etrafındaki radyopakt çizginin kaybolmasıdır (kuru soket ).",
+         "detay": "",
+         "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/BÖLÜM 21 Klinik Muayene Yöntemleri.doc",
+         "uzmanlik": "oral_diagnosis_radiology",
+         "tur": "note_section"
+        }
+       ]
+      },
+      {
+       "bolum": "çekim sonrası kanama — tedavi/karar birimleri",
+       "birim": [
+        {
+         "ifade": "Bu genellikle diş hekimleri aleyhine açılan yanlış tedavi davalarının en yaygın",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.54",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Postoperatif Sekelin Kontrolü 1.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.2",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "nasıl tedavi edileceğine dair uygun talimatlar verilmelidir.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.2",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        },
+        {
+         "ifade": "Kanama hafif bir sızıntıdan fazlaysa, hastaya katlanmış bir gazlı bezi doğrudan ekstraksiyon alanına nasıl tekrar uygulayacağı anlatılmalıdır.",
+         "detay": "",
+         "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+         "uzmanlik": "oral_surgery",
+         "tur": "note_section"
+        }
+       ]
+      }
+     ],
+     "riskler": [],
+     "netlestirme": [
+      "Tıbbi öykü sorgulanmalı.",
+      "Kullandığı ilaçlar sorgulanmalı.",
+      "Alerji durumu sorgulanmalı.",
+      "Diş hekimliği öyküsü sorgulanmalı.",
+      "Aile öyküsü sorgulanmalı.",
+      "Ağız alışkanlıkları sorgulanmalı."
+     ],
+     "kaynaklar": [
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.21",
+       "kanit": "İlk başta azalan ancak üçüncü veya dördüncü günde artmaya başlayan ameliyat sonrası ağrı, şişlik veya diğer semptomlar, enfeksiyon belirtile"
+      },
+      {
+       "kaynak": "literadent.com/hastalik-kaynaklar",
+       "kanit": "Dental Alveolit (Kuru Soket) (dental): 1 kaynak — PMID 36156769 · Cochrane Database Syst Rev 2022; kanıt düzeyi: sistematik derleme / meta-a"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.4",
+       "kanit": "Hasta ağzı açmadan gazlı bezi yerinde tutmalıdır."
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf, s.52",
+       "kanit": "Maksiller sinüse veya inferior alveoler kanala komşu, maksimum 3 mm boyutlu ve daha önce enfekte olmamış küçük bir kök parçasının çıkarılmam"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.40",
+       "kanit": "Diş çekimi esnasında meydana gelen kök kırığını çıkarmaya çalışırken hatalı kuvvet uygulamaya bağlı gelişen oroantral açıklık görüntüsü"
+      },
+      {
+       "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/BÖLÜM 21 Klinik Muayene Yöntemleri.doc",
+       "kanit": "Eğer osteomyelit diş çekimini takiben başlamışsa hastalığın ilk belirtisi, kemik tahribatı ve soketin etrafındaki radyopakt çizginin kaybolm"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.54",
+       "kanit": "Bu genellikle diş hekimleri aleyhine açılan yanlış tedavi davalarının en yaygın"
+      },
+      {
+       "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf, s.2",
+       "kanit": "Postoperatif Sekelin Kontrolü 1."
+      }
+     ],
+     "birim_sayisi": 16
+    }
+   },
+   "degerlendirme": {
+    "karar": "dogru",
+    "tanı_adayları": [
+     "alveolit / kuru soket",
+     "çekim sonrası kanama"
+    ],
+    "riskler": [],
+    "anamnez_alanı": 1
+   }
+  }
+ ],
+ "ogrenmeler": [
+  {
+   "terim": "apikal",
+   "uzmanlik": "endodontics",
+   "kanit_sayisi": 164,
+   "tasiyan_uzmanliklar": {
+    "endodontics": 164,
+    "pedodontics": 39,
+    "periodontology": 39,
+    "oral_diagnosis_radiology": 32,
+    "orthodontics": 13,
+    "oral_surgery": 12,
+    "prosthodontics": 9,
+    "surgical_disease": 3,
+    "restorative": 2,
+    "oral_pathology": 1,
+    "general": 1
+   }
+  },
+  {
+   "terim": "artikain",
+   "uzmanlik": "pharmacology",
+   "kanit_sayisi": 8,
+   "tasiyan_uzmanliklar": {
+    "pharmacology": 8,
+    "pedodontics": 2,
+    "dental_anesthesiology": 1,
+    "oral_surgery": 1,
+    "general": 1
+   }
+  }
+ ],
+ "tekrar_sonuclari": [
+  {
+   "id": "B1",
+   "soru": "Apikal periodontit nedir, tedavisi nasıl olur?",
+   "önce": "periodontology",
+   "sonra": "endodontics",
+   "sonra_birim": 6,
+   "sonra_örnek": [
+    {
+     "ifade": "Kök kanal tedavisi sonrası yeniden apikal periodontitis gelişen dişlerin kök kanalları incelendiğinde, kanallarda biyofilmler sıklıkla gözlenir, oysa iyileşmiş dişlerin kök",
+     "kaynak": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/2-Endodontik mikrobiyoloji(1.vize sonrası).pdf",
+     "sayfa": 11
+    },
+    {
+     "ifade": "Nasıl oluşur Nasıl büyür",
+     "kaynak": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf",
+     "sayfa": 73
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "soru": "Artikainin maksimum dozu kaç miligramdır?",
+   "önce": "oral_surgery",
+   "sonra": "pharmacology",
+   "sonra_birim": 6,
+   "sonra_örnek": [
+    {
+     "ifade": "Lokal Anestezi: Adrenalin içeren anestezikler hipertansiyonu daha da tetikleyebileceği için dikkatli (maksimum 2 karpül) kullanılmalı veya adrenalinsiz (Mepivakain %3) tercih edilmelidir.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/KAN VE KAN YAPICI ORGANLARI ETKİLEYEN İLAÇLAR.pdf",
+     "sayfa": 13
+    },
+    {
+     "ifade": "Ders: Ondansetron kullanan veya aritmi riski olan hastalarda epinefrinsiz anestezik (Mepivakain %3) tercih edilmeli veya epinefrin dozu kısıtlanmalıdır.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+     "sayfa": 94
+    }
+   ]
+  }
+ ],
+ "defter_ozeti": {
+  "kayitli_cevap": 12,
+  "kararlar": {
+   "dogru": 10,
+   "yanlis": 2,
+   "zayif": 0,
+   "bos": 0
+  },
+  "ogrenilen_esleme": 2,
+  "eslemeler": {
+   "apikal": {
+    "uzmanlik": "endodontics",
+    "kaynak": "depoda 164 birim taşıyor (oy: endodontics:164, pedodontics:39, periodontology:39)",
+    "ogrenilme": "2027-01-01T14:33:53Z"
+   },
+   "artikain": {
+    "uzmanlik": "pharmacology",
+    "kaynak": "depoda 8 birim taşıyor (oy: pharmacology:8, pedodontics:2, dental_anesthesiology:1)",
+    "ogrenilme": "2027-01-01T14:33:57Z"
+   }
+  }
+ }
+}
