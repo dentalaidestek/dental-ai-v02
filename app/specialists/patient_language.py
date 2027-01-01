@@ -48,10 +48,11 @@ PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]
     (("gece uykumdan", "uykumdan uyandırıyor", "gece ağrısıyla", "geçmeyen ağrı",
       "kendi kendine ağrıyor", "kendiliğinden ağrıyor"),
      {"endodontics": 2.0}, ("spontan ağrı", "irreversible pulpitis")),
-    # — restoratif: dolgu anlatımları (B2: 'kırık dolgu'→restorative yoktu) —
+    # — restoratif: dolgu anlatımları (B2: 'kırık dolgu'→restorative yoktu;
+    #    Tur3-4/4: 'dolgu yaptırdıktan sonra' sonekleri TS0025 için eklendi) —
     (("dolgu kırıl", "dolgam kırıl", "dolgu düştü", "dolgum düştü", "dolga kırıl",
       "dolga düştü", "dolgam düştü", "dolgunun bir kısmı", "kısmı kırıldı",
-      "eski bir dolgu"),
+      "eski bir dolgu", "dolgu yaptırd", "dolgu sonrası", "dolgu yaptırınca"),
      {"restorative": 3.0}, ("kırık restorasyon", "restorasyon tamiri")),
     # — oral cerrahi: çekim sonrası (B9: kuru soket birimi retrieval'a düşmüyordu) —
     (("kuru soket", "kuru soketim",),
@@ -107,6 +108,103 @@ PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]
     # — protetik (T17'yi perçinler) —
     (("protezim oynuyor", "protez düşüyor", "takma diş oynuyor"),
      {"prosthodontics": 2.5}, ("tam protez stabilizasyon", "protez retansiyon")),
+
+    # ============================================================
+    # TUR 3 (4/4) — 20 yeni kalıp ailesi. Kaynak: ÖLÇÜM (2027-01-02,
+    # scripts/analiz_hasta_dili_mayin.py): 734+4445 soruluk gerçekçi setin
+    # standalone sorularında 29 'kalıpsız yanlış yönlendirme' tespit edildi;
+    # aşağıdaki her aile bu yanlışlardan en az birini düzeltir (kanıt
+    # ID'leri yorumlarda; doğrulama turu3_baglama_dogrulama_v2.json).
+    # ============================================================
+    # — protetik: kron/kaplama anlatımları (TS0016/17/18/22 → general/perio idi) —
+    (("kaplama yaptır", "kaplamam", "kaplama dişim", "kaplamanın altı",
+      "geçici kaplam", "kaplama üstünde", "kaplama düş"),
+     {"prosthodontics": 3.0}, ("kron", "sabit protez")),
+    (("post-core", "post core", "post ve core", "kök içi post"),
+     {"prosthodontics": 3.0}, ("post-core", "kron retansiyonu")),
+    (("all-on-four", "all on four", "hepsi dörtte"),
+     {"prosthodontics": 2.5, "implantology": 2.0}, ("all-on-four", "implant destekli protez")),
+    # — ortodonti: plak/tel/aralık anlatımları (TS0037/39/40/41 → occlusion/general) —
+    (("telsiz tedavi", "şeffaf plak", "seffaf plak", "invisalign", "plakla tedavi"),
+     {"orthodontics": 3.0}, ("şeffaf aligner", "ortodontik aparey")),
+    (("tel takınca", "tel takinca", "tel taktırdım", "braket", "tellere takılıyor"),
+     {"orthodontics": 3.0}, ("sabit ortodontik aparey", "braket bakımı")),
+    (("dişleri aralık", "arasında boşluk", "aralık var aralarında", "dişler arasında boşluk"),
+     {"orthodontics": 2.5}, ("diastema", "ortodontik değerlendirme")),
+    # — implantoloji: süre/süreç anlatımları (TS0060/63, TV0129 → oral_surgery/endo) —
+    (("implant ne kadar", "implant kaç gün", "implant ne zaman",
+      "implant vida", "kemige vida", "kemikte vida"),
+     {"implantology": 3.0}, ("implant iyileşme süresi", "osseointegrasyon")),
+    (("yerleştirme torku", "primer stabilite", "tork değeri"),
+     {"implantology": 3.0}, ("implant yerleştirme torku", "primer stabilite")),
+    # — estetik: beyazlatma/lamine anlatımları (TS0069/70/71/72 → general/prosth;
+    #    'cosmetic' uzmanlık anahtarı yok → içeriğin evi restoratif) —
+    (("beyazlatma", "beyazlattım", "beyazlatma şeridi", "ofis tipi beyazlatma",
+      "dişlerim sarı", "rengi sarardı", "rengini açtır"),
+     {"restorative": 3.0}, ("diş beyazlatma", "bleaching")),
+    (("lamine", "laminate", "veneer", "yaprak porselen"),
+     {"restorative": 3.0, "prosthodontics": 2.0}, ("lamine venear", "estetik restorasyon")),
+    # — pedodonti: çocuk/davranış anlatımları (TS0045 → restorative; TS0052 civarı) —
+    (("korkusundan muayene olmuyor", "muayeneye gelmiyor", "koltuğa oturmuyor",
+      "tedaviye ikna edemiyorum"),
+     {"pedodontics": 3.0}, ("davranış yönlendirme", "çocuk tedavi kabulü")),
+    (("çocuğum", "oğlum", "kızım", "süt dişim", "süt dişi düştü"),
+     {"pedodontics": 1.5}, ("pediatrik hasta", "süt dişi")),
+    (("mta", "formokrezol", "süt molar pulpotomi"),
+     {"pedodontics": 3.0}, ("vital pulpa tedavisi çocuk", "pulpotomi")),
+    # — oral patoloji: mukoza lezyonu anlatımları (TS0057/59, TV0120 → prosth/occlusion) —
+    (("dilimde beyaz leke", "dilimde yara", "dilinde beyaz", "yanağımda yara",
+      "yanağımın içi", "ağzımın içinde yara", "damakta beyaz"),
+     {"oral_pathology": 3.0}, ("oral lezyon", "mukozal lezyon")),
+    (("kanser mi olabilirim", "kanser mi bu", "kötü huylu mu", "habis mi"),
+     {"oral_pathology": 3.0}, ("oral kanser taraması",)),
+    (("lichen planus", "oral lichen"),
+     {"oral_pathology": 3.0}, ("oral lichen planus",)),
+    # — tanı/radyoloji: radyasyon kaygısı (TS0053, TV0111 → occlusion).
+    #    Çekim ailesindeki 'çektirme' ile çakışmayı radyoloji kazanır (4.5>3.75);
+    #    TS0053 dersi: 'röntgenİ çektirmek' ek almış hâli de eşleşmeli. —
+    (("röntgen çektirmek", "röntgeni çektirmek", "röntgen çektirdim", "röntgen çektirt",
+      "röntgen zararlı", "film çektirmek", "filmi çektirmek", "radyasyona maruz"),
+     {"oral_diagnosis_radiology": 3.0}, ("radyografik doz", "radyasyon güvenliği")),
+    # — anestezi/farmakoloji: güvenlik anlatımları (TS0050/52, TS0065) —
+    (("lokal anestezik", "anestezikler", "anestezi güvenli", "anestezi zararlı"),
+     {"dental_anesthesiology": 3.0}, ("lokal anestezi güvenliği",)),
+    (("igneden bayılır", "bayılıyorum iğneden", "panik oluyorum", "iğne yüzünden bayıl"),
+     {"dental_anesthesiology": 2.5}, ("vazovagal senkop", "iğne fobisi")),
+    (("antikoagülan", "kan sulandırıcı kullanıyorum", "pıhtılaşma ilacı"),
+     {"pharmacology": 3.0}, ("antikoagülan yönetimi",)),
+    # — acil: dental travma anlatımları (TV0165 → prosthodontics) —
+    (("dişini çarptı", "dişi yerinden", "dişi söküldü", "dişini düşürdü",
+      "dişi kırıldı hemen", "avulse"),
+     {"emergency_first_aid": 3.0}, ("avülsiyon", "dental travma")),
+    # — oklüzyon: sabah kilitlenmesi (TV0161 → general; 'kilitlenmiş' eski kalıp değil) —
+    (("sabahları çenem", "kilitlenmiş", "çenem kilitli", "sabah kilitli"),
+     {"occlusion": 3.0}, ("temporomandibular bozukluk", "sabah kilitlenmesi")),
+    # — genel/hijyen: ağız bakımı anlatımları (TS0067, TV0148 → occlusion).
+    #    'diş ipi' bilinçli DIŞARIDA: dolgu/klinik bağlamlı diş ipi soruları
+    #    restoratif sinyali ezer (TS0025 dersi: hijyen kalıbı klinik bağlamı
+    #    geçmemeli). —
+    (("diş fırçası", "hangi macun", "arayüz fırçası", "fırça seçimi"),
+     {"general_dentistry": 2.5}, ("ağız hijyeni", "plak kontrolü")),
+    (("ağız kokusu", "nefesim kokuyor", "ağızdan koku"),
+     {"general_dentistry": 2.5}, ("halitozis",)),
+    # — implantoloji: çevre hastalık/ileri anlatımlar (kavram grafi hatası:
+    #    'implant çevresi hastalık' → oral_surgery'e gidiyordu; kanıt: eski
+    #    davranış ölçümü 2027-01-02) —
+    (("implant çevresi", "peri-implant", "implantın çevresi", "implant civarı"),
+     {"implantology": 3.0}, ("peri-implantit", "implant bakımı")),
+    # — halk sağlığı: flor (TV0170 → pedodontics). 'flor' anahtar sözcüğü
+    #    pedodontiye 4.8 taşıyordu; SU FLORLAMASI sorusu halk sağlığının
+    #    konusudur — bilinçli 3.5 güçlü sinyal (x1.5=5.25 > 4.8). —
+    (("şebeke suyu", "sudaki flor", "suyundaki flor", "florlama", "florlu su"),
+     {"public_health": 3.5}, ("toplum flor programları",)),
+    # — materyal: amalgam/cıva kaygısı (TV0168 → restorative) —
+    (("amalgam", "cıva", "amalgam dolgunun"),
+     {"dental_materials": 3.0}, ("amalgam materyali", "biyouyumluluk")),
+    # — cerrahi: çekim sonrası çene ağrısı (TS0003: 'dişimi çektirdim' eski kalıpta
+    #    'diş çektirdim' alt dizesi olarak GEÇMİYORDU → surgical_disease'e sapmıştı) —
+    (("çektirdim", "çektirdik", "çektirme", "çene kemiğimde ağrı"),
+     {"oral_surgery": 2.5}, ("ekstraksiyon sonrası", "kuru soket")),
 )
 
 # Kalıplar bir kez katlanır (import sırasında): 'çarpması' → 'carpmasi'.

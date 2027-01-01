@@ -8,6 +8,20 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+import unicodedata
+
+# Türkçe büyük-İ katlama düzeltmesi (2027-01-02): Python casefold 'İ'yi
+# 'i̇' (noktalı i + birleştirme noktası U+0307) yapar; 'İmplant' → 'i̇mplant'
+# ≠ 'implant' — cümle başı büyük-İ sözcükleri konu tetikleyicilerini SESSİZCE
+# kaçırıyordu. Aynı katlama (çğıöşü→cgiosu + birleştirme işareti ayıklama)
+# hem metne hem tetikleyicilere uygulanır; eşleşme davranışı değişmez,
+# yalnızca büyük-İ hatası düzelir.
+_TR_MAP = str.maketrans("çğıöşü", "cgiosu")
+
+
+def _fold_tr(text: str) -> str:
+    folded = " ".join(((text or "")).casefold().split()).translate(_TR_MAP)
+    return "".join(ch for ch in folded if not unicodedata.combining(ch))
 
 # Queries contain only these public clinical concepts, not names or verbatim speech.
 TOPICS = (
@@ -59,6 +73,11 @@ TOPICS += tuple((topic['id'], topic['triggers']) for topic in TOPIC_REGISTRY.val
 TOPIC_LABELS.update({topic['id']: topic['label'] for topic in TOPIC_REGISTRY.values()})
 TOPIC_SEARCHES.update({topic['id']: topic['query'] for topic in TOPIC_REGISTRY.values()})
 
+# Tetikleyiciler bir kez katlanır (import sırasında; TÜM kayıt kaynakları
+# birleştikten SONRA) — satır içi casefold kaldırıldı, büyük-İ düzeltmesi burada.
+_FOLDED_TRIGGERS = tuple(
+    (query, tuple(_fold_tr(t) for t in triggers)) for query, triggers in TOPICS)
+
 _lock = threading.Lock()
 _request_lock = threading.Lock()
 _capacity = threading.BoundedSemaphore(1)
@@ -83,13 +102,38 @@ def _get(utility, params):
     return raw
 
 
+def _patient_language_terms(text):
+    """Hasta dili kalıplarının klinik karşılıkları — motor turu 3 (3/4) bağlama.
+
+    Sesli muayenede hekim hasta anlatımını AKTARIR ('hasta elektrik çarpması
+    gibi ağrı diyor', 'dolgam kırıldı diyor'). Konuşma metni klinik TERİM
+    içermediğinde PubMed konu tetikleyicileri ('nevralji', 'restorasyon
+    tamiri') boşta kalıyordu. Hasta dili katmanının (app.specialists.
+    patient_language) genişletme terimleri tetikleyici eşleşmesine KATILIR;
+    özgün konuşma metnindeki tetikleyiciler AYNI KORUNUR (genişletme yalnızca
+    ek konu getirir, hiçbir konuyu götürmez). Motor paketi yüklenemezse
+    (bağımsız dağıtım) sessizce boş döner — mevcut davranış birebir kalır.
+    """
+    try:
+        from app.specialists import patient_language
+        return [term for term in patient_language.expand_query(text or "")
+                if term and term not in (text or "")]
+    except Exception:
+        return []
+
+
 def selected_topics(text, topics=None):
     allowed = {query for query, _ in TOPICS}
     if topics is not None:
         # A model's validated semantic selection is authoritative, even if empty.
         return list(dict.fromkeys(item['topic'] for item in topics if item.get('topic') in allowed))[:MAX_TOPICS]
-    return list(dict.fromkeys(query for query, triggers in TOPICS
-        if any(t in text.casefold() for t in triggers)))[:MAX_TOPICS]
+    # Tur 3 (3/4): hasta dili kalıpları klinik terimlere açılır ve tetikleyici
+    # eşleşmesi bu genişletilmiş metinde de yapılır (örn. 'dolgam kırıldı'
+    # → 'restorasyon tamiri' → restorative.repair konusu). Katlama ikisi için
+    # de _fold_tr'dir (büyük-İ düzeltmesi).
+    match_text = _fold_tr(str(text or "") + ' ' + ' '.join(_patient_language_terms(text)))
+    return list(dict.fromkeys(query for query, triggers in _FOLDED_TRIGGERS
+        if any(t in match_text for t in triggers)))[:MAX_TOPICS]
 
 
 def retrieve_literature(text, topics=None):
