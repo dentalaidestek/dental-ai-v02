@@ -46,8 +46,16 @@ _TITLE_STRUCTURAL_WORDS = frozenset(
     "sinif ders dersler notlar notu notlari sunum sunumlar vize final cikmis "
     "cinuncu birinci ikinci dorduncu besinci hoca hocaya hocanin aralik odev "
     "tanim tanimlar tanimlandirma girisler kapsaminda hakkinda ile ilgili olarak "
-    "sendrom sendromu sendromlar sendromlari kapsar olusan sebebiyle dogru bilgi".split())
-_TOPIC_TERM_MIN_LEN = 4
+    "sendrom sendromu sendromlar sendromlari kapsar olusan sebebiyle dogru bilgi "
+    # 2027-01-01 anlama-katmani bulgusu: konusma dilinde zaman/zamir/soru ve yas
+    # sozcukleri konu-terimi sinyaline gurultu tasiyordu ('yildir', 'haftada',
+    # 'nelerdir', 'kirk', 'bana', 'tavsiye' -> yanlis uzmanlik). Bunlar sinyal
+    # KURAMAZ; belirti sinyali dental_rag.understanding katmanindan gelir.
+    "yildir yildirdir haftada aydir gundur suren suruyor nelerdir nedir nasil "
+    "hangi neden kimler kadar bana sana tavsiye ederim oneririm "
+    "kirk kirkbes elli otuz yirmi altmis yetmis hasta hastam hastanin "
+    "erkek kadin cocuk tarif ikinci trimester birinci ucuncu".split())
+_TOPIC_TERM_MIN_LEN = 5
 _TOPIC_TERM_MAX_SPECIALTIES = 3
 # Önbellek: (paket kökü, indeks) — kök değişirse (test/SPECIALIST_PACK_ROOT)
 # eski indeks asla kullanılmaz, yeniden kurulur.
@@ -217,6 +225,10 @@ def _disease_name_parts(name: str) -> set[str]:
     'aot' kısaltması parantez içinden ayrı parça olarak çıkar. Tek kelimelik
     parçalar için ≥5 karakter (tamamı büyük harfli kısaltmalarda ≥4); çok
     kelimeli parçalar alt dizi olarak aranır.
+
+    2027-01-01 anlama-katmanı bulgusu: demografik/generic adlar ('erkek',
+    'kadin'...) hastalık dizininden sinyal taşıyordu — tek heceli/tek
+    kelimelik GENERIC parçalar ≥6 karakter şartıyla elenir.
     """
     parts: set[str] = set()
     raw = str(name or "").strip()
@@ -232,7 +244,7 @@ def _disease_name_parts(name: str) -> set[str]:
             if len(folded) >= 9:
                 parts.add(folded)
         elif (len(folded) >= 3 and chunk.isupper() and abbreviation) \
-                or (len(folded) >= 5 or (len(folded) >= 4 and chunk.isupper())):
+                or (len(folded) >= 6 or (len(folded) >= 4 and chunk.isupper())):
             parts.add(folded)
 
     # Parantez içi (kısaltma/eş ad) ayrı parça olarak değerlendirilir; 3 harfli
@@ -355,8 +367,47 @@ def _clinical_router_scores(query: str) -> dict[str, int]:
         return {}
 
 
-def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.0) -> RouteDecision:
-    """Soruyu uzmanlıklara yönlendir. Provider çağrısı yapılmaz."""
+def _learned_aliases() -> dict[str, tuple[str, str]]:
+    """qa_learning ledger'ından öğrenilen ifade→uzmanlık eşlemeleri.
+
+    Ledger evaluation/ai_motor_shadow/learning/routing_aliases.json dosyasında
+    durur; motor her soruda yeniden okur (dosya yoksa boş — sessiz geçer).
+    Bu, YANLIŞ CEVAPLARDAN ÖĞRENEN kapalı döngünün okuma ucudur.
+    """
+    global _ALIAS_CACHE
+    import json as _json
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))), 'evaluation', 'ai_motor_shadow',
+        'learning', 'routing_aliases.json')
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        _ALIAS_CACHE = (None, {})
+        return {}
+    if _ALIAS_CACHE and _ALIAS_CACHE[0] == mtime:
+        return _ALIAS_CACHE[1]
+    try:
+        data = _json.loads(open(path, encoding='utf-8').read())
+        aliases = {k: (v['uzmanlik'], v.get('kaynak', ''))
+                   for k, v in data.get('eslemeler', {}).items()}
+    except (OSError, ValueError, KeyError, TypeError):
+        aliases = {}
+    _ALIAS_CACHE = (mtime, aliases)
+    return aliases
+
+
+_ALIAS_CACHE: tuple[float | None, dict] | None = None
+
+
+def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.0,
+                   symptom_signals: dict[str, float] | None = None) -> RouteDecision:
+    """Soruyu uzmanlıklara yönlendir. Provider çağrısı yapılmaz.
+
+    symptom_signals (opsiyonel): motorun kendi anlama katmanının
+    (dental_rag.understanding) belirti sinyalleri — uzmanlık→ağırlık.
+    Verilirse konu-terimi sinyaliyle aynı kademede birleşir; verilmezse
+    davranış öncekiyle birebir aynıdır (geriye dönük uyumluluk).
+    """
     query = (question or "").strip()
     if not query:
         return RouteDecision("general_dentistry", (RouteTarget(
@@ -385,6 +436,26 @@ def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.
     for specialty, score in _clinical_router_scores(query).items():
         totals[specialty] = totals.get(specialty, 0.0) + score * 0.5
         reasons.setdefault(specialty, []).append("klinik router sinyali")
+
+    # MOTORUN ANLAMA KATMANI (2027-01-01): belirti sinyali — depo verisinden
+    # üretilen symptom_specialty.json üzerinden; sesli muayene ve vaka
+    # girdilerinde 'diş sallanıyor' gibi konuşma dili ifadeleri artık gerçek
+    # uzmanlık sinyali taşır (önce: 'yıldır/cenedeki' gibi parazit terimler).
+    if symptom_signals:
+        for specialty, weight in sorted(symptom_signals.items(),
+                                        key=lambda kv: -kv[1]):
+            if weight < 0.15:
+                continue
+            totals[specialty] = totals.get(specialty, 0.0) + weight * 4.0
+            reasons.setdefault(specialty, []).append(
+                "belirti sinyali (anlama katmanı): %.2f" % weight)
+
+    # ÖĞRENİLEN EŞLEMELER (2027-01-01, qa_learning ledger): yanlış cevaplardan
+    # öğrenilen ifade→uzmanlık düzeltmeleri; en yüksek kademede uygulanır.
+    for needle, (spec, _origin) in _learned_aliases().items():
+        if needle and needle in _fold_ascii(query):
+            totals[spec] = totals.get(spec, 0.0) + 10.0
+            reasons.setdefault(spec, []).append("öğrenilen eşleme: '%s'" % needle)
 
     # Tek kelimelik çok genel sorularda kelime paketleri aşırı tetiklenmesin:
     # birden çok uzmanlık doğal olarak daha yüksek skor alır.
