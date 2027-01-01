@@ -419,17 +419,38 @@ def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
         from app.specialists import knowledge_pack, routing
         knowledge_pack.ensure_loaded()
         decision = routing.route_question(topic)
-        specialty = decision.primary if (decision and decision.primary) else 'general'
-        # çoklu sorgu: konu ASIL sinyal; türev sorgular bağlam bütçesini genişletir
-        items = knowledge_pack.retrieve_multi(
-            specialty, [topic, f"{topic} belirtileri", f"{topic} tedavisi"], top_k=20)
+        primary = decision.primary if (decision and decision.primary) else 'general'
+        # İlk iki hedef uzmanlığın havuzları birleşir: yönlendirme tek uzmanlığa
+        # saparsa (ör. 'diş eti kanaması' -> surgical_disease) doğru dalın
+        # içeriği (periodontology) yine taslağa girer.
+        specialties = [primary]
+        for target in (getattr(decision, 'targets', None) or [])[1:2]:
+            if getattr(target, 'specialty', None) and target.specialty != primary:
+                specialties.append(target.specialty)
+        items = []
+        for spec in specialties[:2]:
+            try:
+                items.extend(knowledge_pack.retrieve_multi(
+                    spec, [topic, f"{topic} belirtileri", f"{topic} tedavisi"], top_k=14))
+            except Exception:
+                continue
     except Exception:
         return None
+    # Konu örtüşme filtresi: konunun anlamlı token'larıyla ortak sözcüğü
+    # olmayan birim taslağa girmez (sistemik sapmayı keser).
+    items_raw = list(items)
+    import re as _re_top
+    topic_tokens = {t for t in _re_top.findall(r'[a-zçğıöşü0-9]+', topic.casefold())
+                    if len(t) >= 4}
+
+    def _overlap(statement):
+        folded = statement.casefold()
+        return sum(1 for token in topic_tokens if token in folded)
     # Bibliyografik-tek, garantili iddialı VE SINAV SORUSU birimler taslağa girmez.
     banned = ('garantili', '%100 sonuç', 'kesinlikle iyileş')
     question_like = ('hangisi', 'aşağıdakilerden', 'aşağıdaki', 'doğru mu', 'yanlış mı')
 
-    def _usable(item):
+    def _usable(item, strict=True):
         statement = ' '.join(((item.statement or '').strip()).split())
         if not getattr(item, 'clinical_use', True):
             return False
@@ -438,16 +459,38 @@ def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
         lowered = statement.lower()
         if statement.endswith('?') or any(word in lowered for word in banned + question_like):
             return False
-        # yarıda kesik cümle (sonunda nokta yok) taslağa girmez
-        if not statement[0].isupper() or not statement.rstrip('"\')').endswith(('.', ':', '!', ';')):
-            return False
-        # bozuk kodlama adayı: iki+ tek harfli token ('de', 'i', 'ş' kopukları)
-        singles = [t for t in statement.split() if len(t.strip('.,;:')) == 1]
-        if len(singles) >= 2:
-            return False
+        if strict:
+            # yarıda kesik cümle (sonunda nokta yok) taslağa girmez
+            if not statement[0].isupper() or not statement.rstrip('"\')').endswith(('.', ':', '!', ';')):
+                return False
+            # bozuk kodlama adayı: iki+ tek harfli token ('de', 'i', 'ş' kopukları)
+            singles = [t for t in statement.split() if len(t.strip('.,;:')) == 1]
+            if len(singles) >= 2:
+                return False
         return True
 
-    items = [item for item in items if _usable(item)][:14]
+    min_overlap = 1 if topic_tokens else 0
+    items = [item for item in items if _usable(item)
+             and _overlap(item.statement or '') >= min_overlap]
+    if len(items) < 6:
+        # ince havuz yedeği: nokta/sayı filtresi gevşer, örtüşme kalır
+        extra = [item for item in items_raw if _usable(item, strict=False)
+                 and _overlap(item.statement or '') >= min_overlap
+                 and item not in items]
+        items.extend(extra[:8])
+    # örtüşme sayısına göre sırala (çok ortak sözcüklü birim öne), kararlı sıra
+    items.sort(key=lambda item: -_overlap(item.statement or ''))
+    # yinelenen ifadeleri ayıkla (iki havuzdan gelen aynı cümleler)
+    _seen_statements: list[str] = []
+
+    def _fresh(item):
+        key = ' '.join(((item.statement or '').strip()).split())[:160]
+        if key in _seen_statements:
+            return False
+        _seen_statements.append(key)
+        return True
+
+    items = [item for item in items if _fresh(item)][:14]
     if not items:
         return None
 
@@ -456,6 +499,7 @@ def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
     def _statement(item):
         text = ' '.join(((item.statement or '').strip()).split())
         text = _re.sub(r'^[^A-Za-zÇĞİÖŞÜçğıöşü]+', '', text)
+        text = _re.sub(r'^[A-E]\)\s*', '', text)   # sınav seçenek harfi kalıntısı
         if len(text) > 400:  # kelime sınırında kes (yarım kelime kalmasın)
             cut = text[:400].rsplit(' ', 1)[0]
             text = cut.rstrip('.,;:') + '.'
@@ -468,7 +512,9 @@ def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
         raw = _re.sub(r'^[\s\-–0-9.]+', '', raw).strip()
         raw = ' '.join(raw.split())
         letters = [ch for ch in raw if ch.isalpha()]
-        if len(raw) < 5 or len(letters) < max(4, len(raw) // 2):
+        # rakam kalıntısı veya harf oranı düşük başlık dosya adı artığıdır → konu başlığına düş
+        if (len(raw) < 5 or len(letters) < max(4, len(raw) // 2)
+                or any(ch.isdigit() for ch in raw)):
             return None
         return raw[:70]
 
