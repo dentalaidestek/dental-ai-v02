@@ -1,0 +1,795 @@
+[
+ {
+  "qid": "T2-S01",
+  "kategori": "sesli_dialog",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "periodontology",
+   "orthodontics"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "orthodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Pulpit sorusu periodontolojiye gitti; endodontics hedeflerde bile yok. Endo notlarında biyofilm içeriği var ama semptom diliyle eşleşmiyor."
+ },
+ {
+  "qid": "T2-S02",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_surgery",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "oral_surgery"
+  ],
+  "yeni_primary": "oral_surgery",
+  "yeni_hedefler": [
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Bisfosfonat->kemik nekrozu birimi doğrudan soruyu kapsıyor (MRONJ riski); alendronat özgülü/yok-gün-aralığı detayı yok."
+ },
+ {
+  "qid": "T2-S03",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_surgery",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "oral_surgery"
+  ],
+  "yeni_primary": "oral_surgery",
+  "yeni_hedefler": [
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Oral cerrahide antikoagülan/INR birimi yok; farmakolojide varfarin senaryo ve 'Diş Hekimi Uyarısı' birimleri mevcut."
+ },
+ {
+  "qid": "T2-S04",
+  "kategori": "sesli_dialog",
+  "eski_primary": "pharmacology",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "pharmacology",
+   "pedodontics",
+   "oral_pathology"
+  ],
+  "yeni_primary": "pharmacology",
+  "yeni_hedefler": [
+   "pharmacology",
+   "pedodontics",
+   "oral_pathology"
+  ],
+  "dil_genisletme": [
+   "çapraz alerji",
+   "alerji"
+  ],
+  "birim": 14,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Penisilin alerjisi örnek reçete/senaryo birimleri geldi; hangi antibiyotikten kaçınılacağı net değil."
+ },
+ {
+  "qid": "T2-S05",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_diagnosis_radiology",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "oral_diagnosis_radiology",
+   "occlusion"
+  ],
+  "yeni_primary": "oral_diagnosis_radiology",
+  "yeni_hedefler": [
+   "oral_diagnosis_radiology",
+   "occlusion"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "ACOG gebelik-dental birimi + radyasyon güvenliği PMID 38500900 referansı doğrudan cevap."
+ },
+ {
+  "qid": "T2-S06",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_surgery",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "oral_surgery",
+   "implantology",
+   "surgical_disease"
+  ],
+  "yeni_primary": "oral_surgery",
+  "yeni_hedefler": [
+   "oral_surgery",
+   "implantology",
+   "surgical_disease"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Diyabet-implant içeriği primary (oral_surgery) içinde yok; 'diyabet implant için mutlak kontrendikasyon değildir' birimi İç hastalıkları notlarında (surgical_di"
+ },
+ {
+  "qid": "T2-S07",
+  "kategori": "sesli_dialog",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "periodontology",
+   "oral_surgery"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Kırık dolgu -> restorative olmalıydı; restorative hedeflerde bile yok, periodontoloji notları döndü."
+ },
+ {
+  "qid": "T2-S13",
+  "kategori": "sesli_dialog",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "periodontology",
+   "pedodontics"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "pedodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Gıda sıkışması birimi kısmen ilgili; çatlak diş/pulpit ayrımı yok."
+ },
+ {
+  "qid": "T2-S14",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_diagnosis_radiology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "oral_diagnosis_radiology",
+   "occlusion",
+   "periodontology"
+  ],
+  "yeni_primary": "oral_diagnosis_radiology",
+  "yeni_hedefler": [
+   "oral_diagnosis_radiology",
+   "occlusion",
+   "periodontology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Yönlendirme oral_diag_rad'ı seçti (perio olmalıydı) ama 'Fenitoin, KKB, siklosporin' + 'Dişeti büyümesi (KKB)' birimleri isabetli."
+ },
+ {
+  "qid": "T2-S18",
+  "kategori": "sesli_dialog",
+  "eski_primary": "endodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "endodontics",
+   "periodontology",
+   "pedodontics"
+  ],
+  "yeni_primary": "endodontics",
+  "yeni_hedefler": [
+   "endodontics",
+   "periodontology",
+   "pedodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Koronal sızıntı->yeniden enfeksiyon birimi doğrudan ilgili; diğer retreatment nedenleri eksik."
+ },
+ {
+  "qid": "T2-S19",
+  "kategori": "sesli_dialog",
+  "eski_primary": "oral_surgery",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "oral_surgery"
+  ],
+  "yeni_primary": "oral_surgery",
+  "yeni_hedefler": [
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Kuru soket/alveolar osteit mekanizma ve tedavisi depoda bulunamadı (sonda ile doğrulandı)."
+ },
+ {
+  "qid": "T2-S20",
+  "kategori": "sesli_dialog",
+  "eski_primary": "prosthodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "prosthodontics"
+  ],
+  "yeni_primary": "prosthodontics",
+  "yeni_hedefler": [
+   "prosthodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Hatalı protez->konuşma bozukluğu + plak/gingivitis artışı birimleri isabetli."
+ },
+ {
+  "qid": "T2-B01",
+  "kategori": "bilgi",
+  "eski_primary": "endodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "endodontics",
+   "periodontology",
+   "oral_diagnosis_radiology"
+  ],
+  "yeni_primary": "endodontics",
+  "yeni_hedefler": [
+   "endodontics",
+   "periodontology",
+   "oral_diagnosis_radiology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Biofilm/koronal sızıntı birimleri ilgili ama 'nedir/tedavi' bütünlüğü yok."
+ },
+ {
+  "qid": "T2-B02",
+  "kategori": "bilgi",
+  "eski_primary": "oral_surgery",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "oral_surgery",
+   "dental_anesthesiology"
+  ],
+  "yeni_primary": "dental_anesthesiology",
+  "yeni_hedefler": [
+   "dental_anesthesiology",
+   "oral_surgery"
+  ],
+  "dil_genisletme": [
+   "lokal anestezi",
+   "anestezi dozu"
+  ],
+  "birim": 14,
+  "bilgi_var_ipucu": true,
+  "altin_termini_erisim": true,
+  "eski_not": "Cevap depoda VAR (AAPD: lidokain pediatrik 4,4 mg/kg, MRD 7 mg/kg) ama primary oral_surgery(7.0) oldu; anestezi(4.0) hedefte 2. sıradaydı."
+ },
+ {
+  "qid": "T2-B03",
+  "kategori": "bilgi",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "periodontology",
+   "oral_surgery",
+   "implantology"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "oral_surgery",
+   "implantology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "İmplantoloji yalnız İngilizce bibliyografik başlıklar döndürdü; Türkçe kontrendikasyon bilgisi yok."
+ },
+ {
+  "qid": "T2-B16",
+  "kategori": "bilgi",
+  "eski_primary": "endodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "endodontics"
+  ],
+  "yeni_primary": "endodontics",
+  "yeni_hedefler": [
+   "endodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Doğru alan ama retrieval soru bankası birimleri döndürdü (DOC-...WA000.pdf: 'aşağıdakilerden hangisi ... değildir?' satırları)."
+ },
+ {
+  "qid": "T2-B17",
+  "kategori": "bilgi",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "periodontology"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "'Periodontal ligamentin taslağıdır' (diş folikülü) birimi cevabın parçası ama öznesi kopuk."
+ },
+ {
+  "qid": "T2-B18",
+  "kategori": "bilgi",
+  "eski_primary": "prosthodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "prosthodontics",
+   "restorative"
+  ],
+  "yeni_primary": "prosthodontics",
+  "yeni_hedefler": [
+   "prosthodontics",
+   "restorative"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "'Çevresel kroşelerin çeşitleri:' başlık birimi geldi; içerik soru bankası satırları."
+ },
+ {
+  "qid": "T2-B19",
+  "kategori": "bilgi",
+  "eski_primary": "orthodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "orthodontics",
+   "occlusion"
+  ],
+  "yeni_primary": "orthodontics",
+  "yeni_hedefler": [
+   "orthodontics",
+   "occlusion"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "İlgisiz birimler + kaynaksız, OCR bozuk birim (source_file boş)."
+ },
+ {
+  "qid": "T2-B20",
+  "kategori": "bilgi",
+  "eski_primary": "dental_anesthesiology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "dental_anesthesiology",
+   "oral_diagnosis_radiology"
+  ],
+  "yeni_primary": "dental_anesthesiology",
+  "yeni_hedefler": [
+   "dental_anesthesiology",
+   "oral_diagnosis_radiology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Oklüzal travma anesteziyolojiye gitti (soru kalıbı çakışması); anestezi notları döndü."
+ },
+ {
+  "qid": "T2-B21",
+  "kategori": "bilgi",
+  "eski_primary": "general_dentistry",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "general_dentistry"
+  ],
+  "yeni_primary": "general_dentistry",
+  "yeni_hedefler": [
+   "general_dentistry"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Notlarda eşik geçen birim yok; İngilizce literadent referansları slotları doldurdu."
+ },
+ {
+  "qid": "T2-B22",
+  "kategori": "bilgi",
+  "eski_primary": "general_dentistry",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "general_dentistry"
+  ],
+  "yeni_primary": "general_dentistry",
+  "yeni_hedefler": [
+   "general_dentistry"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "İmipenem birimi Türkçe notlarda bulunamadı (farmakoloji sondasında CNS ilaç mekanizmaları geldi)."
+ },
+ {
+  "qid": "T2-B23",
+  "kategori": "bilgi",
+  "eski_primary": "restorative",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "restorative",
+   "dental_materials",
+   "prosthodontics"
+  ],
+  "yeni_primary": "restorative",
+  "yeni_hedefler": [
+   "restorative",
+   "dental_materials",
+   "prosthodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Duktile/brittle tanımları yakın; 'creep/sürünme' terimi birimlerde yok."
+ },
+ {
+  "qid": "T2-B24",
+  "kategori": "bilgi",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "periodontology",
+   "prosthodontics",
+   "occlusion"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "prosthodontics",
+   "occlusion"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "DİŞ DIŞI TYT sorusuna periodontoloji içeriği döndü (5,4 puanla); app katmanı dürüst boşluğu hiç tetiklemedi."
+ },
+ {
+  "qid": "T2-V25",
+  "kategori": "vaka",
+  "eski_primary": "oral_diagnosis_radiology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "oral_diagnosis_radiology",
+   "orthodontics",
+   "surgical_disease"
+  ],
+  "yeni_primary": "oral_diagnosis_radiology",
+  "yeni_hedefler": [
+   "oral_diagnosis_radiology",
+   "orthodontics",
+   "surgical_disease"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Radyolojik DDx birimleri uzaktan ilgili; 22 diş tekrarlayan şişlik yanıtlanmadı."
+ },
+ {
+  "qid": "T2-V26",
+  "kategori": "vaka",
+  "eski_primary": "orthodontics",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "orthodontics",
+   "surgical_disease",
+   "pharmacology"
+  ],
+  "yeni_primary": "orthodontics",
+  "yeni_hedefler": [
+   "orthodontics",
+   "surgical_disease",
+   "pharmacology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": true,
+  "altin_termini_erisim": false,
+  "eski_not": "Fenitoin diş eti büyümesi bilgisi oral_diag_rad notlarında VAR ('Fenitoin, KKB, siklosporin'); yönlendirme ortodontiye gitti."
+ },
+ {
+  "qid": "T2-V27",
+  "kategori": "vaka",
+  "eski_primary": "periodontology",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "periodontology",
+   "oral_diagnosis_radiology",
+   "oral_surgery"
+  ],
+  "yeni_primary": "periodontology",
+  "yeni_hedefler": [
+   "periodontology",
+   "oral_diagnosis_radiology",
+   "oral_surgery"
+  ],
+  "dil_genisletme": [
+   "gingivitis",
+   "diş eti kanaması"
+  ],
+  "birim": 14,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Kemik kaybı/implant hastası birimleri kısmen; peri-implantitis yönetimi eksik."
+ },
+ {
+  "qid": "T2-V28",
+  "kategori": "vaka",
+  "eski_primary": "occlusion",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "occlusion",
+   "pedodontics"
+  ],
+  "yeni_primary": "occlusion",
+  "yeni_hedefler": [
+   "occlusion",
+   "pedodontics"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Baş+çene ağrısı/ göz sulanması oklüzyon mekaniğine gitti; ağrı ayrımı içeriği yok."
+ },
+ {
+  "qid": "T2-V29",
+  "kategori": "vaka",
+  "eski_primary": "surgical_disease",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "surgical_disease",
+   "orthodontics",
+   "oral_surgery"
+  ],
+  "yeni_primary": "surgical_disease",
+  "yeni_hedefler": [
+   "surgical_disease",
+   "implantology",
+   "orthodontics"
+  ],
+  "dil_genisletme": [
+   "dental implant",
+   "implant endikasyon kontrendikasyon"
+  ],
+  "birim": 14,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "'İşlem invaziv mi' risk çerçevesi + 'Diyabet implant için mutlak kontrendikasyon değildir' birimi doğrudan ilgili."
+ },
+ {
+  "qid": "T2-V30",
+  "kategori": "vaka",
+  "eski_primary": "orthodontics",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "orthodontics",
+   "oral_surgery",
+   "oral_diagnosis_radiology"
+  ],
+  "yeni_primary": "oral_surgery",
+  "yeni_hedefler": [
+   "oral_surgery",
+   "orthodontics",
+   "oral_diagnosis_radiology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Orthodontics 5,8 = oral_surgery 5,8 beraberliğinde sıralama kuralı ortho'yu öne geçirdi; çene tümörü vakası orto notlarıyla yanıtlandı."
+ },
+ {
+  "qid": "T2-V31",
+  "kategori": "vaka",
+  "eski_primary": "oral_diagnosis_radiology",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "oral_diagnosis_radiology",
+   "dental_anesthesiology",
+   "oral_surgery"
+  ],
+  "yeni_primary": "oral_diagnosis_radiology",
+  "yeni_hedefler": [
+   "oral_diagnosis_radiology",
+   "dental_anesthesiology",
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Özel gereksinimli hasta radyografi kaygısı + profilaktik antibiyotik birimleri kısmen ilgili."
+ },
+ {
+  "qid": "T2-V32",
+  "kategori": "vaka",
+  "eski_primary": "endodontics",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "isabet",
+  "eski_hedefler": [
+   "endodontics",
+   "periodontology",
+   "restorative"
+  ],
+  "yeni_primary": "endodontics",
+  "yeni_hedefler": [
+   "endodontics",
+   "periodontology",
+   "restorative"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Kök rezorpsiyonu tedavisi birimi doğrudan vaka ile ilgili (kanal tedavisi rezorpsiyonu durdurabilir)."
+ },
+ {
+  "qid": "T2-V33",
+  "kategori": "vaka",
+  "eski_primary": "orthodontics",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "orthodontics",
+   "periodontology",
+   "oral_diagnosis_radiology"
+  ],
+  "yeni_primary": "orthodontics",
+  "yeni_hedefler": [
+   "orthodontics",
+   "periodontology",
+   "oral_diagnosis_radiology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Sürme geriliği/vakaya ortodontik kapanış birimleri döndü; patoloji yok."
+ },
+ {
+  "qid": "T2-V34",
+  "kategori": "vaka",
+  "eski_primary": "occlusion",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "occlusion",
+   "pharmacology",
+   "oral_diagnosis_radiology"
+  ],
+  "yeni_primary": "occlusion",
+  "yeni_hedefler": [
+   "occlusion",
+   "pharmacology",
+   "oral_diagnosis_radiology"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Diş eti şişliği + ters kapanış oklüzyona gitti; perio/pedo içeriği alınmadı."
+ },
+ {
+  "qid": "T2-V35",
+  "kategori": "vaka",
+  "eski_primary": "oral_diagnosis_radiology",
+  "eski_yonlendirme_ok": true,
+  "eski_etiket": "yoksun",
+  "eski_hedefler": [
+   "oral_diagnosis_radiology",
+   "pedodontics",
+   "occlusion"
+  ],
+  "yeni_primary": "oral_diagnosis_radiology",
+  "yeni_hedefler": [
+   "oral_diagnosis_radiology",
+   "pedodontics",
+   "occlusion"
+  ],
+  "dil_genisletme": [
+   "trigeminal nevralji",
+   "nevralji atak"
+  ],
+  "birim": 14,
+  "bilgi_var_ipucu": true,
+  "altin_termini_erisim": true,
+  "eski_not": "Bilgi depoda VAR ('tetik noktası trigeminal nevralji ataklarına neden olabilir', oral_diag) ama hasta anlatımı ('elektrik çarpması gibi') sözcüksel eşleşmedi."
+ },
+ {
+  "qid": "T2-V36",
+  "kategori": "vaka",
+  "eski_primary": "occlusion",
+  "eski_yonlendirme_ok": false,
+  "eski_etiket": "kismi",
+  "eski_hedefler": [
+   "occlusion",
+   "prosthodontics",
+   "oral_surgery"
+  ],
+  "yeni_primary": "occlusion",
+  "yeni_hedefler": [
+   "occlusion",
+   "prosthodontics",
+   "oral_surgery"
+  ],
+  "dil_genisletme": [],
+  "birim": 6,
+  "bilgi_var_ipucu": false,
+  "altin_termini_erisim": false,
+  "eski_not": "Aşırı kuvvet/tek diş teması birimleri uzaktan ilgili; süper-erüpsiyon (karşı dişin uzaması) bilgisi yok."
+ }
+]

@@ -1,0 +1,42 @@
+batarya: 36 soru · süre 35.4s · sağlayıcı çağrısı 0
+turu-2 yönlendirme doğru: 17/36
+dil genişletme devrede: 5/36 soruda
+'Bilgi VAR' ipuçlu soru: 3 · yeni koşuda altın terim erişimi: 2
+
+qid       eski       etiket     yeni_primary             dil genişletme
+T2-S01    periodonto yoksun     periodontology           
+T2-S02    oral_surge isabet     oral_surgery             
+T2-S03    oral_surge yoksun     oral_surgery             
+T2-S04    pharmacolo kismi      pharmacology             çapraz alerji,alerji
+T2-S05    oral_diagn isabet     oral_diagnosis_radiology 
+T2-S06    oral_surge yoksun     oral_surgery             
+T2-S07    periodonto yoksun     periodontology           
+T2-S13    periodonto kismi      periodontology           
+T2-S14    oral_diagn isabet     oral_diagnosis_radiology 
+T2-S18    endodontic isabet     endodontics              
+T2-S19    oral_surge yoksun     oral_surgery             
+T2-S20    prosthodon isabet     prosthodontics           
+T2-B01    endodontic kismi      endodontics              
+T2-B02    oral_surge yoksun     dental_anesthesiology    lokal anestezi,anestezi dozu
+T2-B03    periodonto yoksun     periodontology           
+T2-B16    endodontic yoksun     endodontics              
+T2-B17    periodonto kismi      periodontology           
+T2-B18    prosthodon kismi      prosthodontics           
+T2-B19    orthodonti yoksun     orthodontics             
+T2-B20    dental_ane yoksun     dental_anesthesiology    
+T2-B21    general_de yoksun     general_dentistry        
+T2-B22    general_de yoksun     general_dentistry        
+T2-B23    restorativ kismi      restorative              
+T2-B24    periodonto yoksun     periodontology           
+T2-V25    oral_diagn kismi      oral_diagnosis_radiology 
+T2-V26    orthodonti yoksun     orthodontics             
+T2-V27    periodonto kismi      periodontology           gingivitis,diş eti kanaması
+T2-V28    occlusion  yoksun     occlusion                
+T2-V29    surgical_d isabet     surgical_disease         dental implant,implant endikasyon kontre
+T2-V30    orthodonti yoksun     oral_surgery             
+T2-V31    oral_diagn kismi      oral_diagnosis_radiology 
+T2-V32    endodontic isabet     endodontics              
+T2-V33    orthodonti yoksun     orthodontics             
+T2-V34    occlusion  yoksun     occlusion                
+T2-V35    oral_diagn yoksun     oral_diagnosis_radiology trigeminal nevralji,nevralji atak
+T2-V36    occlusion  kismi      occlusion                

@@ -235,6 +235,20 @@ def answer_question(session, owner_user_id: int, question: str,
     except Exception as exc:
         logger.info("backbone understanding unavailable, deterministic routing: %s", exc)
         backbone_mode = "deterministic_fallback" if _backbone_flag_on() else "deterministic"
+
+    # Hasta dili genişletmesi (motor turu 3 bağlaması): hasta anlatımındaki
+    # kalıplar ('elektrik çarpması gibi') klinik terimlere ('trigeminal
+    # nevralji') çevrilip DESTEK sorgusu olarak retrieval'a girer. Sorunun
+    # kendisi daima ilk sorgudur (retrieve_multi: ilk sorgunun top-k'sı
+    # tam garanti); genişletme yalnızca ek slotları besler. Backbone'un
+    # ürettiği arama terimlerinin yanına eklenir, onları ezmez.
+    from app.specialists import patient_language
+    language_terms = patient_language.expand_query(question)
+    if language_terms:
+        base_queries = retrieval_queries if retrieval_queries is not None else [question]
+        retrieval_queries = base_queries + [
+            term for term in language_terms if term not in base_queries]
+
     drafts: list[dict] = []
     errors: list[str] = []
     retrieved_items: list = []

@@ -31,6 +31,11 @@ import re
 import threading
 from dataclasses import dataclass, field
 
+from app.specialists.patient_language import (
+    expand_query as _patient_language_expand,
+    matched_phrases as _patient_language_phrases,
+    routing_signals as _patient_language_signals,
+)
 from app.specialists.registry import SPECIALTIES, SpecialtySpec
 
 _WORD = re.compile(r"[a-zçğıöşü0-9\-.:]+")
@@ -405,6 +410,18 @@ def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.
     for specialty, score in _clinical_router_scores(query).items():
         totals[specialty] = totals.get(specialty, 0.0) + score * 0.5
         reasons.setdefault(specialty, []).append("klinik router sinyali")
+
+    # Hasta dili kalıpları (motor turu 3 bağlaması, 2027-01-02): hasta KLİNİK
+    # TERİM KULLANMAZ — 'elektrik çarpması gibi ağrı' (→ oral_diag), 'lidokain'
+    # (→ dental_anesthesiology) gibi anlatımlar anahtar/konu-terim sözlüklerinde
+    # karşılıksız kalıyordu (turu 2 kök-neden: 'dil-eşleşmesi'). Aynı x1.5
+    # katsayıyla birleşir; katsayırıx3.0=4.5 güçlü belirleyici taşır.
+    _pl_phrases = _patient_language_phrases(query)
+    if _pl_phrases:
+        for specialty, score in _patient_language_signals(query).items():
+            totals[specialty] = totals.get(specialty, 0.0) + score * 1.5
+            reasons.setdefault(specialty, []).append(
+                "hasta dili: " + ", ".join(_pl_phrases[:2]))
 
     # Tek kelimelik çok genel sorularda kelime paketleri aşırı tetiklenmesin:
     # birden çok uzmanlık doğal olarak daha yüksek skor alır.

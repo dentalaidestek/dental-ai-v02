@@ -24,14 +24,21 @@ sys.path.insert(0, str(BASE))
 
 
 def print_answer(motor, pack, question: str) -> None:
+    from app.specialists import patient_language
     from app.specialists.routing import route_question
     decision = route_question(question)
     specialty = decision.primary if decision and decision.primary else 'general'
     print("─" * 66)
     print("SORU   : %s" % question)
     print("ALAN   : %s" % specialty)
+    # Hasta dili genişletmesi: 'elektrik çarpması gibi' → 'trigeminal nevralji'
+    # gibi klinik terim desteği (motor turu 3 bağlaması).
+    expansions = [t for t in patient_language.expand_query(question) if t != question]
+    if expansions:
+        print("DİL GEN: %s" % ", ".join(expansions[:6]))
     print("─" * 66)
-    items = pack.retrieve_multi(specialty, [question], top_k=6)
+    queries = [question] + expansions
+    items = pack.retrieve_multi(specialty, queries, top_k=6)
     if not items:
         print("DÜRÜST BOŞLUK: bu konuda depoda güvenilir bilgi bulunamadı")
         print("(uydurma yapılmaz — motor boş bırakır).")
