@@ -1,0 +1,14 @@
+{
+ "eslemeler": {
+  "apikal": {
+   "uzmanlik": "endodontics",
+   "kaynak": "depoda 164 birim taşıyor (oy: endodontics:164, pedodontics:39, periodontology:39)",
+   "ogrenilme": "2027-01-01T14:33:53Z"
+  },
+  "artikain": {
+   "uzmanlik": "pharmacology",
+   "kaynak": "depoda 8 birim taşıyor (oy: pharmacology:8, pedodontics:2, dental_anesthesiology:1)",
+   "ogrenilme": "2027-01-01T14:33:57Z"
+  }
+ }
+}
