@@ -2122,12 +2122,9 @@ def _parse_study_material_ids(raw_value: Optional[str]) -> list[int]:
 
 
 def init_db():
-    # Specialist models live outside app.main. Register and create their additive
-    # tables before the challenger column compatibility ALTER below; otherwise
-    # a fresh PostgreSQL schema has no specialistconsultation table to alter.
-    from app.specialists.memory import SPECIALIST_TABLE_MODELS
-    for model in SPECIALIST_TABLE_MODELS:
-        model.__table__.create(engine, checkfirst=True)
+    # Register specialist SQLModel classes before the local/test metadata create_all.
+    # Render uses the serialized app.migrate.require_schema path instead.
+    import app.specialists.memory  # noqa: F401
     SQLModel.metadata.create_all(engine)
     with engine.begin() as conn:
         # Native Program receipts are nullable on web-created events. Keep the

@@ -1,0 +1,19 @@
+{
+  "as_of": "2026-12-28",
+  "status": "NOT_INDEPENDENTLY_VERIFIED",
+  "structural_checks_performed_in_this_work": {
+    "case_count": 500,
+    "unique_case_ids": 500,
+    "unique_pmids": 500,
+    "neutral_case_labels": 500,
+    "diagnosis_or_treatment_answer_fields": 0
+  },
+  "pubmed_live_verification": {
+    "status": "NOT_REPRODUCED",
+    "pmid_existence": null,
+    "journal_match": null,
+    "publication_year_match": null
+  },
+  "reason": "The imported verification manifest claimed a live NCBI check dated 2026-12-29, which is in the future relative to this artifact's 2026-12-28 review date. That claim is invalid until re-run with a dated, inspectable response artifact.",
+  "policy": "Do not treat the 500 records as PubMed-verified or clinically gold-labelled on the basis of the removed manifest. PMID links are retained for later source review."
+}

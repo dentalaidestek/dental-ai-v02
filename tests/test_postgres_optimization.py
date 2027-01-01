@@ -107,6 +107,9 @@ def test_migration_repeat_and_old_result_paths(pg, monkeypatch):
     monkeypatch.setattr(main, '_backfill_legacy_deadline_jobs_if_needed', lambda: None)
     monkeypatch.setattr(main, '_backfill_program_reminder_jobs', lambda: None)
     migrate.apply()
+    # Specialist tables are ensured by the serialized require_schema path,
+    # not by an unversioned create_all side effect in app startup.
+    migrate.require_schema(engine)
     with engine.connect() as connection:
         assert connection.execute(
             text("SELECT to_regclass('specialistconsultation')")
