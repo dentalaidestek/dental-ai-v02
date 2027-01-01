@@ -400,6 +400,145 @@ Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme ya
     return text[:20000] or None
 
 
+def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
+    """Blog taslağı — MOTOR: TEK BİLGİ DEPOSU'ndan (knowledge_unified) kaynaklı.
+
+    Gemini anahtarı olmadan da çalışır (deterministik, ağsız): konu uzmanlık
+    motoruna yönlendirilir (app.specialists.routing), 114.563 birimlik tek
+    depodan en ilgili bilgi birimleri alınır ve 350-600 kelimelik hasta
+    bilgilendirme yazısı kurulur. ai_draft_post ile AYNI kurallara uyar:
+    hasta bilgilendirme tonu, "hekiminize danışın", garantili/en iyi iddiası
+    yok, ## başlık, "- " madde. Motora özgü artı: her yazı Kaynaklar bölümü
+    taşır (dosya + sayfa). Depoya erişilemezse None döner (arayan taraf
+    kendi hata mesajını üretir).
+    """
+    topic = _clean_text(topic, 300)
+    if not topic:
+        return None
+    try:
+        from app.specialists import knowledge_pack, routing
+        knowledge_pack.ensure_loaded()
+        decision = routing.route_question(topic)
+        specialty = decision.primary if (decision and decision.primary) else 'general'
+        # çoklu sorgu: konu ASIL sinyal; türev sorgular bağlam bütçesini genişletir
+        items = knowledge_pack.retrieve_multi(
+            specialty, [topic, f"{topic} belirtileri", f"{topic} tedavisi"], top_k=20)
+    except Exception:
+        return None
+    # Bibliyografik-tek, garantili iddialı VE SINAV SORUSU birimler taslağa girmez.
+    banned = ('garantili', '%100 sonuç', 'kesinlikle iyileş')
+    question_like = ('hangisi', 'aşağıdakilerden', 'aşağıdaki', 'doğru mu', 'yanlış mı')
+
+    def _usable(item):
+        statement = ' '.join(((item.statement or '').strip()).split())
+        if not getattr(item, 'clinical_use', True):
+            return False
+        if not 25 <= len(statement) <= 420:
+            return False
+        lowered = statement.lower()
+        if statement.endswith('?') or any(word in lowered for word in banned + question_like):
+            return False
+        # yarıda kesik cümle (sonunda nokta yok) taslağa girmez
+        if not statement[0].isupper() or not statement.rstrip('"\')').endswith(('.', ':', '!', ';')):
+            return False
+        # bozuk kodlama adayı: iki+ tek harfli token ('de', 'i', 'ş' kopukları)
+        singles = [t for t in statement.split() if len(t.strip('.,;:')) == 1]
+        if len(singles) >= 2:
+            return False
+        return True
+
+    items = [item for item in items if _usable(item)][:14]
+    if not items:
+        return None
+
+    import re as _re
+
+    def _statement(item):
+        text = ' '.join(((item.statement or '').strip()).split())
+        text = _re.sub(r'^[^A-Za-zÇĞİÖŞÜçğıöşü]+', '', text)
+        if len(text) > 400:  # kelime sınırında kes (yarım kelime kalmasın)
+            cut = text[:400].rsplit(' ', 1)[0]
+            text = cut.rstrip('.,;:') + '.'
+        return text
+
+    def _heading(item):
+        raw = (item.topic or '').strip()
+        raw = _re.sub(r'\.(pdf|docx?|pptx?|txt|md)\b.*$', '', raw, flags=_re.IGNORECASE)
+        raw = _re.sub(r'\([^)]*\)', '', raw).replace('_', ' ')
+        raw = _re.sub(r'^[\s\-–0-9.]+', '', raw).strip()
+        raw = ' '.join(raw.split())
+        letters = [ch for ch in raw if ch.isalpha()]
+        if len(raw) < 5 or len(letters) < max(4, len(raw) // 2):
+            return None
+        return raw[:70]
+
+    # Konu kümeleme: her bilgi birimi kendi başlığı altında madde olur.
+    sections: list[tuple[str, list[str]]] = []
+    for item in items:
+        statement = _statement(item)
+        if not statement:
+            continue
+        heading = _heading(item) or topic
+        if heading.lower() == topic.strip().lower():
+            heading = f'{heading} — temel bilgiler'
+        for section_heading, bullets in sections:
+            if section_heading.lower() == heading.lower():
+                if statement not in bullets:
+                    bullets.append(statement)
+                break
+        else:
+            sections.append((heading, [statement]))
+
+    lines: list[str] = []
+
+    def _tr_lower(text):
+        return text.replace('İ', 'i').replace('I', 'ı').lower()
+
+    title = (topic.strip()[:1].upper() + topic.strip()[1:]) if topic.strip() else topic
+    lines.append(f"## {title}")
+    intro = (f"{site_name or 'Diş kliniğimiz'} için hazırlanan bu yazı {_tr_lower(topic)} "
+             f"konusunda hastalarımızı bilgilendirmek amacıyla derlenmiştir; tıbbi tavsiye "
+             "değildir. Aşağıdaki bilgiler ders notları, kılavuzlar ve yayın kaynaklı "
+             "bilgi birimlerinden seçilmiştir.")
+    lines.append(intro)
+    used: set[str] = set()
+
+    def _emit_sections(limit):
+        for heading, bullets in sections[:limit]:
+            picked = [b for b in bullets if b not in used][:5]
+            if not picked:
+                continue
+            used.update(picked)
+            lines.append(f"## {_clean_text(heading, 70) or title}")
+            for bullet in picked:
+                lines.append(f"- {bullet}")
+
+    _emit_sections(3)
+    # Kelime bütçesi: 350-600 hedefi; kalan birimler ek bölümde değerlendirilir.
+    if len('\n'.join(lines).split()) < 350:
+        _emit_sections(len(sections))
+    if len('\n'.join(lines).split()) < 350:
+        extra = [_statement(item) for item in items if _statement(item) not in used][:6]
+        if extra:
+            lines.append("## Bilmenizde fayda var")
+            for bullet in extra:
+                lines.append(f"- {bullet}")
+    lines.append("## Sonuç")
+    lines.append(f"Bu yazı {_tr_lower(topic)} konusunda genel bilgilendirme sağlar; "
+                 "tedavi planınız için mutlaka hekiminize danışın.")
+    lines.append("## Kaynaklar")
+    seen_sources: list[str] = []
+    for item in items[:6]:
+        source = item.source_file or item.specialty or 'bilgi deposu'
+        if item.source_page:
+            source = f"{source} s.{item.source_page}"
+        if source not in seen_sources:
+            seen_sources.append(source)
+            lines.append(f"- {source}")
+    text = "\n\n".join(lines)
+    return text[:20000] or None
+
+
 # ---------------------------------------------------------------------------
 # Basit güvenli metin -> HTML (blog gövdesi; bağımlılık eklemeden).
 # ---------------------------------------------------------------------------

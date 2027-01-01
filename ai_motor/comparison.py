@@ -115,6 +115,7 @@ def path_from_motor(motor: SpecialistEvaluationResult, *, bundle: ClinicalEviden
     result.risk_ids.update(flag.risk_id for flag in motor.risk_flags)
     result.source_references.update(cit.source_reference for cit in motor.source_citations)
     result.questions.extend(motor.clarification_questions)
+    result.contradictions.extend(motor.contradictions or [])
     result.unsupported_claims.extend(motor.unsupported_claims)
     result.medication_details = _medication_tokens(result.grounded_quotes)
     if bundle is not None:
