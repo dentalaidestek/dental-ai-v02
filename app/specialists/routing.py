@@ -36,6 +36,22 @@ from app.specialists.registry import SPECIALTIES, SpecialtySpec
 _WORD = re.compile(r"[a-zçğıöşü0-9\-.:]+")
 _TURKISH_MAP = str.maketrans("çğıöşü", "cgiosu")
 
+# 2027-01-01 motor turu bulgusu (sahip kuralı: her çalışma motora sorulur, cevap
+# incelenir): 'diş'/'diş eti'/'mandibula' gibi sıradan kelimeler kavram grafinde
+# oral_anatomy_histology düğümüne çarpıp surgical_disease ajanına +5 ham sinyal
+# veriyordu; hasta soruları ('diş etim fırçalarken kanıyor', 'diş çürüğü nasıl
+# önlenir') cerrahi dala savruluyordu (repoda 5 vakalık turda 4 yanlış).
+# Anatomi tek başına UZMANLIK sinyali değildir: routing'te nötr kabul edilir.
+# Not: kavram paketi/ajan eşlemeleri (concept_keys) değişmez — yalnızca
+# yönlendirme sinyali susturulur.
+_ROUTING_NEUTRAL_CONCEPTS = frozenset({"oral_anatomy_histology"})
+# Kavram-grafi ailesi tek başına kararı götüremez: ham sinyal üst sınırlıdır.
+# Gerekçe: sınav sorusunun OPSİYON metnine yansıyan tesadüfi terimler ('alveolar
+# kemiğin korunması' → perio grafi düğümü) soru gövdesindeki gerçek uzmanlık
+# sinyalini (anahtar + konu terimi) ezmemeli. Üst sınır tek düğümlük somut
+# eşleşmeyi (3.0 katkı) korur, çifte sinyal birliğini (≥4.0) ezemez.
+_GRAPH_SIGNAL_CAP = 2
+
 # Konu-terim sinyali için başlık-yapı sözcükleri: her uzmanlıkta geçen ders/klasör
 # başlığı kalıpları — belirginlik filtresinden geçse bile gürültü yapmasınlar.
 # 2026-12-28: 'tanim' tekil formu eklendi — 'Tanım konusunu açıklayın' gibi
@@ -102,6 +118,8 @@ def _graph_specialties(query: str) -> dict[str, int]:
         from app.dental_semantics import analyze_dental_text
         features = analyze_dental_text(_fold(query))
         for specialty in getattr(features, "specialties", ()) or ():
+            if specialty in _ROUTING_NEUTRAL_CONCEPTS:
+                continue
             agent_key = _CONCEPT_TO_AGENT.get(specialty)
             if agent_key:
                 scores[agent_key] = scores.get(agent_key, 0) + 3
@@ -111,6 +129,8 @@ def _graph_specialties(query: str) -> dict[str, int]:
                 from app.dental_knowledge_graph import matched_nodes
                 for node in matched_nodes(query):
                     raw = getattr(node, "specialty", "") or ""
+                    if raw in _ROUTING_NEUTRAL_CONCEPTS:
+                        continue
                     agent_key = raw if raw in SPECIALTIES else _CONCEPT_TO_AGENT.get(raw)
                     if agent_key:
                         scores[agent_key] = scores.get(agent_key, 0) + 2
@@ -367,7 +387,7 @@ def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.
     reasons: dict[str, list[str]] = {}
 
     for specialty, score in _graph_specialties(query).items():
-        totals[specialty] = totals.get(specialty, 0.0) + score * 1.5
+        totals[specialty] = totals.get(specialty, 0.0) + min(score, _GRAPH_SIGNAL_CAP) * 1.5
         reasons.setdefault(specialty, []).append(f"kavram grafi sinyali (x{score})")
 
     for specialty, (score, hits) in _keyword_scores(query).items():

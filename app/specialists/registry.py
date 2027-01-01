@@ -379,7 +379,8 @@ _register(SpecialtySpec(
         "Travma ve rezorpsiyon yaklaşımları",
     )),
     keywords=("endodonti", "endodontik", "pulpa", "pulpitis", "kanal tedavisi", "kök kanalı",
-              "periapikal", "apikal", "nekroz", "vitalite", "sensibility", "naocl", "sodyum hipoklorit",
+              "periapikal", "apikal", "apikal periodontit", "nekroz", "vitalite", "sensibility",
+              "naocl", "sodyum hipoklorit",
               "güta", "guta", "obturasyon", "working length", "çalışma boyu", "apeks", "apisektomi",
               "retreatment", "rezorpsiyon", "mta", "biodentine", "pulpotomi", "kılçık", "ledge"),
     folders=("Endodonti", "Endo"),
@@ -400,7 +401,12 @@ _register(SpecialtySpec(
     keywords=("protetik", "protez", "kron", "köprü", "porselen", "seramik", "zirkonya", "preparasyon",
               "kroşe", "kennedy", "tam protez", "bölümlü protez", "hareketli protez", "sabit protez",
               "ölçü", "aljinat", "siman", "simantasyon", "artikülatör", "dikey boyut", "implant üstü",
-              "pfm", "laminate", "maryland", "teleskop"),
+              "pfm", "laminate", "maryland", "teleskop",
+              # 2027-01-01 motor turu (DUS-011/017 yanlış yönlendirme): ana bağlayıcı
+              # ve overdenture çıpaları eksikti — 'ana bağlayıcı'/'lingual bar' soruları
+              # periodontal/surgical sinyallere yenik düşüyordu.
+              "overdenture", "ana bağlayıcı", "lingual bar", "lingual plak", "ağız tabanı",
+              "majör konnektör", "major konnektör"),
     folders=("Protetik Diş Tedavisi", "Protez"),
     concept_keys=("prosthodontics",),
     rag_folders=("prosthodontics",),

@@ -98,9 +98,11 @@ def test_routing_tolerates_turkish_diacritic_loss():
 
 
 def test_routing_typo_keeps_specialty_in_top_targets():
-    """'Dis eti kanamasi' (diş eti kanaması): perio top-3'te kalmalı; ana
-    kavram-grafı sinyali cerrahi hastalığı öne çıkarabilir (bilinen, mevcut
-    davranış) ama typo artık periodontology sinyalini SIFIRLAMAZ.
+    """'Dis eti kanamasi' (diş eti kanaması): typo artık periodontology sinyalini
+    SIFIRLAMAZ. (2027-01-01 güncellemesi: eskiden kavram-grafi anatomi sinyali
+    cerrahi hastalığı birincil çıkarabiliyordu — 'bilinen davranış' idi; motor
+    turunda kök neden bulunup düzeltildi, artık periodontology birincildir.
+    Birincil kilidi için bkz. test_routing_motor_tour_20270101.)
     """
     decision = route_question("Dis eti kanamasi var, fircalayinca kaniyor, ne yapmaliyim?")
     keys = {t.specialty for t in decision.targets}
