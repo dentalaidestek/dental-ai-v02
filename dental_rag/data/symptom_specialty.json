@@ -1,0 +1,405 @@
+{
+ "kaynak": "knowledge_unified (Tek Bilgi Deposu, PR #306 dalı)",
+ "taranan_birim": 114382,
+ "belirtiler": {
+  "dis_agrisi": {
+   "terimler": [
+    "diş ağrısı",
+    "dişte ağrı",
+    "ağrı diş",
+    "odontalji"
+   ],
+   "birim_sayisi": 35,
+   "uzmanliklar": {
+    "endodontics": 0.257,
+    "oral_diagnosis_radiology": 0.229,
+    "oral_pathology": 0.143,
+    "pharmacology": 0.143
+   }
+  },
+  "sizi": {
+   "terimler": [
+    "sızı"
+   ],
+   "birim_sayisi": 308,
+   "uzmanliklar": {
+    "restorative": 0.386,
+    "endodontics": 0.114,
+    "pedodontics": 0.097,
+    "prosthodontics": 0.065
+   }
+  },
+  "sicak_hassasiyeti": {
+   "terimler": [
+    [
+     "sıcak",
+     "ağrı"
+    ],
+    [
+     "sıcak",
+     "hassas"
+    ],
+    "sıcak uyaran",
+    "sıcakla artan ağrı",
+    "sıcak hassasiyet"
+   ],
+   "birim_sayisi": 34,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.412,
+    "periodontology": 0.118,
+    "orthodontics": 0.088,
+    "pedodontics": 0.088
+   }
+  },
+  "soguk_hassasiyeti": {
+   "terimler": [
+    [
+     "soğuk",
+     "ağrı"
+    ],
+    [
+     "soğuk",
+     "hassas"
+    ],
+    "soğuk uyaran",
+    "soğukla artan ağrı",
+    "soğuk hassasiyet"
+   ],
+   "birim_sayisi": 47,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.362,
+    "pedodontics": 0.128,
+    "restorative": 0.085,
+    "laser_dentistry": 0.064
+   }
+  },
+  "gece_agrisi": {
+   "terimler": [
+    [
+     "gece",
+     "ağrı"
+    ],
+    "gece ağrısı",
+    "gece uykudan uyandır"
+   ],
+   "birim_sayisi": 27,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.444,
+    "pedodontics": 0.259,
+    "oral_pathology": 0.074,
+    "surgical_disease": 0.074
+   }
+  },
+  "isirma_agrisi": {
+   "terimler": [
+    "perküsyon",
+    [
+     "ısırdığında",
+     "hassas"
+    ],
+    "oklüzyonda ağrı",
+    [
+     "oklüzyon",
+     "ağrı"
+    ]
+   ],
+   "birim_sayisi": 94,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.34,
+    "pedodontics": 0.234,
+    "periodontology": 0.138,
+    "restorative": 0.128
+   }
+  },
+  "spontan_agri": {
+   "terimler": [
+    "kendiliğinden ağrı",
+    "spontan ağrı",
+    "sürekli ağrı",
+    "uyaran olmaksızın ağrı",
+    "dinmeyen ağrı"
+   ],
+   "birim_sayisi": 35,
+   "uzmanliklar": {
+    "endodontics": 0.543,
+    "pedodontics": 0.286,
+    "oral_diagnosis_radiology": 0.086,
+    "restorative": 0.086
+   }
+  },
+  "mobilite": {
+   "terimler": [
+    "mobilite",
+    "diş sallanır",
+    "sallanan diş",
+    "gevşemiş diş",
+    "diş gevşemesi"
+   ],
+   "birim_sayisi": 198,
+   "uzmanliklar": {
+    "periodontology": 0.419,
+    "pedodontics": 0.152,
+    "oral_diagnosis_radiology": 0.136,
+    "orthodontics": 0.086
+   }
+  },
+  "diseti_kanamasi": {
+   "terimler": [
+    "dişeti kanaması",
+    "diş eti kanaması",
+    "gingival kanama",
+    "fırçalamada kanama",
+    "kanayan dişeti",
+    "spontan gingival kanama"
+   ],
+   "birim_sayisi": 60,
+   "uzmanliklar": {
+    "periodontology": 0.6,
+    "oral_diagnosis_radiology": 0.1,
+    "surgical_disease": 0.1,
+    "pedodontics": 0.083
+   }
+  },
+  "agiz_kokusu": {
+   "terimler": [
+    "ağız kokusu",
+    "halitozis",
+    "fetor ex ore",
+    "nefes kokusu"
+   ],
+   "birim_sayisi": 105,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.581,
+    "periodontology": 0.295,
+    "prosthodontics": 0.057,
+    "pedodontics": 0.048
+   }
+  },
+  "curuk": {
+   "terimler": [
+    "çürük",
+    "karies",
+    "çürüğe",
+    "çürük lezyonu"
+   ],
+   "birim_sayisi": 1746,
+   "uzmanliklar": {
+    "pedodontics": 0.392,
+    "restorative": 0.319,
+    "public_health": 0.081,
+    "endodontics": 0.047
+   }
+  },
+  "sislik": {
+   "terimler": [
+    "şişlik",
+    "ödem",
+    "şişme",
+    "swelling"
+   ],
+   "birim_sayisi": 920,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.304,
+    "literature": 0.168,
+    "periodontology": 0.151,
+    "oral_pathology": 0.086
+   }
+  },
+  "apse": {
+   "terimler": [
+    "apse",
+    "cerahat",
+    "püy"
+   ],
+   "birim_sayisi": 466,
+   "uzmanliklar": {
+    "literature": 0.459,
+    "oral_diagnosis_radiology": 0.131,
+    "oral_surgery": 0.097,
+    "pedodontics": 0.073
+   }
+  },
+  "dis_tasi": {
+   "terimler": [
+    "diş taşı",
+    "taş birikimi",
+    "kalculus",
+    "tartar"
+   ],
+   "birim_sayisi": 155,
+   "uzmanliklar": {
+    "periodontology": 0.71,
+    "pharmacology": 0.097,
+    "pedodontics": 0.058,
+    "restorative": 0.039
+   }
+  },
+  "cekim_sonrasi_kanama": {
+   "terimler": [
+    [
+     "çekim sonrası",
+     "kanama"
+    ],
+    [
+     "ekstraksiyon",
+     "kanama"
+    ],
+    "soket kanaması",
+    [
+     "ameliyat sonrası",
+     "kanama"
+    ]
+   ],
+   "birim_sayisi": 37,
+   "uzmanliklar": {
+    "oral_surgery": 0.838,
+    "pedodontics": 0.081,
+    "oral_diagnosis_radiology": 0.054,
+    "periodontology": 0.027
+   }
+  },
+  "kuru_soket": {
+   "terimler": [
+    "kuru soket",
+    "alveolit",
+    "alveol ostit"
+   ],
+   "birim_sayisi": 16,
+   "uzmanliklar": {
+    "oral_diagnosis_radiology": 0.562,
+    "oral_surgery": 0.312,
+    "pharmacology": 0.062,
+    "literature": 0.062
+   }
+  },
+  "dis_kirilmasi": {
+   "terimler": [
+    "diş kırığı",
+    "kırılmış diş",
+    "fraktüre diş",
+    "kırık diş"
+   ],
+   "birim_sayisi": 20,
+   "uzmanliklar": {
+    "oral_surgery": 0.5,
+    "pedodontics": 0.25,
+    "prosthodontics": 0.15,
+    "endodontics": 0.05
+   }
+  },
+  "yara": {
+   "terimler": [
+    "ağız yarası",
+    "ülser",
+    "aft",
+    "lezyon ağız"
+   ],
+   "birim_sayisi": 3885,
+   "uzmanliklar": {
+    "literature": 0.526,
+    "oral_pathology": 0.111,
+    "oral_diagnosis_radiology": 0.077,
+    "pedodontics": 0.053
+   }
+  },
+  "tirmalama": {
+   "terimler": [
+    "parafonksiyon",
+    "bruksizm",
+    "diş gıcırdatma",
+    "tırmalama"
+   ],
+   "birim_sayisi": 121,
+   "uzmanliklar": {
+    "pharmacology": 0.174,
+    "prosthodontics": 0.174,
+    "periodontology": 0.14,
+    "oral_diagnosis_radiology": 0.132
+   }
+  },
+  "implant_cevresi": {
+   "terimler": [
+    [
+     "implant çevresi",
+     "iltihap"
+    ],
+    [
+     "implant",
+     "mukozit"
+    ],
+    [
+     "implant",
+     "perimplant"
+    ],
+    [
+     "implant",
+     "peri-implant"
+    ]
+   ],
+   "birim_sayisi": 213,
+   "uzmanliklar": {
+    "literature": 0.615,
+    "periodontology": 0.286,
+    "implantology": 0.061,
+    "pedodontics": 0.023
+   }
+  },
+  "kanser_yarasi": {
+   "terimler": [
+    "malignite şüphesi",
+    "iyileşmeyen yara",
+    "malign ülser"
+   ],
+   "birim_sayisi": 3,
+   "uzmanliklar": {}
+  },
+  "sut_disi_agrisi": {
+   "terimler": [
+    [
+     "süt dişi",
+     "ağrı"
+    ],
+    [
+     "süt dişi",
+     "çürük"
+    ],
+    "süt dişi ağrısı",
+    "çocuk diş ağrısı"
+   ],
+   "birim_sayisi": 67,
+   "uzmanliklar": {
+    "pedodontics": 0.955,
+    "public_health": 0.045
+   }
+  },
+  "estetik_sikayet": {
+   "terimler": [
+    "renk değişimi",
+    "estetik şikayet",
+    "diş rengi bozuk"
+   ],
+   "birim_sayisi": 20,
+   "uzmanliklar": {
+    "prosthodontics": 0.45,
+    "restorative": 0.15,
+    "forensic_dentistry": 0.1,
+    "pedodontics": 0.1
+   }
+  },
+  "disini_surtme": {
+   "terimler": [
+    "aşınma",
+    "atrition",
+    "abrazyon",
+    "erozyon diş"
+   ],
+   "birim_sayisi": 281,
+   "uzmanliklar": {
+    "restorative": 0.327,
+    "prosthodontics": 0.174,
+    "pedodontics": 0.146,
+    "emergency_first_aid": 0.085
+   }
+  }
+ }
+}
