@@ -39,6 +39,17 @@ def test_heading_fragments_demoted():
     assert rq.density_factor("Hangi Hasta Gruplarına Bakar?") == 0.2
 
 
+def test_ocr_broken_units_demoted():
+    """OCR kopuğu: iki+ tek-harfli harf tokeni bozuk tarama satırı (0.2)."""
+    assert rq.density_factor(
+        "Endodontik tedavi (kanal tedavisi) uygulanmı ve a ırı madde ş ş") == 0.2
+
+
+def test_decimal_numbers_not_ocr_false_positive():
+    """'4.4 mg/kg' sayı kopuğu DEĞİLDİR: doz birimi dokunulmaz (blog test dersi)."""
+    assert rq.density_factor("Lidokainin maksimum dozu 4.4 mg/kgdır.") == 1.0
+
+
 def test_legit_short_content_untouched():
     """Koruma: kısa ama İÇERİKLİ birimler demote edilmez."""
     assert rq.density_factor("Çocuğun yanına diz çöker.") == 1.0

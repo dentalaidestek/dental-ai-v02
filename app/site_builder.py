@@ -514,6 +514,15 @@ def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
         lowered = statement.lower()
         if statement.endswith('?') or any(word in lowered for word in banned + question_like):
             return False
+        # TUR-4 DERSİ (2027-01-02): LiteraDENT KÜNYE KARTLARI ('… (dental):
+        # 2 kaynak — PMID … · Dergi 2018') madde DEĞİL Kaynaklar bölümü malzemesidir;
+        # sıralama değişince ince havuz yedeğiyle madde olarak sızıyorlardı.
+        if 'PMID' in statement or 'kaynak —' in statement or 'kaynak—' in statement:
+            return False
+        if getattr(item, 'origin', 'notes') != 'notes':
+            # literature/reference havuzu: hasta yazısında gövde olmaz,
+            # künyesi Kaynaklar bölümünde listelenir.
+            return False
         if strict:
             # yarıda kesik cümle (sonunda nokta yok) taslağa girmez
             if not statement[0].isupper() or not statement.rstrip('"\')').endswith(('.', ':', '!', ';')):

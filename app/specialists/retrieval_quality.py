@@ -128,6 +128,14 @@ def density_factor(statement: str) -> float:
     tokens = _tokens(raw)
     if not tokens:
         return 1.0
+    # OCR KOPUĞU: iki+ tek harfli token ('a ırı', 'ş ş') bozuk tarama
+    # satırıdır — kanıt: blog motor taslak testi (motor_draft_post'un kendi
+    # _usable filtresiyle aynı ders, tur-4'e çekildi; tüm tüketiciler için).
+    # SAYILAR muaf: '4.4 mg/kg' → '4','4' tek-harf değil, doz gösterimidir.
+    singles = [t for t in tokens
+               if len(t.strip(".,;:")) == 1 and not t.isdigit()]
+    if len(singles) >= 2:
+        return 0.2
     lowered = raw.lower()
     # SINAV SORUSU birimi: kanıt T2-B16/B18/B19 (tur-2 batarya) — not
     # arasına karışmış çıkmış-soru PDF satırları cevap bağlamı DEĞİLDİR.
