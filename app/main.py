@@ -16363,6 +16363,10 @@ app.include_router(foto_fikir_router)
 from app.specialists_api import router as specialists_router
 app.include_router(specialists_router)
 
+# Klinik Arkadaşım: motorla saf soru-cevap mesaj kutusu (tur 6, 2027-01-02).
+from app.klinik_arkadas_api import router as klinik_arkadas_router
+app.include_router(klinik_arkadas_router)
+
 
 @app.get("/foto-fikir", response_class=HTMLResponse)
 def foto_fikir_page(request: Request):

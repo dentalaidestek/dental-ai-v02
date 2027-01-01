@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klinik Arkadaşım</title>
+<style>
+:root{--line:#e2e8f0;--muted:#64748b;--navy:#0b2341;--navy2:#18355b;--bg:#f4f7fb;--me:#e8f0fe}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:#16243a;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:14px 18px;flex:0 0 auto}
+header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.01em}
+header p{margin:3px 0 0;font-size:12.5px;color:#d5e1f2}
+#chat{flex:1 1 auto;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:78%;padding:10px 14px;border-radius:16px;line-height:1.5;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.motor{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.user{align-self:flex-end;background:var(--me);border-bottom-right-radius:5px}
+.msg.clarify{border-left:3px solid #b4832a}
+.typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:4px 10px}
+#composer{flex:0 0 auto;display:flex;gap:8px;padding:12px 14px 16px;background:linear-gradient(to top,#fff,#fbfdff);border-top:1px solid var(--line)}
+#question{flex:1;border:1px solid #c9d5e4;border-radius:12px;padding:11px 13px;font-size:15px;font-family:inherit;resize:none;min-height:46px;max-height:140px;background:#fff;color:inherit}
+#question:focus{outline:none;border-color:var(--navy2)}
+#send{border:0;border-radius:12px;background:var(--navy);color:#fff;font-size:15px;font-weight:600;padding:0 22px;cursor:pointer}
+#send:disabled{opacity:.5;cursor:not-allowed}
+.err{align-self:center;color:#b42318;font-size:13px;background:#fdeceb;border:1px solid #f2c1bd;border-radius:10px;padding:6px 12px}
+@media(max-width:480px){.msg{max-width:90%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Klinik Arkadaşım</h1>
+  <p>Sorunu yaz; gerekirse netleştirme sorusu sorar, sonra yanıtlar.</p>
+</header>
+<div id="chat" aria-live="polite"></div>
+<div id="composer">
+  <textarea id="question" rows="1" placeholder="Sorunu yaz…" maxlength="4000"></textarea>
+  <button id="send" type="button">Gönder</button>
+</div>
+<script>
+(function(){
+  var chat=document.getElementById('chat'),input=document.getElementById('question'),
+      send=document.getElementById('send'),history=[],busy=false;
+  function el(cls,text){var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;return d}
+  function scroll(){chat.scrollTop=chat.scrollHeight}
+  function say(role,text,clarify){
+    var d=el(role==='user'?'user':'motor'+(clarify?' clarify':''),text);
+    chat.appendChild(d);scroll();history.push({role:role,content:text});
+  }
+  function errorNote(t){var d=document.createElement('div');d.className='err';d.textContent=t;chat.appendChild(d);scroll()}
+  function submit(){
+    var text=input.value.trim();if(!text||busy)return;busy=true;send.disabled=true;input.value='';
+    say('user',text);
+    var t=document.createElement('div');t.className='typing';t.id='typing';t.textContent='yazıyor…';
+    chat.appendChild(t);scroll();
+    fetch('/api/klinik-arkadas/ask',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:text,history:history.slice(0,-1)})
+    }).then(function(r){return r.json().then(function(j){return{status:r.status,body:j}})})
+      .then(function(res){
+        var t2=document.getElementById('typing');if(t2)t2.remove();
+        if(res.body&&res.body.ok){say('motor',res.body.answer,res.body.clarification)}
+        else{var msg=(res.body&&res.body.detail)||'Motor yanıtı alınamadı.';errorNote(msg)}
+      })
+      .catch(function(){
+        var t2=document.getElementById('typing');if(t2)t2.remove();
+        errorNote('Bağlantı hatası; tekrar dene.');
+      })
+      .then(function(){busy=false;send.disabled=false;input.focus()});
+  }
+  send.addEventListener('click',submit);
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}
+  });
+  input.focus();
+})();
+</script>
+</body>
+</html>
