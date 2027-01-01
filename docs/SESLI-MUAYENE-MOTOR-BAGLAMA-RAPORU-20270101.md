@@ -49,7 +49,7 @@
 | Yanlış pozitif uyarı | 0.11 | 0.11 | 0.00 |
 | Konuşmacı beyan doğruluğu | 0.70 | 0.70 (bundle kaynaklı, değişmedi) | 0.70 |
 
-**Motor artık 9/12 metrikte mevcut Claude hattını geçiyor; hiçbir metrikte gerilemedi.** (Koşu kanıt dosyaları: `evaluation/ai_motor_shadow/runs/shadow-before-20270101T120508Z-*.json` ve `shadow-sample-20270101T120427Z-*.json` — yerelde; sayılar bu rapora gömülü.)
+**Motor artık 9/12 metrikte mevcut Claude hattını geçiyor; hiçbir metrikte gerilemedi.** (Koşu kanıt dosyaları — ham 116 vaka koşuları, bu dalda commit'li: `evaluation/ai_motor_shadow/runs/shadow-before-20270101T120508Z-108621.json` [ÖNCE, stub] ve `evaluation/ai_motor_shadow/runs/shadow-sample-20270101T120427Z-67161.json` [SONRA, bağlı motor]; sayılar bu rapora gömülü.)
 
 ---
 
