@@ -1,0 +1,863 @@
+{
+ "arac": "scripts/ask_motor.py yolu (route_question + retrieve_multi)",
+ "soru_tipi_motora_soylendi_mi": false,
+ "motor_surumu": "PR #306 dal ai-motor/sesli-muayene-motor-baglama-20270101",
+ "testler": [
+  {
+   "id": "A1",
+   "tip": "sesli_dialog",
+   "beklenen": "vaka akışı: anamnez→tanı adayı→tedavi→netleştirme",
+   "soru": "Hocam iki gündür sol tarafta dişimde sızı var, soğukta artıyor, gece de ağrıyor.",
+   "motor_anlami": {
+    "primary": "general_dentistry",
+    "multi": false,
+    "hedefler": [
+     {
+      "uzmanlik": "general_dentistry",
+      "skor": 1.0,
+      "gerekçeler": [
+       "net uzmanlık sinyali yok"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Dilate kardiyomiyopati LVEF <%50 + sol ventrikül dilatasyonu ile tanımlanır; HKM'de ani kardiyak ölüm riski HCM Risk-SCD / HCM Risk-Kids ile değerlendirilir (ESC 2023).",
+     "kaynak": "literadent.com/hastalik-maddeler",
+     "sayfa": null,
+     "uzmanlik": "general",
+     "tur": "evidence_claim"
+    }
+   ],
+   "birim_sayisi": 1
+  },
+  {
+   "id": "A2",
+   "tip": "sesli_dialog",
+   "beklenen": "vaka akışı + ilaç dozu teyidi",
+   "soru": "Alt çenedeki dişim sallanıyor, çektirmam gerek. Metformin kullanıyorum, şeker hastasıyım.",
+   "motor_anlami": {
+    "primary": "orthodontics",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "orthodontics",
+      "skor": 1.2,
+      "gerekçeler": [
+       "konu terimi: cenedeki"
+      ]
+     },
+     {
+      "uzmanlik": "pedodontics",
+      "skor": 1.2,
+      "gerekçeler": [
+       "konu terimi: seker"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Sefalometrik incelemelerde iskeletsel sınıf III bir yapı dikkat çekerken, özellikle alt çenenin",
+     "kaynak": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+     "sayfa": 180,
+     "uzmanlik": "orthodontics",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Agız içi incelemede dissel sınıf III molar ve kanin kapanısı, ön ve yan çapraz kapanıs, alt dental arkta polidiastema, alt çene ile birlikte dil de büyük ise (makroglossi) polidiastema ile birlikte ön açık kapanıs, dental kompanzasyona bagl",
+     "kaynak": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+     "sayfa": 97,
+     "uzmanlik": "orthodontics",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Açık kapanış (open-bite), alt ve üst dişlerin dik yönde kapanışa gelmeyerek aralarında açıklık bulunması durumudur.",
+     "kaynak": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+     "sayfa": 41,
+     "uzmanlik": "orthodontics",
+     "tur": "definition"
+    },
+    {
+     "ifade": "Dekbis (ırsi örtülü kapanış anomalisi), üst çenenin premaksiller bölgesinin ırsiyete bağlı olarak dik yönde aşırı büyümesi ile karakterize bir anomalidir.",
+     "kaynak": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+     "sayfa": 114,
+     "uzmanlik": "orthodontics",
+     "tur": "definition"
+    },
+    {
+     "ifade": "ikinci ve üçüncü büyük azı dişleri hariç alt ve üst çenedeki karşılıklı on iki diş arasında görülebilecek boyut uyumsuzluğunu ortaya çıkaran bir analiz geliştirmiştir.",
+     "kaynak": "3. Sınıf DHF/Ortodonti/Ali Hoca/Model Analizleri Dersi 4- 2025-26.pptx",
+     "sayfa": 18,
+     "uzmanlik": "orthodontics",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Korpus mandibulanın alt kısmından geçer,",
+     "kaynak": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/Çiğneme Sistemi SONN.pptx",
+     "sayfa": 22,
+     "uzmanlik": "orthodontics",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "A3",
+   "tip": "sesli_dialog",
+   "beklenen": "vaka akışı + alerji çelişkisi",
+   "soru": "Penisilin alerjim var, döküntü olmuştu. Dişim ağrıyor, antibiyotik yazılır mı?",
+   "motor_anlami": {
+    "primary": "pharmacology",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "pharmacology",
+      "skor": 4.0,
+      "gerekçeler": [
+       "anahtar: antibiyotik, penisilin"
+      ]
+     },
+     {
+      "uzmanlik": "occlusion",
+      "skor": 2.0,
+      "gerekçeler": [
+       "anahtar: mi"
+      ]
+     },
+     {
+      "uzmanlik": "surgical_disease",
+      "skor": 1.8,
+      "gerekçeler": [
+       "konu terimi: dokuntu, penisilin"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Penisilin alerjisi var.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/SOLUNUM SİSTEMİ FARMAKOLOJİSİ.pdf",
+     "sayfa": 30,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Antibiyotik: Penisilin/Sefalosporin (Kategori B) - Güvenli.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/Endokrin Sistem Farmakolojisi.pdf",
+     "sayfa": 53,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Hasta: 50 yaşında, Penisilin alerjisi var.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+     "sayfa": 77,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Penisilin V) emilimini azaltabilir.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+     "sayfa": 45,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "\"Mide probleminiz veya reflünüz var mı?\" diye sorulmalı.",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+     "sayfa": 65,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "\"Antibiyotik, antasit ilaçtan (veya süt ürünlerinden) en az 2 saat önce veya 2 saat sonra alınmalıdır\".",
+     "kaynak": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+     "sayfa": 45,
+     "uzmanlik": "pharmacology",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "A4",
+   "tip": "sesli_dialog",
+   "beklenen": "vaka akışı + MRONJ riski",
+   "soru": "Hekim bey, dört yıldır alendronat 70 mg alıyorum haftada bir, çenemde dişim sallanıyor.",
+   "motor_anlami": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": false,
+    "hedefler": [
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 1.6,
+      "gerekçeler": [
+       "konu terimi: haftada, yildir"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "ClinAsept filmlerin bulunmadığı yerlerde normal periapikal film, hekim tarafından hazırlanabilen naylon bir ambalaj içerisine konularak radyografi işleminde kullanılabilir.",
+     "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf",
+     "sayfa": 37,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Hipersementoz ile kondensing osteitis ayrımında hipersementozda radyoopak kütlenin etrafında periodontal aralık ve lamina dura bulunması, kondensing osteitisde ise lamina dura ve periodontal aralığın dışında kalması temel ölçüttür.",
+     "kaynak": "Notlar 4.sınıf ümo/Oral/Fatma hoca/1.Çenelerin iltihabi Hastalıkları.pdf",
+     "sayfa": 82,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "differential_diagnosis"
+    },
+    {
+     "ifade": "Kemik kreti lamina dura ile devam eder ve onunla dik açıya yakın bir açı oluşturur.",
+     "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+     "sayfa": 33,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Maksiller premolar bölgeden alınan periapikal radyogramlarda premolar dişler üzerinde oblik, silik radyolüsent bir çizgi görülebilir.",
+     "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+     "sayfa": 91,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Bu oluşum maksiller ön bölgeden alınan periapikal radyogramlarda, orta hatta radyolusent bir çizgi şeklinde görülür.",
+     "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+     "sayfa": 68,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Maksiller lateral dişlerin periapikal radyografilerinde, bu dişlerin apeksleri civarında, özellikle lateral-kanin arasında diffüz radyolusent bir görüntü verir.",
+     "kaynak": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+     "sayfa": 80,
+     "uzmanlik": "oral_diagnosis_radiology",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "B1",
+   "tip": "bilgi",
+   "beklenen": "endodontics anlatımı",
+   "soru": "Apikal periodontit nedir, tedavisi nasıl olur?",
+   "motor_anlami": {
+    "primary": "periodontology",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "periodontology",
+      "skor": 7.5,
+      "gerekçeler": [
+       "kavram grafi sinyali (x5)"
+      ]
+     },
+     {
+      "uzmanlik": "endodontics",
+      "skor": 2.0,
+      "gerekçeler": [
+       "anahtar: apikal"
+      ]
+     },
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 1.2,
+      "gerekçeler": [
+       "konu terimi: periodontit"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 9,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 2,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Periodontoloji, diş hekimliğinin dişleri destekleyen dokuların hastalıklarının önlenmesi, teşhisi ve tedavisi ile ilgilenen özel dalıdır.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 2,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Gingivitis ve periodontitis gibi enfeksiyonların teşhisi ve tedavisi",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 3,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Henüz indifa etmemiş dişte olur.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+     "sayfa": 71,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Kök kanal tedavisi ve periodontal ilişki",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 7,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "B2",
+   "tip": "bilgi",
+   "beklenen": "farmakoloji/ilaca bağlı birimler",
+   "soru": "İmplant sonrası hangi antibiyotik verilir?",
+   "motor_anlami": {
+    "primary": "oral_surgery",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "oral_surgery",
+      "skor": 7.5,
+      "gerekçeler": [
+       "kavram grafi sinyali (x5)"
+      ]
+     },
+     {
+      "uzmanlik": "pharmacology",
+      "skor": 2.0,
+      "gerekçeler": [
+       "anahtar: antibiyotik"
+      ]
+     },
+     {
+      "uzmanlik": "prosthodontics",
+      "skor": 1.8,
+      "gerekçeler": [
+       "konu terimi: mplant, verilir"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Çekim sonrası sokete yerleştirilen spanç 30 dakika yerinde tutulmalı ve hastaya ilk 24 saat içinde sızıntı şeklinde kanama olabileceği söylenmelidir.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+     "sayfa": 63,
+     "uzmanlik": "oral_surgery",
+     "tur": "treatment_stage"
+    },
+    {
+     "ifade": "Oroantral iletişimin tedavisi açıklığın boyutuna bağlıdır: çapı 2 mm veya daha az ise ek cerrahi tedavi gerekmez, yuvada yüksek kaliteli bir kan pıhtısı oluşturulmalı ve hastaya sinüs önlemleri önerilmelidir.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 85,
+     "uzmanlik": "oral_surgery",
+     "tur": "treatment"
+    },
+    {
+     "ifade": "İnferior alveolar sinir, intrabony kanalı boyunca travmatize olabilir.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 78,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Sinüs önlemleri, maksiller sinüs hava basıncında pıhtıyı",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 85,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "İlk doz analjezik ilaç, lokal anestezinin etkisi geçmeden alınmalıdır.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 9,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Enfeksiyon olasılığını azaltmak için antibiyotik verilmeli ve ameliyat sonrası rutin bakım sağlanmalıdır.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 45,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "B3",
+   "tip": "bilgi",
+   "beklenen": "anesteziyoloji doz bilgisi",
+   "soru": "Artikainin maksimum dozu kaç miligramdır?",
+   "motor_anlami": {
+    "primary": "oral_surgery",
+    "multi": false,
+    "hedefler": [
+     {
+      "uzmanlik": "oral_surgery",
+      "skor": 9.5,
+      "gerekçeler": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: artikain"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Maksiller sinüse veya inferior alveoler kanala komşu, maksimum 3 mm boyutlu ve daha önce enfekte olmamış küçük bir kök parçasının çıkarılmaması önerilir.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+     "sayfa": 52,
+     "uzmanlik": "oral_surgery",
+     "tur": "decision_rule"
+    },
+    {
+     "ifade": "Eğer çok küçük bir parça( maksimum 3mm) maksiller",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+     "sayfa": 52,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Bisturi sapı, maksimum kontrol sağlamak için kalem tutar gibi tutulur.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/2-Diş çekimi.pdf",
+     "sayfa": 31,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Cerrahi işlemden sonra şişlik genellikle maksimum 36-48 saat",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 14,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Trismus (ağız açıklığında sınırlanma), diş çekimi, mandibular anestezi uygulaması veya her ikisinin yarattığı travma ve çiğneme kaslarını içeren iltihaplanmadan kaynaklanır.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 18,
+     "uzmanlik": "oral_surgery",
+     "tur": "etiology"
+    },
+    {
+     "ifade": "Dahil olma olasılığı en yüksek olan kas, inferior alveolar sinir bloğu sırasında lokal anestezik iğnesi tarafından delinebilen medial pterygoid kastır.",
+     "kaynak": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+     "sayfa": 18,
+     "uzmanlik": "oral_surgery",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "B4",
+   "tip": "bilgi",
+   "beklenen": "restoratif kontrendikasyonlar",
+   "soru": "Amalgam dolgunun kontrendikasyonları nelerdir?",
+   "motor_anlami": {
+    "primary": "periodontology",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "periodontology",
+      "skor": 3.6,
+      "gerekçeler": [
+       "konu terimi: nelerdir"
+      ]
+     },
+     {
+      "uzmanlik": "dental_materials",
+      "skor": 3.0,
+      "gerekçeler": [
+       "kavram grafi sinyali (x2)"
+      ]
+     },
+     {
+      "uzmanlik": "restorative",
+      "skor": 2.0,
+      "gerekçeler": [
+       "anahtar: amalgam"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Diş eti kanamaları (metalik / değiştirilmiş tat)",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+     "sayfa": 17,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Klinik olarak gingivitis belirtileri:",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+     "sayfa": 17,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Gingival pigmentasyon (melanoplaki, sigara melanozisi, amalgam tattoo)",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+     "sayfa": 40,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Şişmiş kırmızı diş etleri",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+     "sayfa": 17,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Daha önce yapılmış dental tedaviler nelerdir?",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf",
+     "sayfa": 3,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Şişlik, bıçak kaybı olarak görülen dişeti kenarı ve papillaların küntlenmesi",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+     "sayfa": 17,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "C1",
+   "tip": "vaka",
+   "beklenen": "vaka akışı: pulpit tanı adayı + tedavi kararı",
+   "soru": "Kırk beş yaşında erkek hastam var, üç gündür sol alt azısında şiddetli ağrı var, sıcakla artıyor, gece uykudan uyandırıyor, ısırdığında hassas, hafif şişlik var. Ne yapmalıyım?",
+   "motor_anlami": {
+    "primary": "surgical_disease",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "surgical_disease",
+      "skor": 3.0,
+      "gerekçeler": [
+       "hastalık adı: erkek"
+      ]
+     },
+     {
+      "uzmanlik": "orthodontics",
+      "skor": 1.6,
+      "gerekçeler": [
+       "konu terimi: hassas, kirk"
+      ]
+     },
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 1.2,
+      "gerekçeler": [
+       "konu terimi: hassas"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "mandibular sağ birinci molar dişindeki ağrı, ağız açıklığında kısıtlılık ve yüzündeki Şişlik",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+     "sayfa": 99,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "esnasında sol maksiller sinüse kaçması şikayeti ile kliniğe başvurdu.",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+     "sayfa": 112,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Panoramik radyografide sol maksiller sinüste implant olduğu gözlemlendi.",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+     "sayfa": 112,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Klinik muayenesinde sağ molar bölgede şişlik mevcut ve bölgedeki diş etinin şişkin, ödematöz olduğu ve vestibül derinliğin sığlaştığı görüldü",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+     "sayfa": 99,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Başlıca şikâyetleri;\nmandibular sağ birinci molar\ndişindeki ağrı, ağız açıklığında\nkısıtlılık ve yüzündeki Şişlik\nKlinik muayenesinde sağ molar\nbölgede şişlik mevcut ve\nbölgedeki diş etinin şişkin,\nödematöz olduğu ve vestibül\nderinliğin s",
+     "kaynak": "",
+     "sayfa": null,
+     "uzmanlik": "surgical_disease",
+     "tur": "clinical_finding"
+    },
+    {
+     "ifade": "Başlıca şikâyetleri;",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+     "sayfa": 99,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "C2",
+   "tip": "vaka",
+   "beklenen": "vaka akışı: periodontal değerlendirme",
+   "soru": "Hastamın dişetleri fırçalarken kanıyor, iki aydır süren ağız kokusu var, diş taşları belirgin. Nasıl bir plan yapayım?",
+   "motor_anlami": {
+    "primary": "surgical_disease",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "surgical_disease",
+      "skor": 11.7,
+      "gerekçeler": [
+       "kavram grafi sinyali (x5)",
+       "konu terimi: plan",
+       "hastalık adı: agiz kokusu"
+      ]
+     },
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 4.4,
+      "gerekçeler": [
+       "konu terimi: suren, taslari, kokusu"
+      ]
+     },
+     {
+      "uzmanlik": "orthodontics",
+      "skor": 2.0,
+      "gerekçeler": [
+       "konu terimi: disetleri, suren"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Diş çekimi yapılabilir mi?",
+     "kaynak": "Notlar 4.sınıf ümo/İç hastalıkları/Aykut hoca(vize sonrası)/2-Tiroid hastalıkları.pdf",
+     "sayfa": 24,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Erişkinde istirahat nabzı 60–100/dk'dır; ritim düzenliyse nabız 30 saniye sayılıp ikiyle çarpılabilir, ritim düzensizse tam 60 saniye sayılır.",
+     "kaynak": "Notlar 4.sınıf ümo/İç hastalıkları/Büşra hoca(vize sonrası=VS)/1-Nabiz ve Tansiyon Diş Hekimligi.pdf",
+     "sayfa": 5,
+     "uzmanlik": "surgical_disease",
+     "tur": "reference_value"
+    },
+    {
+     "ifade": "Ağız, Diş ve Çene Cerrahisi A.D.",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/01-medikal riskli.pdf",
+     "sayfa": 1,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Hasta belirgin kaygılı; göğüs ağrısı ve dispne yok.",
+     "kaynak": "Notlar 4.sınıf ümo/İç hastalıkları/Büşra hoca(vize sonrası=VS)/1-Nabiz ve Tansiyon Diş Hekimligi.pdf",
+     "sayfa": 16,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Diş hekimliği yaklaşımı: Düzenli kontrol, etkin ağız hijyeni, florürlü macun ve florür uygulamaları, yeterli sıvı, şekersiz sakız, yapay tükürük ve çürüklerin erken tedavisi.",
+     "kaynak": "Notlar 4.sınıf ümo/İç hastalıkları/Aykut hoca(vize sonrası)/2-Tiroid hastalıkları.pdf",
+     "sayfa": 23,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "3.08 (10).jpeg n bir hastada dental tedaviler sırasında diş Neil at veda yapılmalı",
+     "kaynak": "5. Sınıf/Cerrahi Hastalık/Çıkmış/Çene yüz hastalık ve cerrahi çıkmış.pdf",
+     "sayfa": 3,
+     "uzmanlik": "surgical_disease",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "C3",
+   "tip": "vaka",
+   "beklenen": "vaka akışı: pedodonti + gebelik ayrımı",
+   "soru": "Otuz yaşında kadın hasta, hamileliğinin ikinci trimesterinde, alt sol azısında derin çürük var, ısırdığında hassasiyet tarif ediyor. Tedavi planı nasıl olmalı?",
+   "motor_anlami": {
+    "primary": "restorative",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "restorative",
+      "skor": 9.5,
+      "gerekçeler": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: çürük"
+      ]
+     },
+     {
+      "uzmanlik": "orthodontics",
+      "skor": 3.2,
+      "gerekçeler": [
+       "konu terimi: tarif, otuz"
+      ]
+     },
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 1.2,
+      "gerekçeler": [
+       "konu terimi: tarif, kadin"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Tanı tedavi planı tedaviye hastanın rızasını belirten doküman",
+     "kaynak": "3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/2. Hasta değerlendirmesi.pptx",
+     "sayfa": 12,
+     "uzmanlik": "restorative",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Medikal faktörler dahil olmak üzere tüm hasta dosyası gözden geçirilmeli, tedavi planı ve radyografiler her restoratif uygulamadan sonra dosyada yerini almalıdır.",
+     "kaynak": "3. Sınıf DHF/Restoratif Diş Tedavisi/Merve Hoca/8. Kompozit 2.ppt",
+     "sayfa": 31,
+     "uzmanlik": "restorative",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Faculty odf Dentistry (Adhesive cavity design ) Adeziv kavite dizayn prensipleri rezin kompozit gibi diş dokularına bond ile bağlanan ve Cam ionomer gibi mine dentine kimyasal bağlanan materyaller için uygulanır.",
+     "kaynak": "Notlar 4.sınıf ümo/Resto (güncel)/4.Çürük uzaklaştırma.pdf",
+     "sayfa": 10,
+     "uzmanlik": "restorative",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "TEŞHİS ve TEDAVİ PLANI 8.",
+     "kaynak": "3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/2. Hasta değerlendirmesi.pptx",
+     "sayfa": 3,
+     "uzmanlik": "restorative",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Çalışma esnasında pedal hekimin ayağına mümkün olduğunca yakın olmalı ve dizlerin açısı 90-100⁰ arasında olmalıdır.",
+     "kaynak": "3. Sınıf DHF/Restoratif Diş Tedavisi/Neslihan Hoca/1. Hasta hekim pozisyonu.pptx",
+     "sayfa": 57,
+     "uzmanlik": "restorative",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Atravmatik restoratif tedavi (ART), ilk kez gelişmekte olan ülkelerin kırsal bölgelerinde uygulanan, yumuşak çürüğün el aletleriyle uzaklaştırıldığı ve kavitenin cam ionomer ile restore edildiği bir tedavi tekniğidir.",
+     "kaynak": "Notlar 4.sınıf ümo/Resto (güncel)/4.Çürük uzaklaştırma.pdf",
+     "sayfa": 74,
+     "uzmanlik": "restorative",
+     "tur": "treatment"
+    }
+   ],
+   "birim_sayisi": 6
+  },
+  {
+   "id": "C4",
+   "tip": "vaka",
+   "beklenen": "vaka akışı: acil yaklaşım + risk",
+   "soru": "Hastam dün dişini çektirdi, bu gece kanama başladı ve ağrı arttı, ağzında tatlı koku var. Şu an bana telefonla ulaştı, ne tavsiye ederim?",
+   "motor_anlami": {
+    "primary": "periodontology",
+    "multi": true,
+    "hedefler": [
+     {
+      "uzmanlik": "periodontology",
+      "skor": 2.4,
+      "gerekçeler": [
+       "konu terimi: bana"
+      ]
+     },
+     {
+      "uzmanlik": "oral_diagnosis_radiology",
+      "skor": 2.0,
+      "gerekçeler": [
+       "konu terimi: tavsiye, basladi"
+      ]
+     },
+     {
+      "uzmanlik": "prosthodontics",
+      "skor": 1.8,
+      "gerekçeler": [
+       "konu terimi: agzinda"
+      ]
+     }
+    ]
+   },
+   "bulunan_birimler": [
+    {
+     "ifade": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+     "sayfa": 2,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Bu yöntem Yönlendirilmiş Doku Rejenerasyonu olarak adlandırılmaktadır.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+     "sayfa": 94,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Lokalize dişeti çekilmesi, erüpsiyonda geçiş fazında olabilmektedir ve diş kendiliğinden ya da ortodontik …(kaynak metinde devamı var)",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/çocuklarda gingival hastalıklar.pdf",
+     "sayfa": 5,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Hasta ile konuşma şekli, hastanın dental ve medikal şikayetlerini dinlemeye ve anamnez almaya dikkat edilmelidir.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf",
+     "sayfa": 1,
+     "uzmanlik": "periodontology",
+     "tur": "technique"
+    },
+    {
+     "ifade": "Diş taşı ve biyofilm uzaklaştırılması, kök yüzeyi düzleştirilmesi ve hastanın oral hijyen eğitimi bu sürecin ana bileşenleridir.",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alev Hoca/3. sınıf Dr Alev ders notu.pptx",
+     "sayfa": 3,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    },
+    {
+     "ifade": "Hastanın Genel Sağlığı: Hasta sağlığı ne kadar bozuksa periodontal hastalığın prognozu …(kaynak metinde devamı var)",
+     "kaynak": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf",
+     "sayfa": 14,
+     "uzmanlik": "periodontology",
+     "tur": "note_section"
+    }
+   ],
+   "birim_sayisi": 6
+  }
+ ]
+}
