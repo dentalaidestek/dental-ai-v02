@@ -32,7 +32,7 @@ def norm_tr(s: str) -> str:
 # "stomatiti"→"stomatit", "ilaçlar"→"ilaç", "amoksisilini"→"amoksisilin"
 # --------------------------------------------------------------------------
 _SUFFIXES = [
-    "larımızdan", "lerimizden", "lardan", "lerinden", "larımız", "lerimiz",
+    "larımızdan", "lerimizden", "larından", "lerinden", "larımız", "lerimiz",
     "ları", "leri", "ların", "lerin", "ında", "inde", "unda", "ünde",
     "larındayken",
     "dır", "dir", "dur", "dür", "tır", "tir", "tur", "tür",
