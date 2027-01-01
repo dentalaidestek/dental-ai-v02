@@ -45,7 +45,8 @@ _TITLE_STRUCTURAL_WORDS = frozenset(
     "temel kavram kavramlar genel giris onemli ozet bolum bolumler konu konular "
     "sinif ders dersler notlar notu notlari sunum sunumlar vize final cikmis "
     "cinuncu birinci ikinci dorduncu besinci hoca hocaya hocanin aralik odev "
-    "tanim tanimlar tanimlandirma girisler kapsaminda hakkinda ile ilgili olarak".split())
+    "tanim tanimlar tanimlandirma girisler kapsaminda hakkinda ile ilgili olarak "
+    "sendrom sendromu sendromlar sendromlari kapsar olusan sebebiyle dogru bilgi".split())
 _TOPIC_TERM_MIN_LEN = 4
 _TOPIC_TERM_MAX_SPECIALTIES = 3
 # Önbellek: (paket kökü, indeks) — kök değişirse (test/SPECIALIST_PACK_ROOT)

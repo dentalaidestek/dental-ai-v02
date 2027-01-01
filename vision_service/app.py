@@ -17,6 +17,7 @@ from vision_service.intraoral_oraldetect import OralDetectError, analyze_intraor
 from vision_service.intraoral_ensemble import IntraoralEnsembleError, analyze_intraoral_ensemble, configured as intraoral_ensemble_configured
 from vision_service.periapical_pai import PeriapicalPAIError, analyze_periapical, configured as periapical_configured
 from vision_service.motors.catalog import FINDING_CATALOG
+from vision_service.motors.entegrasyon_motoru import entegrasyon_ekle
 from vision_service.motors.registry48 import MOTOR_SPECS
 from vision_service.photo3d import Photo3DError, reconstruct
 from vision_service.pipeline import analyze_panorama
@@ -128,7 +129,7 @@ def _saved_image(image, default_name):
 def analyze_image(image: UploadFile = File(...), _: None = Depends(require_vision_key)):
     with _admit_vision(), _saved_image(image, "image.jpg") as path:
         try:
-            return analyze_panorama(path)
+            return entegrasyon_ekle(analyze_panorama(path))
         except VisionError as exc:
             raise HTTPException(503, "Görüntü analizi geçici olarak kullanılamıyor.") from exc
 

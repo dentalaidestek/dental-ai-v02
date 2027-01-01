@@ -1,6 +1,11 @@
 """Specialist knowledge pack loader and bounded hybrid retrieval.
 
-Üç bilgi katmanı (kaynak önceliği sırasıyla):
+TEK BİLGİ DEPOSU (sahip emri, 2027-01-01):
+- `knowledge_unified/units.jsonl(.gz)` varsa motor bilgini YALNIZ oradan okur
+  (tek yer kuralı). Kaynak katmanı provenans olarak `corpus` alanında yaşar.
+- specialty=literature havuzu (PubMed vb.) tüm uzmanlıklara çapraz-sözcüksel
+  erişilir (sadece sözcüksel skor; embedding yok).
+- Eski katmanlar yalnızca tek depo YOKSA geriye dönük uyumluluk için çalışır:
 1. PRIMARY  — specialists_knowledge/specialties/<key>/units*.jsonl (ders notu bilgi birimleri;
               units.jsonl = LLM tohumlu özet birimler, units_full.jsonl = tam kapsam
               deterministik note_section birimleri — tümü yüklenir)
@@ -24,6 +29,7 @@ Yeni bağımlılık yoktur; numpy varsa matris araması kullanılır.
 from __future__ import annotations
 
 import glob
+import gzip
 import json
 import os
 import threading
@@ -43,6 +49,45 @@ def pack_root() -> str:
 
 def rag_root() -> str:
     return os.getenv("SPECIALIST_RAG_ROOT") or os.path.join(_REPO_ROOT, "dental_rag", "knowledge_base")
+
+
+def unified_store_paths() -> list[str]:
+    """TEK BİLGİ DEPOSU dosyaları; boşsa eski dosya yoluna düşülür.
+
+    Tek depo = tek klasör: units.jsonl.gz (yerel hızlı yol) YOKSA
+    units-shard-*.jsonl metin parçaları (GitHub taşınabilir) YOKSA units.jsonl.
+
+    Mod kuralı: SPECIALIST_PACK_ROOT/SPECIALIST_RAG_ROOT ile test/dağıtım fixture'i
+    çalışıyorsa tek depo YALNIZCA SPECIALIST_UNIFIED_ROOT açıkça verilmişse aranır
+    (fixture testleri eski dosya yoluyla birebir çalışmaya devam eder).
+    """
+    explicit = os.getenv("SPECIALIST_UNIFIED_ROOT")
+    if explicit:
+        roots = [explicit]
+    elif os.getenv("SPECIALIST_PACK_ROOT") or os.getenv("SPECIALIST_RAG_ROOT"):
+        return []
+    else:
+        roots = [os.path.join(_REPO_ROOT, "knowledge_unified")]
+    out: list[str] = []
+    for root in roots:
+        gz = os.path.join(root, "units.jsonl.gz")
+        if os.path.isfile(gz):
+            out.append(gz)
+            continue
+        shards = sorted(glob.glob(os.path.join(root, "units-shard-*.jsonl")))
+        if shards:
+            out.extend(shards)
+            continue
+        single = os.path.join(root, "units.jsonl")
+        if os.path.isfile(single):
+            out.append(single)
+    return out
+
+
+def unified_store_path() -> str:
+    """Geriye dönük kolaylık: ilk depo dosyası (yoksa boş)."""
+    paths = unified_store_paths()
+    return paths[0] if paths else ""
 
 
 PACK_ROOT = pack_root()
@@ -185,12 +230,16 @@ class _PackCache:
         self.lock = threading.Lock()
         self.notes: dict[str, list[KnowledgeItem]] = {}
         self.shared: dict[str, list[tuple[str, str, frozenset[str]]]] = {}  # folder -> [(file, text, tokens)]
+        self.literature: list[tuple[KnowledgeItem, frozenset[str]]] = []  # tek depo çapraz havuz
+        self.unified_active: bool = False
         self.loaded = False
 
     def reset(self) -> None:
         with self.lock:
             self.notes.clear()
             self.shared.clear()
+            self.literature.clear()
+            self.unified_active = False
             self.loaded = False
         # Türetilmiş indeksler paket önbelleğiyle birlikte yaşar.
         from app.specialists import embedding as _embedding, grading as _grading
@@ -201,8 +250,65 @@ class _PackCache:
 _CACHE = _PackCache()
 
 
+def _item_from_row(row: dict, default_specialty: str) -> KnowledgeItem:
+    from app.specialists import grading
+    item = KnowledgeItem(
+        specialty=row.get("specialty") or default_specialty,
+        topic=row.get("topic") or "",
+        subtopic=row.get("subtopic") or "",
+        unit_kind=row.get("unit_kind") or "definition",
+        statement=row.get("statement") or "",
+        details=row.get("details") or "",
+        source_file=row.get("source_file") or "",
+        source_section=row.get("source_section") or "",
+        source_page=row.get("source_page") if isinstance(row.get("source_page"), int) else None,
+        origin=row.get("origin") or "notes",
+        source_id=row.get("uid") or row.get("source_id") or "")
+    object.__setattr__(item, "token_set", _fold_tokens(item_text(item)))
+    object.__setattr__(item, "concept_token_set",
+                      _fold_tokens(f"{item.topic} {item.statement}"))
+    object.__setattr__(item, "embed_text", item_text(item))
+    object.__setattr__(item, "evidence_tier", grading.tier_for_unit(
+        unit_kind=item.unit_kind, source_file=item.source_file,
+        details=item.details, origin=item.origin))
+    return item
+
+
+def _load_unified_store(path: str) -> None:
+    """TEK DEPO: tüm bilgi birimleri tek dosyadan yüklenir.
+
+    - candidate_only/clinical_use=false satırları karantina disiplini gereği atlanır
+      (depoda dururlar ama retrieval'a girmezler).
+    - specialty=literature (ve kayıt defterinde olmayan diğer alanlar) çapraz
+      havuza alınır; tüm uzmanlıklardan yalnızca sözcüksel erişilir.
+    """
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("candidate_only") is True or row.get("clinical_use") is False:
+                continue
+            key = row.get("specialty") or "literature"
+            item = _item_from_row(row, key)
+            _CACHE.notes.setdefault(key, []).append(item)
+            if key not in SPECIALTIES:
+                _CACHE.literature.append((item, item.token_set))
+    _CACHE.unified_active = True
+
+
 def _load_notes_units() -> None:
     from app.specialists import grading
+    unified_paths = unified_store_paths()
+    if unified_paths:
+        for path in unified_paths:
+            _load_unified_store(path)
+        return
     specialties_dir = os.path.join(pack_root(), "specialties")
     if not os.path.isdir(specialties_dir):
         return
@@ -376,21 +482,36 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
     if not picked and scored_notes and scored_notes[0][0] > 0:
         picked = [scored_notes[0][2]]
 
-    if include_shared and len(picked) < top_k:
+    if include_shared:
         shared_items: list[KnowledgeItem] = []
-        for folder in shared_folder_names(specialty_key):
-            if folder not in _CACHE.shared:
-                _CACHE.shared[folder] = _load_shared_folder(folder)
-            for filename, text, chunk_tokens in _CACHE.shared[folder]:
-                score = _score_token_set(query_tokens, chunk_tokens) * 0.6
+        if _CACHE.unified_active:
+            # TEK DEPO çapraz havuzu: literature (PubMed/dergi) — yalnız sözcüksel.
+            for item, tokens in _CACHE.literature:
+                score = _score_token_set(query_tokens, tokens) * 0.6
                 if score > 0.3:
-                    shared_items.append(KnowledgeItem(
-                        specialty=specialty_key, topic="Paylaşılan akademik kaynak",
-                        subtopic="", unit_kind="reference", statement=text.strip()[:600],
-                        details="", source_file=f"dental_rag/{folder}/{filename}",
-                        source_section="", source_page=None, origin="shared", score=score))
-        shared_items.sort(key=lambda item: -item.score)
-        picked.extend(shared_items[: max(0, top_k - len(picked))])
+                    object.__setattr__(item, "score", score)
+                    shared_items.append(item)
+            shared_items.sort(key=lambda item: -item.score)
+            # (a) notlar dolduramadıysa kalan slotlar literature ile dolar;
+            # (b) notlar dolsa bile en iyi 2 literature birimi sınırlı ek bütçeyle
+            #     taşınır (retrieve_multi +bütçe örüntüsü) — dergi bilgisi erişilebilir kalır.
+            picked.extend(shared_items[: max(0, top_k - len(picked))])
+            extra = [item for item in shared_items if item not in picked][:2]
+            picked.extend(extra)
+        else:
+            for folder in shared_folder_names(specialty_key):
+                if folder not in _CACHE.shared:
+                    _CACHE.shared[folder] = _load_shared_folder(folder)
+                for filename, text, chunk_tokens in _CACHE.shared[folder]:
+                    score = _score_token_set(query_tokens, chunk_tokens) * 0.6
+                    if score > 0.3:
+                        shared_items.append(KnowledgeItem(
+                            specialty=specialty_key, topic="Paylaşılan akademik kaynak",
+                            subtopic="", unit_kind="reference", statement=text.strip()[:600],
+                            details="", source_file=f"dental_rag/{folder}/{filename}",
+                            source_section="", source_page=None, origin="shared", score=score))
+            shared_items.sort(key=lambda item: -item.score)
+            picked.extend(shared_items[: max(0, top_k - len(picked))])
     return picked
 
 
