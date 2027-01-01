@@ -849,8 +849,12 @@ async def site_blog_ai_draft(request: Request):
         site_name = json.loads(site.content_json or "{}").get("site_name", "")
         _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic})
         s.commit()
+    # HİBRİT (tur 5, 2027-01-02): sağlayıcı VARKEN de beyin devrede — motor
+    # kanıt birimleri LLM'in yazı temeli olur; depo yoksa sessizce salt-LLM.
+    _evidence = site_builder.motor_evidence_units(topic)
     try:
-        text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+        text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name,
+                                          evidence=_evidence)
     except Exception:
         text = None
     if not text:
@@ -859,7 +863,7 @@ async def site_blog_ai_draft(request: Request):
         if text:
             return JSONResponse({"ok": True, "text": text, "motor": True})
         return JSONResponse({"error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
-    return JSONResponse({"ok": True, "text": text})
+    return JSONResponse({"ok": True, "text": text, "motor_evidence": bool(_evidence)})
 
 
 # ---------------------------------------------------------------------------
@@ -1477,7 +1481,8 @@ def register(app, main_mod):
             _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic, "via": "mobile"})
             s.commit()
         try:
-            text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+            text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name,
+                                              evidence=site_builder.motor_evidence_units(topic))
         except Exception:
             return JSONResponse({"ok": False, "error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
         if not text:

@@ -379,15 +379,70 @@ Yanıtı yalnızca istenen JSON şemasıyla ver."""
     return content, ok
 
 
-def ai_draft_post(ask_ai_fn, topic: str, site_name: str) -> Optional[str]:
-    """Blog taslağı: konu -> 6-10 paragrafsız, 350-600 kelimelik bilgilendirici yazı."""
+def motor_evidence_units(topic: str, *, per_specialty: int = 8) -> list[tuple[str, str]]:
+    """Blog taslağı için motor kanıt birimleri: (birim, künye) listesi.
+
+    Motor turu 5 hibrit (2027-01-02): sağlayıcı VARKEN de beyin devrede —
+    LLM yazıyı Tek Bilgi Deposu'ndan gelen birimlerin ÜZERİNE yazar
+    (uydurma alanı daralır); sağlayıcı YOKSA motor_draft_post zaten
+    tam-motor taslağı üretir. Konu → uzmanlık yönlendirmesi + hasta dili
+    genişletmesi + tur-4 sıralama kalitesi filtreleri aynı hatta çalışır.
+    Depo yüklenemezse boş liste döner (hibrit sessizce salt-LLM'e düşer).
+    """
+    topic = _clean_text(topic, 300)
+    if not topic:
+        return []
+    try:
+        from app.specialists import knowledge_pack, routing, patient_language
+        knowledge_pack.ensure_loaded()
+        decision = routing.route_question(topic)
+        primary = decision.primary if (decision and decision.primary) else ""
+        if not primary:
+            return []
+        expansions = [t for t in patient_language.expand_query(topic) if t and t != topic][:3]
+        items = knowledge_pack.retrieve_multi(
+            primary, [topic] + expansions, top_k=per_specialty)
+        units = []
+        for item in items:
+            statement = " ".join(((item.statement or "").strip()).split())
+            if not 30 <= len(statement) <= 420:
+                continue
+            if statement.endswith("?"):  # soru-birimi kanıt değil (tur-4)
+                continue
+            src = item.source_file or item.specialty or "-"
+            page = f" s.{item.source_page}" if item.source_page else ""
+            units.append((statement, f"{src}{page}"))
+        return units[:per_specialty]
+    except Exception:
+        return []
+
+
+def ai_draft_post(ask_ai_fn, topic: str, site_name: str,
+                  evidence: Optional[list[tuple[str, str]]] = None) -> Optional[str]:
+    """Blog taslağı: konu -> 350-600 kelimelik bilgilendirici yazı.
+
+    Hibrit (tur 5): ``evidence`` verilirse (motor kanıt birimleri) yazı bu
+    birimlerin ÜZERİNE kurulur — LLM serbest uydurma yerine depo bilgisi
+    yazar; künyeler Kaynaklar bölümüne girer.
+    """
     if ask_ai_fn is None:
         return None
     topic = _clean_text(topic, 300)
     if not topic:
         return None
+    evidence_block = ""
+    if evidence:
+        lines = "\n".join(f"- {stmt} [{src}]" for stmt, src in evidence[:8])
+        evidence_block = f"""
+YAZININ TEMELİ: aşağıdaki bilgi birimleri kliniğin bilgi deposundan
+seçildi. Yazı bu birimlerin İÇERİĞİNE SADIK kalarak kurulacak; birimlerde
+olmayan tıbbi iddia ekleme. Her birimi birebir kopyalama; hasta dilinde
+bağla. Künyeleri yazının sonunda '## Kaynaklar' bölümünde listele.
+BİLGİ BİRİMLERİ:
+{lines}
+"""
     prompt = f"""\"{site_name or 'Diş kliniği'}\" web sitesi için TÜRKÇE bilgilendirici
-blog yazısı taslağı yaz. Konu: {topic}
+blog yazısı taslağı yaz. Konu: {topic}{evidence_block}
 
 Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme yap,
 \"hekiminize danışın\" cümlesi geçir; garantili sonuç/en iyi gibi iddialar yok;
