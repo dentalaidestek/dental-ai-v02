@@ -12729,10 +12729,21 @@ açısından en ilgili güncel kanıtları bul.
         max_chars=7000,
     )
     _rag_sources = re.findall(r"\[KAYNAK:\s*([^\]]+)\]", context or "")
+    # MOTOR KANIT BAĞLAMI (tur 5, 2027-01-02): Tek Bilgi Deposu'ndan ek kanıt —
+    # eski kartlar korunur; ajanlar/depo kapalıysa sessizce boş (fail-safe).
+    from app.dental_motor_context import motor_context_block
+    _motor_block = motor_context_block(
+        rag_query, specialties,
+        tooth_number=analysis.tooth_number or "",
+        clinical_notes=analysis.clinical_notes or "",
+    )
+    if _motor_block:
+        context = (context or "") + "\n\n" + _motor_block
     xray_trace_event(
         "rag.search.success",
         context_chars=len(context or ""),
         source_count=len(_rag_sources),
+        motor_block_chars=len(_motor_block or ""),
         sources=_rag_sources[:8],
         elapsed_ms=round((_xray_trace_time.perf_counter() - _rag_trace_started) * 1000, 1),
     )
@@ -12845,10 +12856,21 @@ açısından en ilgili güncel kanıtları bul.
         max_chars=7000,
     )
     _rag_sources = re.findall(r"\[KAYNAK:\s*([^\]]+)\]", context or "")
+    # MOTOR KANIT BAĞLAMI (tur 5, 2027-01-02): Tek Bilgi Deposu'ndan ek kanıt —
+    # eski kartlar korunur; ajanlar/depo kapalıysa sessizce boş (fail-safe).
+    from app.dental_motor_context import motor_context_block
+    _motor_block = motor_context_block(
+        rag_query, specialties,
+        tooth_number=analysis.tooth_number or "",
+        clinical_notes=analysis.clinical_notes or "",
+    )
+    if _motor_block:
+        context = (context or "") + "\n\n" + _motor_block
     xray_trace_event(
         "rag.search.success",
         context_chars=len(context or ""),
         source_count=len(_rag_sources),
+        motor_block_chars=len(_motor_block or ""),
         sources=_rag_sources[:8],
         elapsed_ms=round((_xray_trace_time.perf_counter() - _rag_trace_started) * 1000, 1),
     )
