@@ -473,7 +473,18 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
                           else _fold_tokens(f"{item.topic} {item.statement}"))
         concept_bonus = _score_token_set(boost_tokens, concept_tokens) * 0.5
         origin_bonus = {"notes": 1.0, "runtime": 0.75, "shared": 0.5}.get(item.origin, 0.0)
-        return base + concept_bonus + origin_bonus + w_sem * sims[index]
+        score = base + concept_bonus + origin_bonus + w_sem * sims[index]
+        # Sıralama kalitesi (denetim sonraki adım 3, 2027-01-02): başlık
+        # artıkları ('Nasıl oluşur') demote edilir; soru deseniyle rolü
+        # uyumlu birimler bonus alır (GeneralMotor PATTERN_ROLES disiplini).
+        # Rol bonusu YALNIZ taban ilgililik varken eklenir — sıfır örtüşmeli
+        # birim bonusla sızmaz (güvenlik eşiği: ham skor >= 0.20).
+        from app.specialists import retrieval_quality
+        score = score * retrieval_quality.density_factor((item.statement or ""))
+        if base >= 0.20:
+            statement = (item.statement or "") + " " + (item.topic or "")
+            score += retrieval_quality.role_bonus(question, statement)
+        return score
 
     scored_notes = sorted(((score_item(idx, item), idx, item)
                            for idx, item in enumerate(candidates)),

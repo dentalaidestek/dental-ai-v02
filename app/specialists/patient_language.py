@@ -39,9 +39,12 @@ def _fold_ascii(text: str) -> str:
 # 2.0-2.5 = destekleyici (diğer sinyallerle uzlaşır). Routing'te x1.5
 # katsayı ile toplanır (anahtar kelime sinyali min 2.0 x 2.0 ile aynı mertebe).
 PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]], ...] = (
-    # — endodonti: pulpa ağrısı anlatımları (B2: 'soğukta artan sızı'→perio idi) —
+    # — endodonti: pulpa ağrısı anlatımları (B2: 'soğukta artan sızı'→perio idi;
+    #    Tur4 dersi: 'SoğukLA artan' ek değişimi — çıkarım çekimi  -la/-ta —
+    #    tek biçim yeterli değildi; ek değişimleri açık listelenir) —
     (("soğuk bir şey içince", "soğuk içince", "soğuk su içince", "soğukta artan",
-      "soğukta sızlıyor", "soğuk bir şey yiyince", "soğuk hassas"),
+      "soğukla artan", "soğukla başlayan", "soğuk bir şey yiyince", "soğuk hassas",
+      "soğukta sızlıyor", "soğukla sızlıyor"),
      {"endodontics": 3.0}, ("soğuk hassasiyeti", "pulpitis")),
     (("sıcakta artan", "sıcak içince", "sıcak bir şey içince", "sıcak su içince"),
      {"endodontics": 3.0}, ("irreversible pulpitis", "sıcak hassasiyeti")),
@@ -49,10 +52,13 @@ PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]
       "kendi kendine ağrıyor", "kendiliğinden ağrıyor"),
      {"endodontics": 2.0}, ("spontan ağrı", "irreversible pulpitis")),
     # — restoratif: dolgu anlatımları (B2: 'kırık dolgu'→restorative yoktu;
-    #    Tur3-4/4: 'dolgu yaptırdıktan sonra' sonekleri TS0025 için eklendi) —
+    #    Tur3-4/4: 'dolgu yaptırdıktan sonra' sonekleri TS0025 için eklendi;
+    #    Tur4 dersi T2-S07: SÖZ DİZİMİ ters çevrilince — 'Kırılan bir dolgunun' —
+    #    'dolgu kırıl' alt dizesi tutmuyor; ters dizimler ayrıca listelenir) —
     (("dolgu kırıl", "dolgam kırıl", "dolgu düştü", "dolgum düştü", "dolga kırıl",
       "dolga düştü", "dolgam düştü", "dolgunun bir kısmı", "kısmı kırıldı",
-      "eski bir dolgu", "dolgu yaptırd", "dolgu sonrası", "dolgu yaptırınca"),
+      "eski bir dolgu", "dolgu yaptırd", "dolgu sonrası", "dolgu yaptırınca",
+      "kırılan bir dolgu", "kırılan dolgu", "dolgunun kırıl", "dolgu bozuldu"),
      {"restorative": 3.0}, ("kırık restorasyon", "restorasyon tamiri")),
     # — oral cerrahi: çekim sonrası (B9: kuru soket birimi retrieval'a düşmüyordu) —
     (("kuru soket", "kuru soketim",),
@@ -62,9 +68,11 @@ PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]
     # — tanı/radyoloji: nevralji anlatımı (B5/V35: 'elektrik çarpması gibi' equleşmiyordu) —
     (("elektrik çarpması gibi", "şimşek çarpması gibi", "çarpma gibi ağrı"),
      {"oral_diagnosis_radiology": 3.0}, ("trigeminal nevralji", "nevralji atak")),
-    # — periodontoloji: diş eti anlatımları (T4/T12/T21 tur 3 ÖNCE kayıtları) —
+    # — periodontoloji: diş eti anlatımları (T4/T12/T21 tur 3 ÖNCE kayıtları;
+    #    Tur4 dersi T2-V26: 'kanama DA oluyor' araya kelime girebiliyor —
+    #    gerçek konuşmadaki kesikli anlatım da kalıp listesinde) —
     (("fırçalarken kanıyor", "diş etim kanıyor", "diş etlerim kanıyor",
-      "diş eti kanaması oluyor"),
+      "diş eti kanaması oluyor", "kanama da oluyor", "kanama oluyor"),
      {"periodontology": 3.0}, ("gingivitis", "diş eti kanaması")),
     (("dişim sallanıyor", "dişlerim sallanıyor", "sallanan dişim"),
      {"periodontology": 2.0}, ("mobilite", "periodontal mobilite")),
@@ -198,6 +206,17 @@ PATIENT_LANGUAGE: tuple[tuple[tuple[str, ...], dict[str, float], tuple[str, ...]
     #    konusudur — bilinçli 3.5 güçlü sinyal (x1.5=5.25 > 4.8). —
     (("şebeke suyu", "sudaki flor", "suyundaki flor", "florlama", "florlu su"),
      {"public_health": 3.5}, ("toplum flor programları",)),
+    # — farmakoloji/perio: antiepileptik kaynaklı diş eti büyümesi (T2-V26:
+    #    'fenitoin kullanıyorum, diş etlerim büyüdü' → ortodontiye gidiyordu;
+    #    Tur4 dersi: TAMLAYAN EKİ — 'diş etlerimİN ... büyüdüğünü' sahiplik
+    #    eki kalıba girmez; ek değişimleri açıkça listelenir) —
+    (("fenitoin", "epilepsi ilacı", "antiepileptik", "karbamazepin",
+      "siklosporin kullanıyorum", "diş etlerim büyü", "diş etlerimin büyü",
+      "diş etim büyü", "diş etimin büyü", "diş etlerinde büyüme",
+      "diş etlerimde büyüme", "diş etlerimdeki büyüme",
+      "diş etlerinin belirgin", "diş etlerimin belirgin"),
+     {"pharmacology": 3.0, "periodontology": 2.0},
+     ("fenitoin diş eti büyümesi", "ilaça bağlı gingival büyüme")),
     # — materyal: amalgam/cıva kaygısı (TV0168 → restorative) —
     (("amalgam", "cıva", "amalgam dolgunun"),
      {"dental_materials": 3.0}, ("amalgam materyali", "biyouyumluluk")),
