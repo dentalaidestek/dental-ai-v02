@@ -228,9 +228,18 @@ def test_orchestrator_backbone_failure_falls_back_cleanly(engine, monkeypatch):
         record = orchestrator.answer_question(session, 1, question)
 
     assert record["backbone"]["mode"] == "deterministic_fallback"
-    # Deterministik yönlendirme ile aynı uzmanlıklar seçilmiş olmalı:
+    # Deterministik yönlendirme ile aynı uzmanlıklar seçilmiş olmalı.
+    # İSTİSNA (beyin geliştirme turu 2027-01-02): deterministik akış hiçbir
+    # uzmanlık sinyali bulamazsa (primary=general_dentistry) sinyalsiz-soru
+    # sondası retrieval kanıtıyla gerçek bir uzmanlık seçer — bu soru tam
+    # o durumdadır (darbe/karanma anlatımında sözlük sinyali yoktur); çıkmaz
+    # yerine kanıtlı hedef gelir, kayıtta 'probe' şeffaftır.
     legacy = route_question(question)
-    assert record["routed"][0]["specialty"] == legacy.primary
+    if legacy.primary == "general_dentistry":
+        assert record["routed"][0]["specialty"] != "general_dentistry"
+        assert record["probe"], "sonda kullanımı kayıtta görünmeli"
+    else:
+        assert record["routed"][0]["specialty"] == legacy.primary
     assert "vitalite testleri" in record["final_answer"]
     assert "Kullanılan kaynaklar" in record["final_answer"]
 
