@@ -54,8 +54,11 @@ envVarGroups:
         value: "0"
       - key: DENTAL_RUNTIME_DIAGNOSTICS
         value: "0"
+      # Motor tamamlanma turu (2027-01-02): sahibin emri "sistem tamamlansın +
+      # Klinik Arkadaşım'dan manuel test edeceğim" — ajanlar AÇIK; bütçe
+      # disiplini (MAX_QUESTIONS/PROVIDER_CALLS/ASK_DAILY_LIMIT) yerinde.
       - key: SPECIALIST_AGENTS_ENABLED
-        value: "0"
+        value: "1"
       - key: SPECIALIST_MAX_QUESTIONS_PER_RUN
         value: "8"
       - key: SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN
