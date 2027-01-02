@@ -37,7 +37,8 @@ def print_answer(motor, pack, question: str) -> None:
         if probe:
             specialty = probe[0]["specialty"]
             probe_note = " (sonda: %s — kanıt skoru %.2f)" % (
-                ", ".join("%s %.2f" % (p["specialty"], p["score"]) for p in probe))
+                ", ".join("%s %.2f" % (p["specialty"], p["score"]) for p in probe),
+                probe[0]["score"])
     print("─" * 66)
     print("SORU   : %s" % question)
     print("ALAN   : %s%s" % (specialty, probe_note))
