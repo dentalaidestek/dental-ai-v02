@@ -43,14 +43,30 @@ def print_answer(motor, pack, question: str) -> None:
         print("DÜRÜST BOŞLUK: bu konuda depoda güvenilir bilgi bulunamadı")
         print("(uydurma yapılmaz — motor boş bırakır).")
         print("─" * 66)
+        _print_active_questions(question)
         return
     for item in items:
-        print("  • %s" % (item.statement or '').strip()[:220])
+        # MADDE 4: artık gerçek retrieval skoru + bileşen dökümü görünür.
+        print("  • [%.3f] %s" % (item.score or 0.0, (item.statement or '').strip()[:220]))
         src = item.source_file or item.specialty or '-'
         pg = item.source_page
         print("    kaynak: %s%s" % (src, (" s.%s" % pg) if pg else ""))
+        if item.score_debug:
+            print("    skor: %s" % item.score_debug)
     print("─" * 66)
     print("bulunan birim: %s | alan: %s" % (len(items), specialty))
+    _print_active_questions(question)
+
+
+def _print_active_questions(question: str) -> None:
+    """Aktif soru sorma (madde 6): eksik muayene eksenlerini göster."""
+    from app.specialists.active_questioner import build_questions
+    questions = build_questions(question)
+    if not questions:
+        return
+    print("EKSİK MUAYENE BİLGİSİ (motorun sorduğu):")
+    for q in questions:
+        print("  ? %s" % q)
 
 
 def main() -> None:

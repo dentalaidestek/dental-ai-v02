@@ -281,3 +281,31 @@ def get_or_create_learning_state(session, specialty_key: str) -> SpecialistLearn
         session.add(state)
         session.flush()
     return state
+
+
+def approve_unit(session, unit_id: int, *, approver: str, note: str = "") -> tuple[SpecialistKnowledgeUnit, bool]:
+    """Hekim onayıyla bilgi birimini kalıcılaştırır (madde 9 kapısı).
+
+    MADDE 3 sözleşmesi: model kendi ürettiği öğretimi kendi başına klinik
+    gerçek olarak onaylayamaz; 'verified' durumu yalnız BURADAN geçer —
+    insan (hekim) onayı. Onay sürüm geçmişine yazılır; eski sürüm asla
+    silinmez. Retired birim onaylanamaz (önce yeniden aktifleştirilmeli).
+
+    Returns (unit, approved). approved=False: birim yok ya da retired.
+    """
+    unit = session.get(SpecialistKnowledgeUnit, unit_id)
+    if unit is None or unit.status == "retired":
+        return (unit, False)
+    if unit.status != "verified":
+        session.add(SpecialistKnowledgeUnitVersion(
+            unit_id=unit.id, version=unit.version,
+            statement=unit.statement, details=unit.details,
+            status=unit.status,
+            change_reason=f"physician_approved by {approver}"
+                          + (f": {note[:200]}" if note else "")))
+        unit.version += 1
+        unit.status = "verified"
+        unit.updated_at = now()
+    session.add(unit)
+    session.flush()
+    return (unit, True)

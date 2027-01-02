@@ -16,7 +16,8 @@ import logging
 import random
 from dataclasses import dataclass, field
 
-from app.specialists import knowledge_pack
+from app.specialists import grounding as grounding_module
+from app.specialists.knowledge_pack import retrieve
 from app.specialists.memory import (SpecialistExamAnswer, SpecialistExamQuestion, SpecialistGap,
                                     SpecialistKnowledgeUnit, SpecialistTopicRow, now, stamp,
                                     upsert_unit)
@@ -112,8 +113,8 @@ def pick_exam_targets(session, specialty_key: str, count: int) -> list[dict]:
 
 def _target_context(specialty_key: str, topic: str, subtopic: str, session) -> list:
     query = f"{topic} {subtopic}"
-    return knowledge_pack.retrieve(specialty_key, query, top_k=10,
-                                   include_shared=True, runtime_session=session)
+    return retrieve(specialty_key, query, top_k=10,
+                    include_shared=True, runtime_session=session)
 
 
 # ---------------------------------------------------------------------------
@@ -187,8 +188,8 @@ def generate_questions(session, specialty_key: str, target: dict, budget: SliceB
 def ask_specialist(session, specialty_key: str, question_row: SpecialistExamQuestion,
                    budget: SliceBudget) -> str:
     spec = specialty(specialty_key)
-    items = knowledge_pack.retrieve(specialty_key, question_row.stem, top_k=10,
-                                    include_shared=True, runtime_session=session)
+    items = retrieve(specialty_key, question_row.stem, top_k=10,
+                     include_shared=True, runtime_session=session)
     context = "\n".join(f"- {item.as_context_line()}" for item in items) or "(kaynak yok)"
     kind_labels = dict(QUESTION_KINDS)
     prompt = (f"SINAV SORUSU ({kind_labels.get(question_row.question_kind, question_row.question_kind)}, "
@@ -263,8 +264,8 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
     """Kaynağa dayalı öğretim: ilgili kaynak birimlerinden öğretim paketi oluşturur ve
     bilgi hafızasına işler; gap 'teaching' durumuna geçer."""
     spec = specialty(gap.specialty)
-    items = knowledge_pack.retrieve(gap.specialty, f"{gap.topic} {gap.subtopic} {gap.detail}",
-                                    top_k=8, include_shared=True, runtime_session=session)
+    items = retrieve(gap.specialty, f"{gap.topic} {gap.subtopic} {gap.detail}",
+                     top_k=8, include_shared=True, runtime_session=session)
     teaching_context = "\n".join(f"- {item.as_context_line()}" for item in items)
     prompt = (
         f"UZMANLIK: {spec.label}\nKONU: {gap.topic}" + (f" / {gap.subtopic}" if gap.subtopic else "")
@@ -304,24 +305,49 @@ def teach_gap(session, gap: SpecialistGap, budget: SliceBudget) -> SpecialistGap
             details_text = ""
         if not details_text:
             details_text = str(teaching["summary"])[:2000]
-        source_file = str(unit.get("source_file") or
-                          (items[0].source_file if items else ""))
-        page = unit.get("source_page")
-        if not isinstance(page, int):
-            page = items[0].source_page if items else None
+        source_file = str(unit.get("source_file") or "").strip()
+        # --- MADDE 3: kaynak bağlama denetimi (deterministik) ---------------
+        # Beyan edilen kaynak gerçekten öğretim bağlamındaki bir birime ait mi
+        # ve ifade o birimde kökleniyor mu? Köklenmeyen birim SAHTE ATIF
+        # TAŞIMAZ: en iyi gerçek köklenme aranır, bulunamazsa birim kaynaksize
+        # işaretlenir (uydurma atıf yazılmaz).
+        grounded = grounding_module.unit_grounded(
+            statement, details_text, source_file, items)
+        if not grounded:
+            best = grounding_module.best_grounding_item(
+                statement, details_text, items)
+            if best is not None:
+                source_file = best.source_file
+                page = best.source_page
+                grounded = True
+            else:
+                source_file = ""
+                page = None
+                details_text = ("[kaynak bağı doğrulanamadı — hekim onayı bekler] "
+                                + details_text)[:4000]
+        else:
+            page = unit.get("source_page")
+            if not isinstance(page, int):
+                page = items[0].source_page if items else None
         unit_kind = str(unit.get("unit_kind") or "definition")
         if unit_kind not in {"definition", "classification", "etiology", "indication",
                              "contraindication", "treatment", "technique", "complication",
                              "clinical_finding", "diagnostic_method", "differential_diagnosis",
                              "decision_rule", "exception", "material", "prognosis"}:
             unit_kind = "definition"
-        upsert_unit(session, specialty=gap.specialty, topic=gap.topic,
-                    subtopic=gap.subtopic or "", unit_kind=unit_kind,
-                    statement=statement, details=details_text[:4000],
-                    source_file=source_file, source_section=str(unit.get("source_section") or ""),
-                    source_page=page, origin="runtime", change_reason=f"teach gap {gap.id}")
+        unit_row, created = upsert_unit(
+            session, specialty=gap.specialty, topic=gap.topic,
+            subtopic=gap.subtopic or "", unit_kind=unit_kind,
+            statement=statement, details=details_text[:4000],
+            source_file=source_file, source_section=str(unit.get("source_section") or ""),
+            source_page=page, origin="runtime", change_reason=f"teach gap {gap.id}")
+        # MADDE 3: öğretilen birim kendi sınavıyla ASLA 'verified' olamaz;
+        # 'draft' kalır, kalıcılaşma yalnız hekim onayıyla (approve_unit).
+        if unit_row.status != "verified":
+            unit_row.status = "draft"
+            session.add(unit_row)
         teaching["units"].append({"statement": statement, "source_file": source_file,
-                                  "source_page": page})
+                                  "source_page": page, "grounded": grounded})
     gap.teaching_json = json.dumps(teaching, ensure_ascii=False)[:12000]
     gap.status = "teaching"
     gap.updated_at = now()
@@ -349,7 +375,9 @@ def retest_gap(session, gap: SpecialistGap, budget: SliceBudget) -> tuple[Specia
     if record.verdict in {"correct"}:
         gap.status = "closed"
         gap.resolved_at = now()
-        _mark_topic_verified(session, gap.specialty, gap.topic, gap.subtopic)
+        # MADDE 3: konu satırı 'verified' işaretlenemez — kendisi üretilen
+        # soruyla geçilen sınav bağımsız kanıt DEĞİLDİR. 'structured' kalır;
+        # kalıcılaşma hekim onayıyla (approve_unit) olur.
     elif record.verdict == "partial":
         gap.status = "retest"
     else:
@@ -373,7 +401,13 @@ def _mark_topic_verified(session, specialty_key: str, topic: str, subtopic: str)
 
 
 def mark_units_examined(session, specialty_key: str, topic: str, verdict: str) -> None:
-    """Sınav sonucuna göre bilgi birimlerinin son sınav çıktısını güncelle."""
+    """Sınav sonucuna göre bilgi birimlerinin son sınav çıktısını güncelle.
+
+    MADDE 3 (kendi kendini onaylama yasağı): runtime kökenli (öğretilmiş)
+    birimler sınav geçse bile 'verified' OLAMAZ — yalnız son sınav çıktısı
+    yazılır. Notes/shared kökenli birimler gerçek kaynak içeriği olduğu için
+    sınav geçişinde verified kalabilir (önceki davranış korunur).
+    """
     outcome = {"correct": "correct", "partial": "partial", "wrong": "wrong"}.get(verdict, "")
     if not outcome:
         return
@@ -383,6 +417,6 @@ def mark_units_examined(session, specialty_key: str, topic: str, verdict: str) -
     for row in rows:
         row.last_exam_outcome = outcome
         row.updated_at = now()
-        if outcome == "correct" and row.status == "draft":
+        if outcome == "correct" and row.status == "draft" and row.origin != "runtime":
             row.status = "verified"
         session.add(row)

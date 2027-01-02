@@ -178,3 +178,45 @@ def specialists_pack_import(request: Request):
         job_id = enqueue_pack_import(session)
         session.commit()
     return {"queued": True, "job_id": job_id}
+
+
+@router.post("/specialists/units/approve")
+def specialists_units_approve(request: Request, body: dict = Body(...)):
+    """Hekim onayı: bilgi birimini kalıcılaştırır (admin; madde 3+9 kapısı).
+
+    MADDE 3 sözleşmesi: model öğrettiği bilgiyi kendi sınavıyla 'verified'
+    yapamaz; kalıcılaşma yalnız insan (hekim) onayıyla olur. Bu uç nokta o
+    kapıdır. Gövde: {"unit_ids": [int], "note": "opsiyonel gerekçe"}.
+    """
+    _require_admin(request)
+    if not _agents_enabled():
+        raise HTTPException(status_code=503, detail="Uzmanlık ajanları bu dağıtımda kapalı.")
+    unit_ids = body.get("unit_ids")
+    if not isinstance(unit_ids, list) or not unit_ids:
+        raise HTTPException(status_code=422, detail="unit_ids dolu bir liste olmalı.")
+    if len(unit_ids) > 200:
+        raise HTTPException(status_code=422, detail="Bir istekte en fazla 200 birim.")
+    note = str(body.get("note") or "")[:200]
+    approver = "admin"
+    user = _require_user(request)
+    if user is not None:
+        approver = f"user:{getattr(user, 'id', '?')}"
+    from app.specialists.memory import approve_unit
+    approved, skipped = [], []
+    with _session() as session:
+        for raw_id in unit_ids:
+            try:
+                unit_id = int(raw_id)
+            except (TypeError, ValueError):
+                skipped.append({"unit_id": raw_id, "reason": "geçersiz id"})
+                continue
+            unit, ok = approve_unit(session, unit_id, approver=approver, note=note)
+            if not ok:
+                skipped.append({"unit_id": unit_id,
+                                "reason": "birim yok ya da retired"})
+                continue
+            approved.append({"unit_id": unit_id, "version": unit.version,
+                             "status": unit.status})
+        session.commit()
+    return {"approved": approved, "skipped": skipped,
+            "approver": approver, "note": note}

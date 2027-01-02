@@ -32,8 +32,12 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# Template dizini app.main ile AYNI kökten gelir (app/templates). Denetim
+# 2027-01-02: parents[1] (repo kökü) kullanılıyordu, klinik_arkadas.html ise
+# app/templates/ içinde yaşıyor → GET /klinik-arkadas TemplateNotFoundError
+# (500) veriyordu; e2e yalnız POST /ask'ı sınadığı için kaçtı.
 _templates = Jinja2Templates(
-    directory=Path(__file__).resolve().parents[1] / "templates")
+    directory=Path(__file__).resolve().parents[0] / "templates")
 
 # Sohbet geçmişinin motora taşınacak en büyük kısmı (bant genişliği disiplini).
 _MAX_HISTORY_TURNS = 6
@@ -104,6 +108,19 @@ def klinik_arkadas_ask(request: Request, body: dict = Body(...)):
                             detail="Soru 1-4000 karakter olmalı.")
     dialogue = _dialogue_from_history(body.get("history"))
 
+    # Oturum sürekliliği (denetim turu, madde 5): istemci geçmişi yoksa
+    # sunucudaki son danışma kayıtlarından dialogue kurulur — sayfa yenilense
+    # bile 'bunu özetle' göndermeleri bağlamsız netleştirmeye düşmez.
+    if not dialogue.strip():
+        from app.main import Session, engine as _engine
+        from app.specialists.session_context import server_dialogue_fallback
+        try:
+            with Session(_engine) as _ctx_session:
+                dialogue = server_dialogue_fallback(_ctx_session, user.id)
+        except Exception:
+            logger.exception("server dialogue fallback failed")
+            dialogue = ""
+
     # Günlük kota: /specialists/ask ile aynı havuz (tek motor, tek hesap).
     from app.specialists.memory import SpecialistConsultation, now
     from sqlmodel import select, func
@@ -118,10 +135,16 @@ def klinik_arkadas_ask(request: Request, body: dict = Body(...)):
                                 detail="Günlük soru limitine ulaşıldı.")
 
     from app.specialists.provider import SpecialistUnavailable
+    # Görsel kanıt (madde 8): istemci isteğe bağlı hekim-onaylı röntgen
+    # bulgusu taşıyabilir; doğrulama orchestrator'da (vision_context) yapılır.
+    vision_evidence = body.get("vision") or None
+    if vision_evidence is not None and not isinstance(vision_evidence, list):
+        vision_evidence = None
     try:
         with SessionLocal() as session:
             record = answer_question(session, user.id, question,
-                                     dialogue=dialogue)
+                                     dialogue=dialogue,
+                                     vision_evidence=vision_evidence)
     except SpecialistUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     answer = _strip_sources(record.get("final_answer") or "")

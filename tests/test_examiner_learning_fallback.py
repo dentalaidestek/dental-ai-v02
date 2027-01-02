@@ -72,6 +72,10 @@ def test_teach_gap_persists_statement_units(monkeypatch):
     assert len(rows) == 1
     assert rows[0]["origin"] == "runtime"
     assert rows[0]["statement"] == "Proton pozitif yüklüdür."
+    # MADDE 3 (2027-01-02): bağlamda bulunmayan sahte kaynak atfı YAŞAMAZ —
+    # birim köklenme bulunamazsa kaynaksız + dürüst işaretle kalır.
+    assert rows[0]["source_file"] == ""
+    assert "kaynak bağı doğrulanamadı" in (rows[0]["details"] or "")
 
 
 def test_teach_gap_falls_back_when_statement_key_is_missing(monkeypatch):
@@ -88,4 +92,7 @@ def test_teach_gap_falls_back_when_statement_key_is_missing(monkeypatch):
     assert len(rows) == 1, "statement eksik olsa da öğretim birimi sessizce kaybolmamalı"
     assert rows[0]["origin"] == "runtime"
     assert "proton pozitif yüklü" in rows[0]["statement"].lower()
-    assert rows[0]["details"] == "öğretim özeti"
+    # MADDE 3: geri düşen ayrıntı da artık dürüst işaret taşır (kaynaksız).
+    assert "öğretim özeti" in (rows[0]["details"] or "")
+    assert "kaynak bağı doğrulanamadı" in (rows[0]["details"] or "")
+    assert rows[0]["source_file"] == ""

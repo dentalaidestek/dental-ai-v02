@@ -113,7 +113,13 @@ class KnowledgeItem:
     source_page: int | None
     origin: str  # notes | shared | runtime
     source_id: str = ""
-    score: float = 0.0
+    # score eşitlik karşılaştırmasına GİRMEZ: aynı birim farklı sorgularda
+    # farklı skor alabilir; tekilleştirme (retrieve_multi) birim kimliğine
+    # göre çalışmalı, skor farkıyla kopya üretmemeli (madde 4 düzeltmesi).
+    score: float = field(default=0.0, compare=False)
+    # Skor şeffaflığı (madde 4, 2027-01-02): retrieval artık gerçek skoru ve
+    # bileşen dökümünü taşır (sıralama davranışı DEĞİŞMEDİ; yalnız gözlemlenebilirlik).
+    score_debug: str = field(default="", compare=False, repr=False)
     # Hidratlanmış türetilmiş veriler (karşılaştırmaya/temsile girmez):
     token_set: frozenset[str] | None = field(default=None, compare=False, repr=False)
     concept_token_set: frozenset[str] | None = field(default=None, compare=False, repr=False)
@@ -473,25 +479,44 @@ def retrieve(specialty_key: str, question: str, *, top_k: int = 10,
                           else _fold_tokens(f"{item.topic} {item.statement}"))
         concept_bonus = _score_token_set(boost_tokens, concept_tokens) * 0.5
         origin_bonus = {"notes": 1.0, "runtime": 0.75, "shared": 0.5}.get(item.origin, 0.0)
-        score = base + concept_bonus + origin_bonus + w_sem * sims[index]
+        sem_part = w_sem * sims[index]
+        score = base + concept_bonus + origin_bonus + sem_part
         # Sıralama kalitesi (denetim sonraki adım 3, 2027-01-02): başlık
         # artıkları ('Nasıl oluşur') demote edilir; soru deseniyle rolü
         # uyumlu birimler bonus alır (GeneralMotor PATTERN_ROLES disiplini).
         # Rol bonusu YALNIZ taban ilgililik varken eklenir — sıfır örtüşmeli
         # birim bonusla sızmaz (güvenlik eşiği: ham skor >= 0.20).
         from app.specialists import retrieval_quality
-        score = score * retrieval_quality.density_factor((item.statement or ""))
+        density = retrieval_quality.density_factor((item.statement or ""))
+        score = score * density
+        role = 0.0
         if base >= 0.20:
             statement = (item.statement or "") + " " + (item.topic or "")
-            score += retrieval_quality.role_bonus(question, statement)
+            role = retrieval_quality.role_bonus(question, statement)
+            score += role
+        # MADDE 4 (skor şeffaflığı): sıralamayı oluşturan bileşenler her
+        # birimde görünür taşınır; ölçüm çıktılarındaki score=0.0 opaklığı biter.
+        object.__setattr__(item, "score_debug",
+                          f"base={base:.3f} concept={concept_bonus:.3f} "
+                          f"origin={origin_bonus:.2f} sem={sem_part:.3f} "
+                          f"density={density:.2f} role={role:.2f}")
         return score
 
     scored_notes = sorted(((score_item(idx, item), idx, item)
                            for idx, item in enumerate(candidates)),
                           key=lambda triple: (-triple[0], triple[1]))
-    picked: list[KnowledgeItem] = [item for score, _idx, item in scored_notes[:top_k] if score > 0.15]
+    # MADDE 4: dönen birimler GERÇEK skorlarını taşır (önceden yalnız
+    # literature/shared etiketli birimler taşıyordu; notlar 0.0 kalıyordu).
+    picked: list[KnowledgeItem] = []
+    for score, _idx, item in scored_notes[:top_k]:
+        if score <= 0.15:
+            continue
+        object.__setattr__(item, "score", round(score, 4))
+        picked.append(item)
     if not picked and scored_notes and scored_notes[0][0] > 0:
-        picked = [scored_notes[0][2]]
+        _fallback_score, _fallback_idx, fallback_item = scored_notes[0]
+        object.__setattr__(fallback_item, "score", round(_fallback_score, 4))
+        picked = [fallback_item]
 
     if include_shared:
         shared_items: list[KnowledgeItem] = []

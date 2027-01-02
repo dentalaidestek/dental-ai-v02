@@ -206,7 +206,8 @@ def _resolve_with_source_precedence(contradictions: list[dict], drafts: list[dic
 
 
 def answer_question(session, owner_user_id: int, question: str,
-                    *, max_targets: int = 3, dialogue: str = "") -> dict:
+                    *, max_targets: int = 3, dialogue: str = "",
+                    vision_evidence: list | None = None) -> dict:
     """Orkestratör ana girdi noktası. Returns tam yapılandırılmış yanıt dict'i.
 
     Backbone (SPECIALIST_BACKBONE_ENABLED=1): soru önce büyük modelle anlaşılır,
@@ -276,6 +277,19 @@ def answer_question(session, owner_user_id: int, question: str,
         retrieval_queries = base_queries + [
             term for term in language_terms if term not in base_queries]
 
+    # Görsel kanıt girişi (madde 8): yalnız HEKİM-ONAYLI bulgular kabul
+    # edilir; etiketli bağlam satırı + bulgu terimi destek sorgusu olur.
+    # Citation listesine ASLA girmez; parametre yoksa davranış birebir önceki.
+    vision_accepted: list[dict] = []
+    vision_rejected: list[dict] = []
+    if vision_evidence:
+        from app.specialists import vision_context
+        vision_accepted, vision_rejected = vision_context.validate_vision_evidence(
+            vision_evidence)
+        if vision_rejected:
+            logger.info("vision evidence rejected: %s",
+                        [r.get("reason") for r in vision_rejected][:3])
+
     drafts: list[dict] = []
     errors: list[str] = []
     retrieved_items: list = []
@@ -284,6 +298,15 @@ def answer_question(session, owner_user_id: int, question: str,
             context, citations, items = _build_context(target.specialty,
                                                         retrieval_queries or [question], session)
             retrieved_items.extend(items)
+            if vision_accepted:
+                from app.specialists import vision_context
+                vision_block = vision_context.enrich_context(
+                    target.specialty,
+                    vision_context.support_queries(vision_accepted),
+                    vision_context.context_lines(vision_accepted),
+                    runtime_session=session)
+                if vision_block:
+                    context = vision_block + "\n\n" + context
             if not citations and drafts:
                 # Kaynak bağlamı boş hedef: sağlayıcı çağrısı israf olur ve
                 # kaynaksız taslak halüsinasyon riski taşır. Soru sahipsiz
@@ -308,6 +331,17 @@ def answer_question(session, owner_user_id: int, question: str,
     # arasında zıt yönlü/sayısal iddia çiftleri — otomatik çözüm YOK, adaylar
     # bundle ve denetim kaydına taşınır; hekim değerlendirmesine sunulur.
     knowledge_contradictions = knowledge_pack.detect_unit_contradictions(retrieved_items)
+
+    # Güven kalibrasyonu + kanıt eskimesi (madde 10, deterministik): model
+    # beyanı kaynak katmanı tavanıyla sınırlanır; çelişki cezaları uygulanır.
+    from app.specialists import calibration as calibration_module
+    calibration_details = [
+        calibration_module.calibrate_draft(
+            draft,
+            has_contradiction=bool(contradictions),
+            has_knowledge_contradiction=bool(knowledge_contradictions))
+        for draft in drafts]
+    staleness = calibration_module.staleness_warning(resolved_question, drafts)
 
     # Uzmanlar arası itiraz turu (madde: meslektaş sorgulaması): her ajan diğerinin
     # ana iddialarını görür, kendi kaynağından dayanaklı itiraz üretir; itiraz edilen
@@ -365,6 +399,25 @@ def answer_question(session, owner_user_id: int, question: str,
                                      challenger=challenger_outcome)
     if challenges:
         final_answer = debate_module.append_debate_section(final_answer, challenges, responses)
+
+    # Kanıt eskimesi uyarısı (madde 10): kaynak bölümünden ÖNCE eklenir.
+    if staleness:
+        marker = "Kullanılan kaynaklar:"
+        if marker in final_answer:
+            head, tail = final_answer.rsplit(marker, 1)
+            final_answer = (head.rstrip() + "\n\n" + staleness + "\n\n"
+                             + marker + tail)
+        else:
+            final_answer = final_answer.rstrip() + "\n\n" + staleness
+
+    # Aktif soru sorma (madde 6): şikayet sorularında eksik muayene
+    # eksenleri motor tarafından sorulur; bilgi soruları tetiklenmez.
+    from app.specialists import active_questioner
+    active_questions = active_questioner.build_questions(question)
+    active_section = active_questioner.section_text(question)
+    if active_section:
+        final_answer = final_answer.rstrip() + "\n" + active_section
+
     sources = []
     seen_sources = set()
     for draft in drafts:
@@ -401,6 +454,10 @@ def answer_question(session, owner_user_id: int, question: str,
         "final_answer": final_answer,
         "specialties": [d["specialty"] for d in drafts],
         "errors": errors,
+        "calibration": calibration_module.summarize(calibration_details, staleness),
+        "active_questions": active_questions,
+        "vision_evidence": {"accepted": len(vision_accepted),
+                            "rejected": vision_rejected[:5]},
         "backbone": {"mode": backbone_mode, "model": backbone_model,
                      "intent": getattr(understanding, "intent", "") or "",
                      "retrieval_queries": getattr(understanding, "retrieval_queries", []) or []},
@@ -575,6 +632,8 @@ def public_answer(record: dict) -> dict:
              "kind": c.get("kind", ""), "note": c.get("note", "")}
             for c in record.get("knowledge_contradictions", ())],
         "challenger": _challenger_view(record.get("challenger")),
+        "calibration": record.get("calibration") or {},
+        "active_questions": record.get("active_questions") or [],
         "sources": sorted({(s.get("file") or "") + (f" > {s['section']}" if s.get("section") else "")
                            for d in record["drafts"] for s in d.get("sources", ())}),
         "reasoning": {"mode": backbone.get("mode") or "deterministic",

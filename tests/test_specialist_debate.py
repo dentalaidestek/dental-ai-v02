@@ -374,7 +374,11 @@ def test_orchestrator_debate_provider_failure_keeps_answer(engine, monkeypatch):
     monkeypatch.setattr(debate_module, "retrieve_units", lambda *a, **kw: [ENDO_ITEM])
 
     with Session(engine) as session:
-        record = orchestrator.answer_question(session, 1, "darbe sonrası kararma")
+        # Tam cümle: 'darbe sonrası kararma' parçası takip-sorusu (bağlam
+        # gerektiren devam) algılanıp netleştirmeye düşüyordu — bu test
+        # sağlayıcı-çökme dayanıklılığını sınar, takip katmanını değil.
+        record = orchestrator.answer_question(
+            session, 1, "Darbe sonrası dişte kararma neden olur?")
 
     assert record["debate"]["mode"] == "on_no_objections"
     assert "vitalite testleri" in record["final_answer"]  # cevap sahipsiz kalmaz

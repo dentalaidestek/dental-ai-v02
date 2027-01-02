@@ -425,7 +425,14 @@ def route_question(question: str, *, max_targets: int = 3, min_score: float = 1.
 
     # Tek kelimelik çok genel sorularda kelime paketleri aşırı tetiklenmesin:
     # birden çok uzmanlık doğal olarak daha yüksek skor alır.
-    ordered = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))
+    # DETERMİNİSTİK EŞİTLİK KIRICI (denetim turu 2027-01-02): sinyal
+    # fonksiyonları set iterasyonuyla terim topladığından aynı soruda toplam
+    # skoru 1e-15 ölçeğinde oynatabiliyor ve EŞİT skoru (ör. V30: oral_surgery
+    # 5.8 = orthodontics 5.8) PYTHONHASHSEED'e göre ters çevirebiliyordu —
+    # ölçüm tekrarlanabilirliği bozuluyordu. 9 basamak yuvarlama gürültüyü
+    # keser (gerçek skor adımları ≥0.1), eşitlikte alfabetik sıra bağlar.
+    ordered = sorted(((key, round(value, 9)) for key, value in totals.items()),
+                     key=lambda kv: (-kv[1], kv[0]))
     targets: list[RouteTarget] = []
     for specialty, score in ordered:
         if score < min_score:
