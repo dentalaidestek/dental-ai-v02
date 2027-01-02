@@ -938,6 +938,49 @@ _FF_IDEA_TEMPLATES = [
 ]
 
 
+def _ff_motor_ideas(topic_hint: str) -> List[dict]:
+    """MOTOR fikirleri (tur 5, 2027-01-02): beyinden konu-temelli fikirler.
+
+    Foto Fikir 'fikir öner' artık motoru kullanır: konu → uzmanlık
+    yönlendirmesi + hasta dili genişletmesi + tur-4 sıralama kalitesi →
+    bilgi birimlerinden başlık/boyut/kanca kurar. Sağlayıcı (Claude) yoksa
+    statik şablon yerine BU fikirler döner — içerik gerçek bilgi
+    deposundan gelir, uydurma kalmaz. Depo boş dönerse şablon fikirler
+    korunur (eski davranış fail-safe).
+    """
+    topic = _ff_clean(topic_hint, 120) or ""
+    try:
+        from app.specialists import knowledge_pack, routing, patient_language
+        knowledge_pack.ensure_loaded()
+        query = topic or "ağız ve diş sağlığı"
+        decision = routing.route_question(query)
+        primary = decision.primary if (decision and decision.primary) else "general_dentistry"
+        expansions = [t for t in patient_language.expand_query(query) if t and t != query][:3]
+        items = knowledge_pack.retrieve_multi(primary, [query] + expansions, top_k=10)
+        ideas: List[dict] = []
+        for item in items:
+            statement = " ".join(((item.statement or "").strip()).split())
+            if not 40 <= len(statement) <= 240:
+                continue
+            if statement.endswith("?"):
+                continue
+            # başlık: konu + birimin ilk anlamlı öbeği; kanca: birimden soru
+            core = statement.rstrip(".")
+            title = f"{topic or 'Ağız sağlığı'}: {core[:70]}" if len(core) > 30 else f"{topic}: bilmeniz gerekenler"
+            ideas.append({
+                "title": _ff_clean(title, 120),
+                "angle": f"Bilgi deposu kaynağı: {item.source_file or item.specialty}"
+                         + (f" s.{item.source_page}" if item.source_page else "")
+                         + ". Hasta bilgilendirme tonunda kart serisi kurulabilir.",
+                "hook": f"{core[:80]} — biliyor muydunuz?",
+            })
+            if len(ideas) >= 5:
+                break
+        return ideas
+    except Exception:
+        return []
+
+
 def _ff_mock_ideas(topic_hint: str) -> List[dict]:
     topic = _ff_clean(topic_hint, 120) or "ağız ve diş sağlığı"
     ideas = []
@@ -1213,15 +1256,31 @@ def foto_fikir_ideas(request: Request, body: FFIdeasRequest):
     with _ff_engine_guard():
         _ff_throttle(main_module, user.id, "ideas", limit=10)
         topic = _ff_clean(body.topic_hint, 200)
-        # Metin saglayicisi yoksa akis 503 ile kesilmez; ornek fikirler doner.
+        # MOTOR FİKİRLERİ (tur 5): beyinden konu-temelli fikirler her durumda
+        # hazır; sağlayıcı varsa kanıt olarak prompta girer (hibrit), yoksa
+        # doğrudan yanıt olur (mock şablon yalnız depo boşsa).
+        motor_ideas = _ff_motor_ideas(topic)
+        # Metin saglayicisi yoksa akis 503 ile kesilmez; MOTOR fikirleri doner.
         mock = _ff_mock() or not _ff_has_claude()
         if mock:
-            ideas = _ff_mock_ideas(topic)
-            provider, model = "mock", "mock"
+            if motor_ideas:
+                ideas = motor_ideas
+                provider, model = "motor", "knowledge_unified"
+            else:
+                ideas = _ff_mock_ideas(topic)
+                provider, model = "mock", "mock"
         else:
+            evidence_block = ""
+            if motor_ideas:
+                lines = "\n".join(
+                    f"- {idea['title']}" for idea in motor_ideas[:5])
+                evidence_block = (
+                    "\nYAZININ BİLGİ TEMELİ (klinik bilgi deposundan seçildi; "
+                    "içerik bu temele sadık kalır):\n" + lines + "\n")
             prompt = (
                 "Bir diş hekiminin sosyal medya içerik fikirlerini hazırla. Konu ipucu: "
-                f"{topic or 'ağız ve diş sağlığı'}. Beş fikir üret; her fikir hasta eğitimi amaçlı, "
+                f"{topic or 'ağız ve diş sağlığı'}." + evidence_block +
+                " Beş fikir üret; her fikir hasta eğitimi amaçlı, "
                 "mevzuata uygun (garanti, üstünlük ve kampanya iddiası yok) olsun.\n"
                 'Yalnızca şu JSON biçimini döndür: {"ideas": [{"title": "...", "angle": "...", "hook": "..."}]}'
             )

@@ -1,0 +1,29 @@
+{
+ "schema": 1,
+ "effective_utc": "2026-12-28T21:30:00Z",
+ "authority": "pool_merge_plan_20261228.md 5-adımlı prosedür; sahip genel yürütme emri 28.12.2026 ('sözleşmelerdeki işleri yapın'); klinik karar Ekip 20 rolüyle docs/tufts_crosswalk_approval_20261228.md",
+ "versions": {
+  "lock_v1_564": {
+   "file": "evaluation/vision/locked_holdout_hashes_564.txt",
+   "sha256": "6eec33726f6affb7f5b6a27d7a7d01c14c6455a55ce921d7434c4a36c1d104eb",
+   "unique_hashes": 564,
+   "status": "ARCHIVED — yerinde kalır (geçmiş koşuların denetim araçları bu adı kullanır); yeni koşular için değil",
+   "used_by_runs": [
+    "kaggle_lockedpool_eval_v1 (2026-12-28)",
+    "kaggle_v43_v2 baseline repro"
+   ]
+  },
+  "lock_v2_654": {
+   "file": "evaluation/vision/locked_holdout_hashes_654_v2.txt",
+   "sha256": "9620b08159d5472d8667d3f9e4df0aae52737988ce6e1acc4221c913c9c2b034",
+   "unique_hashes": 654,
+   "status": "ACTIVE — bundan sonraki eğitim ve değerlendirme hatları bu kilidi esas alır",
+   "delta_vs_v1": "+90 Tufts kilitli test görüntüsü (3 hedef × 15 pozitif + 15 negatif); kanıt: tufts_locked_test_extension_v2_cases.json",
+   "leakage_audits": [
+    "tufts_v2_leakage_audit_track_A.json (LEAKAGE_FREE_MANIFEST_COMPLETE, kesişim=0)",
+    "tufts_v2_leakage_audit_track_B.json (LEAKAGE_FREE_MANIFEST_COMPLETE, kesişim=0)"
+   ]
+  }
+ },
+ "comparison_rule": "eski-yeni model karşılaştırmalarında kilit sürüm etiketi ZORUNLU (lock_v1_564 / lock_v2_654); v1 koşusuyla v2 havuzu karıştırılamaz"
+}

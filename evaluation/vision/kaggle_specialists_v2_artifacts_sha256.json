@@ -1,0 +1,44 @@
+{
+ "schema": 1,
+ "kernel": "cihanakak47/dentalai-vision48-specialists-v1 v2",
+ "completed_utc_approx": "2026-12-28T01:40Z",
+ "export_dir": "vision48_training/export",
+ "artifacts": [
+  {
+   "artifact": "holdout_exclusions_track_A.json",
+   "bytes": 68954,
+   "sha256": "4c8d0a7ba46720694b4685e77bfd5e817bfc46f575cd41cd27fea2b937e23131"
+  },
+  {
+   "artifact": "holdout_exclusions_track_B.json",
+   "bytes": 2,
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+   "artifact": "train_manifest_track_A.json",
+   "bytes": 571015,
+   "sha256": "ee710982f43fee4a0ede8a480fddce0b2a97273d0499701642136e4c8368a914"
+  },
+  {
+   "artifact": "train_manifest_track_B.json",
+   "bytes": 148984,
+   "sha256": "2443ed2a50a37edf8ee739a2c2201d2251ecfd02ec7a611a87e9356c4560df97"
+  },
+  {
+   "artifact": "vision48_core31_best.pt",
+   "bytes": 19253082,
+   "sha256": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad"
+  },
+  {
+   "artifact": "vision48_training_manifest.json",
+   "bytes": 4517,
+   "sha256": "6743b27c639ad8f41973080197ea1ad01480865cae367133da382729c4ac4a36"
+  },
+  {
+   "artifact": "vision48_zenodo14_best.pt",
+   "bytes": 19208474,
+   "sha256": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771"
+  }
+ ],
+ "note": "best.pt weights remain as Kaggle kernel output artifacts (kernel slug + these SHA-256 values are the canonical reference); manifests/exclusions/audits are additionally filed in-repo."
+}

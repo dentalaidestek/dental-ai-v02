@@ -1,0 +1,111 @@
+{
+ "uretim_zamani": "2026-12-27T13:06:24",
+ "uretim_araci": "scripts/literadent/parse_kaynaklar.py + build_reference_pack.py",
+ "kaynak_sayfalar": [
+  {
+   "page": "ilac",
+   "url": "https://literadent.com/ilac-kaynaklar",
+   "file": "ilac-kaynaklar.html",
+   "bytes": 506014,
+   "sha256": "e6016726dbad061af4047caa314b9b642d75e13102cb34c120eaa4c544611741",
+   "fetched_at": "2026-12-27T12:53:39.154058+00:00"
+  },
+  {
+   "page": "hastalik",
+   "url": "https://literadent.com/hastalik-kaynaklar",
+   "file": "hastalik-kaynaklar.html",
+   "bytes": 3214964,
+   "sha256": "36f07afcd4e827d10e3bdbd5934923f1c4496cab3b621086a74f3e26d92a79c7",
+   "fetched_at": "2026-12-27T12:53:39.703481+00:00"
+  }
+ ],
+ "ilkeler": "Yalnızca bibligrafik üstveri işlenir (yazar, dergi, yıl, PMID/DOI, yayın tipi, dayanılan kayıt). Yayın tam metinleri kopyalanmaz.",
+ "sayilar": {
+  "ilac_kaynaklar": 61,
+  "ilac_kurumsal": 2,
+  "ilac_esleme": 2227,
+  "hastalik_kunyeler": 3678,
+  "kunye_tekrari_birlestirildi": 16,
+  "hastalik_maddeler": 154,
+  "hastalik_dizini": 2114,
+  "dizin_dental": 522,
+  "dizin_sistemik": 1592,
+  "denetim_degisikleri": 153,
+  "modul_referanslari": 109,
+  "units_references_toplam": 8279,
+  "tedavi_bagi_birimleri": 16,
+  "tedavi_modulu_referanslari": 109,
+  "yontem_birimleri": 16,
+  "yontem_hastalik": 15,
+  "yontem_ilac": 1,
+  "tedavi_referans_birimleri": 109
+ },
+ "counts": {
+  "ilac_kaynaklar.jsonl": 61,
+  "ilac_kurumsal.jsonl": 2,
+  "ilac_esleme.jsonl": 2227,
+  "hastalik_kunyeler.jsonl": 3678,
+  "hastalik_maddeler.jsonl": 154,
+  "hastalik_dizini.jsonl": 2114,
+  "hastalik_denetim_degisikleri.jsonl": 153
+ },
+ "birim_dagilimi": {
+  "dental_anesthesiology": 9,
+  "dental_materials": 23,
+  "emergency_first_aid": 21,
+  "endodontics": 79,
+  "forensic_dentistry": 16,
+  "implantology": 50,
+  "laser_dentistry": 15,
+  "occlusion": 29,
+  "oral_diagnosis_radiology": 352,
+  "oral_pathology": 159,
+  "oral_surgery": 261,
+  "orthodontics": 25,
+  "pedodontics": 29,
+  "periodontology": 121,
+  "pharmacology": 2383,
+  "prosthodontics": 74,
+  "public_health": 47,
+  "restorative": 57,
+  "surgical_disease": 4513
+ },
+ "tedavi_katmani": {
+  "tanim": "BÖLÜM B — hastalık↔ilaç tedavi bağları (K1/K2/K3 kanıt katmanları, eleme kapıları, dış otoriteler)",
+  "arac": "scripts/literadent/ingest_tedavi_boglari.py",
+  "tarih": "2026-12-27",
+  "not": "Uygulamanın Tedavi Yöntemleri modülü kayıt bazlı kaynakları genel web sitesinde yayımlanmamıştır; eldeki 10 ekran görüntüsündeki tedavi modülü referansları (27 birim) ve BÖLÜM B tedavi bağları (16 birim) işlenmiştir."
+ },
+ "yontem_katmani": {
+  "tanim": "BÖLÜM A hastalık modülü kaynakça yöntemi (15) + ilaç modülü resmî veri tabanları (1)",
+  "arac": "scripts/literadent/ingest_yontem_katmani.py",
+  "tarih": "2026-12-27",
+  "not": "Kullanıcının bildirdiği unutulan başlık: hastalik_yontem.json ve ilac_yontem.json erişim katmanına units_yontem.jsonl olarak işlendi."
+ },
+ "tedavi_referans_katmani": {
+  "tanim": "LiteraDent Tedavi Yöntemleri modülü — bölüm referanslarının dergi/kitap linki katmanı (units_tedavi_referansi.jsonl)",
+  "arac": "scripts/literadent/ingest_tedavi_referanslari.py",
+  "dogrulama": "PubMed E-utilities + Crossref API + hedefli web araması (scripts/literadent/verify_referans_*.py)",
+  "tarih": "2026-12-28",
+  "kaynak_sayisi": 109,
+  "durum_dagilimi": {
+   "DOGRULANAMADI": 20,
+   "DOGRULANDI": 72,
+   "KISMEN_DOGRULANDI": 17
+  },
+  "birim_dagilimi": {
+   "dental_materials": 15,
+   "endodontics": 15,
+   "implantology": 14,
+   "oral_diagnosis_radiology": 10,
+   "oral_surgery": 2,
+   "orthodontics": 14,
+   "pedodontics": 13,
+   "periodontology": 16,
+   "prosthodontics": 2,
+   "restorative": 5,
+   "surgical_disease": 3
+  },
+  "not": "Kullanıcının ekran görüntülerindeki tüm atıflar işlendi: 2026-12-27/28'de 13 ekran (Biyomalzeyeler/Ortodonti/Pedodonti/Radyoloji-AI/Gerodonti; 59 atıf), 2026-12-28'de 11 ekran daha (Periodontoloji 15 atıf, Endodonti-Rejenerasyon-Mikro-cerrahi 15 atıf, Ağız-Diş-Çene Cerrahisi & İmplantoloji 15 atıf, Restoratif 5 atıf + İlaç modülü web kaynak işaretçisi ekranı). Restoratif modülünün 1-10 numaralı kaynakları ekran görüntülerinde bulunmuyor; eşleşmeyen künyeler kanonik künye/uyumsuzluk/yakın kaynak alanlarıyla belgelendi."
+ }
+}

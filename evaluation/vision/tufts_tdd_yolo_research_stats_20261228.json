@@ -1,0 +1,75 @@
+{
+ "etiketli_goruntu": 340,
+ "toplam_kutu": 374,
+ "atlanan": 0,
+ "siniflar": [
+  "inter_radicular__radiopaque",
+  "non_odontogenic__mixed_septae_calcification",
+  "non_odontogenic__none",
+  "non_odontogenic__radiolucent",
+  "non_odontogenic__radiopaque",
+  "periapical__?",
+  "periapical__mixed_septae_calcification",
+  "periapical__radiolucent",
+  "periapical__radiopaque",
+  "pericoronal__mixed_septae_calcification",
+  "pericoronal__radiolucent",
+  "pericoronal__radiopaque"
+ ],
+ "sinif_dagilimi": {
+  "inter_radicular__radiopaque": {
+   "kutu": 4,
+   "goruntu": 4
+  },
+  "non_odontogenic__mixed_septae_calcification": {
+   "kutu": 3,
+   "goruntu": 3
+  },
+  "non_odontogenic__none": {
+   "kutu": 11,
+   "goruntu": 11
+  },
+  "non_odontogenic__radiolucent": {
+   "kutu": 14,
+   "goruntu": 14
+  },
+  "non_odontogenic__radiopaque": {
+   "kutu": 77,
+   "goruntu": 74
+  },
+  "periapical__?": {
+   "kutu": 1,
+   "goruntu": 1
+  },
+  "periapical__mixed_septae_calcification": {
+   "kutu": 105,
+   "goruntu": 105
+  },
+  "periapical__radiolucent": {
+   "kutu": 68,
+   "goruntu": 67
+  },
+  "periapical__radiopaque": {
+   "kutu": 43,
+   "goruntu": 43
+  },
+  "pericoronal__mixed_septae_calcification": {
+   "kutu": 1,
+   "goruntu": 1
+  },
+  "pericoronal__radiolucent": {
+   "kutu": 46,
+   "goruntu": 44
+  },
+  "pericoronal__radiopaque": {
+   "kutu": 1,
+   "goruntu": 1
+  }
+ },
+ "radyograf_boyut_ornek": {
+  "1.JPG": [
+   1615,
+   840
+  ]
+ }
+}

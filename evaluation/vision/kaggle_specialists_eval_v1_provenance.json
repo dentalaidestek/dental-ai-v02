@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "record_type": "SPECIALISTS_EVAL_KERNEL_V1_PROVENANCE",
+ "kernel": "cihanakak47/dentalai-vision48-specialists-eval-v1",
+ "pushed_version": 1,
+ "base_notebook": "the exact V4.3 v2 running notebook (kaggle_v43_probe/v43_running_notebook.ipynb; pool-rebuild cells 2-6 verbatim)",
+ "modified_cells": {
+  "cell_1": "AFTER_TRAINING=False->True; TRAINING_REVISION=1->2 (the notebook's designed post-training mode)",
+  "cell_7": "production motor replaced by YOLO inference with the two SHA-256-verified best.pt checkpoints; train-manifest leakage audit computed in-run (fail-closed)",
+  "cell_8": "old-vs-new comparison per covered target + per-target pool-identity validity + final 80-row table + reusable artifact"
+ },
+ "checkpoints": {
+  "vision48_core31_best.pt": "32d56db6625c7e5e29f20f922676824df87dd51b0fc51995b336186a3bb984ad",
+  "vision48_zenodo14_best.pt": "5e1cf00380133e31a9bc1e2e0be818f6220300b0f8e596e8bc4f8ec4bcaa8771"
+ },
+ "train_manifests": {
+  "track_A": "ee710982f43fee4a0ede8a480fddce0b2a97273d0499701642136e4c8368a914",
+  "track_B": "2443ed2a50a37edf8ee739a2c2201d2251ecfd02ec7a611a87e9356c4560df97"
+ },
+ "dataset_attachments": "19 pool datasets (identical to V4.3 v2 relaunch list, in kaggle_specialists_eval_v1_metadata.json)",
+ "kernel_sources": [
+  "cihanakak47/dentalai-vision48-specialists-v1"
+ ],
+ "notes": "no production motor, Modal, main or the 9 production checkpoints are touched; the kernel evaluates only the trained specialist artifacts"
+}

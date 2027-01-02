@@ -325,13 +325,21 @@ def test_blog_full_lifecycle_and_bundle_refresh(web):
         assert s.get(SitePost, post_id) is None
 
 
-def test_blog_requires_title_and_ai_draft_needs_key(web):
+def test_blog_requires_title_and_motor_draft_without_key(web):
+    """2027-01-01 sözleşme değişikliği: Gemini anahtarı yoksa 503 yerine MOTOR
+    taslağı döner (TEK BİLGİ DEPOSU'ndan kaynaklı; motor=True işaretli).
+    Motor da başarısız olursa (depoyok) 503 korunur."""
     client, _engine, as_user = web
     as_user(1)
     _create_site(client)
     assert client.post("/web-sitem/blog/kaydet", json={"title": "", "body_text": "x"}).status_code == 400
     r = client.post("/web-sitem/blog/ai-taslak", json={"topic": "diş eti kanaması"})
-    assert r.status_code == 503
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("ok") is True
+    assert body.get("motor") is True
+    assert len((body.get("text") or "").strip()) > 50
+    assert "hekiminize danışın" in body["text"]
 
 
 # ---------------------------------------------------------------------------

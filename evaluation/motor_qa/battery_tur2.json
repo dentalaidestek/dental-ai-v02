@@ -1,0 +1,286 @@
+{
+ "battery_id": "motor-tur2-sesli-bilgi-vaka-20270101",
+ "purpose": "Motor Turu 2 — tek motora üç kategoriden (sesli diyalog, bilgi, vaka) soru; akış birebir scripts/ask_motor.py (route_question -> knowledge_pack.retrieve_multi, top_k=6).",
+ "olusturma": "2027-01-01",
+ "soru_sayisi": 36,
+ "kategoriler": {
+  "sesli_dialog": 12,
+  "bilgi": 12,
+  "vaka": 12
+ },
+ "questions": [
+  {
+   "qid": "T2-S01",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-001-full-anamnesis",
+   "soru": "Soğukla artan ve iki gündür süren diş sızısının olası nedenleri nelerdir?"
+  },
+  {
+   "qid": "T2-S02",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-002-mronj-risk",
+   "soru": "Alendronat kullanan hastada diş çekimi öncesi hangi riskler değerlendirilmelidir?"
+  },
+  {
+   "qid": "T2-S03",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-003-anticoagulant-risk",
+   "soru": "Warfarin kullanan hastada diş çekimi öncesi nelere dikkat edilmelidir?"
+  },
+  {
+   "qid": "T2-S04",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-004-allergy-contradiction",
+   "soru": "Penisilin alerjisi olan hastada hangi antibiyotiklerden kaçınılmalıdır?"
+  },
+  {
+   "qid": "T2-S05",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-005-pregnancy-imaging",
+   "soru": "Gebelikte dental radyografi çekilebilir mi?"
+  },
+  {
+   "qid": "T2-S06",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-006-diabetes-implant",
+   "soru": "İnsülin kullanan diyabet hastasında implant yerleştirilirken nelere dikkat edilmelidir?"
+  },
+  {
+   "qid": "T2-S07",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-007-restoration-material",
+   "soru": "Kırılan bir dolgunun tedavi seçenekleri nelerdir?"
+  },
+  {
+   "qid": "T2-S13",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-013-missing-info",
+   "soru": "Çiğneme sırasında üç haftadır süren ağrının olası nedenleri nelerdir?"
+  },
+  {
+   "qid": "T2-S14",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-014-systemic-multi",
+   "soru": "Amlodipin gibi kalsiyum kanal blokerleri diş etinde büyümeye yol açar mı?"
+  },
+  {
+   "qid": "T2-S18",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-018-retreat-pain",
+   "soru": "İki yıl önce kanal tedavisi yapılan dişte tekrarlayan ağrının olası nedenleri nelerdir?"
+  },
+  {
+   "qid": "T2-S19",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-019-dry-socket",
+   "soru": "Diş çekimi sonrası alveolar osteit nasıl oluşur ve nasıl tedavi edilir?"
+  },
+  {
+   "qid": "T2-S20",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-020-denture-fit",
+   "soru": "Uyumsuz protez kullanan hastada hangi sorunlar görülebilir?"
+  },
+  {
+   "qid": "T2-B01",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Apikal periodontit nedir, tedavisi nasıl olur?"
+  },
+  {
+   "qid": "T2-B02",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Lokal anestezide lidokainin maksimum güvenli dozu nedir?"
+  },
+  {
+   "qid": "T2-B03",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Dental implant uygulamasının kontrendikasyonları nelerdir?"
+  },
+  {
+   "qid": "T2-B16",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2014-sonbahar-KBT-063 (Endodonti)",
+   "soru": "Aşağıdakilerden hangisi, endodontik flare-up nedeni değildir?",
+   "secenekler": {
+    "A": "Hiperoklüzyon",
+    "B": "Post boşluğu hazırlanırken, kanal duvarlarının aşırı zayıflatılması",
+    "C": "Dentinal ve pulpal debrisin periapikal bölgeye itilmesi",
+    "D": "Pulpa dokusunun eksik çıkarılması",
+    "E": "Apikal son noktanın ötesine geçen kanal preparasyonu"
+   }
+  },
+  {
+   "qid": "T2-B17",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2017-TBT-009 (Periodontoloji)",
+   "soru": "Periodontal ligament aşağıdakilerin hangisinden köken alır?",
+   "secenekler": {
+    "A": "Dental kese",
+    "B": "Dental papilla",
+    "C": "Sementoblast",
+    "D": "Odontoblastik proses",
+    "E": "Predentin"
+   }
+  },
+  {
+   "qid": "T2-B18",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2012-sonbahar-KBT-015 (Protetik Diş Tedavisi)",
+   "soru": "Aşağıdakilerden hangisi çevresel kroşeler sınıfına girmez?",
+   "secenekler": {
+    "A": "Akers kroşe",
+    "B": "Halka kroşe",
+    "D": "Embrazür kroşe Geri etkili kroşe",
+    "E": "Roach kroşe"
+   }
+  },
+  {
+   "qid": "T2-B19",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2015-KBT-027 (Ortodonti)",
+   "soru": "Aşağıdakilerden hangisi maloklüzyon nedeni değildir?",
+   "secenekler": {
+    "B": "Kondiler hiperplazi Hemifasiyal hiperplazi",
+    "D": "Blow-out fraktürü Kondiler hipoplazi",
+    "E": "Crouzon sendromu"
+   }
+  },
+  {
+   "qid": "T2-B20",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2014-sonbahar-KBT-049 (Ağız, Diş ve Çene Cerrahisi)",
+   "soru": "Akut oklüzal travmayla ilgili, aşağıdaki ifadelerden hangisi yanlıştır?",
+   "secenekler": {
+    "A": "Dişte perküsyon sırasında hassasiyet vardır.",
+    "B": "Artmış diş mobilitesi önemli bulgularındandır.",
+    "C": "Travma nedeni ortadan kaldırılırsa semptomlar azalır.",
+    "D": "Sement hasarına yol açabilir.",
+    "E": "Bruksizm gibi parafonksiyonel alışkanlıklara bağlı olarak meydana gelir."
+   }
+  },
+  {
+   "qid": "T2-B21",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2015-TBT-024 (Pedodonti)",
+   "soru": "Aşağıdakilerden hangisi normal flora içermez?",
+   "secenekler": {
+    "C": "Ağız Dış kulak Sinovyal sıvı",
+    "E": "Deri Burun"
+   }
+  },
+  {
+   "qid": "T2-B22",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2012-ilkbahar-TBT-024 (Farmakoloji)",
+   "soru": "İmipenem’in etki mekanizması aşağıdakilerden hangisidir?",
+   "secenekler": {
+    "A": "Nükleotid sentezinin inhibisyonu",
+    "B": "Peptidoglikan sentezinde transpeptidasyonun inhibisyonu",
+    "C": "Peptidil transferaz inhibisyonu",
+    "D": "30S ribozomal alt üniteye bağlanma",
+    "E": "mRNA sentezinin inhibisyonu"
+   }
+  },
+  {
+   "qid": "T2-B23",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2017-KBT-010 (Restoratif Diş Tedavisi)",
+   "soru": "Amalgamın stres altındaki plastik deformasyonuna ne ad verilir?",
+   "secenekler": {
+    "A": "Creep",
+    "B": "Flow",
+    "C": "Korozyon",
+    "D": "Genleşme",
+    "E": "Elastisite"
+   }
+  },
+  {
+   "qid": "T2-B24",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/tyt/tyt_questions.jsonl#TYT-2018-003 (TYT paragraf)",
+   "soru": "(I) Her atasözü bir genel kural, bir ilke niteliği taşır. (II) Bazı atasözleri sosyal ilişkiler üzerine görüş bildirir. (III) Bazı atasözleri ise uzun gözlemlere dayanarak doğa olaylarının gündelik yaşam üzerindeki etkilerini anlatır. (IV) Tecrübelere veya mantığa dayanarak doğrudan doğruya öğüt veren atasözleri de vardır. (V) İki yargı taşıyan atasözlerinde ise yargılar arasında benzetme ilgisinden ziyade iki yargının birbirini tamamladığı veya birbirine karşıt olduğu görülür. (VI) Bir de genelin aksine temsilî ve mecazi anlatıma sahip olmayan atasözlerimiz vardır. Bu parçada numaralanmış cümlelerdeki açıklamalara aşağıdaki atasözlerinden hangisi örnek olarak gösterilemez?",
+   "secenekler": {
+    "A": "II. cümle: Komşu komşunun külüne muhtaçtır.",
+    "B": "III. cümle: Mart kapıdan baktırır, kazma kürek yaktırır.",
+    "C": "IV. cümle: Çirkefe taş atma, üstüne sıçrar.",
+    "D": "V. cümle: Var evi kerem evi, yok evi verem evi.",
+    "E": "VI. cümle: Besle kargayı oysun gözünü."
+   }
+  },
+  {
+   "qid": "T2-V25",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0010 (kume=endodontics, kaynak_pmid=43041047)",
+   "soru": "Merhaba, ben 13 yaşında bir erkeğim. 22 numaralı dişimin çevresinde tekrarlayan şişlikler ve ara sıra ağrılar oluyor. Dişim dışarıdan sağlam görünüyor, çürüğü yok gibi. Soğukla test edildiğinde dişim canlı davranıyor. Çekilen filmlerde dişimin içinde doğuştan bir uzantı ve yanında koyu bir alan olduğu söylendi. Bu dişim kurtarılabilir mi, ne yapılmalı?"
+  },
+  {
+   "qid": "T2-V26",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0017 (kume=periodontology, kaynak_pmid=40768742)",
+   "soru": "Ben 21 yaşında bir kadınım. On yedi yaşımda epilepsi teşhis edildim ve o zamandan beri düzenli olarak ilaç kullanıyorum; nöbetlerim kontrol altında, kontrollerim de normal seyrediyor. Son zamanlarda diş etlerimin belirgin şekilde büyüdüğünü, dişlerimin küçülmüş gibi göründüğünü fark ediyorum. Diş fırçalarken bazen kanama da oluyor. Diş etlerimdeki bu büyümenin sebebi ne olabilir, ne yapmalıyım?"
+  },
+  {
+   "qid": "T2-V27",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0008 (kume=implant, kaynak_pmid=35472107)",
+   "soru": "Ben 68 yaşında bir erkeğim, sigara içmiyorum ve genel sağlığım iyi. Yıllar önce yaptırdığım üst sol arka implant dişimin diş eti kızardı, fırçalarken kanıyor ve hafif şiş. Yaptırdığım temizliklere rağmen şikâyetlerim geçmedi. Röntgenimde implantımın etrafında kemik kaybı olduğu söylendi. Ne yapılabilir?"
+  },
+  {
+   "qid": "T2-V28",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0009 (kume=tmj, kaynak_pmid=34780104)",
+   "soru": "15 yaşında bir kızım. Yaklaşık ondört aydır baş ağrılarım, çene ağrım, gözlerimin sulanması ve burnumdan solumakta zorlanma var; birçok işleme rağmen şikayetlerim geçmedi. Diş etlerim de kırmızı ve pütürlü, çilek benzeri bir dokuya sahip. Bu şikayetlerin hepsinin tek bir nedeni olabilir mi, ne yapmalıyım?"
+  },
+  {
+   "qid": "T2-V29",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0002 (kume=oral_surgery, kaynak_pmid=42549878)",
+   "soru": "Ben 74 yaşında bir kadınım. Üst arka azı dişim çok hasarlı ve kurtarılamayacağı, çekilmesi gerektiği söylendi. İmplant yaptırmak istiyorum ama doktorum üst çene kemiğimin çok ince olduğunu, implant için kemiğin yalnızca 4 milimetre olduğunu söyledi. Bu durumda ne yapılabilir, dişimi nasıl telafi edebilirim?"
+  },
+  {
+   "qid": "T2-V30",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0034 (kume=cyst_cr, kaynak_pmid=41185044)",
+   "soru": "30 yaşında bir kadınım. Geçtiğimiz yıllarda tekrarlayan alt çene tümörüm nedeniyle çok sayıda ameliyat geçirdim; çenemin bir bölümü alınmış ve takılan implant alerji nedeniyle çıkartılmıştı. Son aylarda geçmeyen öksürüğüm ve balgamımda kan var, ilaçlarla düzelmedi. Akciğer tomografimde çok sayıda küçük oluşum görüldü ve örnek alındı. Bu nedir, nasıl tedavi edilmeli?"
+  },
+  {
+   "qid": "T2-V31",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0044 (kume=anesthesia2, kaynak_pmid=28128660)",
+   "soru": "27 yaşında bir kadınım; doğuştan kromozomal bir hastalığım var ve gelişimim geriledi. Mide reflüm, omurga eğriliği ve fazla kilo gibi sorunlarım da var; kalbimle ilgili hiçbir sorun bilinmiyordu. Dişlerimin cerrahisi için genel anesteziye alındım; anestezi başlar başlamaz tansiyonum çok düştü, verilen sıvı ve ilaçlara ancak yavaş yanıt verebildim. Kalp grafiğimde de anormallik görülmüş. Kalbimde daha önce tanılanmamış bir sorun mu olabilir?"
+  },
+  {
+   "qid": "T2-V32",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0003 (kume=trauma, kaynak_pmid=33421151)",
+   "soru": "Merhaba, ben 12 yaşında bir erkeğim. Çocukken geçirdiğim bir kaza sonrası üst ön dişime kanal tedavisi yapılmıştı. Filmlerimde dişimin köküne dikey uzanan bir çatlak, kanal dolgusunun kök ucundan taşması ve kök ucunda gölge olduğu söylendi. Dişin kenarında da bir parça ayrılmış. Dişim çekilmek zorunda mı, kurtarma şansı var mı?"
+  },
+  {
+   "qid": "T2-V33",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0007 (kume=developmental, kaynak_pmid=37041105)",
+   "soru": "Merhaba, ben 6 yaşında bir erkeğim. Ön alt diş etimde beyaz, yumrulu küçük bir oluşum var; dişlerimin bazıları hiç sürmedi, bazıları koni gibi ve dış yüzeylerinde şekil bozuklukları var. Doğuştan bir gelişim hastalığım ve kalp rahatsızlığım da var. Diş etimdeki bu oluşum nedir, dişlerim nasıl tedavi edilmeli?"
+  },
+  {
+   "qid": "T2-V34",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0011 (kume=materials, kaynak_pmid=37732453)",
+   "soru": "Ben 12 yaşında bir erkeğim ve dişlerimde sorunlar var. Diş etlerim şiş görünüyor, ön dişlerimden biri ters kapıyor ve ön dişlerimin arasında aralık var. Doğuştan büyüme ve gelişimimi etkileyen bir hastalığım için günlük ilaç kullanıyorum. Dişlerim düzeltilebilir mi, ilaçlarım yüzünden tedavide dikkat edilecek bir şey var mı?"
+  },
+  {
+   "qid": "T2-V35",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0021 (kume=pain2, kaynak_pmid=20806740)",
+   "soru": "40 yaşında bir erkeğim. Bir yıldır sağ yüzümde aralıklarla gelen, elektrik çarpması gibi çok şiddetli ağrılar çekiyorum. Beş ay önce iş yerinde düştüm ve yüzüm yaralandı; o günden sonra ağrılarım daha da arttı. Diş kliniğinde ağrı bölgesine uyuşturucu iğne yapıldı ama ağrım tam geçmedi. Doktorlar kafamın içini görmek için MR çekilmesini istedi. Bu ağrının dişlerimden kaynaklanma ihtimali var mı?"
+  },
+  {
+   "qid": "T2-V36",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0004 (kume=orthodontics, kaynak_pmid=39993164)",
+   "soru": "27 yaşında bir kadınım. Sol alt arka bölgede iki büyük azı dişim yok, sadece 20 yaş dişim duruyor. Bu yüzden karşıdaki üst azı dişlerim aşağı doğru uzayıp sarkmış. O bölgeye protez yapılması planlanıyor ama dişler birbirine değdiği için yeterli yer yokmuş. Sarkmış bu üst dişler düzeltilebilir mi?"
+  }
+ ]
+}

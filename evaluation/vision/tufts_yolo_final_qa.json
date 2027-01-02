@@ -1,0 +1,80 @@
+{
+ "schema": 1,
+ "record_type": "TUFTS_YOLO_RESEARCH_LABELS_FINAL_QA",
+ "zip_birebir": {
+  "repo_sha256": "b7ffc38bdce94f1a9479fed84dc1ba3e1b44699f0c688e08f609f8c974c83e64",
+  "data_sha256": "b7ffc38bdce94f1a9479fed84dc1ba3e1b44699f0c688e08f609f8c974c83e64",
+  "eslesti": true
+ },
+ "sinif_sayisi": 12,
+ "etiket_dosya_sayisi": 340,
+ "kutu_sayisi": 374,
+ "gecersiz_sinif": 0,
+ "sinir_disi_kutu": 0,
+ "sifir_boyut_kutu": 0,
+ "uzlasma": {
+  "findings_map_bulgu": 374,
+  "yolo_kutu": 374,
+  "bulgu_esit": true,
+  "findings_map_goruntu": 340,
+  "yolo_dosya": 340,
+  "goruntu_esit": true,
+  "stats_sinif_dagilimi_esit": null
+ },
+ "sinif_bazli_eslesme": {
+  "inter_radicular__radiopaque": {
+   "qa": 4,
+   "stats": 4
+  },
+  "non_odontogenic__mixed_septae_calcification": {
+   "qa": 3,
+   "stats": 3
+  },
+  "non_odontogenic__none": {
+   "qa": 11,
+   "stats": 11
+  },
+  "non_odontogenic__radiolucent": {
+   "qa": 14,
+   "stats": 14
+  },
+  "non_odontogenic__radiopaque": {
+   "qa": 77,
+   "stats": 77
+  },
+  "periapical__?": {
+   "qa": 1,
+   "stats": 1
+  },
+  "periapical__mixed_septae_calcification": {
+   "qa": 105,
+   "stats": 105
+  },
+  "periapical__radiolucent": {
+   "qa": 68,
+   "stats": 68
+  },
+  "periapical__radiopaque": {
+   "qa": 43,
+   "stats": 43
+  },
+  "pericoronal__mixed_septae_calcification": {
+   "qa": 1,
+   "stats": 1
+  },
+  "pericoronal__radiolucent": {
+   "qa": 46,
+   "stats": 46
+  },
+  "pericoronal__radiopaque": {
+   "qa": 1,
+   "stats": 1
+  }
+ },
+ "sizinti_tekrar": {
+  "tufts_radyograf": 1000,
+  "holdout_kesisim": 0,
+  "temiz": true
+ },
+ "SONUC": "GECTI"
+}

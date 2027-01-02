@@ -1,0 +1,4524 @@
+{
+ "run_id": "tur4-before-20270102",
+ "created_at": "2027-01-01T19:43:34Z",
+ "battery_id": "motor-tur2-sesli-bilgi-vaka-20270101",
+ "battery_path": "evaluation/motor_qa/battery_tur2.json",
+ "motor_interface": "scripts/ask_motor.py akışı: route_question -> knowledge_pack.retrieve_multi(primary, [soru], top_k=6)",
+ "motor": {
+  "pack_units_3+1_ornek": 73832,
+  "load_ms": 7919.2,
+  "saglayici_cagrisi": 0
+ },
+ "results": [
+  {
+   "qid": "T2-S01",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-001-full-anamnesis",
+   "soru": "Soğukla artan ve iki gündür süren diş sızısının olası nedenleri nelerdir?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 4.2,
+      "reasons": [
+       "konu terimi: artan, nelerdir"
+      ]
+     },
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 2.6,
+      "reasons": [
+       "konu terimi: suren, artan"
+      ]
+     }
+    ],
+    "ms": 612.6
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "plak ve diş taşı temizliği",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf",
+      "source_section": "Cerrahi işlemler ve diş çekimleri hastalığın akut fazı kontrol altına alınıncaya kadar uygulanmaz. Akut",
+      "source_page": 10,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu dal, gingivitis (diş eti iltihabı) ve periodontitis (dişeti hastalığı) gibi durumların tedavisini içerir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontoloji Nedir?",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hastanın plak ve diş eti iltihabı belirtilerini tanımasını sağlayın.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Yerda Hoca/Periodontal Plak Kontrolü.docx",
+      "source_section": "Periodontal Plak Kontrolü — bölüm 17",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Gingivitis ve periodontitis gibi enfeksiyonların teşhisi ve tedavisi",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontoloji Nelerle İlgilenir?",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş taşı uzaklaştırma, kök yüzeyi düzleştirme ve periodontal cerrahide etkilidir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/3. sınıf Dr Alev ders notu.pptx",
+      "source_section": "Diş Hekimliğinde Lazer: Tanım, Türler ve Periodontolojide Kullanımı",
+      "source_page": 6,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Yılda en az iki kez diş hekiminizi ziyaret edin ve profesyonel temizlik yaptırın",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontal Sağlığınızı Koruyun",
+      "source_page": 10,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 3951.5
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "orthodontics": 6
+   },
+   "total_ms": 4564.1
+  },
+  {
+   "qid": "T2-S02",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-002-mronj-risk",
+   "soru": "Alendronat kullanan hastada diş çekimi öncesi hangi riskler değerlendirilmelidir?",
+   "route": {
+    "primary": "oral_surgery",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.4,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "konu terimi: riskler"
+      ]
+     }
+    ],
+    "ms": 4.7
+   },
+   "retrieval": {
+    "specialty": "oral_surgery",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Ne zaman ve hangi hızla geliştiği",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Ağız ve çene tümörlerinde radyoterapi uygulanacaksa o bölgedeki gerekli dişlerin çekimi radyoterapiden 3-6 hafta önce yapılmalıdır.",
+      "details": "Hasta baş boyun bölgesi dışında radyoterapi alacaksa çekim için kontrendikasyon teşkil etmez. Radyoterapi görecek hastalarda dişlerin prognozundaki riskler göz önüne alınarak daha radikal kararlar verilmelidir.",
+      "specialty": "oral_surgery",
+      "unit_kind": "indication",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik nekrozu riski vardır.",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Akut enfeksiyon varlığında diş çekimi kontrendikedir; hastada ağrı, şişlik, ateş ve ağız açmada kısıtlılık görülür.",
+      "details": "Öncelikle akut fazın tedavisi yapılmalı, enfeksiyon kronikleştikten sonra çekim düşünülmelidir. Bifosfonat kullanan hastalarda diş çekimi sonrası kemik nekrozu riski vardır; malign ya da benign tümöre komşu dişler tümörün yayılma ihtimalinden dolayı çekilmemelidir ve radyoterapi görmüş bölgede zorunlu işlem gerekirse soket primer kapatılmalı ve 7-10 gün sistemik antibiyotik kullandırılmalıdır.",
+      "specialty": "oral_surgery",
+      "unit_kind": "contraindication",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişle ilişkili lezyon varlığı 3)Radyografik değerlendirmede dikkat edilecekler;",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Probleme yönelik muayene",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 1615.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 1619.8
+  },
+  {
+   "qid": "T2-S03",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-003-anticoagulant-risk",
+   "soru": "Warfarin kullanan hastada diş çekimi öncesi nelere dikkat edilmelidir?",
+   "route": {
+    "primary": "oral_surgery",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     }
+    ],
+    "ms": 4.2
+   },
+   "retrieval": {
+    "specialty": "oral_surgery",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Şişliğin muayenesinde dikkat edilmesi gerekenler:",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişle ilişkili lezyon varlığı 3)Radyografik değerlendirmede dikkat edilecekler;",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik nekrozu riski vardır.",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Akut enfeksiyon varlığında diş çekimi kontrendikedir; hastada ağrı, şişlik, ateş ve ağız açmada kısıtlılık görülür.",
+      "details": "Öncelikle akut fazın tedavisi yapılmalı, enfeksiyon kronikleştikten sonra çekim düşünülmelidir. Bifosfonat kullanan hastalarda diş çekimi sonrası kemik nekrozu riski vardır; malign ya da benign tümöre komşu dişler tümörün yayılma ihtimalinden dolayı çekilmemelidir ve radyoterapi görmüş bölgede zorunlu işlem gerekirse soket primer kapatılmalı ve 7-10 gün sistemik antibiyotik kullandırılmalıdır.",
+      "specialty": "oral_surgery",
+      "unit_kind": "contraindication",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Probleme yönelik muayene",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Daimi diş-Süt dişi",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 43.7
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 47.9
+  },
+  {
+   "qid": "T2-S04",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-004-allergy-contradiction",
+   "soru": "Penisilin alerjisi olan hastada hangi antibiyotiklerden kaçınılmalıdır?",
+   "route": {
+    "primary": "pharmacology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "pharmacology",
+      "label": "Farmakoloji",
+      "score": 7.75,
+      "reasons": [
+       "anahtar: antibiyotik, penisilin",
+       "hasta dili: penisilin alerjisi"
+      ]
+     },
+     {
+      "specialty": "pedodontics",
+      "label": "Pedodonti",
+      "score": 1.8,
+      "reasons": [
+       "konu terimi: alerjisi, antibiyotiklerden"
+      ]
+     },
+     {
+      "specialty": "oral_pathology",
+      "label": "Ağız Patolojisi (Patoloji)",
+      "score": 1.2,
+      "reasons": [
+       "konu terimi: alerjisi"
+      ]
+     }
+    ],
+    "ms": 52.6
+   },
+   "retrieval": {
+    "specialty": "pharmacology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Penisilin alerjisi var.",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Farmakoloji/SOLUNUM SİSTEMİ FARMAKOLOJİSİ.pdf",
+      "source_section": "Teofilin +",
+      "source_page": 30,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dental Reçete: Hekim, Penisilin alerjisi nedeniyle hastaya",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Farmakoloji/SOLUNUM SİSTEMİ FARMAKOLOJİSİ.pdf",
+      "source_section": "Teofilin +",
+      "source_page": 30,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hasta: 50 yaşında, Penisilin alerjisi var.",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+      "source_section": "VAKA ANALİZİ -",
+      "source_page": 77,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Karmaşık işlemlerden kaçınılmalıdır.",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Farmakoloji/Santral Sinir Sistemi Farmakolojisi-.pdf",
+      "source_section": "Alzheimer Hastası",
+      "source_page": 44,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Eskiden penisilin alerjisi olanlarda ilk tercih Klindamisin idi. •Güncel ADA Kılavuzu: C. difficile riski ve ciddi yan etkileri nedeniyle artık Klindamisin ilk tercih değildir. •Yeni Tercihler: Azitromisin veya",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Farmakoloji/GASTROİNTESTİNAL SİSTEM FARMAKOLOJİSİ....pdf",
+      "source_section": "DENTAL",
+      "source_page": 75,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Labetolot 41,Efor anjinası ile birlikte astim veya kronik obstrüktif akciğer hastalığı olan bir hastada antianjinal tedavide aşağıdakilerden hangisi tercih edilmelidir?",
+      "details": "",
+      "specialty": "pharmacology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Farma/Farma Final gruba son dk atılan.pdf",
+      "source_section": "MiFlorokinolonlar ite ilgili",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 3425.5
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "pedodontics": 6,
+    "oral_pathology": 6
+   },
+   "total_ms": 3478.1
+  },
+  {
+   "qid": "T2-S05",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-005-pregnancy-imaging",
+   "soru": "Gebelikte dental radyografi çekilebilir mi?",
+   "route": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 3.8,
+      "reasons": [
+       "anahtar: radyografi",
+       "konu terimi: gebelikte"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: mi"
+      ]
+     }
+    ],
+    "ms": 4.0
+   },
+   "retrieval": {
+    "specialty": "oral_diagnosis_radiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Alveoler kret yaş ile birlikte apikale doğru çekilebilir ve periodontal hastalıklarda görülen rezorpsiyonun bir işareti olabilir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "Alveol Kreti",
+      "source_page": 33,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dental radyografi alınması,",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Çürük dişlerin temizlenip dolgularının yapılması,",
+      "source_page": 121,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "GEBELIK-ACOG-DENTAL: Gerekli dental tedavi gebeliğin her döneminde yapılabilir; elektif işlemler tercihen ikinci trimestere alınır; klinik olarak gerekli radyografi çekilebilir.",
+      "details": "İddia: Gerekli dental tedavi gebeliğin her döneminde yapılabilir; elektif işlemler tercihen ikinci trimestere alınır; klinik olarak gerekli radyografi çekilebilir. | Okuma derinliği: özet okundu | Atıflar: Obstetrics and gynecology 2013;122(2 Pt 1):417-422 — PMID 23969828",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "literadent.com/hastalik-kaynaklar",
+      "source_section": "GEBELIK-ACOG-DENTAL",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Gebelikte Radyografi ve Radyasyon Güvenliği (sistemik): 1 kaynak — PMID 38500900 · Cureus 2024; kanıt düzeyi: derleme",
+      "details": "Kaynaklar: PMID 38500900 · Cureus 2024 | Kılavuz iddiaları: CÜMLE, DENETİM, GEBELIK-DENTAL, KURSUN-ONLUK-GEREKMEZ | Madde sayısı: 19 | Kapsam: 🟡 açık: tanım",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "literadent.com/hastalik-kaynaklar",
+      "source_section": "Gebelikte Radyografi ve Radyasyon Güvenliği",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Bu açılar kolaylık olsun diye dental röntgen makinelerinde röntgen apareyine yapıştırılır ve bunlar kriter alınarak radyografi yapılır.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf",
+      "source_section": " Dental arkların şekil ve konturu, dişlerin uzun eksenlerinin",
+      "source_page": 90,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Röntgen cihazının yerinin seçiminde radyografi sırasında röntgen başlığının sert yüzeylere çarpma ihtimali de düşünülmelidir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf",
+      "source_section": "• Dental röntgen cihazlarından",
+      "source_page": 43,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 5376.4
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "occlusion": 6
+   },
+   "total_ms": 5380.3
+  },
+  {
+   "qid": "T2-S06",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-006-diabetes-implant",
+   "soru": "İnsülin kullanan diyabet hastasında implant yerleştirilirken nelere dikkat edilmelidir?",
+   "route": {
+    "primary": "oral_surgery",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     },
+     {
+      "specialty": "implantology",
+      "label": "İmplantoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: implant"
+      ]
+     },
+     {
+      "specialty": "surgical_disease",
+      "label": "Cerrahi Hastalık (Genel Cerrahi Temelleri)",
+      "score": 2.0,
+      "reasons": [
+       "konu terimi: nsulin, hastasinda"
+      ]
+     }
+    ],
+    "ms": 5.1
+   },
+   "retrieval": {
+    "specialty": "oral_surgery",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Dişle ilişkili lezyon varlığı 3)Radyografik değerlendirmede dikkat edilecekler;",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "anotomik yapılara dikkat edilerek fazla kuvvet uygulanmadan kürete edilmelidir.",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "anotomik yapılara dikkat edilerek fazla kuvvet uygulanmadan",
+      "source_page": 62,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Şişliğin muayenesinde dikkat edilmesi gerekenler:",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Pulsasyon 3)İntraoral muayene",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu ekartör kullanıldığında, tıkanmaya neden olacak veya dili orofarinkse itecek kadar posterior olarak konumlandırılmamasına dikkat edilmelidir 44 45",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/2-Diş çekimi.pdf",
+      "source_section": "Dili geri çekmek için en yaygın olarak kullanılan alet rutin dental prosedürler",
+      "source_page": 44,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kafatası tabanının ön kısmında kalmaya ve ethmoidal artere dikkat edilmelidir.",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "5. Sınıf/Çene yüz cerrahisi/05-orta-yüz-deformiteleri.pdf",
+      "source_section": "Final Osteotomileri",
+      "source_page": 25,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 49.2
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "implantology": 6,
+    "surgical_disease": 6
+   },
+   "total_ms": 54.3
+  },
+  {
+   "qid": "T2-S07",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-007-restoration-material",
+   "soru": "Kırılan bir dolgunun tedavi seçenekleri nelerdir?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: nelerdir"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 1.2,
+      "reasons": [
+       "konu terimi: kirilan"
+      ]
+     }
+    ],
+    "ms": 4.4
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "ADA ya göre ideal bir diş fircasinin ozellikleri",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Yerda Hoca/Periodontal Plak Kontrolü.docx",
+      "source_section": "Cerrahi tedavi",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş eti kanamaları (metalik / değiştirilmiş tat)",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+      "source_section": "Bir gingivitis vakasının tanı ölçütleri\u000bnelerdir?",
+      "source_page": 17,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Subgingival plak, diştaşının ve patolojik sementin kaldırılması (Scaling-Root planing-SRP)",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/P muayene, Prognoz, Tedavi.pdf",
+      "source_section": "1.Başlangıç safhasındaki veya gelişmekte olan periodontal hastalıklar için başlı başına bir tedavi",
+      "source_page": 22,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Modern Periodontal Tedavi Yöntemleri",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Yalnız başına etkili bir tedavi sağlamaz.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/akut gingival infeksiyonlar.pdf",
+      "source_section": "Tedavisi",
+      "source_page": 8,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Şişmiş kırmızı diş etleri",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+      "source_section": "Bir gingivitis vakasının tanı ölçütleri\u000bnelerdir?",
+      "source_page": 17,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 43.2
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_surgery": 6
+   },
+   "total_ms": 47.6
+  },
+  {
+   "qid": "T2-S13",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-013-missing-info",
+   "soru": "Çiğneme sırasında üç haftadır süren ağrının olası nedenleri nelerdir?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: nelerdir"
+      ]
+     },
+     {
+      "specialty": "pedodontics",
+      "label": "Pedodonti",
+      "score": 2.2,
+      "reasons": [
+       "konu terimi: suren, agrinin"
+      ]
+     }
+    ],
+    "ms": 5.1
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Dişeti kenarı bıçak sırtı gibi olduğundan çiğneme sırasında gıdaların üzerinden kayarak dişetine zarar verme olasılığını azaltılır.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Serbest dişeti,",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Karşıt dişin tüberkülü oklüzyon sırasında interdental bölgeye bastırır ve gıda sıkışmasına neden olur.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Recep Hoca/Periodontal-Hastaligin-Etiyolojisi.pptx",
+      "source_section": "Food Impaction Nedenleri",
+      "source_page": 27,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş eti kanamaları (metalik / değiştirilmiş tat)",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+      "source_section": "Bir gingivitis vakasının tanı ölçütleri\u000bnelerdir?",
+      "source_page": 17,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Çiğneme, konuşma ve yutkunma sırasında oluşan normal ve anormal kuvvetleri karşılamak ve bu kuvvetleri dağıtmak,",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Periodontal dokular",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobilite, Kron-kök oranı, Pulpal tutulum.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt",
+      "source_section": "Prognozun diş hekimliğinde üç anlamı vardır:",
+      "source_page": 23,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Modern Periodontal Tedavi Yöntemleri",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 81.5
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "pedodontics": 6
+   },
+   "total_ms": 86.6
+  },
+  {
+   "qid": "T2-S14",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-014-systemic-multi",
+   "soru": "Amlodipin gibi kalsiyum kanal blokerleri diş etinde büyümeye yol açar mı?",
+   "route": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 2.4,
+      "reasons": [
+       "konu terimi: acar"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: mi"
+      ]
+     },
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: diş eti"
+      ]
+     }
+    ],
+    "ms": 4.2
+   },
+   "retrieval": {
+    "specialty": "oral_diagnosis_radiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Sinüs ve dişler arasındaki bu ilişki, sinüs kaynaklı olan klinik semptomların diş kaynaklı olarak algılanmasına yol açar.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "Dişlerin kökleri bazen sinüsler üzerine süperpoze olabilirler. Diş kökü sanki sinüs içerisindeymiş gibi görüntü verir. Şüphe halinde lamina ",
+      "source_page": 99,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Fenitoin, kalsiyum kanal blokerleri ve siklosporin.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/BÖLÜM 16 Başağrıları Nöro-Müsküler  Hastalıklar.pdf",
+      "source_section": "175",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişeti büyümesi (kalsiyum kanal blokerleri)",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Antihipertansif ilaçlar;",
+      "source_page": 71,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişlerin kökleri bazen sinüsler üzerine süperpoze olabilirler. Diş kökü sanki sinüs içerisindeymiş gibi görüntü verir. Şüphe halinde lamina dura takip edilmelidir. Şayet lamina dura ve periodontal ara",
+      "details": "Sinüs ve dişler arasındaki bu ilişki, sinüs kaynaklı olan klinik semptomların diş kaynaklı olarak algılanmasına yol açar. Maksiller posterior dişler bölgesindeki subjektif semptomlarda, diş ağrısıyla sinüsten kaynaklanan ağrının ayırt edilmesi gerekir.",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "Dişlerin kökleri bazen sinüsler üzerine süperpoze olabilirler. Diş kökü sanki sinüs içerisindeymiş gibi görüntü verir. Şüphe halinde lamina ",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bütün kalsiyum kanal blokerleri (özellikle nifedipine) kullanan hastalarda gingival hiperplazi görülebilir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Nitratlar;  postural hipotansiyon, senkop, başağrısı, bulantı ve kusmadır.",
+      "source_page": 32,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş hekimi diyareye yol açabilecek ilaçları reçete etmemelidir (amoksilin-klavunik asit, klindamisin gibi).",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 3. bölüm-bağırsak hastalıkları.pptx",
+      "source_section": "İmmunsüpresan ilaçlar (Azotiyoprin, Siklosporin veya Metotreksat gibi) kullanmakta olan hastalar enfeksiyonlara daha duy",
+      "source_page": 42,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 64.7
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "occlusion": 6,
+    "periodontology": 6
+   },
+   "total_ms": 68.9
+  },
+  {
+   "qid": "T2-S18",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-018-retreat-pain",
+   "soru": "İki yıl önce kanal tedavisi yapılan dişte tekrarlayan ağrının olası nedenleri nelerdir?",
+   "route": {
+    "primary": "endodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "endodontics",
+      "label": "Endodonti",
+      "score": 5.6,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: kanal tedavisi",
+       "konu terimi: agrinin"
+      ]
+     },
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: nelerdir"
+      ]
+     },
+     {
+      "specialty": "pedodontics",
+      "label": "Pedodonti",
+      "score": 1.8,
+      "reasons": [
+       "konu terimi: agrinin"
+      ]
+     }
+    ],
+    "ms": 5.2
+   },
+   "retrieval": {
+    "specialty": "endodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Kök kanal tedavisi sonrası koronal sızıntı meydana gelirse kök kanalı tekrar enfekte olur.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Halit Hoca/endodontik tedavi sonrası restorasyonlar (2)_260616_211034.pdf",
+      "source_section": "RESTORATİF İŞLEMLER VE ENDODONTİK BAŞARI",
+      "source_page": 119,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu durumda kanal tedavisi 1-2 hafta içerisinde veya splint çıkarılmadan hemen önce yapılmalıdır.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf",
+      "source_section": "İNSİDANS",
+      "source_page": 21,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Sadece ABD’ de yılda 15 milyon kanal tedavisi yapılmaktadır",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf",
+      "source_section": "APİKAL",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök kanal temizliği yapıldığında periapikal bölgede ki bakteriler bireyin immün sistemi tarafından yok edilir.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf",
+      "source_section": "APİKAL",
+      "source_page": 21,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Endodontik tedavinin geciktirildiği vakalarda veya rezorbsiyon belirtileri mevcutsa, kök kanal dolgusundan önce uzun dönem kalsiyum hidroksit tedavisi uygulanır.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf",
+      "source_section": "Kapalı Apeks",
+      "source_page": 29,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök kanal tedavisi endikedir",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf",
+      "source_section": "Hiperplastik pulpitis",
+      "source_page": 105,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 1315.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "periodontology": 6,
+    "pedodontics": 6
+   },
+   "total_ms": 1320.3
+  },
+  {
+   "qid": "T2-S19",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-019-dry-socket",
+   "soru": "Diş çekimi sonrası alveolar osteit nasıl oluşur ve nasıl tedavi edilir?",
+   "route": {
+    "primary": "oral_surgery",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     }
+    ],
+    "ms": 32.0
+   },
+   "retrieval": {
+    "specialty": "oral_surgery",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Cerrahi Diş Çekimi Sonrası Hasta Takibi",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/6-Gömülü dişler(1.vize sonrası).pdf",
+      "source_section": "Sulkuler insizyonlar yapılmalı ve tam",
+      "source_page": 29,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Trismus (ağız açıklığında sınırlanma), diş çekimi, mandibular anestezi uygulaması veya her ikisinin yarattığı travma ve çiğneme kaslarını içeren iltihaplanmadan kaynaklanır.",
+      "details": "Trismus özellikle enjeksiyonlar kaslara nüfuz etmişse birden fazla lokal anestezik enjeksiyonundan da kaynaklanabilir; inferior alveolar sinir bloğu sırasında iğne tarafından delinebilme olasılığı en yüksek olan kas medial pterygoid kastır. Gömülü mandibular üçüncü molarların cerrahi çıkarılması, inflamatuar yanıt birkaç çiğneme kasını kapsayacak kadar yaygın olduğu için genellikle bir dereceye ka",
+      "specialty": "oral_surgery",
+      "unit_kind": "etiology",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "source_section": "",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Ne zaman ve hangi hızla geliştiği",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Çekim sonrası sokete yerleştirilen spanç 30 dakika yerinde tutulmalı ve hastaya ilk 24 saat içinde sızıntı şeklinde kanama olabileceği söylenmelidir.",
+      "details": "İlk 12-24 saat sıvı içerikli ve soğuk diyet önerilir; bu süre içinde pipet kullanmama ve ağız çalkalama, tükürme gibi bölgede negatif basınç yaratacak aktivitelerden kaçınması söylenir. Post-op analjezik ve gerekli ise antibiyotik reçete edilir; ekspansiyona uğrayan soket bukkolingual yönde parmak basıncıyla ekspande edilen miktar kadar kompresyonla eski haline getirilmelidir.",
+      "specialty": "oral_surgery",
+      "unit_kind": "treatment_stage",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "",
+      "source_page": 63,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Milk Ve Raeiyozdrei 1)Anamnez 2)Ekstraoral muayene",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/3-Diş Çekimi endikasyonları.pdf",
+      "source_section": "Bifosfanat kullanan hastalarda da diş çekimi sonrası kemik",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Cerrahi prosedür tamamlandıktan sonra, kırılan diş, geçici bir restorasyonun yerleştirilmesiyle tedavi edilmelidir.",
+      "details": "",
+      "specialty": "oral_surgery",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Cerrahi/5-Çekim sonrası hasta yönetimi(1.vize sonrası).pdf",
+      "source_section": "restorasyonun ağızdan çıkarıldığından ve boş diş yuvasına",
+      "source_page": 56,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 40.9
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 72.9
+  },
+  {
+   "qid": "T2-S20",
+   "kategori": "sesli_dialog",
+   "kaynak": "ai_motor/fixtures/shadow_cases.json#shadow-020-denture-fit",
+   "soru": "Uyumsuz protez kullanan hastada hangi sorunlar görülebilir?",
+   "route": {
+    "primary": "prosthodontics",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "prosthodontics",
+      "label": "Protetik Diş Tedavisi",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: protez"
+      ]
+     }
+    ],
+    "ms": 4.5
+   },
+   "retrieval": {
+    "specialty": "prosthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Fakat hatalı yapım sonucu protez kullanan hastaların konuşmalarında da bozukluklar görülebilir.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Ersoy Hoca/1. ders tam protezler.pdf",
+      "source_section": "3. FONETİK AMAÇ",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Serbest sonlanan vakalarda hareketli bölümlü protez endike olsa da oral hijyeni iyi olmayan, hareketli protezlere adaptasyonu güç olan hastalarda kısaltılmış dental ark prensibi ile sabit bölümlü protezler tercih edilebilir.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Ersoy Hoca/2. ders tam protezler.pdf",
+      "source_section": " Hareketli bölümlü protez kullanan 74 hastanın 10 yıllık",
+      "source_page": 25,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Hareketli bölümlü protez kullanan hastalarda oral hijyenin tam olarak sağlanamadığı durumlarda, plak miktarı ve gingivitis insidansının arttığı bildirilmektedir.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Ersoy Hoca/2. ders tam protezler.pdf",
+      "source_section": "A. Bölümlü Protez Uygulamaları",
+      "source_page": 24,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Uzun süre Kennedy 1 bölümlü protez kullanan olgularda 3.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Protez/Funda hoca(güncel )/3-TOTAL DİKEY BOYUT(1.vize sonrası).pdf",
+      "source_section": "görüntü oluşturulur",
+      "source_page": 143,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Doğal dentisyona sahip bir bireyde, tam protez kullanan bir hastaya göre 10 kat daha fazla çiğneme kuvveti oluşur.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Hatice Hoca/HAREKETLİ BÖLÜMLÜ PROTEZLERE GİRİŞ.pdf",
+      "source_section": "Karşıt Oklüzyon",
+      "source_page": 28,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişsiz ve protez kullanmayan hastalarda mikroorganizmaların sayısı daha azdır.",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Ersoy Hoca/4. ders. Tam Protezler.pdf",
+      "source_section": " Tam protez kullanan hastaların protezlerini düzenli",
+      "source_page": 44,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 2948.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 2952.7
+  },
+  {
+   "qid": "T2-B01",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Apikal periodontit nedir, tedavisi nasıl olur?",
+   "route": {
+    "primary": "endodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "endodontics",
+      "label": "Endodonti",
+      "score": 4.0,
+      "reasons": [
+       "anahtar: apikal, apikal periodontit"
+      ]
+     },
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 1.2,
+      "reasons": [
+       "konu terimi: periodontit"
+      ]
+     }
+    ],
+    "ms": 6.9
+   },
+   "retrieval": {
+    "specialty": "endodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Kök kanal tedavisi sonrası yeniden apikal periodontitis gelişen dişlerin kök kanalları incelendiğinde, kanallarda biyofilmler sıklıkla gözlenir, oysa iyileşmiş dişlerin kök",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/2-Endodontik mikrobiyoloji(1.vize sonrası).pdf",
+      "source_section": "5. Büyük apikal periodontitis lezyonlu dişlerin kök kanallarında bakteriyel biyofilmlerin daha",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Nasıl oluşur Nasıl büyür",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf",
+      "source_section": "Hücre biyolojisi",
+      "source_page": 73,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Sadece ABD’ de yılda 15 milyon kanal tedavisi yapılmaktadır",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/Apikal periodontitis İMMÜNOLOJİsi-1.pdf",
+      "source_section": "APİKAL",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök kanal tedavisi sonrası koronal sızıntı meydana gelirse kök kanalı tekrar enfekte olur.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Halit Hoca/endodontik tedavi sonrası restorasyonlar (2)_260616_211034.pdf",
+      "source_section": "RESTORATİF İŞLEMLER VE ENDODONTİK BAŞARI",
+      "source_page": 119,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu nedenle koronal parçanın endodontik tedavisi sadece apikal parçada periapikal patoloji görülmesi durumunda endikedir.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/1- Dental travmalar.pdf",
+      "source_section": "Orta-Apikal: Kök Kırığı",
+      "source_page": 19,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Apikal parçanın endodontik tedavisi başarısız olursa bu parça cerrahi olarak çıkarılır",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/01-Dental Travmalar.pdf",
+      "source_section": "\" R— 8 e",
+      "source_page": 98,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 37.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "periodontology": 6,
+    "oral_diagnosis_radiology": 6
+   },
+   "total_ms": 44.0
+  },
+  {
+   "qid": "T2-B02",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Lokal anestezide lidokainin maksimum güvenli dozu nedir?",
+   "route": {
+    "primary": "dental_anesthesiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "dental_anesthesiology",
+      "label": "Dental Anesteziyoloji",
+      "score": 8.5,
+      "reasons": [
+       "anahtar: anestezi",
+       "konu terimi: anestezide, lidokainin",
+       "hasta dili: lidokain"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 7.0,
+      "reasons": [
+       "kavram grafi sinyali (x7)",
+       "anahtar: lokal anestezi, lidokain"
+      ]
+     }
+    ],
+    "ms": 3.6
+   },
+   "retrieval": {
+    "specialty": "dental_anesthesiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Lidokain pediatrik maksimum dozu 4.4 mg/kg, MRD 7 mg/kg",
+      "details": "Pediatrik diş hekimliğinde uzun süredir kabul gören lidokain maksimum dozu 4.4 mg/kg'dır; buna karşın üreticinin önerdiği maksimum doz (MRD) 7 mg/kg'dır. AAPD, AAP ile birlikte üreticinin MRD'sinden daha muhafazakâr bir doz çizelgesi önerir.",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "official_statement",
+      "origin": "shared",
+      "source_file": "AAPD 2025: Use of Local Anesthesia for Pediatric Dental Patients, Reference Manual s.407-414 (aapd.org, resmî en iyi uygulama; erişim 26.12.2026)",
+      "source_section": "doz limitleri",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "official",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Lokal olarak irritasyon yapmaz.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Genel anestezi/12-Genel anestezi.pdf",
+      "source_section": "dönüşmektedir. Bazı metabolitlerinin konvülsif aktivitesi olduğu bildirilmektedir. Lidokainin",
+      "source_page": 1,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Maksimum dozu 75-100 mg dır.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Genel anestezi/12-Genel anestezi.pdf",
+      "source_section": "Tetrakain",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kullanılacak lokal anestezik dozu dikkate alınmalıdır. :",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Genel anestezi/13-Genel anestezi .pdf",
+      "source_section": "ALAN (FİELD) BLOKU TEKNİĞİ",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Lokal anestezikler klinik anestezide en sık kullanılan ilaç gruplarından biridir.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Genel anestezi/11-Genel Anestezi.pdf",
+      "source_section": "MEKANİZMASI",
+      "source_page": 1,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Maksimum dozu 400 mg'ı geçmemelidir.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Genel anestezi/12-Genel anestezi.pdf",
+      "source_section": ": 5 , mot li Bazi N",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [
+     {
+      "level": "knowledge",
+      "kind": "numeric",
+      "between": [
+       {
+        "file": "Notlar 4.sınıf ümo/Genel anestezi/12-Genel anestezi.pdf",
+        "section": "Tetrakain",
+        "page": 4,
+        "origin": "notes"
+       },
+       {
+        "file": "Notlar 4.sınıf ümo/Genel anestezi/12-Genel anestezi.pdf",
+        "section": ": 5 , mot li Bazi N",
+        "page": 3,
+        "origin": "notes"
+       }
+      ],
+      "left": "Maksimum dozu 75-100 mg dır.",
+      "right": "Maksimum dozu 400 mg'ı geçmemelidir.",
+      "shared_terms": [
+       "12",
+       "anestezi",
+       "dozu",
+       "genel",
+       "maksimum",
+       "mg"
+      ],
+      "note": "aynı konuda farklı sayısal değer iddiaları"
+     }
+    ],
+    "ms": 1023.3
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_surgery": 6
+   },
+   "total_ms": 1026.9
+  },
+  {
+   "qid": "T2-B03",
+   "kategori": "bilgi",
+   "kaynak": "düz bilgi",
+   "soru": "Dental implant uygulamasının kontrendikasyonları nelerdir?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: nelerdir"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     },
+     {
+      "specialty": "implantology",
+      "label": "İmplantoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: implant"
+      ]
+     }
+    ],
+    "ms": 3.8
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Ayrıca dental implant uygulamaları ve estetik diş eti cerrahileri de periodontolojinin uzmanlık alanındadır.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontoloji Nedir?",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Daha önce yapılmış dental tedaviler nelerdir?",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf",
+      "source_section": "Dental ve Tıbbi Anamnez",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dental implant uygulaması",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Perio/Taner hoca/1.periodontal hastalık genel sağlık(1.vize sonrasi).pptx",
+      "source_section": "Proflaksi Önerilen Dental İşlemler",
+      "source_page": 34,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Yakın tarihli bir meta-analiz, periodontal dental plağın peri-implant mukozitisli hastaların yaklaşık %63'ünü ve implantların %30'unu etkilediğini göstermiştir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Yerda Hoca/Periodontal Plak Kontrolü.docx",
+      "source_section": "Periodontal Plak Kontrolü — bölüm 2",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hastanın kullandığı ilaçlar nelerdir?",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Didem Hoca/Periodontal-Hastaliklarda-Tedavi-Planlamasi_260518_124934.pdf",
+      "source_section": "Dental ve Tıbbi Anamnez",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Yapı karmaşıklaşır; besin ve oksijen gradyanları oluşur; Hangi çevresel gradyanlar oluşur ve bunlar mikrobiyal fi 5.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Perio/Didem hoca/6- Dental_biyofilm_olusumu_olgunlasmasi.pdf",
+      "source_section": "stabil hale gelir. özellikleri nelerdir?",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 83.4
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_surgery": 6,
+    "implantology": 6
+   },
+   "total_ms": 87.2
+  },
+  {
+   "qid": "T2-B16",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2014-sonbahar-KBT-063 (Endodonti)",
+   "soru": "Aşağıdakilerden hangisi, endodontik flare-up nedeni değildir?",
+   "route": {
+    "primary": "endodontics",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "endodontics",
+      "label": "Endodonti",
+      "score": 10.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: endodonti, endodontik",
+       "hastalık adı: flare-up"
+      ]
+     }
+    ],
+    "ms": 4.1
+   },
+   "retrieval": {
+    "specialty": "endodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "◦ Aşağıdakilerden hangisi, kök kanal tedavisi esnasında kanal girişi tespitini kolaylaştıran yöntemlerden biri değildir?",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf",
+      "source_section": "2014 DUS",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "◦ Aşağıdakilerden hangisi pulpanın tabakalarından biri değildir",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf",
+      "source_section": "2014 DUS",
+      "source_page": 45,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "◦ Aşağıdakilerden hangisi, girişi tespit edilemeyen bir kök kanalının girişini lokalize etmek için kullanılan yöntemlerden biri değildir?",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf",
+      "source_section": "2017 DUS",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "◦ Aşağıdakilerden hangisi pulpa sinir hücrelerinde bulunan bir nöropeptid değildir",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/DOC-20251210-WA0001..pdf",
+      "source_section": "2014 DUS",
+      "source_page": 87,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Apikal periodontitisli endodontik tedavi görmüş dişlerde bulunan diğer bakteriler arasında",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/2-Endodontik mikrobiyoloji(1.vize sonrası).pdf",
+      "source_section": "kalmasını sağlayan özellikleriyle desteklense de tedavi sonrası hastalığın ana etkeni değildir.",
+      "source_page": 23,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "◼ E. faecalis, kolaylıkla yetiştirilmesine rağmen, tedavi sonrası hastalık gelişen kök kanal tedavili dişlerin mikrobiyotasını değerlendiren tüm çalışmalarda tespit edilmemiştir.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/2-Endodontik mikrobiyoloji(1.vize sonrası).pdf",
+      "source_section": "kalmasını sağlayan özellikleriyle desteklense de tedavi sonrası hastalığın ana etkeni değildir.",
+      "source_page": 23,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 34.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 38.2
+  },
+  {
+   "qid": "T2-B17",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2017-TBT-009 (Periodontoloji)",
+   "soru": "Periodontal ligament aşağıdakilerin hangisinden köken alır?",
+   "route": {
+    "primary": "periodontology",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: periodontal"
+      ]
+     }
+    ],
+    "ms": 4.0
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Periodontal apse periodontal ligamentten köken alır",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Perio/2. Vize 2023.pdf",
+      "source_section": "Soru 7",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök sementini soket duvarı ile birleştirir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Periodontal Ligament:",
+      "source_page": 57,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Periodontal ligamentin taslağıdır.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Periodontal ligament lifleri nasıl oluşur?",
+      "source_page": 71,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş taşı temizliği, kök yüzeyi düzleştirme, antibiyotik tedavisi",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Modern Periodontal Tedavi Yöntemleri",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş indifa ederken intermedial plexus’un katkısı var.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Periodontal ligament lifleri nasıl oluşur?",
+      "source_page": 71,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Periodonsiyum dişin destek dokularından oluşmaktadır: dişeti, periodontal ligament, sement ve alveolar kemik.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Sema Hoca/2017 sınıflaması.pptx",
+      "source_section": "Periodontal sağlık, klinik olarak tespit edilebilir enflamasyonun olmaması ile tanımlanır.",
+      "source_page": 7,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 410.5
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 414.6
+  },
+  {
+   "qid": "T2-B18",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2012-sonbahar-KBT-015 (Protetik Diş Tedavisi)",
+   "soru": "Aşağıdakilerden hangisi çevresel kroşeler sınıfına girmez?",
+   "route": {
+    "primary": "prosthodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "prosthodontics",
+      "label": "Protetik Diş Tedavisi",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: kroseler"
+      ]
+     },
+     {
+      "specialty": "restorative",
+      "label": "Restoratif Diş Tedavisi",
+      "score": 1.2,
+      "reasons": [
+       "konu terimi: girmez"
+      ]
+     }
+    ],
+    "ms": 4.7
+   },
+   "retrieval": {
+    "specialty": "prosthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Çevresel kroşelerin çeşitleri :",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Protetik Diş Tedavisi/Hatice Hoca/ekstrakoronal direkt tutucular(kroşeler).pdf",
+      "source_section": "Kroşelerin Sınıflandırılması",
+      "source_page": 47,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Aşağıdakilerden hangisi protetik tedavinin amaçlarından değildir?",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Protez/2. Vize 2023.pdf",
+      "source_section": "Geri",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Aşağıdakilerden hangisi tam protezlerde teşhis ve tedavi planlamasında değerlendirilen hastanın fiziksel özelliklerinden değildir?",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Protez/2. Vize 2023.pdf",
+      "source_section": "WVevopy Ney wwe wes",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Aşağıdakilerden hangisi bu işlemlerden değildir?",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Protez/2. Vize 2023.pdf",
+      "source_section": "Kalan süre 0:29:15",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dişsiz çenelerin radyolojik muayenesinin amacı aşağıdakilerden hangisi değildir?",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Protez/2. Vize 2023.pdf",
+      "source_section": "¥ Soruyu işaretle Kalan süre 0:21:48",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Aşağıdakilerden hangisi dijital ölçünün avantajlarından değildir?",
+      "details": "",
+      "specialty": "prosthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Protez/2. Vize 2023.pdf",
+      "source_section": "c kaydedildi 2",
+      "source_page": 30,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 39.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "restorative": 6
+   },
+   "total_ms": 43.8
+  },
+  {
+   "qid": "T2-B19",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2015-KBT-027 (Ortodonti)",
+   "soru": "Aşağıdakilerden hangisi maloklüzyon nedeni değildir?",
+   "route": {
+    "primary": "orthodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 7.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: maloklüzyon, malokluzyon"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 4.0,
+      "reasons": [
+       "anahtar: oklüzyon, okluzyon"
+      ]
+     }
+    ],
+    "ms": 3.8
+   },
+   "retrieval": {
+    "specialty": "orthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Yutkunma ile ilgili olarak aşağıdakilerden, hangisi",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Orto/Orto 2. Vize 2023 tekrarlı.pdf",
+      "source_section": "F302 10 todonti |",
+      "source_page": 29,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Iskeletsel örtülü kapanıs sagital yönde; sınıf I, II ve/veya sınıf III gelisim modellerinden hangisi ile birlikte ise onun yapısal özelliklerini sergiler.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "Iskeletsel düzeydeki örtülü kapanıslarda ise ön-arka yöndeki",
+      "source_page": 69,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Şiddetli iskeletsel Sınıf Il vasa veil",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Orto/Orto 2. Vize 2023 tekrarlı.pdf",
+      "source_section": "Aşağıdakilerin hangisi yada hangileri yanlıştır. |. Mental |",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "agidakilerden hangisi J;\narabaka ait dişsel ölçümlerden değildir?",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "arabaka ait dişsel ölçümlerden değildir?",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "III gelisim modellerinden hangisi ile birlikte ise onun yapısal özelliklerini sergiler.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "III gelisim modellerinden hangisi ile birlikte ise",
+      "source_page": 52,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Iskeletsel açık kapanıs sagital yönde sınıf I, II ve",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "yöndeki bulgular açısından vakanın sagital yön",
+      "source_page": 52,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 56.6
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "occlusion": 6
+   },
+   "total_ms": 60.4
+  },
+  {
+   "qid": "T2-B20",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2014-sonbahar-KBT-049 (Ağız, Diş ve Çene Cerrahisi)",
+   "soru": "Akut oklüzal travmayla ilgili, aşağıdaki ifadelerden hangisi yanlıştır?",
+   "route": {
+    "primary": "dental_anesthesiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "dental_anesthesiology",
+      "label": "Dental Anesteziyoloji",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: ifadelerden"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: oklüzal"
+      ]
+     }
+    ],
+    "ms": 5.3
+   },
+   "retrieval": {
+    "specialty": "dental_anesthesiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "2 verdoz reaksiyonları i € Ilgili aşağıda geçen ifadelerden hangisi yanlıştır? = a.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16 (1).pdf",
+      "source_section": "dbs",
+      "source_page": 10,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Allerjik reaksiyonlar ester tip lokal anestezik maddelerde daha yüksek oranlarda görülür.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf",
+      "source_section": "Ester ve amid grubu lokal anestezikler ile ilgili aşağıda verilen ifadelerden hangisi yanlıştır?",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Articaine hem ester hem amid özelliklerini taşıyan hibrit bir üründür.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf",
+      "source_section": "Ester ve amid grubu lokal anestezikler ile ilgili aşağıda verilen ifadelerden hangisi yanlıştır?",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Prilocainin parçalanma ürünü ortoluidindir ve bu methemoglobinemiye neden olur.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf",
+      "source_section": "Ester ve amid grubu lokal anestezikler ile ilgili aşağıda verilen ifadelerden hangisi yanlıştır?",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Ester grubu anestezikler karaciğerde metabilize oldukları için karaciğer hastalığı olanlarda toksik etkisi artar.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf",
+      "source_section": "Ester ve amid grubu lokal anestezikler ile ilgili aşağıda verilen ifadelerden hangisi yanlıştır?",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Procainin parçalanma ürünü PABA dır ve bu toksik özellik gösterir.",
+      "details": "",
+      "specialty": "dental_anesthesiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Anestezi/2024-03-20 13-31-16.pdf",
+      "source_section": "Ester ve amid grubu lokal anestezikler ile ilgili aşağıda verilen ifadelerden hangisi yanlıştır?",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 57.8
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_diagnosis_radiology": 6
+   },
+   "total_ms": 63.1
+  },
+  {
+   "qid": "T2-B21",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2015-TBT-024 (Pedodonti)",
+   "soru": "Aşağıdakilerden hangisi normal flora içermez?",
+   "route": {
+    "primary": "general_dentistry",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "general_dentistry",
+      "label": "Genel Diş Hekimliği (Yönlendirici)",
+      "score": 1.0,
+      "reasons": [
+       "net uzmanlık sinyali yok"
+      ]
+     }
+    ],
+    "ms": 4.3
+   },
+   "retrieval": {
+    "specialty": "general_dentistry",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Stature and intellect are usually normal.",
+      "details": "PMID: 10353778 — Journal of medical genetics (1999)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.3814,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Affected children appear normal at birth.",
+      "details": "PMID: 22640403 — Orphanet journal of rare diseases (2012)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.3776,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "The majority of natal teeth represent the early eruption of normal primary deciduous dentition.",
+      "details": "PMID: 16708508 — Journal of the National Medical Association (2006)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.3679,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Intellectual development is normal in most cases.",
+      "details": "PMID: 38766979 — American journal of medical genetics. Part C, Seminars in medical genetics (2024)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.3651,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Normal görünümlü mukozada kronik yanma yakınmasında sekonder nedenleri dışlama ve primer burning mouth/orofasiyal ağrı değerlendirmesine yönlendirmek için kullan.",
+      "details": "",
+      "specialty": "oral_medicine",
+      "unit_kind": "guideline_note",
+      "origin": "shared",
+      "source_file": "dental_rag/knowledge_base/oral_medicine/AAOM_BURNING_MOUTH.md",
+      "source_section": "Clinical use",
+      "source_page": null,
+      "score": 0.3625,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Once separated, these teeth can be considered normal for movement.",
+      "details": "PMID: 32215473 — Dental press journal of orthodontics (2020)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.3625,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 21.8
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 26.1
+  },
+  {
+   "qid": "T2-B22",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2012-ilkbahar-TBT-024 (Farmakoloji)",
+   "soru": "İmipenem’in etki mekanizması aşağıdakilerden hangisidir?",
+   "route": {
+    "primary": "general_dentistry",
+    "multi": false,
+    "targets": [
+     {
+      "specialty": "general_dentistry",
+      "label": "Genel Diş Hekimliği (Yönlendirici)",
+      "score": 1.0,
+      "reasons": [
+       "net uzmanlık sinyali yok"
+      ]
+     }
+    ],
+    "ms": 4.7
+   },
+   "retrieval": {
+    "specialty": "general_dentistry",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Twelve international experts on mucopolysaccharidosis I met in January 2003 to draft management and treatment guidelines for mucopolysaccharidosis I.",
+      "details": "PMID: 19117856 — Pediatrics (2009)",
+      "specialty": "literature",
+      "unit_kind": "treatment",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "METHODS",
+      "source_page": null,
+      "score": 0.5987,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Oral-facial-digital syndrome type I is caused by mutations in the CXORF5 gene.",
+      "details": "PMID: 26593159 — Saudi medical journal (2015)",
+      "specialty": "literature",
+      "unit_kind": "etiology",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.5829,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Initial guidelines were revised and updated in 2008, on the basis of additional clinical data and therapeutic advances.",
+      "details": "PMID: 19117856 — Pediatrics (2009)",
+      "specialty": "literature",
+      "unit_kind": "treatment",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "METHODS",
+      "source_page": null,
+      "score": 0.5782,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Each patient underwent surgery in two stages (i.e., in supine and prone positions).",
+      "details": "PMID: 36450070 — Plastic and aesthetic nursing ()",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "abstract",
+      "source_page": null,
+      "score": 0.5782,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "No metastatic nodes were found in level I.",
+      "details": "PMID: 39109805 — The Laryngoscope (2025)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "RESULTS",
+      "source_page": null,
+      "score": 0.5782,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "However, high heterogeneity was also observed in the results (I = 81.3%).",
+      "details": "PMID: 31689818 — Medicine (2019)",
+      "specialty": "literature",
+      "unit_kind": "note_section",
+      "origin": "shared",
+      "source_file": "",
+      "source_section": "RESULTS",
+      "source_page": null,
+      "score": 0.5738,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 40.4
+   },
+   "honest_gap": false,
+   "secondary_audit": {},
+   "total_ms": 45.1
+  },
+  {
+   "qid": "T2-B23",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/dus/dus_questions.jsonl#DUS-2017-KBT-010 (Restoratif Diş Tedavisi)",
+   "soru": "Amalgamın stres altındaki plastik deformasyonuna ne ad verilir?",
+   "route": {
+    "primary": "dental_materials",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "dental_materials",
+      "label": "Dental Materyaller",
+      "score": 7.5,
+      "reasons": [
+       "kavram grafi sinyali (x2)",
+       "hasta dili: amalgam"
+      ]
+     },
+     {
+      "specialty": "restorative",
+      "label": "Restoratif Diş Tedavisi",
+      "score": 6.8,
+      "reasons": [
+       "anahtar: amalgam",
+       "konu terimi: amalgamin, plastik"
+      ]
+     },
+     {
+      "specialty": "prosthodontics",
+      "label": "Protetik Diş Tedavisi",
+      "score": 1.4,
+      "reasons": [
+       "konu terimi: verilir, plastik"
+      ]
+     }
+    ],
+    "ms": 3.8
+   },
+   "retrieval": {
+    "specialty": "dental_materials",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Kontakt Alerji / Dental Materyal Tip IV Hipersensitivite (dental): 1 kaynak — PMID 32049714 · Dermatitis 2020; kanıt düzeyi: olgu serisi / olgu sunumu",
+      "details": "Kaynaklar: PMID 32049714 · Dermatitis 2020 | Kılavuz iddiaları: GENEL-PROFILAKSI-GEREKMEZ, İLAÇ-MODÜLÜ | Madde sayısı: 34 | Kapsam: ⚪ açık: belirtiler, tanı ölçütleri, tanım, tedavi seçenekleri",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "literadent.com/hastalik-kaynaklar",
+      "source_section": "Kontakt Alerji / Dental Materyal Tip IV Hipersensitivite",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Biyomalzemeler modülü referansı: Demarco ve ark. (2012) — Posterior kompozit restorasyonların klinik ömrü",
+      "details": "Konu: Posterior kompozit restorasyonların klinik ömrü | Menşe: Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-16-126_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-20-303_com.literadent.app.jpg",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "source_section": "Demarco ve ark. (2012)",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Biyomalzemeler modülü referansı: Pashley ve ark. (2011) — Asit-yıkama (etch-and-rinse) adezivleri",
+      "details": "Konu: Asit-yıkama (etch-and-rinse) adezivleri | Dergi/Yayınevi: Dental Materials | Menşe: Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-16-126_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-20-303_com.literadent.app.jpg",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "source_section": "Pashley ve ark. (2011)",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Biyomalzemeler modülü referansı: Sofan ve ark. — Adeziv sistem sınıflandırması",
+      "details": "Konu: Adeziv sistem sınıflandırması | Not: Yıl ekran görüntüsünde okunamadı | Menşe: Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-16-126_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-20-303_com.literadent.app.jpg",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "source_section": "Sofan ve ark.",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Oral Likenoid Kontakt Lezyon (Dental Materyal İlişkili) (dental): 1 kaynak — PMID 25657414 · Indian J Dermatol 2015; kanıt düzeyi: yayın tipi belirtilmemiş",
+      "details": "Kaynaklar: PMID 25657414 · Indian J Dermatol 2015 | Kılavuz iddiaları: CÜMLE | Madde sayısı: 23 | Kapsam: ✅",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "literadent.com/hastalik-kaynaklar",
+      "source_section": "Oral Likenoid Kontakt Lezyon (Dental Materyal İlişkili)",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Biyomalzemeler modülü referansı: Chesterman ve ark. (2017) — Bulk-fill kompozit rezinler (derleme)",
+      "details": "Konu: Bulk-fill kompozit rezinler (derleme) | Dergi/Yayınevi: British Dental Journal | Menşe: Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-16-126_com.literadent.app.jpg, Screenshot_2026-12-27-01-11-20-303_com.literadent.app.jpg",
+      "specialty": "dental_materials",
+      "unit_kind": "reference",
+      "origin": "shared",
+      "source_file": "Screenshot_2026-12-27-01-11-12-731_com.literadent.app.jpg",
+      "source_section": "Chesterman ve ark. (2017)",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "reference",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 43.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "restorative": 6,
+    "prosthodontics": 6
+   },
+   "total_ms": 47.0
+  },
+  {
+   "qid": "T2-B24",
+   "kategori": "bilgi",
+   "kaynak": "evaluation/tyt/tyt_questions.jsonl#TYT-2018-003 (TYT paragraf)",
+   "soru": "(I) Her atasözü bir genel kural, bir ilke niteliği taşır. (II) Bazı atasözleri sosyal ilişkiler üzerine görüş bildirir. (III) Bazı atasözleri ise uzun gözlemlere dayanarak doğa olaylarının gündelik yaşam üzerindeki etkilerini anlatır. (IV) Tecrübelere veya mantığa dayanarak doğrudan doğruya öğüt veren atasözleri de vardır. (V) İki yargı taşıyan atasözlerinde ise yargılar arasında benzetme ilgisinden ziyade iki yargının birbirini tamamladığı veya birbirine karşıt olduğu görülür. (VI) Bir de genelin aksine temsilî ve mecazi anlatıma sahip olmayan atasözlerimiz vardır. Bu parçada numaralanmış cümlelerdeki açıklamalara aşağıdaki atasözlerinden hangisi örnek olarak gösterilemez?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 5.4,
+      "reasons": [
+       "konu terimi: iliskiler, etkilerini, tasir., dayanarak"
+      ]
+     },
+     {
+      "specialty": "prosthodontics",
+      "label": "Protetik Diş Tedavisi",
+      "score": 2.6,
+      "reasons": [
+       "konu terimi: karsit, kural, dogruya"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.4,
+      "reasons": [
+       "konu terimi: aksine, karsit"
+      ]
+     }
+    ],
+    "ms": 39.3
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Gingivitis ve periodontitis aynı hastalık sürecinin her bireyde zorunlu olarak birbirini takip eden aşamaları değildir; gingivitiste klinik ataşman ve alveoler kemik kaybı yokken periodontitiste bu kayıplar bulunur.",
+      "details": "Gingivitis oldukça yaygındır ve biyofilm kontrolüyle genellikle geri döndürülebilir; periodontitis ise duyarlı bireylerde disbiyotik biyofilm ve konak yanıtı arasındaki etkileşim sonucunda gelişir ve kaybedilen destek dokular kendiliğinden tam olarak geri kazanılmaz. Periodontitis progresyonu bireyler ve diş bölgeleri arasında farklılık gösterebilir; güncel yaklaşımda geçmiş yıkım bulgularının her",
+      "specialty": "periodontology",
+      "unit_kind": "differential_diagnosis",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Perio/Sema hoca/1.Periodontal hastalık patogenezi(1.vize sonrası).pdf",
+      "source_section": "",
+      "source_page": 16,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu mikrobik eşik, bireyler arasında veya bir birey içinde farklı zamanlarda, potansiyel olarak periodontal hastalığın sıklıkla epizodik doğasını ve popülasyondaki eşit olmayan dağılım modelini açıklayabilir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Yerda Hoca/Periodontal Plak Kontrolü.docx",
+      "source_section": "Periodontal Plak Kontrolü",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Gingivitis ve periodontitis aynı hastalık sürecinin her bireyde zorunlu olarak birbirini takip eden aşamaları değildir.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Perio/Sema hoca/1.Periodontal hastalık patogenezi(1.vize sonrası).pdf",
+      "source_section": "# 15. GİNGİVİTİSTEN PERİODONTİTİSE İLERLEME",
+      "source_page": 15,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "İki lif grubu birbiri arasına uzanır ve sement ile alveol kemiği arasında bir noktada bu iki lif organizasyonu buluşur.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "Periodontal ligament lifleri nasıl oluşur?",
+      "source_page": 71,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu damarlar arasında ödem ve nötrofil filtrasyonu vardır.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alparslan Hoca/Dişeti büyümeleri ve tedavileri.pdf",
+      "source_section": "Histopatalojik olarak kronik iltihabi cevaptakinin aynıdır. İlaveten ödem ve dejeneratif değişmeler",
+      "source_page": 7,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Periodontal ligamentte bu fibriller dışında elastik ve oksitalan fibriller de vardır.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Tuğba Hoca/Periodonsiyum.ppt",
+      "source_section": "• Esas fibriller temel olarak tip I kollajenden oluşmuştur.",
+      "source_page": 70,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 104.7
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "prosthodontics": 6,
+    "occlusion": 6
+   },
+   "total_ms": 144.1
+  },
+  {
+   "qid": "T2-V25",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0010 (kume=endodontics, kaynak_pmid=43041047)",
+   "soru": "Merhaba, ben 13 yaşında bir erkeğim. 22 numaralı dişimin çevresinde tekrarlayan şişlikler ve ara sıra ağrılar oluyor. Dişim dışarıdan sağlam görünüyor, çürüğü yok gibi. Soğukla test edildiğinde dişim canlı davranıyor. Çekilen filmlerde dişimin içinde doğuştan bir uzantı ve yanında koyu bir alan olduğu söylendi. Bu dişim kurtarılabilir mi, ne yapılmalı?",
+   "route": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 5.6,
+      "reasons": [
+       "konu terimi: dogustan, agrilar, koyu, sislikler"
+      ]
+     },
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 3.8,
+      "reasons": [
+       "konu terimi: uzanti, cekilen, numarali, sislikler"
+      ]
+     },
+     {
+      "specialty": "surgical_disease",
+      "label": "Cerrahi Hastalık (Genel Cerrahi Temelleri)",
+      "score": 3.0,
+      "reasons": [
+       "hastalık adı: ara"
+      ]
+     }
+    ],
+    "ms": 19.6
+   },
+   "retrieval": {
+    "specialty": "oral_diagnosis_radiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Bu kadar çok çalışan bir eklemin, diğer eklemlerde de olduğu gibi, çeşitli sebeplerden dolayı sağlığının bozulması mümkündür.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Binali Hoca/Oral diagnoz ve muayene 3.snf.pptx",
+      "source_section": "54",
+      "source_page": 54,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hipersementoz ile kondensing osteitis ayrımında hipersementozda radyoopak kütlenin etrafında periodontal aralık ve lamina dura bulunması, kondensing osteitisde ise lamina dura ve periodontal aralığın dışında kalması temel ölçüttür.",
+      "details": "Hipersementoz (HS) kökün bir parçasıdır ve kökün şekli normaldir; hipersementozda dişler vital iken kondensing osteitis (KO) çoğunlukla nonvitaldir. KO'de dişin apeksinde R.L. bir alan ve onun etrafında diffüz R.O. bir lezyon görülür.",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "differential_diagnosis",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Oral/Fatma hoca/1.Çenelerin iltihabi Hastalıkları.pdf",
+      "source_section": "",
+      "source_page": 82,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": ".53 yaşında erkek bir hastada yapılan klinik ve radyolojik muayene sonucunda sol alt 1. molar dişin kökü hizasında yer alan merkez kısmı radyolusent ve çevre sağlam dokudan radyolüsent bir sınırla ayrılmış bir kist izlenmiştir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf/ezgininolusturduguonlinekaosları/Oral/2. Vize.pdf",
+      "source_section": "Kalan süre 0:07:50",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Örneğin; penisilin V tedavisi alan bir hastada, oral kavitedeki viridans streptokoklar amoksisilin ve ampisilinlere de direnç geliştirebilir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Bu profilaksi rejiminde değişiklik gerektiren hastaya özel durumlar olabilir mi ?",
+      "source_page": 123,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Basınç altındaki bölgede cilt üzerinde inç başına 20'den fazla peteşi gözlemlenirse, sonuçların pozitif olduğu düşünülür.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 2. bölüm-kan ve lenfatik doku hastalıkları.ppt",
+      "source_section": "Bu test diyastolik ve sistolik kan basınçları arasında 5 dakika boyunca üst kolda bir tansiyon manşeti şişirilerek yapıl",
+      "source_page": 25,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bir dişin apeksi etrafında sağlam lamina dura varlığı ve devamlılığı (bazı akut durumlar hariç), o dişin vital olduğunu gösterir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "lamina dura",
+      "source_page": 27,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 113.2
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "orthodontics": 6,
+    "surgical_disease": 6
+   },
+   "total_ms": 132.8
+  },
+  {
+   "qid": "T2-V26",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0017 (kume=periodontology, kaynak_pmid=40768742)",
+   "soru": "Ben 21 yaşında bir kadınım. On yedi yaşımda epilepsi teşhis edildim ve o zamandan beri düzenli olarak ilaç kullanıyorum; nöbetlerim kontrol altında, kontrollerim de normal seyrediyor. Son zamanlarda diş etlerimin belirgin şekilde büyüdüğünü, dişlerimin küçülmüş gibi göründüğünü fark ediyorum. Diş fırçalarken bazen kanama da oluyor. Diş etlerimdeki bu büyümenin sebebi ne olabilir, ne yapmalıyım?",
+   "route": {
+    "primary": "orthodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 4.8,
+      "reasons": [
+       "konu terimi: beri, buyumenin, yedi"
+      ]
+     },
+     {
+      "specialty": "surgical_disease",
+      "label": "Cerrahi Hastalık (Genel Cerrahi Temelleri)",
+      "score": 3.6,
+      "reasons": [
+       "konu terimi: epilepsi",
+       "hastalık adı: epilepsi"
+      ]
+     },
+     {
+      "specialty": "pharmacology",
+      "label": "Farmakoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: ilaç"
+      ]
+     }
+    ],
+    "ms": 13.7
+   },
+   "retrieval": {
+    "specialty": "orthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Diastemasız tip çene darlıgında dis dizisinin yatay yön boyutları belirgin sekilde azalırken, ön-arka yön boyutları artmıstır.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "Bu tip çene darlıgının diastemalı ve diastemasız olarak",
+      "source_page": 168,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu rakamlar gösterilmek istenen diş numarasının önüne yazılarak o dişin hangi çeneye ve hangi diş dizisine ait olduğu belirtilir.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "9. Sürekli dişler normal rakamlarla gösterilirler. Süt ve daimi dişler değişik metodlarla da gösterilirlerse de (örneğin",
+      "source_page": 190,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "İleri itimli çene darlığının diastemalı ve diastemasız olmak üzere iki alt grubu vardır.",
+      "details": "Diastemasız tip çene darlığında diş dizisinin yatay yön boyutları belirgin şekilde azalırken ön-arka yön boyutları artmıştır. Diastemalı tip çene darlığında ise ileri itimli dişleri daha da ileri zorlayarak aralarında diastemalar oluşturacak parmak emme, yalancı emzik kullanma gibi kötü bir alışkanlık olaya eklenmiş olabilir.",
+      "specialty": "orthodontics",
+      "unit_kind": "classification",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "",
+      "source_page": 168,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Agız içi incelemede dissel sınıf III molar ve kanin kapanısı, ön ve yan çapraz kapanıs, alt dental arkta polidiastema, alt çene ile birlikte dil de büyük ise (makroglossi) polidiastema ile birlikte ön açık kapanıs, dental kompanzasyona baglı olarak üst",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "yüksekligi artmıs olup konkav (iç bükey) bir yüz",
+      "source_page": 97,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kıkırdak matriksi, fiziksel olarak plastiğe benzer şekilde katı ancak esnek yapıdadır, kemik matriksinde olduğu gibi sert yapıda değildir, bu özellik kıkırdağa katı ve dayanıklı bir kıvam sağlar.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "Kıkırdak matriksi, fiziksel olarak plastiğe benzer şekilde katı ancak esnek yapıdadır, kemik matriksinde olduğu gibi ser",
+      "source_page": 9,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Uzun Yüz Sendromu (Long Face Syndrome), iskeletsel düzeydeki açık kapanış anomalisinin baş ve yüz yapılarını da etkilemiş olan aşırı şeklidir.",
+      "details": "Sendrom literatürde kapsamlı olarak Schendel ve arkadaşları tarafından tanımlanmıştır (Am J Orthod 1976; 70:398-408). Etyolojisinde genetik yapı ile birlikte solunum modeli de önemli etkiye sahiptir ve bu bireyler dar ve uzun (dolikofasiyal) bir yüz yapısı gösterirler.",
+      "specialty": "orthodontics",
+      "unit_kind": "definition",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "",
+      "source_page": 57,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 92.8
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "surgical_disease": 6,
+    "pharmacology": 6
+   },
+   "total_ms": 106.5
+  },
+  {
+   "qid": "T2-V27",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0008 (kume=implant, kaynak_pmid=35472107)",
+   "soru": "Ben 68 yaşında bir erkeğim, sigara içmiyorum ve genel sağlığım iyi. Yıllar önce yaptırdığım üst sol arka implant dişimin diş eti kızardı, fırçalarken kanıyor ve hafif şiş. Yaptırdığım temizliklere rağmen şikâyetlerim geçmedi. Röntgenimde implantımın etrafında kemik kaybı olduğu söylendi. Ne yapılabilir?",
+   "route": {
+    "primary": "periodontology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 10.7,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "anahtar: diş eti",
+       "konu terimi: sigara",
+       "hasta dili: fırçalarken kanıyor"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 3.2,
+      "reasons": [
+       "anahtar: röntgen",
+       "konu terimi: yillar"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 3.0,
+      "reasons": [
+       "kavram grafi sinyali (x5)"
+      ]
+     }
+    ],
+    "ms": 31.3
+   },
+   "retrieval": {
+    "specialty": "periodontology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "E) Vertikal kemik kaybının özellikle molar ve kesici bölgelerde sınırlı olması 19 yaşında, sistemik hastalık öyküsü bulunmayan kadın hasta, diş eti kanaması ve dişlerde hafif sallanma şikâyetiyle kliniğe başvuruyor.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Fatih Hoca/1999_periodontal_siniflama.pdf",
+      "source_section": "3. Agresif Periodontitis",
+      "source_page": 12,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Ciddi kemik kaybı, diş kaybı riski",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontal Hastalıkların Evreleri",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş kaybı yaşayan ve implant tedavisi planlanan hastalar",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Hangi Hasta Gruplarına Bakar?",
+      "source_page": 5,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bir diş için prognoz: Kemik kaybı yüzdesi, Cep derinliği, Kemik kaybının dağılımı ve tipi, Furkasyon defektlerinin varlığı ve derecesi, Mobilite, Kron-kök oranı, Pulpal tutulum.",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Turgut Hoca/Periodontal Hastalıkların Epidemiyolojisi 2025 1.ppt",
+      "source_section": "Prognozun diş hekimliğinde üç anlamı vardır:",
+      "source_page": 23,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kemik kaybı başlangıcı, cep oluşumu",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Periodontoloji/Alev Hoca/Periodontoloji-Dis-Eti-Sagliginin-Bilimi.pptx",
+      "source_section": "Periodontal Hastalıkların Evreleri",
+      "source_page": 4,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diş desteğinin kaybı(kemik kaybı)",
+      "details": "",
+      "specialty": "periodontology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Perio/Turgut hoca/1.tanı kriterleri 1.pdf",
+      "source_section": "Vestibül ve lingual taraflardaki dişeti meyillerinin",
+      "source_page": 19,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 432.2
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_diagnosis_radiology": 6,
+    "oral_surgery": 6
+   },
+   "total_ms": 463.5
+  },
+  {
+   "qid": "T2-V28",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0009 (kume=tmj, kaynak_pmid=34780104)",
+   "soru": "15 yaşında bir kızım. Yaklaşık ondört aydır baş ağrılarım, çene ağrım, gözlerimin sulanması ve burnumdan solumakta zorlanma var; birçok işleme rağmen şikayetlerim geçmedi. Diş etlerim de kırmızı ve pütürlü, çilek benzeri bir dokuya sahip. Bu şikayetlerin hepsinin tek bir nedeni olabilir mi, ne yapmalıyım?",
+   "route": {
+    "primary": "pedodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "pedodontics",
+      "label": "Pedodonti",
+      "score": 3.45,
+      "reasons": [
+       "konu terimi: cilek",
+       "hasta dili: kızım"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: mi"
+      ]
+     }
+    ],
+    "ms": 11.1
+   },
+   "retrieval": {
+    "specialty": "pedodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Bu kısıtlamaların farkında olarak diş hekimi başlıca 2 ayrı ağrı tipini ayırt edebilmelidir: Provoke (bir uyaranla meydana gelen) ve spontan (kendiliğinden oluşan) ağrılar.",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Pedodonti/Periş Hoca/'01-Süt dişlerinde pulpanın durumu' dosyasını si_251001_081007.pdf",
+      "source_section": "• Ağrı duyusu, çocukta başlangıçtan itibaren erişkindekinin aynı olarak var olmasına rağmen",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu bozukluk ortak pulpaya sahip büyük kuronlu, tek köklü bir diş ile sonuçlanmaktadır.",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Pedodonti/Aybike Hoca/DOC-20251001-WA0072_251001_162628.pdf",
+      "source_section": "GEMİNASYON",
+      "source_page": 29,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Daimi diş germi (premolar) var mı?",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Pedodonti/Sera Hoca/ÇOCUKLARDA ANAMNEZ, MUAYENE VE TEDAVİ PLANLAMASI SON 2026.pdf",
+      "source_section": "İnfraoklüzyondaki Süt Molarların",
+      "source_page": 170,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Erken çocukluk çağı çürükleri bebek ve küçük çocukları etkileyen şiddetli diş çürüklerinin özel bir biçimidir.",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Pedo/Fatma hoca/2- Erken çocukluk çürükleri.pdf",
+      "source_section": "Bu çürüklerin prevalansının %2,5 ile 15",
+      "source_page": 1,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hasta ve yakınları bu kök kırığı konusunda aydınlatılmalıdır.",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Pedo/Periş hoca/2-Süt Dişi Çekimi (1.vize sonrası).pdf",
+      "source_section": "• Eğer birçok girişime rağmen kök çıkarılamıyorsa, kalan kök parçası",
+      "source_page": 19,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Spontan ağrı zonklar tarzda, sürekli bir ağrıdır ve hastayı bütün gece uyanık tutabilir.",
+      "details": "",
+      "specialty": "pedodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Pedodonti/Periş Hoca/'01-Süt dişlerinde pulpanın durumu' dosyasını si_251001_081007.pdf",
+      "source_section": "• Ağrı duyusu, çocukta başlangıçtan itibaren erişkindekinin aynı olarak var olmasına rağmen",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 100.1
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "occlusion": 6
+   },
+   "total_ms": 111.2
+  },
+  {
+   "qid": "T2-V29",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0002 (kume=oral_surgery, kaynak_pmid=42549878)",
+   "soru": "Ben 74 yaşında bir kadınım. Üst arka azı dişim çok hasarlı ve kurtarılamayacağı, çekilmesi gerektiği söylendi. İmplant yaptırmak istiyorum ama doktorum üst çene kemiğimin çok ince olduğunu, implant için kemiğin yalnızca 4 milimetre olduğunu söyledi. Bu durumda ne yapılabilir, dişimi nasıl telafi edebilirim?",
+   "route": {
+    "primary": "surgical_disease",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "surgical_disease",
+      "label": "Cerrahi Hastalık (Genel Cerrahi Temelleri)",
+      "score": 6.8,
+      "reasons": [
+       "konu terimi: yapilabilir",
+       "hastalık adı: cene kemigi"
+      ]
+     },
+     {
+      "specialty": "implantology",
+      "label": "İmplantoloji",
+      "score": 6.5,
+      "reasons": [
+       "anahtar: implant",
+       "hasta dili: implant yaptır"
+      ]
+     },
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 4.0,
+      "reasons": [
+       "konu terimi: milimetre, cekilmesi"
+      ]
+     }
+    ],
+    "ms": 29.9
+   },
+   "retrieval": {
+    "specialty": "surgical_disease",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "İşlem invaziv mi: çekim, cerrahi, periodontal işlem, implant?",
+      "details": "",
+      "specialty": "surgical_disease",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/İç hastalıkları/Furkan hoca/1-DİŞ HEK Akut Myokard İnfraktüsü.pptx",
+      "source_section": "4. Son kardiyoloji kontrolü ve efor kapasitesi nasıl?",
+      "source_page": 55,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Diyabet tek başına diş çekimi veya dental implant için mutlak kontrendikasyon değildir; diş çekimi ve lokal anestezi kontrollü diyabette yapılabilir/uygulanabilir, adrenalinli lokal anestezik kontrollü diyabette kontrendike değildir ve antibiyotik profilaksisi sadece diyabet tanısı nedeniyle rutin uygulanmaz.",
+      "details": "Dental implantta glisemik kontrol ve periodontal durum değerlendirilmelidir; adrenalinli lokal anestezikte kardiyovasküler hastalıklara dikkat edilir. Kortikosteroidler kan glukozunu yükseltebilir ve NSAİİ diyabetik nefropati ile böbrek fonksiyon bozukluğunda dikkatli kullanılmalıdır.",
+      "specialty": "surgical_disease",
+      "unit_kind": "decision_rule",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/İç hastalıkları/Aykut hoca(vize sonrası)/1-Diabetes mellitus.pdf",
+      "source_section": "",
+      "source_page": 15,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu tekniklere ek olarak ağız veya burundan yerleştirilen havayolu araçları kullanılır.",
+      "details": "",
+      "specialty": "surgical_disease",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "5. Sınıf/Cerrahi Hastalık/02-TEMEL YAŞAM DESTEĞİ VE DENTAL ACİL TEDAVİLERDE YAKLAŞIMLAR .pdf",
+      "source_section": "Hastanın havayolu açıklığını sağlamak amacıyla baş çene manevrası, kafa ve",
+      "source_page": 33,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Klinik mesaj: KBH yalnızca “kreatinin yüksekliği” değildir; kanama, enfeksiyon, kemik ve kardiyovasküler risk dental planlamayı doğrudan etkiler.",
+      "details": "",
+      "specialty": "surgical_disease",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/İç hastalıkları/Furkan hoca/4-DİŞ HEK Kronik Böbrek Hasarı.pptx",
+      "source_section": "Diş hekimi için",
+      "source_page": 50,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "35 yaşında kadın, diş çekimi için başvuruyor.",
+      "details": "",
+      "specialty": "surgical_disease",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/İç hastalıkları/Aykut hoca(vize sonrası)/2-Tiroid hastalıkları.pdf",
+      "source_section": "yapılabilir mi?",
+      "source_page": 24,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "1-MI altın standart: Troponin I 2-Hipertroid bulgusu olmayan: Obezite 3-Anafilaktik şokla ilgili yanlıştır: Kardiyak arrest,hipertansiyon bulgularıdır 4-Diabet ile ilgili yanlıştır: Açlık kan şekeri 200 üzeri ise diabettir 5-Tirotoksitozis tedavisi ile ilgili yanlıştır: Radyografide gözükmesi için iv iyot yapılır 6-Bilinç için 1 tur kaç tane yapılır: 30/2 7-CPR içİn doğru sıralama nasıldır: Bilinç kontrolü- ağız içi kontrol- bak dinle hisset- kalp masajı 8-24 mandelik asit, epiloid baş ağrısı, terleme gözüken: Feokromasitoma 9-Multiple myeloma ile ilgili bulgulardan hangisi yanlıştır: Hipokals",
+      "details": "",
+      "specialty": "surgical_disease",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "5. Sınıf/Cerrahi Hastalık/Çıkmış/Cerrahi Hastalık 2025 vize.pdf",
+      "source_section": "AĞIZ ÇENE HASTALIKLARI VE CERRAHİSİ 2025 VİZE SORULARI (20 SORU)",
+      "source_page": 1,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 97.3
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "implantology": 6,
+    "orthodontics": 6
+   },
+   "total_ms": 127.2
+  },
+  {
+   "qid": "T2-V30",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0034 (kume=cyst_cr, kaynak_pmid=41185044)",
+   "soru": "30 yaşında bir kadınım. Geçtiğimiz yıllarda tekrarlayan alt çene tümörüm nedeniyle çok sayıda ameliyat geçirdim; çenemin bir bölümü alınmış ve takılan implant alerji nedeniyle çıkartılmıştı. Son aylarda geçmeyen öksürüğüm ve balgamımda kan var, ilaçlarla düzelmedi. Akciğer tomografimde çok sayıda küçük oluşum görüldü ve örnek alındı. Bu nedir, nasıl tedavi edilmeli?",
+   "route": {
+    "primary": "orthodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 5.8,
+      "reasons": [
+       "konu terimi: alinmis, bolumu, ameliyat, olusum"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 5.8,
+      "reasons": [
+       "kavram grafi sinyali (x5)",
+       "konu terimi: bolumu, ameliyat, olusum"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 4.8,
+      "reasons": [
+       "anahtar: tomografi",
+       "konu terimi: bolumu, goruldu, gecmeyen"
+      ]
+     }
+    ],
+    "ms": 12.9
+   },
+   "retrieval": {
+    "specialty": "orthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Agız içi incelemede dissel sınıf III molar ve kanin kapanısı, ön ve yan çapraz kapanıs, alt dental arkta polidiastema, alt çene ile birlikte dil de büyük ise (makroglossi) polidiastema ile birlikte ön açık kapanıs, dental kompanzasyona baglı olarak üst",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "yüksekligi artmıs olup konkav (iç bükey) bir yüz",
+      "source_page": 97,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Mandibulanın arter ve veni, C.M.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "Alt Çene Korpusunun Oluşum ve Gelişimi",
+      "source_page": 83,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu nedenle örnek vakamızda diş çekimi yapılmadan önce ankraj tedbirleri alınarak alt ve üst birinci büyük azıların mesializasyonu engellenmelidir.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/3. SINIF ANALİZ.ppt",
+      "source_section": "Tedavi planlaması",
+      "source_page": 197,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Daha sonra sağdan ve soldan gelişen bu iki kemik kısımları orta çizgi üzerinde birleşerek tek bir kemik halinde alt çeneyi oluştururlar.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "Alt Çene Kemiği",
+      "source_page": 79,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Alt çenenin büyüme ve gelişiminde çok yönlü etkisi olan bir kıkırdaktır.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "Alt çenenin büyüme ve gelişiminde çok yönlü etkisi olan bir kıkırdaktır. Yapı ve fonksiyonu itibariyle diğer kıkırdaklar",
+      "source_page": 57,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Daimi diş germi (Mugnier’den)",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "Alt Çene Korpusunun Oluşum ve Gelişimi",
+      "source_page": 83,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 88.0
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "oral_surgery": 6,
+    "oral_diagnosis_radiology": 6
+   },
+   "total_ms": 100.9
+  },
+  {
+   "qid": "T2-V31",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0044 (kume=anesthesia2, kaynak_pmid=28128660)",
+   "soru": "27 yaşında bir kadınım; doğuştan kromozomal bir hastalığım var ve gelişimim geriledi. Mide reflüm, omurga eğriliği ve fazla kilo gibi sorunlarım da var; kalbimle ilgili hiçbir sorun bilinmiyordu. Dişlerimin cerrahisi için genel anesteziye alındım; anestezi başlar başlamaz tansiyonum çok düştü, verilen sıvı ve ilaçlara ancak yavaş yanıt verebildim. Kalp grafiğimde de anormallik görülmüş. Kalbimde daha önce tanılanmamış bir sorun mu olabilir?",
+   "route": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 7.2,
+      "reasons": [
+       "konu terimi: dogustan, kilo, omurga, anormallik"
+      ]
+     },
+     {
+      "specialty": "dental_anesthesiology",
+      "label": "Dental Anesteziyoloji",
+      "score": 4.0,
+      "reasons": [
+       "anahtar: anestezi",
+       "konu terimi: ilaclara, cerrahisi, anesteziye"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 4.0,
+      "reasons": [
+       "anahtar: cerrahi",
+       "konu terimi: cerrahisi, sorun"
+      ]
+     }
+    ],
+    "ms": 25.0
+   },
+   "retrieval": {
+    "specialty": "oral_diagnosis_radiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "rahatlaması için radyografi işleminden önce dental röntgen makinesi ve filme dokunmasına izin verilmelidir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf",
+      "source_section": " Çocuğun daha da",
+      "source_page": 190,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bir ya da daha fazla interproksimal papillada büyüme ve ağrı vardır.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 10. bölüm-gebelik ve laktasyon.pptx",
+      "source_section": "Hastalık genelde birinci trimestrede başlar.",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Operasyondan önce profilaktik amaçlı antibiyotik uygulanmalıdır!!",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 2. bölüm-kan ve lenfatik doku hastalıkları.ppt",
+      "source_section": "Orak hücre anemili hastalar da genel anestezi sakıncalı olabilir.",
+      "source_page": 99,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kondrosarkom, etyolojisi bilinmeyen, kıkırdak matrix üreten malign bir tümördür.",
+      "details": "Geniş bir yaş aralığında erkeklerde daha fazla görülür; semptomları ağrısız kitle ve şişliktir, bazen ağrılı olabilir. Çeneler eşit sıklıkta etkilenir ve nazal tıkanıklığa ve burun kanamasına sebep olabilir. Tedavi radikal eksizyondur; radiosensitif olmadıkları gibi kemoterapiye cevapları da osteosarkomlardan azdır.",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "definition",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Oral/Fatma hoca/4.Kemik patolojisi(1.vize sonrası).pdf",
+      "source_section": "",
+      "source_page": 291,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Okluzal kuvvetlerin fazla olduğu kısımlarda lamina dura daha geniş ve daha radyopaktır.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "Lamina duranın kalınlığı da şahıstan şahısa, aynı şahsın farklı dişlerinde ve hatta aynı dişin farklı bölgelerinde değişiklik gösterebilir. ",
+      "source_page": 26,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Hipertansiyon, koroner arter hastalığı ve yaşlanmaya bağlı olarak kalp ileti sistemindeki bozukluk aritmi sebebi olabilir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Kalbin normal ritmindeki bozulmaya aritmi denir. Doğuştan olabileceği gibi sonradan gelişen hastalıklar ile de ortaya çı",
+      "source_page": 59,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 90.5
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "dental_anesthesiology": 6,
+    "oral_surgery": 6
+   },
+   "total_ms": 115.5
+  },
+  {
+   "qid": "T2-V32",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0003 (kume=trauma, kaynak_pmid=33421151)",
+   "soru": "Merhaba, ben 12 yaşında bir erkeğim. Çocukken geçirdiğim bir kaza sonrası üst ön dişime kanal tedavisi yapılmıştı. Filmlerimde dişimin köküne dikey uzanan bir çatlak, kanal dolgusunun kök ucundan taşması ve kök ucunda gölge olduğu söylendi. Dişin kenarında da bir parça ayrılmış. Dişim çekilmek zorunda mı, kurtarma şansı var mı?",
+   "route": {
+    "primary": "endodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "endodontics",
+      "label": "Endodonti",
+      "score": 6.2,
+      "reasons": [
+       "kavram grafi sinyali (x7)",
+       "anahtar: kanal tedavisi",
+       "konu terimi: kaza"
+      ]
+     },
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.4,
+      "reasons": [
+       "anahtar: çekilme",
+       "konu terimi: kokune, kaza"
+      ]
+     },
+     {
+      "specialty": "restorative",
+      "label": "Restoratif Diş Tedavisi",
+      "score": 3.0,
+      "reasons": [
+       "konu terimi: kenarinda, sansi, catlak"
+      ]
+     }
+    ],
+    "ms": 11.8
+   },
+   "retrieval": {
+    "specialty": "endodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Dişin tedavi edilebildiği durumlarda kanal tedavisi, rezorpsiyonun durdurulmasına yardımcı olabilir ve dolayısıyla rezorpsiyonun daha da ilerlemesini önleyebilir.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Ertuğrul Hoca/KÖK REZORPSİYONLARI.docx",
+      "source_section": "Tedavi",
+      "source_page": null,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök kanal tedavisi sonrası koronal sızıntı meydana gelirse kök kanalı tekrar enfekte olur.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Halit Hoca/endodontik tedavi sonrası restorasyonlar (2)_260616_211034.pdf",
+      "source_section": "RESTORATİF İŞLEMLER VE ENDODONTİK BAŞARI",
+      "source_page": 119,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Komplike kuron kırığında tedavi seçimi apeks durumuna ve pulpa vitalitesine göre yapılır: vital pulpalı dişte pulpa kuafajı veya parsiyel/total pulpotomi, devital pulpalı açık apeksli dişte kalsiyum hidroksit veya MTA ile apeksifikasyon ya da rejenerasyon tedavisi, kapalı apeksli devital dişte kök kanal tedavisi uygulanır.",
+      "details": "Tedavi planı dişin gelişim aşamasına, kaza ile tedavi arasında geçen süreye, eşlik eden periodontal hasara ve restoratif tedavi planına bağlıdır.",
+      "specialty": "endodontics",
+      "unit_kind": "decision_rule",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/01-Dental Travmalar.pdf",
+      "source_section": "",
+      "source_page": 42,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Döküm metal post ve kor işlemi kanal tedavisi görmüş dişlerin restorasyonu amacıyla kullanılan geleneksel bir yöntemdir.",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Halit Hoca/endodontik tedavi sonrası restorasyonlar (2)_260616_211034.pdf",
+      "source_section": "Döküm Kor",
+      "source_page": 106,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "1.Kanal Hazırlı ı: ğ Kanal tedavisini takiben, kök kanalındaki dolgu maddesinin (gutta perka) bir kısmı, kök ucunda en az 3-4 mm dolgu kalacak ekilde özel aletlerle bo altılır. ş ş 2.Post Yerleşimi: Seçilen post materyali kök içine yerle tirilir ş ve özel rezin simanlarla (yapı tırıcılarla) sa lamca sabitlenir. [ ş ğ 1]",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Endodonti/Halit Hoca/endodontik tedavi sonrası restorasyonlar (2)_260616_211034.pdf",
+      "source_section": "Klinik Uygulama A amaları ş",
+      "source_page": 45,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Kök kanal tedavisi sonrası yeniden apikal periodontitis gelişen dişlerin kök kanalları incelendiğinde, kanallarda biyofilmler sıklıkla gözlenir, oysa iyileşmiş dişlerin kök",
+      "details": "",
+      "specialty": "endodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Endo/Ertuğrul hoca/Word notları/2-Endodontik mikrobiyoloji(1.vize sonrası).pdf",
+      "source_section": "5. Büyük apikal periodontitis lezyonlu dişlerin kök kanallarında bakteriyel biyofilmlerin daha",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 60.3
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "periodontology": 6,
+    "restorative": 6
+   },
+   "total_ms": 72.2
+  },
+  {
+   "qid": "T2-V33",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0007 (kume=developmental, kaynak_pmid=37041105)",
+   "soru": "Merhaba, ben 6 yaşında bir erkeğim. Ön alt diş etimde beyaz, yumrulu küçük bir oluşum var; dişlerimin bazıları hiç sürmedi, bazıları koni gibi ve dış yüzeylerinde şekil bozuklukları var. Doğuştan bir gelişim hastalığım ve kalp rahatsızlığım da var. Diş etimdeki bu oluşum nedir, dişlerim nasıl tedavi edilmeli?",
+   "route": {
+    "primary": "orthodontics",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "orthodontics",
+      "label": "Ortodonti",
+      "score": 3.4,
+      "reasons": [
+       "konu terimi: bazilari, yuzeylerinde, olusum"
+      ]
+     },
+     {
+      "specialty": "periodontology",
+      "label": "Periodontoloji",
+      "score": 3.0,
+      "reasons": [
+       "anahtar: diş eti",
+       "konu terimi: bazilari, yuzeylerinde"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 2.2,
+      "reasons": [
+       "konu terimi: dogustan, koni, yuzeylerinde"
+      ]
+     }
+    ],
+    "ms": 33.8
+   },
+   "retrieval": {
+    "specialty": "orthodontics",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Açık kapanış (open-bite), alt ve üst dişlerin dik yönde kapanışa gelmeyerek aralarında açıklık bulunması durumudur.",
+      "details": "Açık kapanış görüldüğü bölgeye göre ön açık kapanış ve yan açık kapanış, şiddetine göre dişsel açık kapanış ve iskeletsel açık kapanış olarak ikiye ayrılır. Ön açık kapanış alt ve üst keser dişler arasındaki açıklık, yan açık kapanış ise alt ve üst küçük azı ve/veya büyük azılar arasında olan açıklıktır.",
+      "specialty": "orthodontics",
+      "unit_kind": "definition",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "",
+      "source_page": 41,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Süt dişi dizisinde kesiciler bölgesinde overbite ve overjet ilişkisi sürekli dişlere nazaran daha az bir oranla mevcuttur.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/son güncel orto.pptx",
+      "source_section": "7. Kapanış halinde, bir dişe iki diş kapanış ilişkisi vardır. Ancak iki diş bu kurala uymaz. Alt birinci kesici diş kapanış halinde sadece ü",
+      "source_page": 182,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Bu amaçla sıklıkla çekilen dişler alt ve üst birinci küçük azı dişleridir.",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Ortodonti/Nurhan Hoca/3. SINIF ANALİZ.ppt",
+      "source_section": "Tweed analizinde tedavi planlaması",
+      "source_page": 128,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "İleri itimli çene darlığının diastemalı ve diastemasız olmak üzere iki alt grubu vardır.",
+      "details": "Diastemasız tip çene darlığında diş dizisinin yatay yön boyutları belirgin şekilde azalırken ön-arka yön boyutları artmıştır. Diastemalı tip çene darlığında ise ileri itimli dişleri daha da ileri zorlayarak aralarında diastemalar oluşturacak parmak emme, yalancı emzik kullanma gibi kötü bir alışkanlık olaya eklenmiş olabilir.",
+      "specialty": "orthodontics",
+      "unit_kind": "classification",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "",
+      "source_page": 168,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "ön ve yan açık kapanıs,",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "Bu alıskanlıklarda da sıklıkla",
+      "source_page": 230,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Agız içi incelemede dissel sınıf III molar ve kanin kapanısı, ön ve yan çapraz kapanıs, alt dental arkta polidiastema, alt çene ile birlikte dil de büyük ise (makroglossi) polidiastema ile birlikte ön açık kapanıs, dental kompanzasyona baglı olarak üst",
+      "details": "",
+      "specialty": "orthodontics",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "Notlar 4.sınıf ümo/Orto/İsmail hoca/1.Ortodontik Anomaliler.pdf",
+      "source_section": "yüksekligi artmıs olup konkav (iç bükey) bir yüz",
+      "source_page": 97,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 66.6
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "periodontology": 6,
+    "oral_diagnosis_radiology": 6
+   },
+   "total_ms": 100.5
+  },
+  {
+   "qid": "T2-V34",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0011 (kume=materials, kaynak_pmid=37732453)",
+   "soru": "Ben 12 yaşında bir erkeğim ve dişlerimde sorunlar var. Diş etlerim şiş görünüyor, ön dişlerimden biri ters kapıyor ve ön dişlerimin arasında aralık var. Doğuştan büyüme ve gelişimimi etkileyen bir hastalığım için günlük ilaç kullanıyorum. Dişlerim düzeltilebilir mi, ilaçlarım yüzünden tedavide dikkat edilecek bir şey var mı?",
+   "route": {
+    "primary": "occlusion",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.6,
+      "reasons": [
+       "anahtar: mi",
+       "konu terimi: yuzunden"
+      ]
+     },
+     {
+      "specialty": "pharmacology",
+      "label": "Farmakoloji",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: ilaç"
+      ]
+     },
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 1.2,
+      "reasons": [
+       "konu terimi: dogustan"
+      ]
+     }
+    ],
+    "ms": 11.2
+   },
+   "retrieval": {
+    "specialty": "occlusion",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Optimum fonksiyonel oklüzyon, kondillerin en superoanterior pozisyonunda olduğu, artiküler eminensin posterior eğimine dayandığı ve disk uygun pozisyonda iken tüm dişlerin aynı zamanda ve dengeli temasıdır.",
+      "details": "Bu durum, mandibula için maksimum stabilite sağlarken her bir diş üzerine gelen kuvvet miktarını azaltır.",
+      "specialty": "occlusion",
+      "unit_kind": "definition",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/10. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "Optimum Oklüzyon Tanımı",
+      "source_page": 33,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Sİ pozisyonunda, başlangıç diş temasları maksiller dişin mezial eğimleri ile mandibular dişin distal eğimleri arasında meydana gelir.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/7. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Genelde, Sİ pozisyonunda diş temasları bir veya daha",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Molarlar arasındaki temaslar hem tüberkül tepeleri-fossa hem de tüberkül tepeleri-marjinal kenarlar arasında gerçekleşir.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/5. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Bu ilişkide her bir mandibular diş, karşıt arktaki aynı isimli",
+      "source_page": 21,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Bu tip oklüzal ilişki fonksiyon sırasında mandibula için maksimum stabilite sağlarken her bir diş üzerine gelen kuvvetin miktarını azaltır.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/10. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Mandibular kapanma sırasında optimum oklüzal durum",
+      "source_page": 32,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Buna rağmen yıllardır diş hekimliğinde kondiller için optimum fonksiyonel bir pozisyon gibi sınır ligamentöz pozisyonun kullanım fikri tartışılmıştır.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/10. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Ligamentler eklem fonksiyonuna aktif bir şekilde",
+      "source_page": 5,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "u Eccentric (eksentrik) terimi diş teması ile sonuçlanan maksimal interküspal pozisyondan mandibulanın herhangi bir hareketini tanımlamak için kullanılmaktadır.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/6. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "Mandibular hareket sırasında okluzal kontaklar",
+      "source_page": 2,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 61.9
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "pharmacology": 6,
+    "oral_diagnosis_radiology": 6
+   },
+   "total_ms": 73.1
+  },
+  {
+   "qid": "T2-V35",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0021 (kume=pain2, kaynak_pmid=20806740)",
+   "soru": "40 yaşında bir erkeğim. Bir yıldır sağ yüzümde aralıklarla gelen, elektrik çarpması gibi çok şiddetli ağrılar çekiyorum. Beş ay önce iş yerinde düştüm ve yüzüm yaralandı; o günden sonra ağrılarım daha da arttı. Diş kliniğinde ağrı bölgesine uyuşturucu iğne yapıldı ama ağrım tam geçmedi. Doktorlar kafamın içini görmek için MR çekilmesini istedi. Bu ağrının dişlerimden kaynaklanma ihtimali var mı?",
+   "route": {
+    "primary": "oral_diagnosis_radiology",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "oral_diagnosis_radiology",
+      "label": "Oral Diagnoz ve Radyoloji",
+      "score": 11.7,
+      "reasons": [
+       "konu terimi: gormek, agrilar, yildir, yapildi",
+       "hasta dili: elektrik çarpması gibi"
+      ]
+     },
+     {
+      "specialty": "pedodontics",
+      "label": "Pedodonti",
+      "score": 4.6,
+      "reasons": [
+       "konu terimi: gunden, agrinin, araliklarla, igne"
+      ]
+     },
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: mi"
+      ]
+     }
+    ],
+    "ms": 13.7
+   },
+   "retrieval": {
+    "specialty": "oral_diagnosis_radiology",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "Bunun yapılabilmesi için diş hekiminin normal radyografik anatomi ve varyasyonlarını iyi bilmesi gerekir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/2-RADYOGRAMLARIN Yorumu.ppt",
+      "source_section": "Radyogram değerlendirilirken; ilk önce görüntünün içerdiği diagnostik bilgiler algılanır. Daha sonra bu bilgiler diğer d",
+      "source_page": 3,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Lamina dura diş çekiminden sonra kaybolur.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/1-RADYOGRAFİK ANATOMİ (1).ppt",
+      "source_section": "Lamina duranın kalınlığı da şahıstan şahısa, aynı şahsın farklı dişlerinde ve hatta aynı dişin farklı bölgelerinde değişiklik gösterebilir. ",
+      "source_page": 26,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "rahatlaması için radyografi işleminden önce dental röntgen makinesi ve filme dokunmasına izin verilmelidir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Doğan Hoca/Doğan 3 Sınıf Radyoloji Ders Notları_260219_152118.pdf",
+      "source_section": " Çocuğun daha da",
+      "source_page": 190,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Angina pektorisde ağrı çok daha şiddetli olması, genellikle bir eforu takiben oluşması, dinlenmeyle geçmesi gibi özellikleriyle dental kaynaklı ağrılardan ayrılır.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "Angina pektorisde ağrı",
+      "source_page": 38,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Sonra sol maksiller dişlere, daha sonra da sol mandibular dişlere geçilir ve inceleme işlemi sağ mandibular dişler de son bulur.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Akif Hoca/2-RADYOGRAMLARIN Yorumu.ppt",
+      "source_section": "Film taşıyıcısına yerleştirilen  \u000b                    radyogramların incelenmesine, \u000b                    ilk önce sağ maksiller molar  \u000b    ",
+      "source_page": 20,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "MI’ın tedavisinde antikoagülan (heparin) ve antiagregan (aspirin) ajanlar kullanıldığı için hastalarda cerrahi işlem sırasında veya sonrasında aşırı kanama görülebilir.",
+      "details": "",
+      "specialty": "oral_diagnosis_radiology",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Oral Diagnoz ve Radyoloji/Kübra Hoca/kübra ağırman 3. sınıf radyoloji 1. bölüm-kalp, solunum.ppt",
+      "source_section": "MI geçiren hastaya ilk 6 ay içinde herhangi bir diş tedavisi yapmak risklidir. Bu dönemde sadece acil diş tedavileri, ha",
+      "source_page": 44,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 106.9
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "pedodontics": 6,
+    "occlusion": 6
+   },
+   "total_ms": 120.5
+  },
+  {
+   "qid": "T2-V36",
+   "kategori": "vaka",
+   "kaynak": "evaluation/real_clinical_cases/cases_500.jsonl#R0004 (kume=orthodontics, kaynak_pmid=39993164)",
+   "soru": "27 yaşında bir kadınım. Sol alt arka bölgede iki büyük azı dişim yok, sadece 20 yaş dişim duruyor. Bu yüzden karşıdaki üst azı dişlerim aşağı doğru uzayıp sarkmış. O bölgeye protez yapılması planlanıyor ama dişler birbirine değdiği için yeterli yer yokmuş. Sarkmış bu üst dişler düzeltilebilir mi?",
+   "route": {
+    "primary": "occlusion",
+    "multi": true,
+    "targets": [
+     {
+      "specialty": "occlusion",
+      "label": "Çene Hareketleri ve Oklüzyon",
+      "score": 3.2,
+      "reasons": [
+       "anahtar: mi",
+       "konu terimi: yuzden"
+      ]
+     },
+     {
+      "specialty": "prosthodontics",
+      "label": "Protetik Diş Tedavisi",
+      "score": 2.4,
+      "reasons": [
+       "anahtar: protez",
+       "konu terimi: yuzden"
+      ]
+     },
+     {
+      "specialty": "oral_surgery",
+      "label": "Ağız, Diş ve Çene Cerrahisi",
+      "score": 2.0,
+      "reasons": [
+       "anahtar: 20 yaş dişi"
+      ]
+     }
+    ],
+    "ms": 17.9
+   },
+   "retrieval": {
+    "specialty": "occlusion",
+    "top_k": 6,
+    "n_units": 6,
+    "units": [
+     {
+      "statement": "aşırı kuvvetlere maruz kalırsa, büyük bir ihtimalle anterior dişlerin destekleyici yapıları bu kuvveti tolere edemeyecektir ve labiale doğru yer değiştirecektir.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/11. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Ağzın kapatılması sırasında maksiller anterior dişler",
+      "source_page": 34,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Posterior dişler üzerine aşırı kuvvetler uygulandığında, mandibula aşağıya ve ileriye doğru kayabilir.",
+      "details": "Kondillerin bu yer değiştirmesi stabil olmayan bir mandibular pozisyon oluşturur.",
+      "specialty": "occlusion",
+      "unit_kind": "pathogenesis",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/11. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "Posterior Dişler Üzerine Aşırı Kuvvet",
+      "source_page": 10,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": " Bu dişler sadece bir dişle temas ederler.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/5. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": " Bu yüzden, ark boyunca herhangi bir diş, karşıt arktaki",
+      "source_page": 14,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "u Bu genellikle, labial ve lingual kuvvetlerin tekrardan eşit olduğu bir pozisyona ulaşana kadar, anterior dişlerde labial açıklığa yol açar.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/4. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "u Nötral alan kaybolmaz ama sadece labiale doğru yer",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "Dilin anterior boşluğu doldurması anterior açık kapanışa neden olabilir.",
+      "details": "Nötral alan kaybolmaz ama sadece labiale doğru yer değiştirir. Bu genellikle, labial ve lingual kuvvetlerin tekrardan eşit olduğu bir pozisyona ulaşana kadar, anterior dişlerde labial açıklığa yol açar. Klinik olarak anterior open bite görülür. Yutkunma sırasında dil anterior boşluğu doldurur.",
+      "specialty": "occlusion",
+      "unit_kind": "clinical_finding",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/4. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "Anterior Açık Kapanış",
+      "source_page": 11,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     },
+     {
+      "statement": "u Bu yüzden, bir diş kaybedildiğinde sadece distaldeki diş meziale hareket etmeyecek, aynı zamanda karşıt diş okluzal teması bulana kadar sürecektir.",
+      "details": "",
+      "specialty": "occlusion",
+      "unit_kind": "note_section",
+      "origin": "notes",
+      "source_file": "3. Sınıf DHF/Çene Hareketleri ve Oklüzyon/4. ders- Çene Hareketleri ve Oklüzyon.pdf",
+      "source_section": "periodontal dokuların dinamiği dişin yer değiştirmesine",
+      "source_page": 18,
+      "score": 0.0,
+      "evidence_tier": "course_notes",
+      "bibliografik_sadece": false
+     }
+    ],
+    "contradictions": [],
+    "ms": 51.3
+   },
+   "honest_gap": false,
+   "secondary_audit": {
+    "prosthodontics": 6,
+    "oral_surgery": 6
+   },
+   "total_ms": 69.3
+  }
+ ]
+}

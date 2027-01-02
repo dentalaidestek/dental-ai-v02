@@ -1,0 +1,3250 @@
+[
+ {
+  "status": "M",
+  "path": ".github/workflows/vision48-ci.yml",
+  "ext": ".yml",
+  "size": 7095,
+  "lines_or_records": 156,
+  "category": "config"
+ },
+ {
+  "status": "M",
+  "path": ".gitignore",
+  "ext": "(none)",
+  "size": 1092,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/__init__.py",
+  "ext": ".py",
+  "size": 1767,
+  "lines_or_records": 33,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/academic_adapter.py",
+  "ext": ".py",
+  "size": 29456,
+  "lines_or_records": 621,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/bundle_adapter.py",
+  "ext": ".py",
+  "size": 12069,
+  "lines_or_records": 253,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/comparison.py",
+  "ext": ".py",
+  "size": 15953,
+  "lines_or_records": 310,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/contracts.py",
+  "ext": ".py",
+  "size": 8631,
+  "lines_or_records": 211,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/fixtures/shadow_cases.json",
+  "ext": ".json",
+  "size": 213218,
+  "lines_or_records": 4,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/reporting.py",
+  "ext": ".py",
+  "size": 8328,
+  "lines_or_records": 167,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/safety.py",
+  "ext": ".py",
+  "size": 3788,
+  "lines_or_records": 94,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/shadow_config.py",
+  "ext": ".py",
+  "size": 2654,
+  "lines_or_records": 60,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/shadow_runner.py",
+  "ext": ".py",
+  "size": 10804,
+  "lines_or_records": 222,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/store.py",
+  "ext": ".py",
+  "size": 1388,
+  "lines_or_records": 42,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/synthetic_cases.py",
+  "ext": ".py",
+  "size": 27183,
+  "lines_or_records": 537,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "ai_motor/vision_adapter.py",
+  "ext": ".py",
+  "size": 4375,
+  "lines_or_records": 97,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/clinical_evidence_bundle.py",
+  "ext": ".py",
+  "size": 26771,
+  "lines_or_records": 630,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/main.py",
+  "ext": ".py",
+  "size": 811675,
+  "lines_or_records": 16350,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/migrate.py",
+  "ext": ".py",
+  "size": 67339,
+  "lines_or_records": 1257,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/site_builder.py",
+  "ext": ".py",
+  "size": 43004,
+  "lines_or_records": 1009,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/site_web_api.py",
+  "ext": ".py",
+  "size": 84243,
+  "lines_or_records": 1815,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/__init__.py",
+  "ext": ".py",
+  "size": 594,
+  "lines_or_records": 12,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/backbone.py",
+  "ext": ".py",
+  "size": 15490,
+  "lines_or_records": 330,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/challenger.py",
+  "ext": ".py",
+  "size": 13776,
+  "lines_or_records": 303,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/clinical_evidence.py",
+  "ext": ".py",
+  "size": 29115,
+  "lines_or_records": 619,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/contradictions.py",
+  "ext": ".py",
+  "size": 5032,
+  "lines_or_records": 119,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/debate.py",
+  "ext": ".py",
+  "size": 15511,
+  "lines_or_records": 321,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/embedding.py",
+  "ext": ".py",
+  "size": 7729,
+  "lines_or_records": 202,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/examiner.py",
+  "ext": ".py",
+  "size": 19292,
+  "lines_or_records": 388,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/grading.py",
+  "ext": ".py",
+  "size": 7842,
+  "lines_or_records": 182,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/ingest.py",
+  "ext": ".py",
+  "size": 5724,
+  "lines_or_records": 124,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/knowledge_pack.py",
+  "ext": ".py",
+  "size": 26034,
+  "lines_or_records": 573,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/learning_loop.py",
+  "ext": ".py",
+  "size": 13681,
+  "lines_or_records": 271,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/memory.py",
+  "ext": ".py",
+  "size": 10564,
+  "lines_or_records": 283,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/orchestrator.py",
+  "ext": ".py",
+  "size": 25923,
+  "lines_or_records": 509,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/patient_language.py",
+  "ext": ".py",
+  "size": 9285,
+  "lines_or_records": 159,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/provider.py",
+  "ext": ".py",
+  "size": 3618,
+  "lines_or_records": 96,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/registry.py",
+  "ext": ".py",
+  "size": 43131,
+  "lines_or_records": 729,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists/routing.py",
+  "ext": ".py",
+  "size": 19714,
+  "lines_or_records": 433,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/specialists_api.py",
+  "ext": ".py",
+  "size": 7628,
+  "lines_or_records": 175,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/unified_clinical_engine.py",
+  "ext": ".py",
+  "size": 25121,
+  "lines_or_records": 546,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/unified_engine_adapters.py",
+  "ext": ".py",
+  "size": 20838,
+  "lines_or_records": 491,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "app/unified_engine_bridges.py",
+  "ext": ".py",
+  "size": 13068,
+  "lines_or_records": 285,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/vision_llm_context.py",
+  "ext": ".py",
+  "size": 16361,
+  "lines_or_records": 329,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/work_jobs.py",
+  "ext": ".py",
+  "size": 27308,
+  "lines_or_records": 568,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "app/work_worker.py",
+  "ext": ".py",
+  "size": 5169,
+  "lines_or_records": 132,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "artifacts/unified_engine/case-shadow01.shadow-report.json",
+  "ext": ".json",
+  "size": 9761,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "dental_rag/semantic_kb/README.md",
+  "ext": ".md",
+  "size": 2713,
+  "lines_or_records": 56,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "dental_rag/semantic_kb/__init__.py",
+  "ext": ".py",
+  "size": 716,
+  "lines_or_records": 16,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "dental_rag/semantic_kb/motor.py",
+  "ext": ".py",
+  "size": 47283,
+  "lines_or_records": 895,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "dental_rag/semantic_kb/reasoner.py",
+  "ext": ".py",
+  "size": 22653,
+  "lines_or_records": 458,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "dental_rag/semantic_kb/store.py",
+  "ext": ".py",
+  "size": 7418,
+  "lines_or_records": 166,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "docs/AI_MOTOR_INTEGRATION.md",
+  "ext": ".md",
+  "size": 23296,
+  "lines_or_records": 217,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/SESLI-MUAYENE-MOTOR-BAGLAMA-RAPORU-20270101.md",
+  "ext": ".md",
+  "size": 8125,
+  "lines_or_records": 118,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/VISION48-ENTEGREASYON-MOTORU-20261230.md",
+  "ext": ".md",
+  "size": 4708,
+  "lines_or_records": 81,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/ai-motor-shadow-20261227.md",
+  "ext": ".md",
+  "size": 12434,
+  "lines_or_records": 214,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/ai_motor/open_source_verification_20261229.md",
+  "ext": ".md",
+  "size": 8556,
+  "lines_or_records": 65,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/ARCHITECTURE-ANALYSIS.md",
+  "ext": ".md",
+  "size": 12436,
+  "lines_or_records": 147,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/case-exam-and-official-sources.md",
+  "ext": ".md",
+  "size": 4600,
+  "lines_or_records": 83,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/challenger-layer.md",
+  "ext": ".md",
+  "size": 9145,
+  "lines_or_records": 158,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/cost-report-20261228.md",
+  "ext": ".md",
+  "size": 6321,
+  "lines_or_records": 100,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/knowledge-grading-20261228.md",
+  "ext": ".md",
+  "size": 4443,
+  "lines_or_records": 78,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/knowledge-source-audit-20261228.md",
+  "ext": ".md",
+  "size": 7332,
+  "lines_or_records": 85,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/llm-backbone.md",
+  "ext": ".md",
+  "size": 7930,
+  "lines_or_records": 134,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/peer-challenge-round.md",
+  "ext": ".md",
+  "size": 4056,
+  "lines_or_records": 76,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/routing-retrieval-eval-20261227.md",
+  "ext": ".md",
+  "size": 7841,
+  "lines_or_records": 139,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "docs/specialist-agents/specialists-ci.yml.txt",
+  "ext": ".txt",
+  "size": 2452,
+  "lines_or_records": null,
+  "category": "config"
+ },
+ {
+  "status": "A",
+  "path": "docs/tufts_crosswalk_approval_20261228.md",
+  "ext": ".md",
+  "size": 5619,
+  "lines_or_records": 75,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/README.md",
+  "ext": ".md",
+  "size": 3890,
+  "lines_or_records": 82,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/cases_expert_review_README.md",
+  "ext": ".md",
+  "size": 3470,
+  "lines_or_records": 60,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/cases_expert_review_form.jsonl",
+  "ext": ".jsonl",
+  "size": 76590,
+  "lines_or_records": 100,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/cases_multi.jsonl",
+  "ext": ".jsonl",
+  "size": 33890,
+  "lines_or_records": 100,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/README.md",
+  "ext": ".md",
+  "size": 10045,
+  "lines_or_records": 164,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/auto_live.log",
+  "ext": ".log",
+  "size": 316,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/learn_results.json",
+  "ext": ".json",
+  "size": 1254,
+  "lines_or_records": 2,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/live_calls.log",
+  "ext": ".log",
+  "size": 5564,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/live_results.json",
+  "ext": ".json",
+  "size": 9520,
+  "lines_or_records": 2,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/offline_full_104k_metrics.json",
+  "ext": ".json",
+  "size": 2192,
+  "lines_or_records": 1,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/offline_metrics.json",
+  "ext": ".json",
+  "size": 1031285,
+  "lines_or_records": 2,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/examiner/questions_100k.jsonl",
+  "ext": ".jsonl",
+  "size": 20328836,
+  "lines_or_records": 104819,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/grading_stats.json",
+  "ext": ".json",
+  "size": 4410,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/answers_sample17.jsonl",
+  "ext": ".jsonl",
+  "size": 75732,
+  "lines_or_records": 17,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/calls.log",
+  "ext": ".log",
+  "size": 18907,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/cost_model.json",
+  "ext": ".json",
+  "size": 2647,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/metrics.json",
+  "ext": ".json",
+  "size": 4261,
+  "lines_or_records": 17,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/report.md",
+  "ext": ".md",
+  "size": 8347,
+  "lines_or_records": 125,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/live_results/understand_sample51.jsonl",
+  "ext": ".jsonl",
+  "size": 26536,
+  "lines_or_records": 51,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "eval/benchmark/questions.jsonl",
+  "ext": ".jsonl",
+  "size": 192492,
+  "lines_or_records": 1000,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/ai_motor_shadow/README.md",
+  "ext": ".md",
+  "size": 791,
+  "lines_or_records": 16,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/ai_motor_shadow/runs/shadow-before-20270101T120508Z-108621.json",
+  "ext": ".json",
+  "size": 171245,
+  "lines_or_records": 13,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/ai_motor_shadow/runs/shadow-sample-20270101T120427Z-67161.json",
+  "ext": ".json",
+  "size": 170155,
+  "lines_or_records": 13,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/ai_motor_shadow/sample_run_report.json",
+  "ext": ".json",
+  "size": 171408,
+  "lines_or_records": 13,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/dus/dus_questions.jsonl",
+  "ext": ".jsonl",
+  "size": 613685,
+  "lines_or_records": 1012,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/dus/source_inventory.md",
+  "ext": ".md",
+  "size": 3417,
+  "lines_or_records": 59,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/dus/verification_manifest.json",
+  "ext": ".json",
+  "size": 10035,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/motor_qa/MOTOR-TUR2-RAPOR-20270101.md",
+  "ext": ".md",
+  "size": 9595,
+  "lines_or_records": 170,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/motor_qa/battery_tur2.json",
+  "ext": ".json",
+  "size": 14917,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/motor_qa/runs/tur2-sesli-bilgi-vaka-20270101.json",
+  "ext": ".json",
+  "size": 171415,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/motor_qa/verdicts_tur2.json",
+  "ext": ".json",
+  "size": 19802,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/real_clinical_cases/README.md",
+  "ext": ".md",
+  "size": 9379,
+  "lines_or_records": 117,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/real_clinical_cases/cases_500.jsonl",
+  "ext": ".jsonl",
+  "size": 789301,
+  "lines_or_records": 500,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/real_clinical_cases/source_verification_status_20261228.json",
+  "ext": ".json",
+  "size": 863,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/real_clinical_cases/stats.json",
+  "ext": ".json",
+  "size": 2849,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/reports/README.md",
+  "ext": ".md",
+  "size": 1284,
+  "lines_or_records": 26,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/tyt/source_inventory.md",
+  "ext": ".md",
+  "size": 2440,
+  "lines_or_records": 50,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/tyt/tyt_questions.jsonl",
+  "ext": ".jsonl",
+  "size": 320825,
+  "lines_or_records": 233,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/tyt/verification_manifest.json",
+  "ext": ".json",
+  "size": 4148,
+  "lines_or_records": 15,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/README.md",
+  "ext": ".md",
+  "size": 8206,
+  "lines_or_records": 38,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/baseline_vs_current_report.md",
+  "ext": ".md",
+  "size": 9560,
+  "lines_or_records": 119,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/coderabbit_closure_20261228.md",
+  "ext": ".md",
+  "size": 9847,
+  "lines_or_records": 68,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/consolidated_report_20261228.md",
+  "ext": ".md",
+  "size": 9156,
+  "lines_or_records": 75,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/cost_performance_report.md",
+  "ext": ".md",
+  "size": 6849,
+  "lines_or_records": 123,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/data_source_access_report.json",
+  "ext": ".json",
+  "size": 28215,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/data_source_access_report_v2.json",
+  "ext": ".json",
+  "size": 13556,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/dentalopg_232_content_verification.json",
+  "ext": ".json",
+  "size": 3047,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/dentalopg_232_holdout_leakage_check.json",
+  "ext": ".json",
+  "size": 2307,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/dentex_drift_blast_radius_check.json",
+  "ext": ".json",
+  "size": 981,
+  "lines_or_records": 8,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/dentex_pinned_cases.json",
+  "ext": ".json",
+  "size": 2673,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/dentex_pool_version_solution_proposal.md",
+  "ext": ".md",
+  "size": 4862,
+  "lines_or_records": 73,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/independent_test_results.md",
+  "ext": ".md",
+  "size": 8339,
+  "lines_or_records": 141,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_insufficient_class_research_20261228.md",
+  "ext": ".md",
+  "size": 8690,
+  "lines_or_records": 116,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_artifacts_sha256.json",
+  "ext": ".json",
+  "size": 1989,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_case_records.jsonl",
+  "ext": ".jsonl",
+  "size": 40488,
+  "lines_or_records": 180,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_eval_results.json",
+  "ext": ".json",
+  "size": 7414,
+  "lines_or_records": 16,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_launch.json",
+  "ext": ".json",
+  "size": 1622,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_old_vs_new_comparison.csv",
+  "ext": ".csv",
+  "size": 1784,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_old_vs_new_comparison.json",
+  "ext": ".json",
+  "size": 6678,
+  "lines_or_records": 20,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_old_vs_new_comparison.md",
+  "ext": ".md",
+  "size": 2236,
+  "lines_or_records": 24,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_results.md",
+  "ext": ".md",
+  "size": 4126,
+  "lines_or_records": 64,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_run_summary.json",
+  "ext": ".json",
+  "size": 1188,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_lockedpool_eval_v1_vision48_training_manifest.json",
+  "ext": ".json",
+  "size": 4517,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_run_history_report.json",
+  "ext": ".json",
+  "size": 9958,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_eval_v1_metadata.json",
+  "ext": ".json",
+  "size": 1400,
+  "lines_or_records": 14,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_eval_v1_provenance.json",
+  "ext": ".json",
+  "size": 1486,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v1_failure_analysis.md",
+  "ext": ".md",
+  "size": 2567,
+  "lines_or_records": 45,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_artifacts_sha256.json",
+  "ext": ".json",
+  "size": 1468,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_holdout_exclusions_track_A.json",
+  "ext": ".json",
+  "size": 68954,
+  "lines_or_records": 347,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_holdout_exclusions_track_B.json",
+  "ext": ".json",
+  "size": 2,
+  "lines_or_records": 0,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_leakage_audit_track_A.json",
+  "ext": ".json",
+  "size": 723,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_leakage_audit_track_B.json",
+  "ext": ".json",
+  "size": 725,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_train_manifest_track_A.json",
+  "ext": ".json",
+  "size": 571015,
+  "lines_or_records": 2958,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_train_manifest_track_B.json",
+  "ext": ".json",
+  "size": 148984,
+  "lines_or_records": 1152,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_training_manifest.json",
+  "ext": ".json",
+  "size": 4517,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_specialists_v2_training_results.md",
+  "ext": ".md",
+  "size": 4407,
+  "lines_or_records": 75,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_failed_run_output_run_summary.json",
+  "ext": ".json",
+  "size": 401,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_failed_run_output_source_status.json",
+  "ext": ".json",
+  "size": 3592,
+  "lines_or_records": 20,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_failed_run_output_training_leakage_audit.json",
+  "ext": ".json",
+  "size": 147,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_failure_analysis_v1.md",
+  "ext": ".md",
+  "size": 4859,
+  "lines_or_records": 93,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_launch.json",
+  "ext": ".json",
+  "size": 16418,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_status_probe.json",
+  "ext": ".json",
+  "size": 7221,
+  "lines_or_records": 9,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_artifacts_sha256.json",
+  "ext": ".json",
+  "size": 2963,
+  "lines_or_records": 18,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_baseline_reproduction.md",
+  "ext": ".md",
+  "size": 4000,
+  "lines_or_records": 68,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_leakage_audit.json",
+  "ext": ".json",
+  "size": 43075,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_output_final_80_status.csv",
+  "ext": ".csv",
+  "size": 12595,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_output_final_80_status.json",
+  "ext": ".json",
+  "size": 51677,
+  "lines_or_records": 80,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_output_run_summary.json",
+  "ext": ".json",
+  "size": 404,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_output_target_results.json",
+  "ext": ".json",
+  "size": 17023,
+  "lines_or_records": 17,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_output_training_leakage_audit.json",
+  "ext": ".json",
+  "size": 147,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_pool_identity_audit.json",
+  "ext": ".json",
+  "size": 7064,
+  "lines_or_records": 15,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/kaggle_v43_v2_run_output_source_status.json",
+  "ext": ".json",
+  "size": 3874,
+  "lines_or_records": 20,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/license_matrix.json",
+  "ext": ".json",
+  "size": 24882,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/locked_holdout_hashes_564.provenance.json",
+  "ext": ".json",
+  "size": 1664,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/locked_holdout_hashes_564.txt",
+  "ext": ".txt",
+  "size": 36660,
+  "lines_or_records": null,
+  "category": "config"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/locked_holdout_hashes_654_v2.txt",
+  "ext": ".txt",
+  "size": 42510,
+  "lines_or_records": null,
+  "category": "config"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/locked_holdout_version_manifest.json",
+  "ext": ".json",
+  "size": 1531,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/missing_data_and_blockers.md",
+  "ext": ".md",
+  "size": 14023,
+  "lines_or_records": 187,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/missing_sources_research_20261228.md",
+  "ext": ".md",
+  "size": 7080,
+  "lines_or_records": 88,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/modal_latency_measurements.json",
+  "ext": ".json",
+  "size": 852,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/modal_smoke_response.json",
+  "ext": ".json",
+  "size": 78,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/new_sources_20261229/apical3926_pai_audit.json",
+  "ext": ".json",
+  "size": 1004,
+  "lines_or_records": 8,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/new_sources_20261229/apico_9d8mcyp284_audit.json",
+  "ext": ".json",
+  "size": 1070,
+  "lines_or_records": 9,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/new_sources_20261229/implant_2ghjcpwphd_audit.json",
+  "ext": ".json",
+  "size": 898,
+  "lines_or_records": 8,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/new_sources_20261229/missing_targets_evidence_20261229.md",
+  "ext": ".md",
+  "size": 5135,
+  "lines_or_records": 32,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/new_sources_20261229/next_training_protocol_20261229.md",
+  "ext": ".md",
+  "size": 5605,
+  "lines_or_records": 67,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/night_status_report_20261228.md",
+  "ext": ".md",
+  "size": 5026,
+  "lines_or_records": 41,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/pool_merge_plan_20261228.md",
+  "ext": ".md",
+  "size": 5777,
+  "lines_or_records": 91,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/production_model_checkpoint_manifest.json",
+  "ext": ".json",
+  "size": 4969,
+  "lines_or_records": 8,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/residual_root_accept_cross_review_20261228.md",
+  "ext": ".md",
+  "size": 2049,
+  "lines_or_records": 30,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/status_response_20261228.md",
+  "ext": ".md",
+  "size": 13733,
+  "lines_or_records": 96,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_locked_test_extension_v2_cases.json",
+  "ext": ".json",
+  "size": 42793,
+  "lines_or_records": 7,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_tdd_findings_map_20261228.json",
+  "ext": ".json",
+  "size": 83037,
+  "lines_or_records": 11,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_tdd_findings_map_20261228.md",
+  "ext": ".md",
+  "size": 4378,
+  "lines_or_records": 67,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_tdd_yolo_research_20261228.md",
+  "ext": ".md",
+  "size": 3677,
+  "lines_or_records": 61,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_tdd_yolo_research_stats_20261228.json",
+  "ext": ".json",
+  "size": 1431,
+  "lines_or_records": 6,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_tdd_zip_meta_20261228.json",
+  "ext": ".json",
+  "size": 206,
+  "lines_or_records": 5,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_v2_leakage_audit_track_A.json",
+  "ext": ".json",
+  "size": 681,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_v2_leakage_audit_track_B.json",
+  "ext": ".json",
+  "size": 683,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_yolo_final_qa.json",
+  "ext": ".json",
+  "size": 1574,
+  "lines_or_records": 13,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/tufts_yolo_labels_research.zip",
+  "ext": ".zip",
+  "size": 48250,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "evaluation/vision/vision_integration_contract_v1.md",
+  "ext": ".md",
+  "size": 7731,
+  "lines_or_records": 127,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/README.md",
+  "ext": ".md",
+  "size": 1075,
+  "lines_or_records": 18,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/manifest.json",
+  "ext": ".json",
+  "size": 1745,
+  "lines_or_records": 2,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/stats.json",
+  "ext": ".json",
+  "size": 1505,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-000.jsonl",
+  "ext": ".jsonl",
+  "size": 6999898,
+  "lines_or_records": 12555,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-001.jsonl",
+  "ext": ".jsonl",
+  "size": 6999984,
+  "lines_or_records": 12793,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-002.jsonl",
+  "ext": ".jsonl",
+  "size": 6999974,
+  "lines_or_records": 12687,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-003.jsonl",
+  "ext": ".jsonl",
+  "size": 6999525,
+  "lines_or_records": 12879,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-004.jsonl",
+  "ext": ".jsonl",
+  "size": 6999321,
+  "lines_or_records": 11615,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-005.jsonl",
+  "ext": ".jsonl",
+  "size": 6999976,
+  "lines_or_records": 9997,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-006.jsonl",
+  "ext": ".jsonl",
+  "size": 6999306,
+  "lines_or_records": 11931,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-007.jsonl",
+  "ext": ".jsonl",
+  "size": 6999615,
+  "lines_or_records": 11689,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-008.jsonl",
+  "ext": ".jsonl",
+  "size": 6999553,
+  "lines_or_records": 11524,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "knowledge_unified/units-shard-009.jsonl",
+  "ext": ".jsonl",
+  "size": 4290725,
+  "lines_or_records": 6893,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "M",
+  "path": "render.yaml",
+  "ext": ".yaml",
+  "size": 4957,
+  "lines_or_records": 153,
+  "category": "config"
+ },
+ {
+  "status": "A",
+  "path": "scripts/analyze_motor_tur2.py",
+  "ext": ".py",
+  "size": 10018,
+  "lines_or_records": 131,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/ask_motor.py",
+  "ext": ".py",
+  "size": 3312,
+  "lines_or_records": 89,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/ask_motor_battery.py",
+  "ext": ".py",
+  "size": 5777,
+  "lines_or_records": 137,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/build_motor_battery_tur2.py",
+  "ext": ".py",
+  "size": 7722,
+  "lines_or_records": 166,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/dentalopg232_download_verify.py",
+  "ext": ".py",
+  "size": 3525,
+  "lines_or_records": 75,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/dentalopg232_leakage_audit.py",
+  "ext": ".py",
+  "size": 1735,
+  "lines_or_records": 39,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/build_benchmark.py",
+  "ext": ".py",
+  "size": 21462,
+  "lines_or_records": 490,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/build_examiner_100k.py",
+  "ext": ".py",
+  "size": 11591,
+  "lines_or_records": 290,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/build_expert_review_form.py",
+  "ext": ".py",
+  "size": 2575,
+  "lines_or_records": 74,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/check_cases_routing.py",
+  "ext": ".py",
+  "size": 2940,
+  "lines_or_records": 73,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/classify_exam_questions.py",
+  "ext": ".py",
+  "size": 2869,
+  "lines_or_records": 71,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/compare_exam_results.py",
+  "ext": ".py",
+  "size": 5108,
+  "lines_or_records": 111,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/estimate_costs.py",
+  "ext": ".py",
+  "size": 9797,
+  "lines_or_records": 222,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/exam_common.py",
+  "ext": ".py",
+  "size": 8510,
+  "lines_or_records": 211,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/exam_quality_gate.py",
+  "ext": ".py",
+  "size": 4206,
+  "lines_or_records": 103,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/filter_tyt_paragraph_only.py",
+  "ext": ".py",
+  "size": 1278,
+  "lines_or_records": 32,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/publish_reports_public.py",
+  "ext": ".py",
+  "size": 1295,
+  "lines_or_records": 39,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_benchmark.py",
+  "ext": ".py",
+  "size": 15293,
+  "lines_or_records": 331,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_dus_exam.py",
+  "ext": ".py",
+  "size": 8610,
+  "lines_or_records": 184,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_examiner_100k.py",
+  "ext": ".py",
+  "size": 8137,
+  "lines_or_records": 187,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_examiner_learn.py",
+  "ext": ".py",
+  "size": 7780,
+  "lines_or_records": 161,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_examiner_live.py",
+  "ext": ".py",
+  "size": 10572,
+  "lines_or_records": 257,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/run_tyt_paragraph_exam.py",
+  "ext": ".py",
+  "size": 7895,
+  "lines_or_records": 171,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/eval/update_examiner_results.py",
+  "ext": ".py",
+  "size": 6681,
+  "lines_or_records": 128,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/extract_locked_holdout_hashes.py",
+  "ext": ".py",
+  "size": 5482,
+  "lines_or_records": 112,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/generate_shadow_cases.py",
+  "ext": ".py",
+  "size": 1265,
+  "lines_or_records": 35,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/kaggle_kernel_completion_handler.py",
+  "ext": ".py",
+  "size": 5445,
+  "lines_or_records": 129,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/kaggle_team10_probe.sh",
+  "ext": ".sh",
+  "size": 1091,
+  "lines_or_records": 18,
+  "category": "diger"
+ },
+ {
+  "status": "A",
+  "path": "scripts/license_matrix.py",
+  "ext": ".py",
+  "size": 7628,
+  "lines_or_records": 151,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/ingest_tedavi_boglari.py",
+  "ext": ".py",
+  "size": 7940,
+  "lines_or_records": 157,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/ingest_tedavi_referanslari.py",
+  "ext": ".py",
+  "size": 11078,
+  "lines_or_records": 231,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/ingest_yontem_katmani.py",
+  "ext": ".py",
+  "size": 3719,
+  "lines_or_records": 81,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g2_kunye.py",
+  "ext": ".py",
+  "size": 8840,
+  "lines_or_records": 185,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g3_hedefli.py",
+  "ext": ".py",
+  "size": 6760,
+  "lines_or_records": 151,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g4_doi.py",
+  "ext": ".py",
+  "size": 6492,
+  "lines_or_records": 131,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g5_son.py",
+  "ext": ".py",
+  "size": 4096,
+  "lines_or_records": 83,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g6b_hedefli.py",
+  "ext": ".py",
+  "size": 5930,
+  "lines_or_records": 110,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/literadent/verify_referans_g6c_son_tur.py",
+  "ext": ".py",
+  "size": 5541,
+  "lines_or_records": 94,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/manifest_leakage_audit.py",
+  "ext": ".py",
+  "size": 6456,
+  "lines_or_records": 153,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/run_real_clinical_cases.py",
+  "ext": ".py",
+  "size": 7231,
+  "lines_or_records": 184,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/run_shadow_sample.py",
+  "ext": ".py",
+  "size": 5166,
+  "lines_or_records": 120,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/README.md",
+  "ext": ".md",
+  "size": 1940,
+  "lines_or_records": 28,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/build_topic_inventory.py",
+  "ext": ".py",
+  "size": 11543,
+  "lines_or_records": 261,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/build_units_full.py",
+  "ext": ".py",
+  "size": 18132,
+  "lines_or_records": 397,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/extract_notes.py",
+  "ext": ".py",
+  "size": 16905,
+  "lines_or_records": 389,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/retry_failed.py",
+  "ext": ".py",
+  "size": 1111,
+  "lines_or_records": 33,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/seed_units.py",
+  "ext": ".py",
+  "size": 11358,
+  "lines_or_records": 283,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/specialists/yandex_download.py",
+  "ext": ".py",
+  "size": 4778,
+  "lines_or_records": 146,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/tufts_locked_extension_v2.py",
+  "ext": ".py",
+  "size": 9031,
+  "lines_or_records": 180,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/tufts_to_yolo_research.py",
+  "ext": ".py",
+  "size": 4087,
+  "lines_or_records": 103,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/tufts_yolo_final_qa.py",
+  "ext": ".py",
+  "size": 3801,
+  "lines_or_records": 75,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/unified_engine_shadow.py",
+  "ext": ".py",
+  "size": 8777,
+  "lines_or_records": 209,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "scripts/unify_knowledge_base.py",
+  "ext": ".py",
+  "size": 22725,
+  "lines_or_records": 442,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/README.md",
+  "ext": ".md",
+  "size": 4970,
+  "lines_or_records": 70,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/coverage_matrix.json",
+  "ext": ".json",
+  "size": 80408,
+  "lines_or_records": 4,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/coverage_matrix.md",
+  "ext": ".md",
+  "size": 2045,
+  "lines_or_records": 29,
+  "category": "dokuman"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/birlesik_sayilar.json",
+  "ext": ".json",
+  "size": 20603,
+  "lines_or_records": 2,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_denetim_degisikleri.jsonl",
+  "ext": ".jsonl",
+  "size": 30527,
+  "lines_or_records": 153,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_dizini.jsonl",
+  "ext": ".jsonl",
+  "size": 776917,
+  "lines_or_records": 2114,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_ilac_baglari.json",
+  "ext": ".json",
+  "size": 19928,
+  "lines_or_records": 3,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_kunyeler.jsonl",
+  "ext": ".jsonl",
+  "size": 2398995,
+  "lines_or_records": 3678,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_maddeler.jsonl",
+  "ext": ".jsonl",
+  "size": 120894,
+  "lines_or_records": 154,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/hastalik_yontem.json",
+  "ext": ".json",
+  "size": 11735,
+  "lines_or_records": 15,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/ilac_esleme.jsonl",
+  "ext": ".jsonl",
+  "size": 673651,
+  "lines_or_records": 2227,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/ilac_kaynaklar.jsonl",
+  "ext": ".jsonl",
+  "size": 51857,
+  "lines_or_records": 61,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/ilac_kurumsal.jsonl",
+  "ext": ".jsonl",
+  "size": 405,
+  "lines_or_records": 2,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/ilac_yontem.json",
+  "ext": ".json",
+  "size": 1007,
+  "lines_or_records": 1,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/meta.json",
+  "ext": ".json",
+  "size": 4353,
+  "lines_or_records": 10,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/modul_referanslari.json",
+  "ext": ".json",
+  "size": 107432,
+  "lines_or_records": 12,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/public_health_candidates_unverified.jsonl",
+  "ext": ".jsonl",
+  "size": 54236,
+  "lines_or_records": 47,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/literadent_references/tedavi_referans_dogrulama.json",
+  "ext": ".json",
+  "size": 105053,
+  "lines_or_records": 4,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/manifest.json",
+  "ext": ".json",
+  "size": 139107,
+  "lines_or_records": 4,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_anesthesiology/units.jsonl",
+  "ext": ".jsonl",
+  "size": 87911,
+  "lines_or_records": 117,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_anesthesiology/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 407708,
+  "lines_or_records": 506,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_anesthesiology/units_official.jsonl",
+  "ext": ".jsonl",
+  "size": 18229,
+  "lines_or_records": 25,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_anesthesiology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 6822,
+  "lines_or_records": 9,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_materials/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 15831,
+  "lines_or_records": 23,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/dental_materials/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 18402,
+  "lines_or_records": 14,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/emergency_first_aid/units.jsonl",
+  "ext": ".jsonl",
+  "size": 44523,
+  "lines_or_records": 78,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/emergency_first_aid/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 164689,
+  "lines_or_records": 177,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/emergency_first_aid/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 15532,
+  "lines_or_records": 21,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/endodontics/units.jsonl",
+  "ext": ".jsonl",
+  "size": 68211,
+  "lines_or_records": 88,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/endodontics/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 456353,
+  "lines_or_records": 498,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/endodontics/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 60196,
+  "lines_or_records": 79,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/endodontics/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 6189,
+  "lines_or_records": 5,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/forensic_dentistry/units.jsonl",
+  "ext": ".jsonl",
+  "size": 27738,
+  "lines_or_records": 53,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/forensic_dentistry/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 88844,
+  "lines_or_records": 45,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/forensic_dentistry/units_official.jsonl",
+  "ext": ".jsonl",
+  "size": 5334,
+  "lines_or_records": 7,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/forensic_dentistry/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 12076,
+  "lines_or_records": 16,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/implantology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 42515,
+  "lines_or_records": 50,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/implantology/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 5932,
+  "lines_or_records": 4,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/laser_dentistry/units.jsonl",
+  "ext": ".jsonl",
+  "size": 19211,
+  "lines_or_records": 31,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/laser_dentistry/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 34527,
+  "lines_or_records": 32,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/laser_dentistry/units_official.jsonl",
+  "ext": ".jsonl",
+  "size": 4735,
+  "lines_or_records": 6,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/laser_dentistry/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 12931,
+  "lines_or_records": 15,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/occlusion/units.jsonl",
+  "ext": ".jsonl",
+  "size": 25843,
+  "lines_or_records": 41,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/occlusion/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 262192,
+  "lines_or_records": 365,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/occlusion/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 21462,
+  "lines_or_records": 29,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_diagnosis_radiology/units.jsonl",
+  "ext": ".jsonl",
+  "size": 114689,
+  "lines_or_records": 154,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_diagnosis_radiology/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 2283569,
+  "lines_or_records": 2799,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_diagnosis_radiology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 254363,
+  "lines_or_records": 352,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_diagnosis_radiology/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 14081,
+  "lines_or_records": 10,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_pathology/units.jsonl",
+  "ext": ".jsonl",
+  "size": 116328,
+  "lines_or_records": 155,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_pathology/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 839208,
+  "lines_or_records": 1004,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_pathology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 122075,
+  "lines_or_records": 159,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_surgery/units.jsonl",
+  "ext": ".jsonl",
+  "size": 88992,
+  "lines_or_records": 124,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_surgery/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 571388,
+  "lines_or_records": 756,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_surgery/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 201705,
+  "lines_or_records": 261,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/oral_surgery/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 2867,
+  "lines_or_records": 2,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/orthodontics/units.jsonl",
+  "ext": ".jsonl",
+  "size": 90554,
+  "lines_or_records": 120,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/orthodontics/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 1851986,
+  "lines_or_records": 3058,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/orthodontics/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 19989,
+  "lines_or_records": 25,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/orthodontics/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 15533,
+  "lines_or_records": 12,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pedodontics/units.jsonl",
+  "ext": ".jsonl",
+  "size": 176728,
+  "lines_or_records": 207,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pedodontics/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 1646073,
+  "lines_or_records": 2027,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pedodontics/units_official.jsonl",
+  "ext": ".jsonl",
+  "size": 2271,
+  "lines_or_records": 3,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pedodontics/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 22728,
+  "lines_or_records": 29,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pedodontics/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 12868,
+  "lines_or_records": 10,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/periodontology/units.jsonl",
+  "ext": ".jsonl",
+  "size": 129423,
+  "lines_or_records": 161,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/periodontology/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 1350044,
+  "lines_or_records": 1445,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/periodontology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 93537,
+  "lines_or_records": 121,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/periodontology/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 12153,
+  "lines_or_records": 9,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pharmacology/units.jsonl",
+  "ext": ".jsonl",
+  "size": 40898,
+  "lines_or_records": 75,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pharmacology/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 585581,
+  "lines_or_records": 668,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pharmacology/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 1321867,
+  "lines_or_records": 2383,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pharmacology/units_tedavi.jsonl",
+  "ext": ".jsonl",
+  "size": 19015,
+  "lines_or_records": 16,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/pharmacology/units_yontem.jsonl",
+  "ext": ".jsonl",
+  "size": 1554,
+  "lines_or_records": 1,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/prosthodontics/units.jsonl",
+  "ext": ".jsonl",
+  "size": 150143,
+  "lines_or_records": 199,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/prosthodontics/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 1426188,
+  "lines_or_records": 1957,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/prosthodontics/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 54875,
+  "lines_or_records": 74,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/prosthodontics/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 1093,
+  "lines_or_records": 1,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/public_health/units.jsonl",
+  "ext": ".jsonl",
+  "size": 11896,
+  "lines_or_records": 20,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/public_health/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 58561,
+  "lines_or_records": 79,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/public_health/units_official.jsonl",
+  "ext": ".jsonl",
+  "size": 4618,
+  "lines_or_records": 6,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/restorative/units.jsonl",
+  "ext": ".jsonl",
+  "size": 75213,
+  "lines_or_records": 104,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/restorative/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 1113584,
+  "lines_or_records": 1414,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/restorative/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 43705,
+  "lines_or_records": 57,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/restorative/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 4271,
+  "lines_or_records": 3,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/surgical_disease/units.jsonl",
+  "ext": ".jsonl",
+  "size": 65150,
+  "lines_or_records": 87,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/surgical_disease/units_full.jsonl",
+  "ext": ".jsonl",
+  "size": 413590,
+  "lines_or_records": 594,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/surgical_disease/units_references.jsonl",
+  "ext": ".jsonl",
+  "size": 3537354,
+  "lines_or_records": 4513,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/surgical_disease/units_tedavi_referansi.jsonl",
+  "ext": ".jsonl",
+  "size": 2930,
+  "lines_or_records": 2,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/specialties/surgical_disease/units_yontem.jsonl",
+  "ext": ".jsonl",
+  "size": 20773,
+  "lines_or_records": 15,
+  "category": "veri-jsonl"
+ },
+ {
+  "status": "A",
+  "path": "specialists_knowledge/topic_inventory.json",
+  "ext": ".json",
+  "size": 8569000,
+  "lines_or_records": 17642,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "tests/fixtures/unified_engine_case.json",
+  "ext": ".json",
+  "size": 4135,
+  "lines_or_records": 9,
+  "category": "veri-json"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_adapters.py",
+  "ext": ".py",
+  "size": 4644,
+  "lines_or_records": 103,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_bundle_adapter.py",
+  "ext": ".py",
+  "size": 6541,
+  "lines_or_records": 110,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_comparison.py",
+  "ext": ".py",
+  "size": 6507,
+  "lines_or_records": 126,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_contracts.py",
+  "ext": ".py",
+  "size": 4636,
+  "lines_or_records": 105,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_knowledge_grounding.py",
+  "ext": ".py",
+  "size": 5776,
+  "lines_or_records": 131,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_reporting.py",
+  "ext": ".py",
+  "size": 4503,
+  "lines_or_records": 101,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_safety.py",
+  "ext": ".py",
+  "size": 2910,
+  "lines_or_records": 83,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_shadow_runner.py",
+  "ext": ".py",
+  "size": 6241,
+  "lines_or_records": 150,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_ai_motor_synthetic_cases.py",
+  "ext": ".py",
+  "size": 3143,
+  "lines_or_records": 78,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "tests/test_baseline_notebook.py",
+  "ext": ".py",
+  "size": 5788,
+  "lines_or_records": 114,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_baseline_test_harness.py",
+  "ext": ".py",
+  "size": 9592,
+  "lines_or_records": 212,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_benchmark_integrity.py",
+  "ext": ".py",
+  "size": 4407,
+  "lines_or_records": 101,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_bitisik_motoru.py",
+  "ext": ".py",
+  "size": 8889,
+  "lines_or_records": 181,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_clinical_evidence.py",
+  "ext": ".py",
+  "size": 20429,
+  "lines_or_records": 428,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_clinical_evidence_bundle.py",
+  "ext": ".py",
+  "size": 15568,
+  "lines_or_records": 346,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_cost_estimation.py",
+  "ext": ".py",
+  "size": 2053,
+  "lines_or_records": 42,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_entegrasyon_motoru.py",
+  "ext": ".py",
+  "size": 6818,
+  "lines_or_records": 143,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_examiner_integrity.py",
+  "ext": ".py",
+  "size": 8856,
+  "lines_or_records": 209,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_examiner_learning_fallback.py",
+  "ext": ".py",
+  "size": 3021,
+  "lines_or_records": 91,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_gorunum_kutuphanesi.py",
+  "ext": ".py",
+  "size": 4520,
+  "lines_or_records": 97,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_manifest_leakage_audit.py",
+  "ext": ".py",
+  "size": 6691,
+  "lines_or_records": 138,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "tests/test_postgres_optimization.py",
+  "ext": ".py",
+  "size": 55564,
+  "lines_or_records": 1135,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_real_clinical_case_runner.py",
+  "ext": ".py",
+  "size": 4125,
+  "lines_or_records": 106,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_real_clinical_cases.py",
+  "ext": ".py",
+  "size": 6314,
+  "lines_or_records": 143,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_real_exam_integrity.py",
+  "ext": ".py",
+  "size": 10141,
+  "lines_or_records": 212,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_routing_motor_tour_20270101.py",
+  "ext": ".py",
+  "size": 7134,
+  "lines_or_records": 144,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_schema11_integrity.py",
+  "ext": ".py",
+  "size": 4160,
+  "lines_or_records": 92,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_site_blog_motor_draft.py",
+  "ext": ".py",
+  "size": 3206,
+  "lines_or_records": 79,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialist_backbone.py",
+  "ext": ".py",
+  "size": 21930,
+  "lines_or_records": 452,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialist_challenger.py",
+  "ext": ".py",
+  "size": 20359,
+  "lines_or_records": 443,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialist_debate.py",
+  "ext": ".py",
+  "size": 18545,
+  "lines_or_records": 380,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialist_fact_context.py",
+  "ext": ".py",
+  "size": 1828,
+  "lines_or_records": 43,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialists_core.py",
+  "ext": ".py",
+  "size": 14217,
+  "lines_or_records": 296,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialists_hybrid.py",
+  "ext": ".py",
+  "size": 18905,
+  "lines_or_records": 370,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialists_learning.py",
+  "ext": ".py",
+  "size": 13207,
+  "lines_or_records": 248,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_specialists_reuse.py",
+  "ext": ".py",
+  "size": 7271,
+  "lines_or_records": 154,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "tests/test_training_sources.py",
+  "ext": ".py",
+  "size": 7142,
+  "lines_or_records": 136,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_treatment_reference_ingestion.py",
+  "ext": ".py",
+  "size": 4692,
+  "lines_or_records": 116,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_tufts_locked_extension_v2.py",
+  "ext": ".py",
+  "size": 3664,
+  "lines_or_records": 84,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_unified_clinical_engine.py",
+  "ext": ".py",
+  "size": 15779,
+  "lines_or_records": 338,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_unified_engine_adapters.py",
+  "ext": ".py",
+  "size": 12227,
+  "lines_or_records": 264,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_unified_engine_bridges.py",
+  "ext": ".py",
+  "size": 13521,
+  "lines_or_records": 282,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_unified_engine_shadow.py",
+  "ext": ".py",
+  "size": 5112,
+  "lines_or_records": 115,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_unified_knowledge_integrity.py",
+  "ext": ".py",
+  "size": 9084,
+  "lines_or_records": 190,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_vision48_specialists_leakage.py",
+  "ext": ".py",
+  "size": 15789,
+  "lines_or_records": 335,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_vision_clinical_evidence_bundle_v1.py",
+  "ext": ".py",
+  "size": 9450,
+  "lines_or_records": 192,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_vision_clinical_evidence_bundle_v2.py",
+  "ext": ".py",
+  "size": 15066,
+  "lines_or_records": 308,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "tests/test_vision_entegrasyon_wiring.py",
+  "ext": ".py",
+  "size": 4543,
+  "lines_or_records": 103,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "tests/test_web_sitem.py",
+  "ext": ".py",
+  "size": 28480,
+  "lines_or_records": 641,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "training/DentalAI_Baseline_AutoTest.ipynb",
+  "ext": ".ipynb",
+  "size": 50490,
+  "lines_or_records": null,
+  "category": "diger"
+ },
+ {
+  "status": "M",
+  "path": "training/source_catalog.py",
+  "ext": ".py",
+  "size": 43433,
+  "lines_or_records": 753,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "training/vision48_specialists.py",
+  "ext": ".py",
+  "size": 30171,
+  "lines_or_records": 670,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "vision_service/app.py",
+  "ext": ".py",
+  "size": 11605,
+  "lines_or_records": 196,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "vision_service/clinical_evidence_bundle.py",
+  "ext": ".py",
+  "size": 16237,
+  "lines_or_records": 327,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "vision_service/motors/bitisik_motoru.py",
+  "ext": ".py",
+  "size": 31655,
+  "lines_or_records": 465,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "vision_service/motors/entegrasyon_motoru.py",
+  "ext": ".py",
+  "size": 7836,
+  "lines_or_records": 183,
+  "category": "kod-python"
+ },
+ {
+  "status": "A",
+  "path": "vision_service/motors/gorunum_kutuphanesi.py",
+  "ext": ".py",
+  "size": 33845,
+  "lines_or_records": 440,
+  "category": "kod-python"
+ },
+ {
+  "status": "M",
+  "path": "vision_service/pipeline.py",
+  "ext": ".py",
+  "size": 18874,
+  "lines_or_records": 393,
+  "category": "kod-python"
+ }
+]

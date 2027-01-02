@@ -814,6 +814,25 @@ async def site_blog_ai_draft(request: Request):
     if not _same_origin(request):
         return JSONResponse({"error": "kaynak"}, status_code=403)
     if not os.getenv("GEMINI_API_KEY"):
+        # MOTOR YEDEĞİ (2027-01-01): Gemini anahtarı yoksa 503 yerine motor
+        # taslağı — TEK BİLGİ DEPOSU'ndan (knowledge_unified) kaynaklı, ağsız.
+        topic_pre = None
+        try:
+            payload_pre = json.loads((await request.body()).decode("utf-8"))
+            topic_pre = _clip(payload_pre.get("topic"), 300)
+        except Exception:
+            topic_pre = None
+        site_name_pre = ""
+        if topic_pre:
+            with Session(engine) as s:
+                site = _owned_site(s, user)
+                if site:
+                    site_name_pre = json.loads(site.content_json or "{}").get("site_name", "")
+                    _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic_pre, "motor": True})
+                    s.commit()
+        text = site_builder.motor_draft_post(topic_pre or "", site_name_pre)
+        if text:
+            return JSONResponse({"ok": True, "text": text, "motor": True})
         return JSONResponse({"error": "AI şu an kullanılamıyor; kendiniz de yazabilirsiniz."}, status_code=503)
     try:
         payload = json.loads((await request.body()).decode("utf-8"))
@@ -830,13 +849,21 @@ async def site_blog_ai_draft(request: Request):
         site_name = json.loads(site.content_json or "{}").get("site_name", "")
         _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic})
         s.commit()
+    # HİBRİT (tur 5, 2027-01-02): sağlayıcı VARKEN de beyin devrede — motor
+    # kanıt birimleri LLM'in yazı temeli olur; depo yoksa sessizce salt-LLM.
+    _evidence = site_builder.motor_evidence_units(topic)
     try:
-        text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+        text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name,
+                                          evidence=_evidence)
     except Exception:
-        return JSONResponse({"error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
+        text = None
     if not text:
+        # MOTOR YEDEĞİ: sağlayıcı başarısızsa motor taslağı denenir.
+        text = site_builder.motor_draft_post(topic, site_name)
+        if text:
+            return JSONResponse({"ok": True, "text": text, "motor": True})
         return JSONResponse({"error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
-    return JSONResponse({"ok": True, "text": text})
+    return JSONResponse({"ok": True, "text": text, "motor_evidence": bool(_evidence)})
 
 
 # ---------------------------------------------------------------------------
@@ -1454,7 +1481,8 @@ def register(app, main_mod):
             _audit(s, site, user, "AI_POST_DRAFT_REQUESTED", {"topic": topic, "via": "mobile"})
             s.commit()
         try:
-            text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name)
+            text = site_builder.ai_draft_post(lambda p: ask_ai(p), topic, site_name,
+                                              evidence=site_builder.motor_evidence_units(topic))
         except Exception:
             return JSONResponse({"ok": False, "error": "AI taslağı üretilemedi; lütfen tekrar deneyin."}, status_code=502)
         if not text:

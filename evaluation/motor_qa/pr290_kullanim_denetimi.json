@@ -1,0 +1,1110 @@
+{
+ "live": 29,
+ "shadow": 26,
+ "dead": 99,
+ "rows": [
+  {
+   "file": "ai_motor/__init__.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/store.py",
+    "ai_motor/contracts.py",
+    "ai_motor/reporting.py",
+    "ai_motor/shadow_runner.py",
+    "scripts/run_shadow_sample.py"
+   ],
+   "test_importers": 7
+  },
+  {
+   "file": "ai_motor/academic_adapter.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/comparison.py",
+    "ai_motor/shadow_runner.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "ai_motor/bundle_adapter.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/shadow_runner.py"
+   ],
+   "test_importers": 4
+  },
+  {
+   "file": "ai_motor/comparison.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/reporting.py",
+    "ai_motor/shadow_runner.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "ai_motor/contracts.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/bundle_adapter.py",
+    "ai_motor/academic_adapter.py",
+    "ai_motor/comparison.py",
+    "ai_motor/shadow_runner.py",
+    "ai_motor/vision_adapter.py"
+   ],
+   "test_importers": 4
+  },
+  {
+   "file": "ai_motor/reporting.py",
+   "canli": false,
+   "importers": [
+    "scripts/run_shadow_sample.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "ai_motor/safety.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/store.py",
+    "ai_motor/reporting.py",
+    "ai_motor/shadow_runner.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "ai_motor/shadow_config.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/store.py",
+    "ai_motor/reporting.py",
+    "ai_motor/shadow_runner.py",
+    "scripts/run_shadow_sample.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "ai_motor/shadow_runner.py",
+   "canli": false,
+   "importers": [
+    "scripts/run_shadow_sample.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "ai_motor/store.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/reporting.py",
+    "scripts/run_shadow_sample.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "ai_motor/synthetic_cases.py",
+   "canli": false,
+   "importers": [
+    "ai_motor/shadow_runner.py",
+    "scripts/generate_shadow_cases.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "ai_motor/vision_adapter.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 1
+  },
+  {
+   "file": "app/clinical_evidence_bundle.py",
+   "canli": false,
+   "importers": [
+    "app/unified_engine_bridges.py",
+    "app/unified_engine_adapters.py",
+    "app/unified_clinical_engine.py",
+    "app/specialists/clinical_evidence.py",
+    "scripts/unified_engine_shadow.py"
+   ],
+   "test_importers": 6
+  },
+  {
+   "file": "app/main.py",
+   "canli": true,
+   "importers": [
+    "app/mobile_account_api.py",
+    "app/foto_fikir_api.py",
+    "app/academic_learning.py",
+    "app/deadline_worker.py",
+    "app/expert_social_moderation.py",
+    "app/academic_study_runs.py"
+   ],
+   "test_importers": 118
+  },
+  {
+   "file": "app/migrate.py",
+   "canli": true,
+   "importers": [
+    "app/study_router_state.py",
+    "app/deadline_worker.py",
+    "app/main.py",
+    "app/provider_budget.py",
+    "app/study_index_worker_main.py",
+    "app/work_worker.py"
+   ],
+   "test_importers": 18
+  },
+  {
+   "file": "app/site_builder.py",
+   "canli": true,
+   "importers": [
+    "app/site_web_api.py",
+    "app/seo_web_api.py",
+    "app/seo_analyzer.py",
+    "app/site_bundle_refresh_v68.py"
+   ],
+   "test_importers": 4
+  },
+  {
+   "file": "app/site_web_api.py",
+   "canli": true,
+   "importers": [
+    "app/seo_web_api.py",
+    "app/patient_history_web.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/specialists/__init__.py",
+   "canli": true,
+   "importers": [
+    "ai_motor/academic_adapter.py",
+    "app/specialists_api.py",
+    "app/site_builder.py",
+    "app/specialists/embedding.py",
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/knowledge_pack.py"
+   ],
+   "test_importers": 12
+  },
+  {
+   "file": "app/specialists/backbone.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/orchestrator.py",
+    "scripts/eval/run_examiner_live.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/specialists/challenger.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/orchestrator.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "app/specialists/clinical_evidence.py",
+   "canli": false,
+   "importers": [
+    "scripts/run_real_clinical_cases.py"
+   ],
+   "test_importers": 4
+  },
+  {
+   "file": "app/specialists/contradictions.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/knowledge_pack.py"
+   ],
+   "test_importers": 0
+  },
+  {
+   "file": "app/specialists/debate.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/orchestrator.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "app/specialists/embedding.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/knowledge_pack.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/specialists/examiner.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/learning_loop.py",
+    "scripts/eval/run_examiner_learn.py",
+    "scripts/eval/run_examiner_live.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "app/specialists/grading.py",
+   "canli": true,
+   "importers": [
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/knowledge_pack.py",
+    "app/specialists/orchestrator.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/specialists/ingest.py",
+   "canli": false,
+   "importers": [
+    "scripts/specialists/seed_units.py"
+   ],
+   "test_importers": 0
+  },
+  {
+   "file": "app/specialists/knowledge_pack.py",
+   "canli": true,
+   "importers": [
+    "ai_motor/academic_adapter.py",
+    "app/specialists_api.py",
+    "app/site_builder.py",
+    "app/specialists/embedding.py",
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/routing.py"
+   ],
+   "test_importers": 11
+  },
+  {
+   "file": "app/specialists/learning_loop.py",
+   "canli": true,
+   "importers": [
+    "app/specialists_api.py",
+    "app/work_worker.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "app/specialists/memory.py",
+   "canli": true,
+   "importers": [
+    "app/specialists_api.py",
+    "app/main.py",
+    "app/migrate.py",
+    "app/specialists/knowledge_pack.py",
+    "app/specialists/ingest.py",
+    "app/specialists/learning_loop.py"
+   ],
+   "test_importers": 7
+  },
+  {
+   "file": "app/specialists/orchestrator.py",
+   "canli": true,
+   "importers": [
+    "app/specialists_api.py",
+    "app/specialists/clinical_evidence.py",
+    "scripts/run_real_clinical_cases.py",
+    "scripts/eval/run_examiner_live.py"
+   ],
+   "test_importers": 6
+  },
+  {
+   "file": "app/specialists/patient_language.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "app/specialists/provider.py",
+   "canli": true,
+   "importers": [
+    "app/specialists_api.py",
+    "app/specialists/challenger.py",
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/ingest.py",
+    "app/specialists/backbone.py",
+    "app/specialists/learning_loop.py"
+   ],
+   "test_importers": 4
+  },
+  {
+   "file": "app/specialists/registry.py",
+   "canli": true,
+   "importers": [
+    "ai_motor/academic_adapter.py",
+    "app/specialists_api.py",
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/knowledge_pack.py",
+    "app/specialists/ingest.py",
+    "app/specialists/backbone.py"
+   ],
+   "test_importers": 3
+  },
+  {
+   "file": "app/specialists/routing.py",
+   "canli": true,
+   "importers": [
+    "ai_motor/academic_adapter.py",
+    "app/site_builder.py",
+    "app/specialists/clinical_evidence.py",
+    "app/specialists/backbone.py",
+    "app/specialists/orchestrator.py",
+    "scripts/ask_motor_battery.py"
+   ],
+   "test_importers": 6
+  },
+  {
+   "file": "app/specialists_api.py",
+   "canli": true,
+   "importers": [
+    "app/main.py"
+   ],
+   "test_importers": 0
+  },
+  {
+   "file": "app/unified_clinical_engine.py",
+   "canli": false,
+   "importers": [
+    "scripts/unified_engine_shadow.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/unified_engine_adapters.py",
+   "canli": false,
+   "importers": [
+    "app/unified_clinical_engine.py",
+    "scripts/unified_engine_shadow.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "app/unified_engine_bridges.py",
+   "canli": false,
+   "importers": [
+    "app/unified_engine_adapters.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/vision_llm_context.py",
+   "canli": true,
+   "importers": [
+    "app/main.py",
+    "app/ai_provider.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "app/work_jobs.py",
+   "canli": true,
+   "importers": [
+    "app/voice_clinical_receipts.py",
+    "app/study_trace.py",
+    "app/voice_asr_receipts.py",
+    "app/mobile_clinical_api.py",
+    "app/study_rag.py",
+    "app/main.py"
+   ],
+   "test_importers": 18
+  },
+  {
+   "file": "app/work_worker.py",
+   "canli": true,
+   "importers": [
+    "app/main.py"
+   ],
+   "test_importers": 2
+  },
+  {
+   "file": "dental_rag/semantic_kb/__init__.py",
+   "canli": false,
+   "importers": [
+    "scripts/eval/run_dus_exam.py",
+    "scripts/eval/classify_exam_questions.py"
+   ],
+   "test_importers": 0
+  },
+  {
+   "file": "dental_rag/semantic_kb/motor.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "dental_rag/semantic_kb/reasoner.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "dental_rag/semantic_kb/store.py",
+   "canli": false,
+   "importers": [
+    "scripts/eval/exam_common.py"
+   ],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/analyze_motor_tur2.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/ask_motor.py",
+   "canli": true,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/ask_motor_battery.py",
+   "canli": true,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/build_motor_battery_tur2.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/dentalopg232_download_verify.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/dentalopg232_leakage_audit.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/build_benchmark.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/build_examiner_100k.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/build_expert_review_form.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/check_cases_routing.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/classify_exam_questions.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/compare_exam_results.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/estimate_costs.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 1
+  },
+  {
+   "file": "scripts/eval/exam_common.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/exam_quality_gate.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/filter_tyt_paragraph_only.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/publish_reports_public.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_benchmark.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_dus_exam.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_examiner_100k.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_examiner_learn.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_examiner_live.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/run_tyt_paragraph_exam.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/eval/update_examiner_results.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/extract_locked_holdout_hashes.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/generate_shadow_cases.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/kaggle_kernel_completion_handler.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/license_matrix.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/ingest_tedavi_boglari.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/ingest_tedavi_referanslari.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/ingest_yontem_katmani.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g2_kunye.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g3_hedefli.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g4_doi.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g5_son.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g6b_hedefli.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/literadent/verify_referans_g6c_son_tur.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/manifest_leakage_audit.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/run_real_clinical_cases.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/run_shadow_sample.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/build_topic_inventory.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/build_units_full.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/extract_notes.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/retry_failed.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/seed_units.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/specialists/yandex_download.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/tufts_locked_extension_v2.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/tufts_to_yolo_research.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/tufts_yolo_final_qa.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "scripts/unified_engine_shadow.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 1
+  },
+  {
+   "file": "scripts/unify_knowledge_base.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_adapters.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_bundle_adapter.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_comparison.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_contracts.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_knowledge_grounding.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_reporting.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_safety.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_shadow_runner.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_ai_motor_synthetic_cases.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_baseline_notebook.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_baseline_test_harness.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_benchmark_integrity.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_bitisik_motoru.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_clinical_evidence.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_clinical_evidence_bundle.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_cost_estimation.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_entegrasyon_motoru.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_examiner_integrity.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_examiner_learning_fallback.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_gorunum_kutuphanesi.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_manifest_leakage_audit.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_postgres_optimization.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_real_clinical_case_runner.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_real_clinical_cases.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_real_exam_integrity.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_routing_motor_tour_20270101.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_schema11_integrity.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_site_blog_motor_draft.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialist_backbone.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialist_challenger.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialist_debate.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialist_fact_context.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialists_core.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialists_hybrid.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialists_learning.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_specialists_reuse.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_training_sources.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_treatment_reference_ingestion.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_tufts_locked_extension_v2.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_unified_clinical_engine.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_unified_engine_adapters.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_unified_engine_bridges.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_unified_engine_shadow.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_unified_knowledge_integrity.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_vision48_specialists_leakage.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_vision_clinical_evidence_bundle_v1.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_vision_clinical_evidence_bundle_v2.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_vision_entegrasyon_wiring.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "tests/test_web_sitem.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 0
+  },
+  {
+   "file": "training/source_catalog.py",
+   "canli": false,
+   "importers": [
+    "scripts/license_matrix.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "training/vision48_specialists.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 2
+  },
+  {
+   "file": "vision_service/app.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 2
+  },
+  {
+   "file": "vision_service/clinical_evidence_bundle.py",
+   "canli": false,
+   "importers": [],
+   "test_importers": 2
+  },
+  {
+   "file": "vision_service/motors/bitisik_motoru.py",
+   "canli": true,
+   "importers": [
+    "vision_service/motors/entegrasyon_motoru.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "vision_service/motors/entegrasyon_motoru.py",
+   "canli": true,
+   "importers": [
+    "app/vision_llm_context.py",
+    "vision_service/app.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "vision_service/motors/gorunum_kutuphanesi.py",
+   "canli": true,
+   "importers": [
+    "vision_service/motors/entegrasyon_motoru.py"
+   ],
+   "test_importers": 1
+  },
+  {
+   "file": "vision_service/pipeline.py",
+   "canli": true,
+   "importers": [
+    "vision_service/app.py",
+    "vision_service/anatomy3d_direct_app.py",
+    "vision_service/motors/entegrasyon_motoru.py"
+   ],
+   "test_importers": 1
+  }
+ ]
+}

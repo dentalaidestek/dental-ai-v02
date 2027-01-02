@@ -36,7 +36,6 @@ android_ai/
 gallery_src/
 
 # Dosya adına göre tüm eski yedekler
-*BEFORE*
 *BEFORE_*
 *BAGLANTI_ONCESI*
 *AI_ONCESI*
@@ -44,9 +43,6 @@ gallery_src/
 *V02_SESSION_ONCESI*
 *V02_PATIENT_SECURITY*
 *SMART_RAG_CALISIYOR*
-*SON_CALISAN*
-*SON_DURUM*
-*ANA_YEDEK*
 *.bak*
 
 # Local Dental AI patch backups
@@ -61,3 +57,12 @@ vision_service/__pycache__/
 mobile/node_modules/
 mobile/dist/
 mobile/.expo/
+
+# Sınav cevap anahtarları ASLA repoya girmez (held-out disiplin)
+evaluation/answer_keys/
+work/exam_data/answer_keys/
+*_keys_LOCAL*
+
+# AI-motor shadow run artifacts (local only; never patient data)
+evaluation/ai_motor_shadow/runs/
+knowledge_unified/units.jsonl.gz

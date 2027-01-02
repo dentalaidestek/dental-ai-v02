@@ -1,0 +1,727 @@
+{
+ "degerlendiren": "GLM (saha bilgisi; DUS/TYT anahtarları repoda held-out)",
+ "kanit": "evaluation/motor_qa/runs/tur2-sesli-bilgi-vaka-20270101.json",
+ "sondalar": {
+  "B02-lidokain": "Bilgi VAR: AAPD 2025 (dental_anesthesiology) 'lidokain pediatrik maksimum 4,4 mg/kg, MRD 7 mg/kg' — yönlendirme oral_surgery seçti.",
+  "V26-fenitoin": "Bilgi VAR: 'Fenitoin, kalsiyum kanal blokerleri ve siklosporin' (oral_diagnosis_radiology) — yönlendirme orthodontics seçti.",
+  "V35-trigeminal": "Bilgi VAR: 'Bir tetik noktası, trigeminal nevralji ataklarına neden olabilir' (oral_diag) — hasta dili ('elektrik çarpması gibi') eşleşmedi.",
+  "S03-warfarin": "Bilgi KISMEN VAR: farmakolojide varfarin senaryosu + 'Diş Hekimi Uyarısı' birimleri; oral cerrahide yok.",
+  "S19-kuru-soket": "Bilgi YOK: alveolar osteit mekanizma/tedavi birimi bulunamadı.",
+  "B22-imipenem": "Bilgi YOK: Türkçe imipenem birimi bulunamadı.",
+  "B03-implant": "Bilgi YOK: yalnız İngilizce bibliyografik başlıklar."
+ },
+ "hukumler": [
+  {
+   "qid": "T2-S01",
+   "kategori": "sesli_dialog",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "orthodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme+dil",
+   "not": "Pulpit sorusu periodontolojiye gitti; endodontics hedeflerde bile yok. Endo notlarında biyofilm içeriği var ama semptom diliyle eşleşmiyor."
+  },
+  {
+   "qid": "T2-S02",
+   "kategori": "sesli_dialog",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "oral_surgery",
+   "hedefler": [
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "Bisfosfonat->kemik nekrozu birimi doğrudan soruyu kapsıyor (MRONJ riski); alendronat özgülü/yok-gün-aralığı detayı yok."
+  },
+  {
+   "qid": "T2-S03",
+   "kategori": "sesli_dialog",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "oral_surgery",
+   "hedefler": [
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme(bilgi baska alanda)",
+   "not": "Oral cerrahide antikoagülan/INR birimi yok; farmakolojide varfarin senaryo ve 'Diş Hekimi Uyarısı' birimleri mevcut."
+  },
+  {
+   "qid": "T2-S04",
+   "kategori": "sesli_dialog",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "pharmacology",
+   "hedefler": [
+    "pharmacology",
+    "pedodontics",
+    "oral_pathology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "icerik",
+   "not": "Penisilin alerjisi örnek reçete/senaryo birimleri geldi; hangi antibiyotikten kaçınılacağı net değil."
+  },
+  {
+   "qid": "T2-S05",
+   "kategori": "sesli_dialog",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "oral_diagnosis_radiology",
+   "hedefler": [
+    "oral_diagnosis_radiology",
+    "occlusion"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 2,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "ACOG gebelik-dental birimi + radyasyon güvenliği PMID 38500900 referansı doğrudan cevap."
+  },
+  {
+   "qid": "T2-S06",
+   "kategori": "sesli_dialog",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "oral_surgery",
+   "hedefler": [
+    "oral_surgery",
+    "implantology",
+    "surgical_disease"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "icerik",
+   "not": "Diyabet-implant içeriği primary (oral_surgery) içinde yok; 'diyabet implant için mutlak kontrendikasyon değildir' birimi İç hastalıkları notlarında (surgical_disease'ta değil)."
+  },
+  {
+   "qid": "T2-S07",
+   "kategori": "sesli_dialog",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme",
+   "not": "Kırık dolgu -> restorative olmalıydı; restorative hedeflerde bile yok, periodontoloji notları döndü."
+  },
+  {
+   "qid": "T2-S13",
+   "kategori": "sesli_dialog",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "pedodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "dil-esleme",
+   "not": "Gıda sıkışması birimi kısmen ilgili; çatlak diş/pulpit ayrımı yok."
+  },
+  {
+   "qid": "T2-S14",
+   "kategori": "sesli_dialog",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "oral_diagnosis_radiology",
+   "hedefler": [
+    "oral_diagnosis_radiology",
+    "occlusion",
+    "periodontology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 1,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme(icerik isabet)",
+   "not": "Yönlendirme oral_diag_rad'ı seçti (perio olmalıydı) ama 'Fenitoin, KKB, siklosporin' + 'Dişeti büyümesi (KKB)' birimleri isabetli."
+  },
+  {
+   "qid": "T2-S18",
+   "kategori": "sesli_dialog",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "endodontics",
+   "hedefler": [
+    "endodontics",
+    "periodontology",
+    "pedodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "Koronal sızıntı->yeniden enfeksiyon birimi doğrudan ilgili; diğer retreatment nedenleri eksik."
+  },
+  {
+   "qid": "T2-S19",
+   "kategori": "sesli_dialog",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "oral_surgery",
+   "hedefler": [
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "icerik-eksigi",
+   "not": "Kuru soket/alveolar osteit mekanizma ve tedavisi depoda bulunamadı (sonda ile doğrulandı)."
+  },
+  {
+   "qid": "T2-S20",
+   "kategori": "sesli_dialog",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "prosthodontics",
+   "hedefler": [
+    "prosthodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "Hatalı protez->konuşma bozukluğu + plak/gingivitis artışı birimleri isabetli."
+  },
+  {
+   "qid": "T2-B01",
+   "kategori": "bilgi",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "endodontics",
+   "hedefler": [
+    "endodontics",
+    "periodontology",
+    "oral_diagnosis_radiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Biofilm/koronal sızıntı birimleri ilgili ama 'nedir/tedavi' bütünlüğü yok."
+  },
+  {
+   "qid": "T2-B02",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "oral_surgery",
+   "hedefler": [
+    "oral_surgery",
+    "dental_anesthesiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 1,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme(bilgi VAR)",
+   "not": "Cevap depoda VAR (AAPD: lidokain pediatrik 4,4 mg/kg, MRD 7 mg/kg) ama primary oral_surgery(7.0) oldu; anestezi(4.0) hedefte 2. sıradaydı."
+  },
+  {
+   "qid": "T2-B03",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "oral_surgery",
+    "implantology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "icerik-eksigi",
+   "not": "İmplantoloji yalnız İngilizce bibliyografik başlıklar döndürdü; Türkçe kontrendikasyon bilgisi yok."
+  },
+  {
+   "qid": "T2-B16",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "endodontics",
+   "hedefler": [
+    "endodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kb-kalitesi(soru bankasi)",
+   "not": "Doğru alan ama retrieval soru bankası birimleri döndürdü (DOC-...WA000.pdf: 'aşağıdakilerden hangisi ... değildir?' satırları)."
+  },
+  {
+   "qid": "T2-B17",
+   "kategori": "bilgi",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "'Periodontal ligamentin taslağıdır' (diş folikülü) birimi cevabın parçası ama öznesi kopuk."
+  },
+  {
+   "qid": "T2-B18",
+   "kategori": "bilgi",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "prosthodontics",
+   "hedefler": [
+    "prosthodontics",
+    "restorative"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kb-kalitesi(soru bankasi)",
+   "not": "'Çevresel kroşelerin çeşitleri:' başlık birimi geldi; içerik soru bankası satırları."
+  },
+  {
+   "qid": "T2-B19",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "orthodontics",
+   "hedefler": [
+    "orthodontics",
+    "occlusion"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 5,
+   "literature_dolgu": 1,
+   "celiski_aday": 0,
+   "kok_neden": "kb-kalitesi",
+   "not": "İlgisiz birimler + kaynaksız, OCR bozuk birim (source_file boş)."
+  },
+  {
+   "qid": "T2-B20",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "dental_anesthesiology",
+   "hedefler": [
+    "dental_anesthesiology",
+    "oral_diagnosis_radiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme",
+   "not": "Oklüzal travma anesteziyolojiye gitti (soru kalıbı çakışması); anestezi notları döndü."
+  },
+  {
+   "qid": "T2-B21",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "general_dentistry",
+   "hedefler": [
+    "general_dentistry"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 1,
+   "literature_dolgu": 6,
+   "celiski_aday": 0,
+   "kok_neden": "kb-dolgu",
+   "not": "Notlarda eşik geçen birim yok; İngilizce literadent referansları slotları doldurdu."
+  },
+  {
+   "qid": "T2-B22",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "general_dentistry",
+   "hedefler": [
+    "general_dentistry"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 0,
+   "literature_dolgu": 6,
+   "celiski_aday": 0,
+   "kok_neden": "icerik-eksigi",
+   "not": "İmipenem birimi Türkçe notlarda bulunamadı (farmakoloji sondasında CNS ilaç mekanizmaları geldi)."
+  },
+  {
+   "qid": "T2-B23",
+   "kategori": "bilgi",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "restorative",
+   "hedefler": [
+    "restorative",
+    "dental_materials",
+    "prosthodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Duktile/brittle tanımları yakın; 'creep/sürünme' terimi birimlerde yok."
+  },
+  {
+   "qid": "T2-B24",
+   "kategori": "bilgi",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "prosthodontics",
+    "occlusion"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kapsam(duru-bosluk-yok)",
+   "not": "DİŞ DIŞI TYT sorusuna periodontoloji içeriği döndü (5,4 puanla); app katmanı dürüst boşluğu hiç tetiklemedi."
+  },
+  {
+   "qid": "T2-V25",
+   "kategori": "vaka",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "oral_diagnosis_radiology",
+   "hedefler": [
+    "oral_diagnosis_radiology",
+    "orthodontics",
+    "surgical_disease"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Radyolojik DDx birimleri uzaktan ilgili; 22 diş tekrarlayan şişlik yanıtlanmadı."
+  },
+  {
+   "qid": "T2-V26",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "orthodontics",
+   "hedefler": [
+    "orthodontics",
+    "surgical_disease",
+    "pharmacology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme(bilgi VAR)",
+   "not": "Fenitoin diş eti büyümesi bilgisi oral_diag_rad notlarında VAR ('Fenitoin, KKB, siklosporin'); yönlendirme ortodontiye gitti."
+  },
+  {
+   "qid": "T2-V27",
+   "kategori": "vaka",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "periodontology",
+   "hedefler": [
+    "periodontology",
+    "oral_diagnosis_radiology",
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Kemik kaybı/implant hastası birimleri kısmen; peri-implantitis yönetimi eksik."
+  },
+  {
+   "qid": "T2-V28",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "occlusion",
+   "hedefler": [
+    "occlusion",
+    "pedodontics"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme+icerik",
+   "not": "Baş+çene ağrısı/ göz sulanması oklüzyon mekaniğine gitti; ağrı ayrımı içeriği yok."
+  },
+  {
+   "qid": "T2-V29",
+   "kategori": "vaka",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "surgical_disease",
+   "hedefler": [
+    "surgical_disease",
+    "orthodontics",
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "'İşlem invaziv mi' risk çerçevesi + 'Diyabet implant için mutlak kontrendikasyon değildir' birimi doğrudan ilgili."
+  },
+  {
+   "qid": "T2-V30",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "orthodontics",
+   "hedefler": [
+    "orthodontics",
+    "oral_surgery",
+    "oral_diagnosis_radiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme(esitlik)",
+   "not": "Orthodontics 5,8 = oral_surgery 5,8 beraberliğinde sıralama kuralı ortho'yu öne geçirdi; çene tümörü vakası orto notlarıyla yanıtlandı."
+  },
+  {
+   "qid": "T2-V31",
+   "kategori": "vaka",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "oral_diagnosis_radiology",
+   "hedefler": [
+    "oral_diagnosis_radiology",
+    "dental_anesthesiology",
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Özel gereksinimli hasta radyografi kaygısı + profilaktik antibiyotik birimleri kısmen ilgili."
+  },
+  {
+   "qid": "T2-V32",
+   "kategori": "vaka",
+   "iliski": 2,
+   "iliski_etiket": "isabet",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "endodontics",
+   "hedefler": [
+    "endodontics",
+    "periodontology",
+    "restorative"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "-",
+   "not": "Kök rezorpsiyonu tedavisi birimi doğrudan vaka ile ilgili (kanal tedavisi rezorpsiyonu durdurabilir)."
+  },
+  {
+   "qid": "T2-V33",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "orthodontics",
+   "hedefler": [
+    "orthodontics",
+    "periodontology",
+    "oral_diagnosis_radiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme+icerik",
+   "not": "Sürme geriliği/vakaya ortodontik kapanış birimleri döndü; patoloji yok."
+  },
+  {
+   "qid": "T2-V34",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "occlusion",
+   "hedefler": [
+    "occlusion",
+    "pharmacology",
+    "oral_diagnosis_radiology"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "yonlendirme",
+   "not": "Diş eti şişliği + ters kapanış oklüzyona gitti; perio/pedo içeriği alınmadı."
+  },
+  {
+   "qid": "T2-V35",
+   "kategori": "vaka",
+   "iliski": 0,
+   "iliski_etiket": "yoksun",
+   "yonlendirme_ok": true,
+   "yonlendirme_primary": "oral_diagnosis_radiology",
+   "hedefler": [
+    "oral_diagnosis_radiology",
+    "pedodontics",
+    "occlusion"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "dil-esleme",
+   "not": "Bilgi depoda VAR ('tetik noktası trigeminal nevralji ataklarına neden olabilir', oral_diag) ama hasta anlatımı ('elektrik çarpması gibi') sözcüksel eşleşmedi."
+  },
+  {
+   "qid": "T2-V36",
+   "kategori": "vaka",
+   "iliski": 1,
+   "iliski_etiket": "kismi",
+   "yonlendirme_ok": false,
+   "yonlendirme_primary": "occlusion",
+   "hedefler": [
+    "occlusion",
+    "prosthodontics",
+    "oral_surgery"
+   ],
+   "birim_sayisi": 6,
+   "kaynakli_birim": 6,
+   "literature_dolgu": 0,
+   "celiski_aday": 0,
+   "kok_neden": "kismi",
+   "not": "Aşırı kuvvet/tek diş teması birimleri uzaktan ilgili; süper-erüpsiyon (karşı dişin uzaması) bilgisi yok."
+  }
+ ],
+ "ozet": {
+  "genel": {
+   "soru": 36,
+   "isaret_orani": 7,
+   "kismi_orani": 10,
+   "yoksun_orani": 19,
+   "yonlendirme_dogru": 17,
+   "duru_bosluk": 0,
+   "celiski_aday_toplam": 0,
+   "ortalama_ms": 622.5,
+   "saglayici_cagrisi": 0
+  },
+  "kategoriler": {
+   "sesli_dialog": {
+    "soru": 12,
+    "isabet": 5,
+    "kismi": 2,
+    "yoksun": 5,
+    "yonlendirme_dogru": 7
+   },
+   "bilgi": {
+    "soru": 12,
+    "isabet": 0,
+    "kismi": 4,
+    "yoksun": 8,
+    "yonlendirme_dogru": 6
+   },
+   "vaka": {
+    "soru": 12,
+    "isabet": 2,
+    "kismi": 4,
+    "yoksun": 6,
+    "yonlendirme_dogru": 4
+   }
+  },
+  "kok_nedenler": {
+   "yonlendirme+dil": 1,
+   "yonlendirme(bilgi baska alanda)": 1,
+   "icerik": 2,
+   "yonlendirme": 3,
+   "dil-esleme": 2,
+   "yonlendirme(icerik isabet)": 1,
+   "icerik-eksigi": 3,
+   "kismi": 7,
+   "yonlendirme(bilgi VAR)": 2,
+   "kb-kalitesi(soru bankasi)": 2,
+   "kb-kalitesi": 1,
+   "kb-dolgu": 1,
+   "kapsam(duru-bosluk-yok)": 1,
+   "yonlendirme+icerik": 2,
+   "yonlendirme(esitlik)": 1
+  }
+ }
+}

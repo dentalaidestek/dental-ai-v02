@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "targets_total": 80,
+  "strict_ready": 0,
+  "decisions": {
+    "ACCEPT": 1,
+    "HISTORICAL_TESTED_ARTIFACT_REQUIRED": 1,
+    "TEST_DATA_INSUFFICIENT": 62,
+    "TRAIN": 16
+  },
+  "locked_cases": 17,
+  "unique_locked_hashes": 17,
+  "training_leakage_audit": "UNKNOWN_NO_TRAIN_MANIFEST",
+  "known_train_overlap": 0,
+  "after_training": false,
+  "created_utc": "2026-12-27T19:47:38Z"
+}

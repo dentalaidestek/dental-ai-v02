@@ -54,6 +54,42 @@ envVarGroups:
         value: "0"
       - key: DENTAL_RUNTIME_DIAGNOSTICS
         value: "0"
+      # Motor tamamlanma turu (2027-01-02): sahibin emri "sistem tamamlansın +
+      # Klinik Arkadaşım'dan manuel test edeceğim" — ajanlar AÇIK; bütçe
+      # disiplini (MAX_QUESTIONS/PROVIDER_CALLS/ASK_DAILY_LIMIT) yerinde.
+      - key: SPECIALIST_AGENTS_ENABLED
+        value: "1"
+      - key: SPECIALIST_MAX_QUESTIONS_PER_RUN
+        value: "8"
+      - key: SPECIALIST_MAX_PROVIDER_CALLS_PER_RUN
+        value: "24"
+      - key: SPECIALIST_LEARNING_AUTO_CHAIN
+        value: "0"
+      - key: SPECIALIST_ASK_DAILY_LIMIT
+        value: "40"
+      # Beyin-eksikleri turu (2027-01-02), madde 7 — alternatif hipotezlerin
+      # sistematik sınanması: sorgulayıcı+hakem (tek uzmanlık soruları) ve
+      # uzmanlar-arası itiraz turu (çok uzmanlık soruları) AÇIK. Bütçe disiplini
+      # korunur: soru başına en fazla 2 ek sağlayıcı çağrısı (challenger) /
+      # uzman başına 1+1 çağrı (debate); bayrak kapatılırsa davranış birebir
+      # önceki hale döner.
+      - key: SPECIALIST_CHALLENGER_ENABLED
+        value: "1"
+      - key: SPECIALIST_DEBATE_ENABLED
+        value: "1"
+      # Madde 6 (aktif soru sorma) ve madde 10 (güven kalibrasyonu +
+      # kanıt eskimesi): deterministik katmanlar, sağlayıcı çağrısı yok;
+      # kapatma anahtarıyla birebir önceki davranışa dönülür.
+      - key: SPECIALIST_ACTIVE_QUESTIONER
+        value: "1"
+      - key: SPECIALIST_CALIBRATION
+        value: "1"
+      # Sinyalsiz soru sondası (beyin geliştirme turu 2027-01-02): hiçbir
+      # uzmanlık sinyali bulunamayan sorularda retrieval kanıtıyla hedef
+      # seçilir (general_dentistry kaynaksız-taslak çıkmazı biter);
+      # 0 yapılırsa birebir önceki davranışa dönülür.
+      - key: SPECIALIST_SIGNALLESS_PROBE
+        value: "1"
 
 services:
   - type: web

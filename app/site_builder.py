@@ -379,15 +379,70 @@ Yanıtı yalnızca istenen JSON şemasıyla ver."""
     return content, ok
 
 
-def ai_draft_post(ask_ai_fn, topic: str, site_name: str) -> Optional[str]:
-    """Blog taslağı: konu -> 6-10 paragrafsız, 350-600 kelimelik bilgilendirici yazı."""
+def motor_evidence_units(topic: str, *, per_specialty: int = 8) -> list[tuple[str, str]]:
+    """Blog taslağı için motor kanıt birimleri: (birim, künye) listesi.
+
+    Motor turu 5 hibrit (2027-01-02): sağlayıcı VARKEN de beyin devrede —
+    LLM yazıyı Tek Bilgi Deposu'ndan gelen birimlerin ÜZERİNE yazar
+    (uydurma alanı daralır); sağlayıcı YOKSA motor_draft_post zaten
+    tam-motor taslağı üretir. Konu → uzmanlık yönlendirmesi + hasta dili
+    genişletmesi + tur-4 sıralama kalitesi filtreleri aynı hatta çalışır.
+    Depo yüklenemezse boş liste döner (hibrit sessizce salt-LLM'e düşer).
+    """
+    topic = _clean_text(topic, 300)
+    if not topic:
+        return []
+    try:
+        from app.specialists import knowledge_pack, routing, patient_language
+        knowledge_pack.ensure_loaded()
+        decision = routing.route_question(topic)
+        primary = decision.primary if (decision and decision.primary) else ""
+        if not primary:
+            return []
+        expansions = [t for t in patient_language.expand_query(topic) if t and t != topic][:3]
+        items = knowledge_pack.retrieve_multi(
+            primary, [topic] + expansions, top_k=per_specialty)
+        units = []
+        for item in items:
+            statement = " ".join(((item.statement or "").strip()).split())
+            if not 30 <= len(statement) <= 420:
+                continue
+            if statement.endswith("?"):  # soru-birimi kanıt değil (tur-4)
+                continue
+            src = item.source_file or item.specialty or "-"
+            page = f" s.{item.source_page}" if item.source_page else ""
+            units.append((statement, f"{src}{page}"))
+        return units[:per_specialty]
+    except Exception:
+        return []
+
+
+def ai_draft_post(ask_ai_fn, topic: str, site_name: str,
+                  evidence: Optional[list[tuple[str, str]]] = None) -> Optional[str]:
+    """Blog taslağı: konu -> 350-600 kelimelik bilgilendirici yazı.
+
+    Hibrit (tur 5): ``evidence`` verilirse (motor kanıt birimleri) yazı bu
+    birimlerin ÜZERİNE kurulur — LLM serbest uydurma yerine depo bilgisi
+    yazar; künyeler Kaynaklar bölümüne girer.
+    """
     if ask_ai_fn is None:
         return None
     topic = _clean_text(topic, 300)
     if not topic:
         return None
+    evidence_block = ""
+    if evidence:
+        lines = "\n".join(f"- {stmt} [{src}]" for stmt, src in evidence[:8])
+        evidence_block = f"""
+YAZININ TEMELİ: aşağıdaki bilgi birimleri kliniğin bilgi deposundan
+seçildi. Yazı bu birimlerin İÇERİĞİNE SADIK kalarak kurulacak; birimlerde
+olmayan tıbbi iddia ekleme. Her birimi birebir kopyalama; hasta dilinde
+bağla. Künyeleri yazının sonunda '## Kaynaklar' bölümünde listele.
+BİLGİ BİRİMLERİ:
+{lines}
+"""
     prompt = f"""\"{site_name or 'Diş kliniği'}\" web sitesi için TÜRKÇE bilgilendirici
-blog yazısı taslağı yaz. Konu: {topic}
+blog yazısı taslağı yaz. Konu: {topic}{evidence_block}
 
 Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme yap,
 \"hekiminize danışın\" cümlesi geçir; garantili sonuç/en iyi gibi iddialar yok;
@@ -397,6 +452,200 @@ Kurallar: hasta bilgilendirme tonunda ol; tıbbi tavsiye yerine bilgilendirme ya
     except Exception:
         return None
     text = (text or "").strip()
+    return text[:20000] or None
+
+
+def motor_draft_post(topic: str, site_name: str = "") -> Optional[str]:
+    """Blog taslağı — MOTOR: TEK BİLGİ DEPOSU'ndan (knowledge_unified) kaynaklı.
+
+    Gemini anahtarı olmadan da çalışır (deterministik, ağsız): konu uzmanlık
+    motoruna yönlendirilir (app.specialists.routing), 114.563 birimlik tek
+    depodan en ilgili bilgi birimleri alınır ve 350-600 kelimelik hasta
+    bilgilendirme yazısı kurulur. ai_draft_post ile AYNI kurallara uyar:
+    hasta bilgilendirme tonu, "hekiminize danışın", garantili/en iyi iddiası
+    yok, ## başlık, "- " madde. Motora özgü artı: her yazı Kaynaklar bölümü
+    taşır (dosya + sayfa). Depoya erişilemezse None döner (arayan taraf
+    kendi hata mesajını üretir).
+    """
+    topic = _clean_text(topic, 300)
+    if not topic:
+        return None
+    try:
+        from app.specialists import knowledge_pack, routing
+        knowledge_pack.ensure_loaded()
+        decision = routing.route_question(topic)
+        primary = decision.primary if (decision and decision.primary) else 'general'
+        # İlk iki hedef uzmanlığın havuzları birleşir: yönlendirme tek uzmanlığa
+        # saparsa (ör. 'diş eti kanaması' -> surgical_disease) doğru dalın
+        # içeriği (periodontology) yine taslağa girer.
+        specialties = [primary]
+        for target in (getattr(decision, 'targets', None) or [])[1:2]:
+            if getattr(target, 'specialty', None) and target.specialty != primary:
+                specialties.append(target.specialty)
+        items = []
+        for spec in specialties[:2]:
+            try:
+                items.extend(knowledge_pack.retrieve_multi(
+                    spec, [topic, f"{topic} belirtileri", f"{topic} tedavisi"], top_k=14))
+            except Exception:
+                continue
+    except Exception:
+        return None
+    # Konu örtüşme filtresi: konunun anlamlı token'larıyla ortak sözcüğü
+    # olmayan birim taslağa girmez (sistemik sapmayı keser).
+    items_raw = list(items)
+    import re as _re_top
+    topic_tokens = {t for t in _re_top.findall(r'[a-zçğıöşü0-9]+', topic.casefold())
+                    if len(t) >= 4}
+
+    def _overlap(statement):
+        folded = statement.casefold()
+        return sum(1 for token in topic_tokens if token in folded)
+    # Bibliyografik-tek, garantili iddialı VE SINAV SORUSU birimler taslağa girmez.
+    banned = ('garantili', '%100 sonuç', 'kesinlikle iyileş')
+    question_like = ('hangisi', 'aşağıdakilerden', 'aşağıdaki', 'doğru mu', 'yanlış mı')
+
+    def _usable(item, strict=True):
+        statement = ' '.join(((item.statement or '').strip()).split())
+        if not getattr(item, 'clinical_use', True):
+            return False
+        if not 25 <= len(statement) <= 420:
+            return False
+        lowered = statement.lower()
+        if statement.endswith('?') or any(word in lowered for word in banned + question_like):
+            return False
+        # TUR-4 DERSİ (2027-01-02): LiteraDENT KÜNYE KARTLARI ('… (dental):
+        # 2 kaynak — PMID … · Dergi 2018') madde DEĞİL Kaynaklar bölümü malzemesidir;
+        # sıralama değişince ince havuz yedeğiyle madde olarak sızıyorlardı.
+        if 'PMID' in statement or 'kaynak —' in statement or 'kaynak—' in statement:
+            return False
+        if getattr(item, 'origin', 'notes') != 'notes':
+            # literature/reference havuzu: hasta yazısında gövde olmaz,
+            # künyesi Kaynaklar bölümünde listelenir.
+            return False
+        if strict:
+            # yarıda kesik cümle (sonunda nokta yok) taslağa girmez
+            if not statement[0].isupper() or not statement.rstrip('"\')').endswith(('.', ':', '!', ';')):
+                return False
+            # bozuk kodlama adayı: iki+ tek harfli token ('de', 'i', 'ş' kopukları)
+            singles = [t for t in statement.split() if len(t.strip('.,;:')) == 1]
+            if len(singles) >= 2:
+                return False
+        return True
+
+    min_overlap = 1 if topic_tokens else 0
+    items = [item for item in items if _usable(item)
+             and _overlap(item.statement or '') >= min_overlap]
+    if len(items) < 6:
+        # ince havuz yedeği: nokta/sayı filtresi gevşer, örtüşme kalır
+        extra = [item for item in items_raw if _usable(item, strict=False)
+                 and _overlap(item.statement or '') >= min_overlap
+                 and item not in items]
+        items.extend(extra[:8])
+    # örtüşme sayısına göre sırala (çok ortak sözcüklü birim öne), kararlı sıra
+    items.sort(key=lambda item: -_overlap(item.statement or ''))
+    # yinelenen ifadeleri ayıkla (iki havuzdan gelen aynı cümleler)
+    _seen_statements: list[str] = []
+
+    def _fresh(item):
+        key = ' '.join(((item.statement or '').strip()).split())[:160]
+        if key in _seen_statements:
+            return False
+        _seen_statements.append(key)
+        return True
+
+    items = [item for item in items if _fresh(item)][:14]
+    if not items:
+        return None
+
+    import re as _re
+
+    def _statement(item):
+        text = ' '.join(((item.statement or '').strip()).split())
+        text = _re.sub(r'^[^A-Za-zÇĞİÖŞÜçğıöşü]+', '', text)
+        text = _re.sub(r'^[A-E]\)\s*', '', text)   # sınav seçenek harfi kalıntısı
+        if len(text) > 400:  # kelime sınırında kes (yarım kelime kalmasın)
+            cut = text[:400].rsplit(' ', 1)[0]
+            text = cut.rstrip('.,;:') + '.'
+        return text
+
+    def _heading(item):
+        raw = (item.topic or '').strip()
+        raw = _re.sub(r'\.(pdf|docx?|pptx?|txt|md)\b.*$', '', raw, flags=_re.IGNORECASE)
+        raw = _re.sub(r'\([^)]*\)', '', raw).replace('_', ' ')
+        raw = _re.sub(r'^[\s\-–0-9.]+', '', raw).strip()
+        raw = ' '.join(raw.split())
+        letters = [ch for ch in raw if ch.isalpha()]
+        # rakam kalıntısı veya harf oranı düşük başlık dosya adı artığıdır → konu başlığına düş
+        if (len(raw) < 5 or len(letters) < max(4, len(raw) // 2)
+                or any(ch.isdigit() for ch in raw)):
+            return None
+        return raw[:70]
+
+    # Konu kümeleme: her bilgi birimi kendi başlığı altında madde olur.
+    sections: list[tuple[str, list[str]]] = []
+    for item in items:
+        statement = _statement(item)
+        if not statement:
+            continue
+        heading = _heading(item) or topic
+        if heading.lower() == topic.strip().lower():
+            heading = f'{heading} — temel bilgiler'
+        for section_heading, bullets in sections:
+            if section_heading.lower() == heading.lower():
+                if statement not in bullets:
+                    bullets.append(statement)
+                break
+        else:
+            sections.append((heading, [statement]))
+
+    lines: list[str] = []
+
+    def _tr_lower(text):
+        return text.replace('İ', 'i').replace('I', 'ı').lower()
+
+    title = (topic.strip()[:1].upper() + topic.strip()[1:]) if topic.strip() else topic
+    lines.append(f"## {title}")
+    intro = (f"{site_name or 'Diş kliniğimiz'} için hazırlanan bu yazı {_tr_lower(topic)} "
+             f"konusunda hastalarımızı bilgilendirmek amacıyla derlenmiştir; tıbbi tavsiye "
+             "değildir. Aşağıdaki bilgiler ders notları, kılavuzlar ve yayın kaynaklı "
+             "bilgi birimlerinden seçilmiştir.")
+    lines.append(intro)
+    used: set[str] = set()
+
+    def _emit_sections(limit):
+        for heading, bullets in sections[:limit]:
+            picked = [b for b in bullets if b not in used][:5]
+            if not picked:
+                continue
+            used.update(picked)
+            lines.append(f"## {_clean_text(heading, 70) or title}")
+            for bullet in picked:
+                lines.append(f"- {bullet}")
+
+    _emit_sections(3)
+    # Kelime bütçesi: 350-600 hedefi; kalan birimler ek bölümde değerlendirilir.
+    if len('\n'.join(lines).split()) < 350:
+        _emit_sections(len(sections))
+    if len('\n'.join(lines).split()) < 350:
+        extra = [_statement(item) for item in items if _statement(item) not in used][:6]
+        if extra:
+            lines.append("## Bilmenizde fayda var")
+            for bullet in extra:
+                lines.append(f"- {bullet}")
+    lines.append("## Sonuç")
+    lines.append(f"Bu yazı {_tr_lower(topic)} konusunda genel bilgilendirme sağlar; "
+                 "tedavi planınız için mutlaka hekiminize danışın.")
+    lines.append("## Kaynaklar")
+    seen_sources: list[str] = []
+    for item in items[:6]:
+        source = item.source_file or item.specialty or 'bilgi deposu'
+        if item.source_page:
+            source = f"{source} s.{item.source_page}"
+        if source not in seen_sources:
+            seen_sources.append(source)
+            lines.append(f"- {source}")
+    text = "\n\n".join(lines)
     return text[:20000] or None
 
 

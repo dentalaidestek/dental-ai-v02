@@ -1,0 +1,58 @@
+{
+  "kernel": {
+    "kullanici": "cihanakak47",
+    "slug": "dentalai-vision48-lockedpool-eval-v1",
+    "kernelId": 155686718,
+    "turu": "DEGERLENDIRME (eval) — egitim degil, \"egitildi\" iddiasiz"
+  },
+  "status_probe_raw": "{\"status\":\"complete\",\"failureMessage\":\"\",\"hasFailureMessage\":false}",
+  "onceki_kanitle_sha_eslesmesi": {
+    "eslesen": [
+      "run_summary.json",
+      "case_records.jsonl",
+      "eval_results.json",
+      "old_vs_new_comparison.csv",
+      "old_vs_new_comparison.json",
+      "old_vs_new_comparison.md",
+      "vision48_training_manifest.json",
+      "dentalai_lockedpool_eval_v1.zip"
+    ],
+    "farkli": []
+  },
+  "zip_icerigi_birebir_dogrulandi": true,
+  "dosyalar": {
+    "case_records.jsonl": {
+      "boyut": 40488,
+      "sha256": "916e3bf0dcd95046d4f4264650d3cc9418649e7f91dba18c01d91633ec264d2b"
+    },
+    "dentalai_lockedpool_eval_v1.zip": {
+      "boyut": 10571,
+      "sha256": "0b14dce004feccba0814b2067cce15075849c1572cfddcfc413fd8d14f27bafb"
+    },
+    "eval_results.json": {
+      "boyut": 7414,
+      "sha256": "150bad1904958fc01854be153c195127720fe17d9cc2692890657b3e58121bf6"
+    },
+    "old_vs_new_comparison.csv": {
+      "boyut": 1784,
+      "sha256": "67cf081127c38561025a1dd381f21b674f6456ee5ad17c5363c6121300c315e1"
+    },
+    "old_vs_new_comparison.json": {
+      "boyut": 6678,
+      "sha256": "b65a9d77500bb340c9fdfcbbd1b848e68512c69943ff19b192ad569c49dcfa9d"
+    },
+    "old_vs_new_comparison.md": {
+      "boyut": 2236,
+      "sha256": "f8dedcab0396b55cf0d4d65d366600edcb968de37fa15fda7c185b03c8483635"
+    },
+    "run_summary.json": {
+      "boyut": 1188,
+      "sha256": "349d603c46bc616bacefac575ecda889e5d9c5302a29ac3441778d96f8f7d7b3"
+    },
+    "vision48_training_manifest.json": {
+      "boyut": 4517,
+      "sha256": "6743b27c639ad8f41973080197ea1ad01480865cae367133da382729c4ac4a36"
+    }
+  },
+  "kaynak": "/home/z/my-project/download/kaggle_lockedpool_eval_sonuc_2026-12-28.json (sahip kanit dosyasi)"
+}

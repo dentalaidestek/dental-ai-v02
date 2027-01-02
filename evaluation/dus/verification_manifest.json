@@ -1,0 +1,224 @@
+{
+ "exam": "DUS (Diş Hekimliğinde Uzmanlık Eğitimi Giriş Sınavı)",
+ "generated_utc": "2026-12-31",
+ "provenance": "ÖSYM'nin kamuya açık yayımladığı sınav kitapçıkları ve cevap anahtarları (2012-2026, 22 dönem)",
+ "no_ai_generated_questions": true,
+ "total_sessions": 23,
+ "total_questions": 1012,
+ "honest_gaps": [
+  "2013-sonbahar: arşiv PDF'si taranmış; metin katmanı kısmi — yalnız 13/120 soru çıkarılabildi",
+  "2026-2 (2. Dönem): ÖSYM sunucusundaki dosya değişmiş/bozuk cid fontlu; metin katmanı ve OCR başarısız — 0 soru (dürüst boşluk)",
+  "2016-tsk: %10 kitapçığında cevap anahtarı yayımlanmamış — sorular VAR, anahtar YOK (puanlanmaz)",
+  "2012 arşiv dosyalarında bazı soru metinleri kesik/karakter kayması içerebilir (taranmış kaynak)"
+ ],
+ "answer_key_policy": "Resmî cevap anahtarları work/exam_data/answer_keys/ dizininde (repo DIŞI, held-out). Anahtarlar ÖSYM PDF'lerinden deterministik türetilir (scripts/derive_answer_keys.py): satır-içi 'DOĞRU CEVAP' capalı atama (%10 kitapçıklar) + kitapçık sonu tabloları (2012-2017 tam kitapçıklar). Türetim yeniden üretilebilir; önceki oturum çıktısıyla 1007/1007 birebir doğrulanmıştır. İptal soruları 'IPTAL' işaretli, puanlanmaz.",
+ "files": {
+  "2012-ilkbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/web/eskidosyalar/3426.pdf",
+   "sha256": "ef3a19e17d6bd98eb435d69c28b135b6d3cd7e5dbff9b9d182387079e4390c9c",
+   "scope": "tam",
+   "questions_extracted": 105,
+   "questions_with_official_key_LOCAL": 105
+  },
+  "2012-sonbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/web/eskidosyalar/3436.pdf",
+   "sha256": "91e66c396d51e8e961ad1cb74099018363e1905492d69c0661a922f522a991cf",
+   "scope": "tam",
+   "questions_extracted": 111,
+   "questions_with_official_key_LOCAL": 111
+  },
+  "2013-ilkbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/web/eskidosyalar/3274.pdf",
+   "sha256": "5390dda1108af3f07d7e1d4c2204e1e7370a988f2cf9e99034ca3a9dd081cf8a",
+   "scope": "tam",
+   "questions_extracted": 102,
+   "questions_with_official_key_LOCAL": 102
+  },
+  "2013-sonbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/web/eskidosyalar/3298.pdf",
+   "sha256": "de82dadd180247860809ba9b21f709b2a6b8f0d515ede82302373a9e339fc55f",
+   "scope": "tam",
+   "questions_extracted": 11,
+   "questions_with_official_key_LOCAL": 10
+  },
+  "2014-ilkbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2014/DUSilkbahar/2014DUSIlkbaharBilim.pdf",
+   "sha256": "23712d32507f3b23e64767385a2b31b166bd98fd1b4f53805829054b1a36ff19",
+   "scope": "tam",
+   "questions_extracted": 106,
+   "questions_with_official_key_LOCAL": 106
+  },
+  "2014-sonbahar": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2014/DUSsonbahar/2014DUSSonbaharBilim.pdf",
+   "sha256": "a65139ccc4b8c9a5ba3cfbc4f48aa8dd28ad20e76e5034849d8d9069ee3bb1b0",
+   "scope": "tam",
+   "questions_extracted": 103,
+   "questions_with_official_key_LOCAL": 103
+  },
+  "2015": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2015/DUS/2015DUSSonbaharBilim.pdf",
+   "sha256": "5c98186b464eaf97ad646b40dcfdaccc7e110dce3b65a35032dbbdba1d644652",
+   "scope": "tam",
+   "questions_extracted": 103,
+   "questions_with_official_key_LOCAL": 103
+  },
+  "2016": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2016/DUS/2016DUSBilim.pdf",
+   "sha256": "21b90136f061081ca31a9517752fe83afd13fe27802837f88157d275f791cf83",
+   "scope": "tam",
+   "questions_extracted": 118,
+   "questions_with_official_key_LOCAL": 118
+  },
+  "2016-tsk": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2016/DUS/TemelSoruKitapcigiDUS2016.pdf",
+   "sha256": "74908a6c4538b00bcbcad02029de3f7077515fa0db4b69f6268d87ce217026fc",
+   "scope": "yuzde10",
+   "questions_extracted": 0,
+   "questions_with_official_key_LOCAL": 0
+  },
+  "2017": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2017/DUS/2017_DUS_Soru_Kitapcigi_Cevap_Anahtari.pdf",
+   "sha256": "680b2192131fb872660d673bf067561d309208dafdec0bb75def97f17a930c42",
+   "scope": "tam",
+   "questions_extracted": 112,
+   "questions_with_official_key_LOCAL": 112
+  },
+  "2018": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2018/DUS/internetkitapcigi18092018.pdf",
+   "sha256": "5038277c0b41c6888992dc5a2c8568b4f0a467e5b9985cd5a859e30d7070d40f",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2019": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2019/DUS/internetkitapcigi01102019.pdf",
+   "sha256": "148610a521470dc037bb4ac72863b93d8aa154d85015d1b0ecbfc336329de8a9",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2020": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2020/DUS/internetkitapcigi_08032021.pdf",
+   "sha256": "3fde2444f78c887017ea3c2ae1df43217167e699a396191a0f8f799f8f2577f5",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2021": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2021/DUS/internetkitapcik_03102021.pdf",
+   "sha256": "076f2b68748ebbe57ed517f6248422438450c8857c765d638dc23d533ed3ef8a",
+   "scope": "yuzde10",
+   "questions_extracted": 11,
+   "questions_with_official_key_LOCAL": 11
+  },
+  "2022": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2022/DUS/internetkitapcik_16102022.pdf",
+   "sha256": "11a7cb4b0b184b134afe9aa668b37dc9d2ba9d979482ed7fa9aaaf8b07b1bd83",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2023-1": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/DUSDONEM-1/tkd1_04062023.pdf",
+   "sha256": "328b99e9f1b85dad5861a0e9f867d08e3bb57485f627062be1f8975ee6d02efc",
+   "scope": "yuzde10",
+   "questions_extracted": 11,
+   "questions_with_official_key_LOCAL": 11
+  },
+  "2023-2": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/DUSDONEM-2/internetkitapcik_dsd15102023.pdf",
+   "sha256": "38bbc33f4fa5d2b2f40b5e359c588156c789243acce06a75c5685f38322557a4",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2024-1": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/DUSDONEM-1/tkd_20042024.pdf",
+   "sha256": "606a301afcc48d24ac1b92cd14c6fe4339bf237c7512b1b7ec353d7a7df5d93a",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2024-2": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/DUSDONEM-2/TSK/internetkitapcik_dsd13102024.pdf",
+   "sha256": "9848d81e3c0c31f372aa7a678948f65e01a829eae9399d1a852416dd5a4e86a0",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2025-1": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/DUSDONEM-1/tkd_20042025.pdf",
+   "sha256": "dd890f07c239456f53db273dbc4dd58a826019ebf23f57bd6f8a9a5978cd5545",
+   "scope": "yuzde10",
+   "questions_extracted": 11,
+   "questions_with_official_key_LOCAL": 10
+  },
+  "2025-2": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/DUSDONEM-2/TSK/interkitapcik_ds2d12102025.pdf",
+   "sha256": "eebd6047f9a6a071a271e2d76412069d602af51c6220feaa9fec37f95ad8a223",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 12
+  },
+  "2026-1": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/DUSDONEM-1/TSK/internetkitapcik_dssts1d26042026.pdf",
+   "sha256": "f6269d63d9a12d9b78b57524910ec9301f89beacaee20e614962dcaa893e3110",
+   "scope": "yuzde10",
+   "questions_extracted": 12,
+   "questions_with_official_key_LOCAL": 11
+  },
+  "2026-2": {
+   "source": "ÖSYM (dokuman.osym.gov.tr)",
+   "url": "https://dokuman.osym.gov.tr/web/2026/11/2026-dus-2-donem-ve-2026-sts-dis-hekimligi-2-donem-temel-soru-kitapcigi-ve-cevap-anahtari-10-to82ww-01124543.pdf",
+   "sha256": "99b63911d2917c7ba3d26b2429be6e58277bee700049deb21ca218fe01426690",
+   "scope": "yuzde10",
+   "questions_extracted": 0,
+   "questions_with_official_key_LOCAL": 0
+  }
+ },
+ "deneme_sources": {
+  "dusnotlari_org_brans_denemeleri": {
+   "source": "DUS hazırlık not sitesi branş denemeleri (6 dosya)",
+   "files": [
+    "cerrahi (50)",
+    "radyoloji (50)",
+    "fizyoloji (49)",
+    "anatomi (47)",
+    "mikrobiyoloji (43)",
+    "ortodonti (10)"
+   ],
+   "total_questions_keyed": 249,
+   "keys": "PDF içi cevap anahtarı + açıklamalardan deterministik ayıklama",
+   "provenance_flag": "web deneme kaynağı — insan üretimi belgelenemiyor; anahtar açıklamaları klinik olarak tutarlı (spot-check), anahtar harf dağılımı yoz desen İÇERMİYOR",
+   "pool": "LOCAL work/exam_data/dus_deneme_records_LOCAL.jsonl (telif: metinler repoya işlenmez)"
+  },
+  "rejected": {
+   "evvelcevap_deneme_1_4": "480 soru mevcuttu AMA: 'bu oturumda' AI-oturum dili + 6-40 arası 'A D B E C' mekanik anahtar deseni — KABUL EDİLMEDİ",
+   "benzersor_dus_2026": "120 soru, anahtar yalnız mobil uygulamada — anahtar yoksa puanlama yok",
+   "dusdata_2014_deneme": "site bu ortamdan erişimi engelliyor",
+   "dusdemy_telegram": "paylaşılan denemeler cevap anahtarsız"
+  }
+ }
+}
