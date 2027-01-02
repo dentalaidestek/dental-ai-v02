@@ -598,6 +598,36 @@ def pack_stats() -> dict[str, int]:
     return {key: len(items) for key, items in _CACHE.notes.items()}
 
 
+def probe_specialties(question: str, *, top_k: int = 3, max_specialties: int = 3,
+                      min_score: float = 0.5,
+                      runtime_session=None) -> list[dict]:
+    """Sinyalsiz soru için çoklu-uzmanlık erişim sondası (deterministik, sağlayıcısız).
+
+    Beyin geliştirme turu (2027-01-02): yönlendirme hiçbir uzmanlık sinyali
+    bulamazsa soru 'general_dentistry' çıkmazına düşüyor — o uzmanlıkta bilgi
+    paketi yoktur, taslak/hazırlık hiç kurulamaz, soru hata ile sonuçlanıyordu.
+    Sonda sorunun KENDİ İÇERİĞİYLE en iyi eşleşen paketleri bulur: her
+    uzmanlıkta top_k erişimi yapılır; en iyi gerçek skoru min_score üzerinde
+    olan uzmanlıklar skora (eşitlikte alfabetik) göre sıralanıp döner.
+    Uydurma yönlendirme YOKTUR — yalnızca retrieval'ın kendi eşleşme kanıtı
+    konuşur. Sinyallı sorularda orchestrator sondayı hiç çağırmaz; mevcut
+    yönlendirme davranışı birebir korunur.
+    """
+    ensure_loaded()
+    candidates: list[dict] = []
+    for key in sorted(_CACHE.notes):
+        items = retrieve(key, question, top_k=top_k, include_shared=False,
+                         runtime_session=runtime_session)
+        if not items:
+            continue
+        best = round(items[0].score or 0.0, 4)
+        if best >= min_score:
+            candidates.append({"specialty": key, "score": best,
+                               "top_statement": (items[0].statement or "")[:120]})
+    candidates.sort(key=lambda c: (-c["score"], c["specialty"]))
+    return candidates[:max_specialties]
+
+
 def detect_unit_contradictions(items) -> list[dict]:
     """Retrieval çıktısındaki birimler arası çelişki adayları (madde ③).
 

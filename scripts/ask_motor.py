@@ -28,9 +28,19 @@ def print_answer(motor, pack, question: str) -> None:
     from app.specialists.routing import route_question
     decision = route_question(question)
     specialty = decision.primary if decision and decision.primary else 'general'
+    probe_note = ""
+    # Sinyalsiz soru sondası (beyin geliştirme turu 2027-01-02): hiçbir
+    # uzmanlık sinyali yoksa (general_dentistry çıkmazı) sorunun içeriğiyle
+    # en iyi eşleşen paketler retrieval kanıtıyla hedef olur.
+    if specialty == "general_dentistry":
+        probe = pack.probe_specialties(question)
+        if probe:
+            specialty = probe[0]["specialty"]
+            probe_note = " (sonda: %s — kanıt skoru %.2f)" % (
+                ", ".join("%s %.2f" % (p["specialty"], p["score"]) for p in probe))
     print("─" * 66)
     print("SORU   : %s" % question)
-    print("ALAN   : %s" % specialty)
+    print("ALAN   : %s%s" % (specialty, probe_note))
     # Hasta dili genişletmesi: 'elektrik çarpması gibi' → 'trigeminal nevralji'
     # gibi klinik terim desteği (motor turu 3 bağlaması).
     expansions = [t for t in patient_language.expand_query(question) if t != question]

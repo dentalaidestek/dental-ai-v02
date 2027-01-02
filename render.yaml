@@ -84,6 +84,12 @@ envVarGroups:
         value: "1"
       - key: SPECIALIST_CALIBRATION
         value: "1"
+      # Sinyalsiz soru sondası (beyin geliştirme turu 2027-01-02): hiçbir
+      # uzmanlık sinyali bulunamayan sorularda retrieval kanıtıyla hedef
+      # seçilir (general_dentistry kaynaksız-taslak çıkmazı biter);
+      # 0 yapılırsa birebir önceki davranışa dönülür.
+      - key: SPECIALIST_SIGNALLESS_PROBE
+        value: "1"
 
 services:
   - type: web

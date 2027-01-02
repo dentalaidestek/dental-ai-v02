@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 
 from app.specialists import knowledge_pack
 from app.specialists.challenger import answer_notes as challenger_answer_notes
@@ -28,7 +29,13 @@ from app.specialists.challenger import warn_caveats as challenger_warn_caveats
 from app.specialists import debate as debate_module
 from app.specialists.provider import SpecialistUnavailable, agents_enabled, extract_json_object, generate_text
 from app.specialists.registry import SPECIALTIES, specialty
-from app.specialists.routing import RouteDecision, route_question
+from app.specialists.routing import RouteDecision, RouteTarget, route_question
+
+
+def _signalless_probe_enabled() -> bool:
+    """Sinyalsiz soru sondası anahtarı (varsayılan AÇIK, kill-switch korunur)."""
+    raw = (os.getenv("SPECIALIST_SIGNALLESS_PROBE") or "1").strip().lower()
+    return raw in ("", "1", "true", "yes", "on")
 
 logger = logging.getLogger(__name__)
 
@@ -264,6 +271,35 @@ def answer_question(session, owner_user_id: int, question: str,
         logger.info("backbone understanding unavailable, deterministic routing: %s", exc)
         backbone_mode = "deterministic_fallback" if _backbone_flag_on() else "deterministic"
 
+    # Sinyalsiz soru sondası (beyin geliştirme turu 2027-01-02):
+    # Yönlendirme hiçbir uzmanlık sinyali bulamadığında primary
+    # 'general_dentistry' olur ve o uzmanlıkta bilgi paketi YOKTUR — soru
+    # boş bağlam çıkmazıyla taslaksız/hata ile sonlanıyordu. Sonda, sorunun
+    # KENDİ İÇERİĞİYLE en iyi eşleşen uzmanlıkları (retrieval kanıtıyla)
+    # hedef yapar. Sinyallı sorularda probe HİÇ devreye girmez; mevcut
+    # yönlendirme davranışı birebir korunur. Uydurma yok: kanıt skoru
+    # min_score altındaysa hedef değişmez, dürüst boşluk korunur.
+    probe_info: list[dict] = []
+    if decision.primary == "general_dentistry" and _signalless_probe_enabled():
+        try:
+            probe_info = knowledge_pack.probe_specialties(resolved_question)
+        except Exception:
+            logger.exception("signalless probe failed")
+        if probe_info:
+            probe_targets = []
+            for cand in probe_info:
+                spec_obj = SPECIALTIES.get(cand["specialty"])
+                if spec_obj is None:
+                    continue
+                probe_targets.append(RouteTarget(
+                    cand["specialty"], spec_obj.label, float(cand["score"]),
+                    [f"sonda: en iyi eşleşme skoru {cand['score']:.2f}"]))
+            if probe_targets:
+                decision = RouteDecision(probe_targets[0].specialty,
+                                          tuple(probe_targets), True)
+                probe_info = [{"specialty": t.specialty, "score": t.score}
+                              for t in probe_targets]
+
     # Hasta dili genişletmesi (motor turu 3 bağlaması): hasta anlatımındaki
     # kalıplar ('elektrik çarpması gibi') klinik terimlere ('trigeminal
     # nevralji') çevrilip DESTEK sorgusu olarak retrieval'a girer. Sorunun
@@ -445,6 +481,7 @@ def answer_question(session, owner_user_id: int, question: str,
         "question": question,
         "routed": [{"specialty": t.specialty, "score": t.score, "reasons": t.reasons}
                    for t in decision.targets],
+        "probe": probe_info,
         "drafts": drafts,
         "contradictions": contradictions,
         "knowledge_contradictions": knowledge_contradictions,
